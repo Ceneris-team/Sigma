@@ -1,0 +1,347 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Elliot\\AppData\\Local\\SIGMA-local\\node-v24.22.3-win-x64\\node.exe",
+      "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-qa-ss18-eb49e132\\backend\\node_modules\\playwright\\cli.js",
+      "test",
+      "--config",
+      "C:\\Users\\Elliot\\AppData\\Local\\Temp/sigma-ss18-runtime-eb49e132/playwright.config.cjs",
+      "--reporter=line,html,json"
+    ],
+    "configFile": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\playwright.config.cjs",
+    "rootDir": "C:/Users/Elliot/AppData/Local/Temp/sigma-ss18-runtime-eb49e132",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Proyectos/SIGMA/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Elliot/AppData/Local/Temp/sigma-ss18-runtime-eb49e132",
+        "testIgnore": [],
+        "testMatch": [
+          "ss18.spec.cjs"
+        ],
+        "timeout": 115000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Proyectos\\SIGMA\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132",
+        "snapshotDir": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132",
+        "testIgnore": [],
+        "testMatch": "ss18.spec.cjs",
+        "timeout": 115000,
+        "use": {
+          "channel": "msedge",
+          "timezoneId": "America/Lima",
+          "viewport": {
+            "width": 1530,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line"
+      ],
+      [
+        "html"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ss18.spec.cjs",
+      "file": "ss18.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "API · mes, medianoche, límite de turno y autorización",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 115000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 657,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Array [\u001b[22m\n\u001b[32m-   5,\u001b[39m\n\u001b[32m-   3,\u001b[39m\n\u001b[31m+   4,\u001b[39m\n\u001b[31m+   4,\u001b[39m\n\u001b[2m    1,\u001b[22m\n\u001b[2m  ]\u001b[22m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Array [\u001b[22m\n\u001b[32m-   5,\u001b[39m\n\u001b[32m-   3,\u001b[39m\n\u001b[31m+   4,\u001b[39m\n\u001b[31m+   4,\u001b[39m\n\u001b[2m    1,\u001b[22m\n\u001b[2m  ]\u001b[22m\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs:95:45",
+                    "location": {
+                      "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                      "column": 45,
+                      "line": 95
+                    },
+                    "snippet": " \u001b[90m 93 |\u001b[39m   expect(noSession\u001b[33m.\u001b[39mstatus)\u001b[33m.\u001b[39mtoBe(\u001b[35m401\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 94 |\u001b[39m   expect(dia\u001b[33m.\u001b[39mstatus)\u001b[33m.\u001b[39mtoBe(\u001b[35m200\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 95 |\u001b[39m   expect(dia\u001b[33m.\u001b[39mbody\u001b[33m.\u001b[39mmap(row \u001b[33m=>\u001b[39m row\u001b[33m.\u001b[39mlecturas))\u001b[33m.\u001b[39mtoEqual([\u001b[35m5\u001b[39m\u001b[33m,\u001b[39m \u001b[35m3\u001b[39m\u001b[33m,\u001b[39m \u001b[35m1\u001b[39m])\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 96 |\u001b[39m   expect(turno\u001b[33m.\u001b[39mstatus)\u001b[33m.\u001b[39mtoBe(\u001b[35m200\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 97 |\u001b[39m   expect(turno\u001b[33m.\u001b[39mbody\u001b[33m.\u001b[39mmap(row \u001b[33m=>\u001b[39m row\u001b[33m.\u001b[39mlecturas))\u001b[33m.\u001b[39mtoEqual([\u001b[35m2\u001b[39m\u001b[33m,\u001b[39m \u001b[35m4\u001b[39m\u001b[33m,\u001b[39m \u001b[35m1\u001b[39m\u001b[33m,\u001b[39m \u001b[35m2\u001b[39m])\u001b[33m;\u001b[39m\n \u001b[90m 98 |\u001b[39m   expect(turno\u001b[33m.\u001b[39mbody[\u001b[35m1\u001b[39m]\u001b[33m.\u001b[39multimaLectura)\u001b[33m.\u001b[39mtoBe(\u001b[32m'2026-01-02T05:59:59'\u001b[39m)\u001b[33m;\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                        "column": 45,
+                        "line": 95
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Array [\u001b[22m\n\u001b[32m-   5,\u001b[39m\n\u001b[32m-   3,\u001b[39m\n\u001b[31m+   4,\u001b[39m\n\u001b[31m+   4,\u001b[39m\n\u001b[2m    1,\u001b[22m\n\u001b[2m  ]\u001b[22m\n\n  93 |   expect(noSession.status).toBe(401);\n  94 |   expect(dia.status).toBe(200);\n> 95 |   expect(dia.body.map(row => row.lecturas)).toEqual([5, 3, 1]);\n     |                                             ^\n  96 |   expect(turno.status).toBe(200);\n  97 |   expect(turno.body.map(row => row.lecturas)).toEqual([2, 4, 1, 2]);\n  98 |   expect(turno.body[1].ultimaLectura).toBe('2026-01-02T05:59:59');\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs:95:45"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                        "column": 17,
+                        "line": 55
+                      },
+                      "message": "PostgresError: update or delete on table \"organizaciones\" violates RESTRICT setting of foreign key constraint \"regimenes_laborales_tenant_id_organizaciones_id_fk\" on table \"regimenes_laborales\"\n\n  53 |         await tx`DELETE FROM usuarios WHERE id = ${fixture.user}`;\n  54 |         await tx`DELETE FROM programas WHERE id = ${fixture.id}`;\n> 55 |         await tx`DELETE FROM organizaciones WHERE id = ${fixture.id}`;\n     |                 ^\n  56 |       });\n  57 |     }\n  58 |     const [row] = await db`SELECT\n    at ErrorResponse (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\connection.js:815:30)\n    at handle (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\connection.js:489:6)\n    at Socket.data (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\connection.js:324:9)\n    at cachedError (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\query.js:170:23)\n    at Query (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\query.js:36:24)\n    at sql (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:112:11)\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs:55:17"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T17:16:09.617Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\test-results\\ss18-API-·-mes-medianoche-límite-de-turno-y-autorización\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\test-results\\ss18-API-·-mes-medianoche-límite-de-turno-y-autorización\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                    "column": 45,
+                    "line": 95
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2b7a9469e1161b831e87-9e66c4323cbc03afe396",
+          "file": "ss18.spec.cjs",
+          "line": 84,
+          "column": 1
+        },
+        {
+          "title": "UI · tabla por día, turno de 12 h y turno de 8 h con fechas de calendario",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 115000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 22723,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\nTimeout: 20000ms\n\u001b[32m- Expected  - 5\u001b[39m\n\u001b[31m+ Received  + 1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"5\",\u001b[39m\n\u001b[32m-   \"3\",\u001b[39m\n\u001b[32m-   \"1\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\u001b[22m\n\u001b[2m    43 × locator resolved to 0 elements\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\nTimeout: 20000ms\n\u001b[32m- Expected  - 5\u001b[39m\n\u001b[31m+ Received  + 1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"5\",\u001b[39m\n\u001b[32m-   \"3\",\u001b[39m\n\u001b[32m-   \"1\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\u001b[22m\n\u001b[2m    43 × locator resolved to 0 elements\u001b[22m\n\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs:115:24",
+                    "location": {
+                      "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                      "column": 24,
+                      "line": 115
+                    },
+                    "snippet": " \u001b[90m 113 |\u001b[39m   \u001b[36mconst\u001b[39m section \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m open(page\u001b[33m,\u001b[39m dates)\u001b[33m;\u001b[39m\n \u001b[90m 114 |\u001b[39m   \u001b[36mconst\u001b[39m counts \u001b[33m=\u001b[39m section\u001b[33m.\u001b[39mlocator(\u001b[32m'tbody tr td:nth-child(6)'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 115 |\u001b[39m   \u001b[36mawait\u001b[39m expect(counts)\u001b[33m.\u001b[39mtoHaveText([\u001b[32m'5'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'3'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'1'\u001b[39m])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 116 |\u001b[39m   \u001b[36mawait\u001b[39m section\u001b[33m.\u001b[39mscreenshot({ path\u001b[33m:\u001b[39m path\u001b[33m.\u001b[39mjoin(out\u001b[33m,\u001b[39m\u001b[32m'ss18-r1-ui-dia.png'\u001b[39m) })\u001b[33m;\u001b[39m\n \u001b[90m 117 |\u001b[39m   \u001b[36mawait\u001b[39m section\u001b[33m.\u001b[39mgetByLabel(\u001b[32m'Agrupar por'\u001b[39m)\u001b[33m.\u001b[39mselectOption(\u001b[32m'turno'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 118 |\u001b[39m   \u001b[36mawait\u001b[39m expect(counts)\u001b[33m.\u001b[39mtoHaveText([\u001b[32m'2'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'4'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'1'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'2'\u001b[39m])\u001b[33m;\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                        "column": 24,
+                        "line": 115
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\nTimeout: 20000ms\n\u001b[32m- Expected  - 5\u001b[39m\n\u001b[31m+ Received  + 1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"5\",\u001b[39m\n\u001b[32m-   \"3\",\u001b[39m\n\u001b[32m-   \"1\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\u001b[22m\n\u001b[2m    43 × locator resolved to 0 elements\u001b[22m\n\n\n  113 |   const section = await open(page, dates);\n  114 |   const counts = section.locator('tbody tr td:nth-child(6)');\n> 115 |   await expect(counts).toHaveText(['5', '3', '1']);\n      |                        ^\n  116 |   await section.screenshot({ path: path.join(out,'ss18-r1-ui-dia.png') });\n  117 |   await section.getByLabel('Agrupar por').selectOption('turno');\n  118 |   await expect(counts).toHaveText(['2', '4', '1', '2']);\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs:115:24"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                        "column": 17,
+                        "line": 55
+                      },
+                      "message": "PostgresError: update or delete on table \"organizaciones\" violates RESTRICT setting of foreign key constraint \"regimenes_laborales_tenant_id_organizaciones_id_fk\" on table \"regimenes_laborales\"\n\n  53 |         await tx`DELETE FROM usuarios WHERE id = ${fixture.user}`;\n  54 |         await tx`DELETE FROM programas WHERE id = ${fixture.id}`;\n> 55 |         await tx`DELETE FROM organizaciones WHERE id = ${fixture.id}`;\n     |                 ^\n  56 |       });\n  57 |     }\n  58 |     const [row] = await db`SELECT\n    at ErrorResponse (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\connection.js:815:30)\n    at handle (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\connection.js:489:6)\n    at Socket.data (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\connection.js:324:9)\n    at cachedError (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\query.js:170:23)\n    at Query (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\query.js:36:24)\n    at sql (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:112:11)\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs:55:17"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T17:16:11.507Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\test-results\\ss18-UI-·-tabla-por-día-tu-34568--h-con-fechas-de-calendario\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\test-results\\ss18-UI-·-tabla-por-día-tu-34568--h-con-fechas-de-calendario\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                    "column": 24,
+                    "line": 115
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2b7a9469e1161b831e87-6a5dd0b32d2ef0d76b5c",
+          "file": "ss18.spec.cjs",
+          "line": 112,
+          "column": 1
+        },
+        {
+          "title": "UI · el rango superior admite varias fechas y mantiene las filas al cambiar de modo",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 115000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 20853,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\nTimeout: 20000ms\n\u001b[32m- Expected  - 6\u001b[39m\n\u001b[31m+ Received  + 1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"5\",\u001b[39m\n\u001b[32m-   \"3\",\u001b[39m\n\u001b[32m-   \"1\",\u001b[39m\n\u001b[32m-   \"1\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\u001b[22m\n\u001b[2m    43 × locator resolved to 0 elements\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\nTimeout: 20000ms\n\u001b[32m- Expected  - 6\u001b[39m\n\u001b[31m+ Received  + 1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"5\",\u001b[39m\n\u001b[32m-   \"3\",\u001b[39m\n\u001b[32m-   \"1\",\u001b[39m\n\u001b[32m-   \"1\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\u001b[22m\n\u001b[2m    43 × locator resolved to 0 elements\u001b[22m\n\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs:128:24",
+                    "location": {
+                      "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                      "column": 24,
+                      "line": 128
+                    },
+                    "snippet": " \u001b[90m 126 |\u001b[39m   \u001b[36mconst\u001b[39m section \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m open(page)\u001b[33m;\u001b[39m\n \u001b[90m 127 |\u001b[39m   \u001b[36mconst\u001b[39m counts \u001b[33m=\u001b[39m section\u001b[33m.\u001b[39mlocator(\u001b[32m'tbody tr td:nth-child(6)'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 128 |\u001b[39m   \u001b[36mawait\u001b[39m expect(counts)\u001b[33m.\u001b[39mtoHaveText([\u001b[32m'5'\u001b[39m\u001b[33m,\u001b[39m\u001b[32m'3'\u001b[39m\u001b[33m,\u001b[39m\u001b[32m'1'\u001b[39m\u001b[33m,\u001b[39m\u001b[32m'1'\u001b[39m])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 129 |\u001b[39m   \u001b[36mconst\u001b[39m call \u001b[33m=\u001b[39m page\u001b[33m.\u001b[39mwaitForResponse(r \u001b[33m=>\u001b[39m r\u001b[33m.\u001b[39murl()\u001b[33m.\u001b[39mincludes(\u001b[32m'/jornadas/agrupadas?'\u001b[39m) \u001b[33m&&\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mURL\u001b[39m(r\u001b[33m.\u001b[39murl())\u001b[33m.\u001b[39msearchParams\u001b[33m.\u001b[39mget(\u001b[32m'hasta'\u001b[39m)\u001b[33m?.\u001b[39mstartsWith(\u001b[32m'2026-01-31T'\u001b[39m))\u001b[33m;\u001b[39m\n \u001b[90m 130 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetByLabel(\u001b[32m'Hasta'\u001b[39m\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m.\u001b[39mfill(\u001b[32m'2026-01-31T23:59:00'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 131 |\u001b[39m   \u001b[36mconst\u001b[39m day \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m call\u001b[33m;\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                        "column": 24,
+                        "line": 128
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\nTimeout: 20000ms\n\u001b[32m- Expected  - 6\u001b[39m\n\u001b[31m+ Received  + 1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"5\",\u001b[39m\n\u001b[32m-   \"3\",\u001b[39m\n\u001b[32m-   \"1\",\u001b[39m\n\u001b[32m-   \"1\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Registros por jornada' }).locator('tbody tr td:nth-child(6)')\u001b[22m\n\u001b[2m    43 × locator resolved to 0 elements\u001b[22m\n\n\n  126 |   const section = await open(page);\n  127 |   const counts = section.locator('tbody tr td:nth-child(6)');\n> 128 |   await expect(counts).toHaveText(['5','3','1','1']);\n      |                        ^\n  129 |   const call = page.waitForResponse(r => r.url().includes('/jornadas/agrupadas?') && new URL(r.url()).searchParams.get('hasta')?.startsWith('2026-01-31T'));\n  130 |   await page.getByLabel('Hasta', { exact: true }).fill('2026-01-31T23:59:00');\n  131 |   const day = await call;\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs:128:24"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                        "column": 17,
+                        "line": 55
+                      },
+                      "message": "PostgresError: update or delete on table \"organizaciones\" violates RESTRICT setting of foreign key constraint \"regimenes_laborales_tenant_id_organizaciones_id_fk\" on table \"regimenes_laborales\"\n\n  53 |         await tx`DELETE FROM usuarios WHERE id = ${fixture.user}`;\n  54 |         await tx`DELETE FROM programas WHERE id = ${fixture.id}`;\n> 55 |         await tx`DELETE FROM organizaciones WHERE id = ${fixture.id}`;\n     |                 ^\n  56 |       });\n  57 |     }\n  58 |     const [row] = await db`SELECT\n    at ErrorResponse (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\connection.js:815:30)\n    at handle (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\connection.js:489:6)\n    at Socket.data (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\connection.js:324:9)\n    at cachedError (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\query.js:170:23)\n    at Query (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\query.js:36:24)\n    at sql (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:112:11)\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs:55:17"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T17:16:36.980Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\test-results\\ss18-UI-·-el-rango-superio-441c0-as-filas-al-cambiar-de-modo\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\test-results\\ss18-UI-·-el-rango-superio-441c0-as-filas-al-cambiar-de-modo\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18.spec.cjs",
+                    "column": 24,
+                    "line": 128
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2b7a9469e1161b831e87-506e04df49c6f1698ee0",
+          "file": "ss18.spec.cjs",
+          "line": 125,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-02T17:16:08.730Z",
+    "duration": 55771.449,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

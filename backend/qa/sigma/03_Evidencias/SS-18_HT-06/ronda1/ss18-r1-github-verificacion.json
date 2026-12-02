@@ -1,0 +1,247 @@
+[
+  {
+    "id": 143023272816,
+    "name": "CI aprobado",
+    "sha": "eb49e1322bbfecda3495cca18085523ce8b65da9",
+    "url": "https://github.com/Ceneris-team/Sigma/actions/runs/46752221254/job/143023272816",
+    "conclusion": "failure",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-node@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Exigir todos los controles y medir duración",
+        "conclusion": "failure"
+      },
+      {
+        "name": "Post Run actions/setup-node@v5",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Post Run actions/checkout@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 143018154865,
+    "name": "Backend (lint, tipos, pruebas y build)",
+    "sha": "eb49e1322bbfecda3495cca18085523ce8b65da9",
+    "url": "https://github.com/Ceneris-team/Sigma/actions/runs/46752221254/job/143018154865",
+    "conclusion": "failure",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Initialize containers",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-node@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run npm ci",
+        "conclusion": "success"
+      },
+      {
+        "name": "Dependencias frontend usadas por pruebas de integración",
+        "conclusion": "success"
+      },
+      {
+        "name": "Pruebas de controles del pipeline",
+        "conclusion": "success"
+      },
+      {
+        "name": "Lint de archivos modificados",
+        "conclusion": "success"
+      },
+      {
+        "name": "Numeración de migraciones",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run npm run typecheck",
+        "conclusion": "success"
+      },
+      {
+        "name": "Preparar PostgreSQL para las pruebas",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run npm run test:ci",
+        "conclusion": "failure"
+      },
+      {
+        "name": "Migrar una base vacía desde cero",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Run npm run build",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Post Run actions/setup-node@v5",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Post Run actions/checkout@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Stop containers",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 143018154623,
+    "name": "pruebas",
+    "sha": "eb49e1322bbfecda3495cca18085523ce8b65da9",
+    "url": "https://github.com/Ceneris-team/Sigma/actions/runs/46752221375/job/143018154623",
+    "conclusion": "failure",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Initialize containers",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-node@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run npm ci",
+        "conclusion": "success"
+      },
+      {
+        "name": "Dependencias del frontend",
+        "conclusion": "success"
+      },
+      {
+        "name": "Esquema",
+        "conclusion": "success"
+      },
+      {
+        "name": "Roles, triggers y zona horaria",
+        "conclusion": "success"
+      },
+      {
+        "name": "Pruebas",
+        "conclusion": "failure"
+      },
+      {
+        "name": "Post Run actions/setup-node@v5",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Post Run actions/checkout@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Stop containers",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 142923384917,
+    "name": "pruebas",
+    "sha": "af03f387008c99b6b8c647e0faafd7320069e55a",
+    "url": "https://github.com/Ceneris-team/Sigma/actions/runs/46725825002/job/142923384917",
+    "conclusion": "failure",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Initialize containers",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-node@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run npm ci",
+        "conclusion": "success"
+      },
+      {
+        "name": "Dependencias del frontend",
+        "conclusion": "success"
+      },
+      {
+        "name": "Esquema",
+        "conclusion": "success"
+      },
+      {
+        "name": "Roles, triggers y zona horaria",
+        "conclusion": "success"
+      },
+      {
+        "name": "Pruebas",
+        "conclusion": "failure"
+      },
+      {
+        "name": "Post Run actions/setup-node@v5",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Post Run actions/checkout@v5",
+        "conclusion": "success"
+      },
+      {
+        "name": "Stop containers",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "search": "SS-18",
+    "count": 0,
+    "items": []
+  }
+]

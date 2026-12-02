@@ -1,0 +1,36 @@
+[
+  {
+    "status": 400,
+    "query": {
+      "desde": "2026-01-01",
+      "hasta": "2026-01-31T23:59",
+      "equipo": "QA-A",
+      "gas": "CO",
+      "agrupacion": "dia",
+      "inicioTurno": "06:00",
+      "horasTurno": "12"
+    },
+    "body": {
+      "message": "Selecciona fechas válidas de inicio y fin.",
+      "error": "Bad Request",
+      "statusCode": 400
+    }
+  },
+  {
+    "status": 400,
+    "query": {
+      "desde": "2026-01-01",
+      "hasta": "2026-01-31T23:59",
+      "equipo": "QA-A",
+      "gas": "CO",
+      "agrupacion": "turno",
+      "inicioTurno": "06:00",
+      "horasTurno": "12"
+    },
+    "body": {
+      "message": "Selecciona fechas válidas de inicio y fin.",
+      "error": "Bad Request",
+      "statusCode": 400
+    }
+  }
+]

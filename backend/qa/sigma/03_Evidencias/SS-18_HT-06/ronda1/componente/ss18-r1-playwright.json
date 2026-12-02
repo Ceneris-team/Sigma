@@ -1,0 +1,263 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Elliot\\AppData\\Local\\SIGMA-local\\node-v24.22.3-win-x64\\node.exe",
+      "C:\\Proyectos\\SIGMA\\backend\\node_modules\\playwright\\cli.js",
+      "test",
+      "--config",
+      "C:\\Users\\Elliot\\AppData\\Local\\Temp/sigma-ss18-runtime-eb49e132/playwright-componente.config.cjs",
+      "--output",
+      "C:\\Users\\Elliot\\AppData\\Local\\Temp/sigma-ss18-runtime-eb49e132/component-test-results",
+      "--reporter=line,html,json"
+    ],
+    "configFile": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\playwright-componente.config.cjs",
+    "rootDir": "C:/Users/Elliot/AppData/Local/Temp/sigma-ss18-runtime-eb49e132",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Elliot/AppData/Local/Temp/sigma-ss18-runtime-eb49e132/component-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Elliot/AppData/Local/Temp/sigma-ss18-runtime-eb49e132",
+        "testIgnore": [],
+        "testMatch": [
+          "ss18-componente.spec.cjs"
+        ],
+        "timeout": 115000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\component-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132",
+        "snapshotDir": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132",
+        "testIgnore": [],
+        "testMatch": "ss18-componente.spec.cjs",
+        "timeout": 115000,
+        "use": {
+          "channel": "msedge",
+          "timezoneId": "America/Lima",
+          "viewport": {
+            "width": 1530,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line"
+      ],
+      [
+        "html"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ss18-componente.spec.cjs",
+      "file": "ss18-componente.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "API · mes, medianoche, límite de turno y autorización",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 115000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 412,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T17:35:55.219Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "fbf37eb37f0696332bd0-e16f31b959fe2b91607f",
+          "file": "ss18-componente.spec.cjs",
+          "line": 85,
+          "column": 1
+        },
+        {
+          "title": "UI · tabla por día, turno de 12 h y turno de 8 h con fechas de calendario",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 115000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1021,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T17:35:55.881Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "fbf37eb37f0696332bd0-08b8c1d32138b5e63af4",
+          "file": "ss18-componente.spec.cjs",
+          "line": 116,
+          "column": 1
+        },
+        {
+          "title": "UI · el rango superior admite varias fechas y mantiene las filas al cambiar de modo",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 115000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 719,
+                  "error": {
+                    "message": "Error: día con el control superior Hasta\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m400\u001b[39m",
+                    "stack": "Error: día con el control superior Hasta\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m400\u001b[39m\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-componente.spec.cjs:147:66",
+                    "location": {
+                      "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-componente.spec.cjs",
+                      "column": 66,
+                      "line": 147
+                    },
+                    "snippet": " \u001b[90m 145 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mscreenshot({ path\u001b[33m:\u001b[39m path\u001b[33m.\u001b[39mjoin(out\u001b[33m,\u001b[39m\u001b[32m'ss18-r1-ui-filtro-rango.png'\u001b[39m) })\u001b[33m;\u001b[39m\n \u001b[90m 146 |\u001b[39m   save(\u001b[32m'ss18-r1-ui-rango-http.json'\u001b[39m\u001b[33m,\u001b[39m observed)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 147 |\u001b[39m   expect\u001b[33m.\u001b[39msoft(day\u001b[33m.\u001b[39mstatus()\u001b[33m,\u001b[39m \u001b[32m'día con el control superior Hasta'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m200\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 148 |\u001b[39m   expect\u001b[33m.\u001b[39msoft(shift\u001b[33m.\u001b[39mstatus()\u001b[33m,\u001b[39m \u001b[32m'turno con el control superior Hasta'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m200\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 149 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 150 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-componente.spec.cjs",
+                        "column": 66,
+                        "line": 147
+                      },
+                      "message": "Error: día con el control superior Hasta\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m400\u001b[39m\n\n  145 |   await page.screenshot({ path: path.join(out,'ss18-r1-ui-filtro-rango.png') });\n  146 |   save('ss18-r1-ui-rango-http.json', observed);\n> 147 |   expect.soft(day.status(), 'día con el control superior Hasta').toBe(200);\n      |                                                                  ^\n  148 |   expect.soft(shift.status(), 'turno con el control superior Hasta').toBe(200);\n  149 | });\n  150 |\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-componente.spec.cjs:147:66"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-componente.spec.cjs",
+                        "column": 70,
+                        "line": 148
+                      },
+                      "message": "Error: turno con el control superior Hasta\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m200\u001b[39m\nReceived: \u001b[31m400\u001b[39m\n\n  146 |   save('ss18-r1-ui-rango-http.json', observed);\n  147 |   expect.soft(day.status(), 'día con el control superior Hasta').toBe(200);\n> 148 |   expect.soft(shift.status(), 'turno con el control superior Hasta').toBe(200);\n      |                                                                      ^\n  149 | });\n  150 |\n  151 |\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-componente.spec.cjs:148:70"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T17:35:57.297Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\component-test-results\\ss18-componente-UI-·-el-ra-42427-as-filas-al-cambiar-de-modo\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\component-test-results\\ss18-componente-UI-·-el-ra-42427-as-filas-al-cambiar-de-modo\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-componente.spec.cjs",
+                    "column": 66,
+                    "line": 147
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "fbf37eb37f0696332bd0-353f5a5cb81a3cec0542",
+          "file": "ss18-componente.spec.cjs",
+          "line": 129,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-02T17:35:54.571Z",
+    "duration": 8212.47,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

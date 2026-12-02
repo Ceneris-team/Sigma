@@ -1,0 +1,263 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Elliot\\AppData\\Local\\SIGMA-local\\node-v24.22.3-win-x64\\node.exe",
+      "C:\\Proyectos\\SIGMA\\backend\\node_modules\\playwright\\cli.js",
+      "test",
+      "--config",
+      "C:\\Users\\Elliot\\AppData\\Local\\Temp/sigma-ss18-runtime-eb49e132/playwright-next.config.cjs",
+      "--output",
+      "C:\\Users\\Elliot\\AppData\\Local\\Temp/sigma-ss18-runtime-eb49e132/next-test-results",
+      "--reporter=line,html,json"
+    ],
+    "configFile": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\playwright-next.config.cjs",
+    "rootDir": "C:/Users/Elliot/AppData/Local/Temp/sigma-ss18-runtime-eb49e132",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Elliot/AppData/Local/Temp/sigma-ss18-runtime-eb49e132/next-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Elliot/AppData/Local/Temp/sigma-ss18-runtime-eb49e132",
+        "testIgnore": [],
+        "testMatch": [
+          "ss18-next.spec.cjs"
+        ],
+        "timeout": 115000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\next-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132",
+        "snapshotDir": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132",
+        "testIgnore": [],
+        "testMatch": "ss18-next.spec.cjs",
+        "timeout": 115000,
+        "use": {
+          "channel": "msedge",
+          "timezoneId": "America/Lima",
+          "viewport": {
+            "width": 1530,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line"
+      ],
+      [
+        "html"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ss18-next.spec.cjs",
+      "file": "ss18-next.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "API · mes, medianoche, límite de turno y autorización",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 115000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 3,
+                  "error": {
+                    "message": "\u001b[31m\"beforeAll\" hook timeout of 115000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31m\"beforeAll\" hook timeout of 115000ms exceeded.\u001b[39m\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-next.spec.cjs:18:6",
+                    "location": {
+                      "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-next.spec.cjs",
+                      "column": 6,
+                      "line": 18
+                    },
+                    "snippet": " \u001b[90m 16 |\u001b[39m \u001b[36mconst\u001b[39m save \u001b[33m=\u001b[39m (name\u001b[33m,\u001b[39m value) \u001b[33m=>\u001b[39m fs\u001b[33m.\u001b[39mwriteFileSync(path\u001b[33m.\u001b[39mjoin(out\u001b[33m,\u001b[39m name)\u001b[33m,\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify(value\u001b[33m,\u001b[39m \u001b[36mnull\u001b[39m\u001b[33m,\u001b[39m \u001b[35m2\u001b[39m))\u001b[33m;\u001b[39m\n \u001b[90m 17 |\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 18 |\u001b[39m test\u001b[33m.\u001b[39mbeforeAll(\u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n \u001b[90m    |\u001b[39m      \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 19 |\u001b[39m   \u001b[36mconst\u001b[39m [role] \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m db\u001b[32m`SELECT id FROM roles WHERE nombre = 'administrador'`\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 20 |\u001b[39m   \u001b[36mconst\u001b[39m hash \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m bcrypt\u001b[33m.\u001b[39mhash(password\u001b[33m,\u001b[39m \u001b[35m10\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 21 |\u001b[39m   \u001b[36mawait\u001b[39m db\u001b[33m.\u001b[39mbegin(\u001b[36masync\u001b[39m (tx) \u001b[33m=>\u001b[39m {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-next.spec.cjs",
+                        "column": 6,
+                        "line": 18
+                      },
+                      "message": "\u001b[31m\"beforeAll\" hook timeout of 115000ms exceeded.\u001b[39m\n\n  16 | const save = (name, value) => fs.writeFileSync(path.join(out, name), JSON.stringify(value, null, 2));\n  17 |\n> 18 | test.beforeAll(async () => {\n     |      ^\n  19 |   const [role] = await db`SELECT id FROM roles WHERE nombre = 'administrador'`;\n  20 |   const hash = await bcrypt.hash(password, 10);\n  21 |   await db.begin(async (tx) => {\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-next.spec.cjs:18:6"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-next.spec.cjs",
+                        "column": 32,
+                        "line": 65
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 4\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Array [\u001b[22m\n\u001b[32m-   0,\u001b[39m\n\u001b[32m-   0,\u001b[39m\n\u001b[32m-   0,\u001b[39m\n\u001b[32m-   0,\u001b[39m\n\u001b[31m+   2,\u001b[39m\n\u001b[31m+   2,\u001b[39m\n\u001b[31m+   2,\u001b[39m\n\u001b[31m+   13,\u001b[39m\n\u001b[2m  ]\u001b[22m\n\n  63 |       (SELECT count(*)::int FROM gas_lecturas WHERE equipo IN ('QA-A','QA-B')) AS lecturas`;\n  64 |     save('ss18-r1-limpieza.json', row);\n> 65 |     expect(Object.values(row)).toEqual([0,0,0,0]);\n     |                                ^\n  66 |   } finally {\n  67 |     await db.end();\n  68 |   }\n    at C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-next.spec.cjs:65:32"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T17:19:24.635Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\next-test-results\\ss18-next-API-·-mes-median-83541-ite-de-turno-y-autorización\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\next-test-results\\ss18-next-API-·-mes-median-83541-ite-de-turno-y-autorización\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\sigma-ss18-runtime-eb49e132\\ss18-next.spec.cjs",
+                    "column": 6,
+                    "line": 18
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4d7d292128cbae32684e-da6882bf0028e7c5dd51",
+          "file": "ss18-next.spec.cjs",
+          "line": 85,
+          "column": 1
+        },
+        {
+          "title": "UI · tabla por día, turno de 12 h y turno de 8 h con fechas de calendario",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 115000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T17:34:19.629Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "4d7d292128cbae32684e-7088c6b0e66a92157d41",
+          "file": "ss18-next.spec.cjs",
+          "line": 124,
+          "column": 1
+        },
+        {
+          "title": "UI · el rango superior admite varias fechas y mantiene las filas al cambiar de modo",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 115000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T17:34:19.629Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "4d7d292128cbae32684e-95fef3bfd22ccc214f52",
+          "file": "ss18-next.spec.cjs",
+          "line": 137,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-02T17:19:21.580Z",
+    "duration": 898204.677,
+    "expected": 0,
+    "skipped": 2,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

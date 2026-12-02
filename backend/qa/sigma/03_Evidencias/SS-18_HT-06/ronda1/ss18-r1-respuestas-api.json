@@ -1,0 +1,121 @@
+{
+  "noSession": {
+    "status": 401,
+    "body": {
+      "message": "Token inválido o expirado",
+      "error": "Unauthorized",
+      "statusCode": 401
+    }
+  },
+  "dia": {
+    "status": 200,
+    "body": [
+      {
+        "equipo": "QA-A",
+        "inicio": "2026-01-01T00:00:00",
+        "fin": "2026-01-02T00:00:00",
+        "primeraLectura": "2026-01-01T05:59:59",
+        "ultimaLectura": "2026-01-01T23:59:59",
+        "lecturas": 5,
+        "gases": [
+          "CO"
+        ]
+      },
+      {
+        "equipo": "QA-A",
+        "inicio": "2026-01-02T00:00:00",
+        "fin": "2026-01-03T00:00:00",
+        "primeraLectura": "2026-01-02T00:00:00",
+        "ultimaLectura": "2026-01-02T06:00:00",
+        "lecturas": 3,
+        "gases": [
+          "CO"
+        ]
+      },
+      {
+        "equipo": "QA-A",
+        "inicio": "2026-01-31T00:00:00",
+        "fin": "2026-02-01T00:00:00",
+        "primeraLectura": "2026-01-31T18:00:00",
+        "ultimaLectura": "2026-01-31T18:00:00",
+        "lecturas": 1,
+        "gases": [
+          "CO"
+        ]
+      }
+    ]
+  },
+  "turno": {
+    "status": 200,
+    "body": [
+      {
+        "equipo": "QA-A",
+        "inicio": "2026-01-01T06:00:00",
+        "fin": "2026-01-01T18:00:00",
+        "primeraLectura": "2026-01-01T06:00:00",
+        "ultimaLectura": "2026-01-01T17:59:59",
+        "lecturas": 2,
+        "gases": [
+          "CO"
+        ]
+      },
+      {
+        "equipo": "QA-A",
+        "inicio": "2026-01-01T18:00:00",
+        "fin": "2026-01-02T06:00:00",
+        "primeraLectura": "2026-01-01T18:00:00",
+        "ultimaLectura": "2026-01-02T05:59:59",
+        "lecturas": 4,
+        "gases": [
+          "CO"
+        ]
+      },
+      {
+        "equipo": "QA-A",
+        "inicio": "2026-01-02T06:00:00",
+        "fin": "2026-01-02T18:00:00",
+        "primeraLectura": "2026-01-02T06:00:00",
+        "ultimaLectura": "2026-01-02T06:00:00",
+        "lecturas": 1,
+        "gases": [
+          "CO"
+        ]
+      },
+      {
+        "equipo": "QA-A",
+        "inicio": "2026-01-31T18:00:00",
+        "fin": "2026-02-01T06:00:00",
+        "primeraLectura": "2026-01-31T18:00:00",
+        "ultimaLectura": "2026-02-01T00:00:00",
+        "lecturas": 2,
+        "gases": [
+          "CO"
+        ]
+      }
+    ]
+  },
+  "invalid": {
+    "status": 400,
+    "body": {
+      "message": "La agrupación admite de 1 a 93 días de inicio de jornada.",
+      "error": "Bad Request",
+      "statusCode": 400
+    }
+  },
+  "otro": {
+    "status": 200,
+    "body": [
+      {
+        "equipo": "QA-A",
+        "inicio": "2026-01-01T00:00:00",
+        "fin": "2026-01-02T00:00:00",
+        "primeraLectura": "2026-01-01T09:00:00",
+        "ultimaLectura": "2026-01-01T09:00:00",
+        "lecturas": 1,
+        "gases": [
+          "CO"
+        ]
+      }
+    ]
+  }
+}
