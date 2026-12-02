@@ -1,0 +1,126 @@
+
+> frontend@0.1.0 test
+> node --test
+
+(node:7564) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/app/(espacios)/espacios/%5Bcodigo%5D/(app)/analisis-datos/avisos-calidad.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ muestra como máximo dos avisos (2.0886ms)
+✔ los más graves quedan a la vista y el resto agrupado, sin perder ninguno (2.5916ms)
+✔ a igual gravedad conserva el orden de llegada (0.6145ms)
+✔ con dos o menos no agrupa nada (0.5327ms)
+✔ el grupo se titula «N observaciones de calidad del dato» (0.3979ms)
+(node:30972) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/app/(espacios)/espacios/%5Bcodigo%5D/(app)/campo/envio-offline.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ una ficha nueva (lista) se sube sola, con o sin error pasajero (1.9135ms)
+✔ una ficha que quedó "en revisión" con la opción B (sin error) también se sube sola (0.3402ms)
+✔ una ficha sin estado (guardada por versiones anteriores) se sube sola (0.2691ms)
+✔ una ficha rechazada por el servidor queda retenida hasta corregirla (0.2496ms)
+(node:5136) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/lib/menu-tenant.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ menú por módulos encendidos y visibles, sin depender del código de cliente (2.7268ms)
+✔ orden del tenant, duplicados, módulo desconocido y motor descriptor (0.2797ms)
+✔ se retira la redirección de cliente y se conservan rutas genéricas y 14 agentes (0.5832ms)
+✔ no quedan rutas o componentes con nombre de cliente ni sus imports antiguos (975.9483ms)
+✔ la reorganización conserva los endpoints API del inventario (174.8422ms)
+✔ conserva claves persistidas y colección cifrada de fichas pendientes (0.7326ms)
+(node:23456) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/lib/navegacion-offline.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ guarda y recupera el menú por usuario y espacio (4.0709ms)
+✔ otro usuario del mismo dispositivo no ve el menú del anterior (0.6387ms)
+✔ cerrar sesión borra todas las copias; invalidar un espacio borra solo las suyas (0.899ms)
+✔ solo cuenta como falta de conexión el fallo de red o el servidor caído (0.6347ms)
+✔ un valor dañado no rompe: se trata como sin copia (0.6795ms)
+(node:32092) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/lib/offline/cifrado.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ lo cifrado no contiene el texto original y se recupera igual (47.6553ms)
+✔ la llave no se puede exportar (4.215ms)
+✔ un registro no descifra con el id de otro (no se pueden intercambiar fichas) (2.6845ms)
+✔ otra llave (otro dispositivo) no puede descifrar (2.4784ms)
+✔ cada guardado usa un IV distinto (2.714ms)
+✔ HT-11: el service worker no intercepta ni precarga /uploads/firmas/a.png (56.9496ms)
+✔ HT-11: el service worker no intercepta ni precarga /uploads/sustentos/a.pdf (2.0338ms)
+✔ HT-11: el service worker no intercepta ni precarga /uploads/firmas-usuarios/a.png (1.9339ms)
+✔ HT-11: el service worker no intercepta ni precarga /%75ploads/firmas/a.png (1.8153ms)
+✔ HT-11: el service worker no intercepta ni precarga /api/uploads/firmas/a.png (2.4865ms)
+✔ HT-11: al activar la actualización elimina las copias antiguas de firmas (8.6479ms)
+✔ HT-11: los recursos públicos estáticos conservan su caché (5.8961ms)
+(node:29420) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/modules/campo/ficha-dinamica.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ valoresIniciales deja todos los campos vacíos (4.0452ms)
+✔ aDatosAgente convierte números (también con coma) y omite vacíos (0.5756ms)
+✔ aDatosAgente no descarta un número mal escrito: lo deja para que la validación lo marque (0.4973ms)
+✔ aDatosAgente ignora claves que no son del formulario (0.3467ms)
+✔ desdeDatosAgente rehidrata un borrador (booleans de si_no incluidos) (0.5893ms)
+✔ ida y vuelta conserva los datos (0.5432ms)
+✔ formularioDeFicha lee la definición congelada y rechaza la de código (0.504ms)
+✔ rutaFichaDinamica arma la ruta de la ficha única (0.8408ms)
+✔ validarArchivoFoto acepta JPG/PNG hasta 15 MB y explica el rechazo (1.227ms)
+✔ otra cadena conserva la jornada y vacía a quién/qué se evalúa (0.7265ms)
+✔ registrarCadena agrega y, si se vuelve a guardar la misma ficha, la actualiza al final (0.5837ms)
+(node:17528) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/modules/campo/validar-datos-ficha.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ compartido: borrador vacío es válido (4.6065ms)
+✔ compartido: envío vacío exige los obligatorios en orden del formulario (0.7436ms)
+✔ compartido: texto de solo espacios cuenta como vacío (1.1397ms)
+✔ compartido: envío completo y normalizado (0.6827ms)
+✔ compartido: un borrador también rechaza valores mal formados (0.4908ms)
+✔ compartido: rango, decimales y enteros del número (0.4255ms)
+✔ compartido: mínimo del número (0.425ms)
+✔ compartido: decimales de más dentro del rango (0.3438ms)
+✔ compartido: longitud máxima del texto (0.4805ms)
+✔ compartido: opción fuera de la lista y si/no inválido (0.541ms)
+✔ compartido: un texto no puede llegar como número (0.1971ms)
+✔ compartido: claves que no son del formulario se rechazan (0.2275ms)
+✔ compartido: los datos deben ser un objeto (0.1109ms)
+✔ lo que escribe el usuario, convertido, pasa la misma validación (0.4744ms)
+✔ un número mal escrito llega como error al campo, no se pierde (0.3621ms)
+✔ erroresDeRespuesta lee el 422 del servidor y descarta basura (0.2508ms)
+✔ erroresCabecera pide lo que corresponde al tipo de referencia (0.5313ms)
+(node:21772) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/modules/espacios/editor-agentes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ mover reordena sin mutar (4.0377ms)
+✔ moverCampo dentro de una sección (soltar ANTES del índice) (0.9504ms)
+✔ moverCampo entre secciones (0.5128ms)
+✔ insertar y quitar campos (4.208ms)
+✔ crearCampo no repite claves y da opciones a una lista (0.6552ms)
+✔ cambiar de tipo quita propiedades que ya no aplican (0.8263ms)
+✔ claves de campo (0.3802ms)
+✔ errores agrupados por elemento (0.6545ms)
+✔ mismoFormulario ignora el orden de claves pero no el de campos (0.7929ms)
+✔ guardar un flag actualiza el menú montado sin recargar la página (7.6027ms)
+✔ una respuesta anterior al cambio no repone módulos desactivados (2.7846ms)
+✔ otra sesión se refleja al recuperar foco y por revisión periódica (3.9431ms)
+✔ un 403 deja de mostrar un menú guardado cuando se agotan los reintentos (3.0295ms)
+(node:29080) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/SIGMA/frontend/modules/monitoreo/rango-analisis.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\SIGMA\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ admite el registro completo y extremos abiertos (5.2324ms)
+✔ admite rangos ordenados y una sola hora exacta (0.3584ms)
+✔ rechaza un rango invertido restaurado desde URL (0.575ms)
+✔ compara fechas completas al cruzar medianoche (0.4324ms)
+✔ rechaza fechas ilegibles y horas imposibles (0.292ms)
+ℹ tests 78
+ℹ suites 0
+ℹ pass 78
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1932.7573

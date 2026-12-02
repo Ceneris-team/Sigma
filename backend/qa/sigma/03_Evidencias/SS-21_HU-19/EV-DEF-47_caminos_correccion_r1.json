@@ -1,0 +1,50 @@
+{
+  "sufijo": "2D5CD3",
+  "fecha": "2026-12-02T16:55:11.256Z",
+  "api": "http://localhost:3001",
+  "front": "http://localhost:3000",
+  "resultados": [
+    {
+      "cp": "DEF-47",
+      "que": "Detectores (Análisis de gases) · GET /monitoreo/analisis-datos/detectores",
+      "esperado": "lista los dos equipos duplicados para corregir uno",
+      "obtenido": "200 · 0 de los duplicados",
+      "resultado": "Fallido"
+    },
+    {
+      "cp": "DEF-47",
+      "que": "Equipos · GET /equipos",
+      "esperado": "el inventario con los duplicados",
+      "obtenido": "403 · \"El módulo equipos no está activo en QA-SS21-D-2D5CD3.\"",
+      "resultado": "Fallido"
+    },
+    {
+      "cp": "DEF-47",
+      "que": "Equipos · DELETE /equipos/:id y PATCH /equipos/:id/estado del duplicado",
+      "esperado": "uno de los dos queda inactivo",
+      "obtenido": "DELETE 403 · PATCH 403 · \"El módulo equipos no está activo en QA-SS21-D-2D5CD3.\" · activos=2",
+      "resultado": "Fallido"
+    },
+    {
+      "cp": "DEF-47",
+      "que": "Pantalla · Análisis de gases › Detectores",
+      "esperado": "muestra SS21-2D5CD3-AMB (duplicado) para corregirlo",
+      "obtenido": "no aparece ninguno de los dos",
+      "resultado": "Fallido"
+    },
+    {
+      "cp": "DEF-47",
+      "que": "Pantalla · /equipos del espacio (menú y URL directa)",
+      "esperado": "el menú ofrece Equipos y la lista muestra SS21-2D5CD3-AMB",
+      "obtenido": "menú «corporate_fare / Proyecto QA SS21 D / GESTIÓN OPERATIVA / MÓDULOS / monitoring / Análisis de gases / Configuración del p» · página: «SIGMA / 404 / Página no disponible / Esta página no existe o el módulo no está habilitado en este espacio. / Ir al inicio»",
+      "resultado": "Fallido"
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos",
+      "esperado": "0/0/0",
+      "obtenido": "{\"p\":0,\"e\":0,\"u\":0}",
+      "resultado": "Aprobado"
+    }
+  ]
+}

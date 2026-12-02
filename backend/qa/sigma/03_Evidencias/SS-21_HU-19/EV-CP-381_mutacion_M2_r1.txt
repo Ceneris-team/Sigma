@@ -1,0 +1,6 @@
+Mutación M2 · planificar sin el bloqueo DETECTOR_AMBIGUO
+Archivo: src/modules/analisis-gases/importacion/detectores-importacion.ts (develop eb49e132; restaurado con git checkout al terminar)
+-        ).length > 1
++        ).length > 99
+
+Tests:       2 failed, 50 passed, 52 total

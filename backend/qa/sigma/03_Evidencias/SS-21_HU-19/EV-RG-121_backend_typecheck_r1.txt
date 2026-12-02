@@ -1,0 +1,8 @@
+
+> backend@0.0.1 typecheck
+> tsc --project tsconfig.build.json --noEmit
+
+qa/sigma/03_Evidencias/SS-65_HT-37/poc/express-poc.ts(3,13): error TS2349: This expression is not callable.
+  Type 'typeof import("C:/Proyectos/SIGMA/backend/node_modules/@types/express/index.d.ts")' has no call signatures.
+qa/sigma/scripts_ss65/poc/express-poc.ts(3,13): error TS2349: This expression is not callable.
+  Type 'typeof import("C:/Proyectos/SIGMA/backend/node_modules/@types/express/index.d.ts")' has no call signatures.

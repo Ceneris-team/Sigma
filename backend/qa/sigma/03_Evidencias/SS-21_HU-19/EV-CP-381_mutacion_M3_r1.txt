@@ -1,0 +1,6 @@
+Mutación M3 · la elección toma el primer candidato aunque esté inactivo
+Archivo: src/modules/analisis-gases/importacion/detectores-importacion.ts (develop eb49e132; restaurado con git checkout al terminar)
+-            ) ?? iguales[0];
++            ) && false ? undefined : iguales[0];
+
+Tests:       1 failed, 51 passed, 52 total

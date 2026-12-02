@@ -1,0 +1,6 @@
+Mutación M1 · revisar acepta la ambigüedad (solo pide revisión si no hay coincidencias)
+Archivo: src/modules/analisis-gases/importacion/detectores-importacion.ts (develop eb49e132; restaurado con git checkout al terminar)
+-            ).length !== 1,
++            ).length === 0,
+
+Tests:       3 failed, 49 passed, 52 total
