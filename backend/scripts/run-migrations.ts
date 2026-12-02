@@ -18,6 +18,7 @@ import {
   MIGRACIONES,
   MIGRACIONES_BASE,
   RENOMBRADAS,
+  renombradasSinRegistrar,
 } from '../src/db/migraciones';
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
@@ -136,12 +137,41 @@ async function trasladarRenombradas(sql: postgres.Sql) {
         )
     `;
     trasladadas += filas.count;
+    // SS-33 (DEF-23): si ya se ejecutó también con el nombre nuevo, el
+    // registro anterior sobra.
+    const sobrantes = await sql`
+      DELETE FROM ${sql(TRACKING_TABLE)}
+      WHERE filename = ${anterior}
+        AND EXISTS (
+          SELECT 1 FROM ${sql(TRACKING_TABLE)} WHERE filename = ${actual}
+        )
+    `;
+    trasladadas += sobrantes.count;
   }
   if (trasladadas > 0) {
     console.log(
       `\n◆ HT-29: ${trasladadas} registros pasados al nombre renumerado.`,
     );
   }
+}
+
+/**
+ * SS-33 (DEF-23): si la base tiene una migración registrada con un nombre que
+ * cambió y no está en RENOMBRADAS, db:migrate la volvería a ejecutar. Se
+ * detiene antes de tocar nada.
+ */
+async function exigirRenombradasRegistradas(sql: postgres.Sql) {
+  const filas = await sql<{ filename: string }[]>`
+    SELECT filename FROM ${sql(TRACKING_TABLE)}
+  `;
+  const sin = renombradasSinRegistrar(filas.map((f) => f.filename));
+  if (sin.length === 0) return;
+  throw new Error(
+    'La base tiene migraciones registradas con un nombre que ya no existe:\n' +
+      sin.map((x) => `  - ${x.registro} (hoy ${x.actual})`).join('\n') +
+      '\nSi es la misma migración, agrega el par a RENOMBRADAS en src/db/migraciones.ts. ' +
+      'Si la base viene de una rama descartada, recréala. La base no se modificó.',
+  );
 }
 
 /**
@@ -202,6 +232,9 @@ async function main() {
 
   try {
     await ensureMigrationTable(sql);
+    // SS-33 (OBS-92): primero se revisa y después se traslada. Si se detiene
+    // por un renombre sin registrar, la base queda sin ningún cambio.
+    await exigirRenombradasRegistradas(sql);
     await trasladarRenombradas(sql);
     if (!onlyFile) {
       await bootstrapExistingDb(sql);

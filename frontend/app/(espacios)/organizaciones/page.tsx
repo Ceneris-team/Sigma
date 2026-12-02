@@ -5,6 +5,7 @@
 // SIG-595: cambia el plan, suspende o reactiva, y ve el historial auditado.
 // SIG-596: indicadores de MRR, churn y tenants activos sobre el listado.
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { DialogoOperacion, type Operacion } from './DialogoOperacion';
 import { HistorialAuditoria } from './HistorialAuditoria';
@@ -13,6 +14,8 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { getErrorMessage } from '@/lib/api';
 import { setProgramaActivo } from '@/lib/programa-activo';
 import { rutaPanelEspacio } from '@/lib/rutas-espacio';
+import { rutaInicioParaUsuario, useAuth } from '@/modules/auth/hooks/useAuth';
+import { ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { useDebounce } from '@/lib/use-debounce';
 import {
   ETIQUETA_ESTADO,
@@ -30,6 +33,10 @@ const CLASE_ACCION =
 const CLASE_CAMPO =
   'h-10 rounded-lg border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container)] px-3 text-sm text-[var(--lg-on-surface)] focus:outline-none focus:border-[var(--lg-primary)]';
 
+// En celular cada celda muestra su título (data-etiqueta) a la izquierda y el valor a la derecha.
+const CELDA_MOVIL =
+  'max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:py-2 max-md:before:content-[attr(data-etiqueta)] max-md:before:text-xs max-md:before:uppercase max-md:before:tracking-wider max-md:before:text-[var(--lg-on-surface-variant)]';
+
 const COLOR_ESTADO: Record<string, string> = {
   activo: 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10',
   en_construccion: 'text-amber-500 border-amber-500/40 bg-amber-500/10',
@@ -43,7 +50,29 @@ function fecha(iso: string | null): string {
   return new Date(iso).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+// SS-278 (OBS-105): el panel es solo del owner. Quien tenga otro rol sale a su
+// espacio sin ver el título, los filtros ni avisos de «Acceso denegado» (los
+// datos ya los protege el backend). Hasta saber el rol no se pide nada.
 export default function OrganizacionesPage() {
+  const router = useRouter();
+  const { usuario } = useAuth();
+  const esOwner = usuario?.rol?.nombre?.toLowerCase() === ROL_OWNER;
+
+  useEffect(() => {
+    if (usuario && !esOwner) router.replace(rutaInicioParaUsuario(usuario));
+  }, [usuario, esOwner, router]);
+
+  if (!esOwner) {
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center text-sm text-[var(--lg-on-surface-variant)]">
+        <span role="status">Cargando…</span>
+      </div>
+    );
+  }
+  return <PanelOrganizaciones />;
+}
+
+function PanelOrganizaciones() {
   const [texto, setTexto] = useState('');
   const [plan, setPlan] = useState('');
   const [estado, setEstado] = useState('');
@@ -106,7 +135,7 @@ export default function OrganizacionesPage() {
     <div className="min-h-screen w-full flex flex-col">
       <AppHeader />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 pt-24 pb-12 text-[var(--lg-on-surface)]">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-12 text-[var(--lg-on-surface)]">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
             <Link
@@ -221,9 +250,12 @@ export default function OrganizacionesPage() {
           </div>
         )}
 
-        <div className="overflow-x-auto rounded-xl border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container-low,transparent)]">
-          <table className="w-full text-sm" aria-busy={cargando}>
-            <thead>
+        {/* SS-278 (OBS-106): `relative` hace que el contenedor recorte también los
+            textos ocultos (sr-only, absolutos); sin él ensanchaban la página.
+            En celular cada fila se vuelve una tarjeta, sin desplazamiento lateral. */}
+        <div className="relative overflow-x-auto rounded-xl border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container-low,transparent)] max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+          <table className="w-full text-sm max-md:block" aria-busy={cargando}>
+            <thead className="max-md:hidden">
               <tr className="text-left text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)] border-b border-[var(--lg-outline-variant)]">
                 <th scope="col" className="px-4 py-3 font-medium">Organización</th>
                 <th scope="col" className="px-4 py-3 font-medium">Plan</th>
@@ -234,12 +266,15 @@ export default function OrganizacionesPage() {
                 <th scope="col" className="px-4 py-3 font-medium"><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {datos?.items.map((o) => {
                 const lleno = o.uso.cupoUsuarios !== null && o.uso.usuarios >= o.uso.cupoUsuarios;
                 return (
-                  <tr key={o.id} className="border-b border-[var(--lg-outline-variant)]/50 last:border-0">
-                    <td className="px-4 py-3">
+                  <tr
+                    key={o.id}
+                    className="border-b border-[var(--lg-outline-variant)]/50 last:border-0 max-md:mb-3 max-md:block max-md:rounded-xl max-md:border max-md:border-[var(--lg-outline-variant)] max-md:p-2 max-md:last:mb-0"
+                  >
+                    <td className="px-4 py-3 max-md:block">
                       <div className="font-medium flex items-center gap-2">
                         {o.nombre}
                         {o.tipo === 'demo' && (
@@ -250,8 +285,8 @@ export default function OrganizacionesPage() {
                       </div>
                       <div className="font-mono text-xs text-[var(--lg-on-surface-variant)]">{o.codigo}</div>
                     </td>
-                    <td className="px-4 py-3">{etiquetaPlan(o.plan)}</td>
-                    <td className="px-4 py-3">
+                    <td data-etiqueta="Plan" className={`px-4 py-3 ${CELDA_MOVIL}`}>{etiquetaPlan(o.plan)}</td>
+                    <td data-etiqueta="Estado" className={`px-4 py-3 ${CELDA_MOVIL}`}>
                       <span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${COLOR_ESTADO[o.estado] ?? ''}`}>
                         {ETIQUETA_ESTADO[o.estado] ?? o.estado}
                       </span>
@@ -264,16 +299,18 @@ export default function OrganizacionesPage() {
                         </div>
                       )}
                     </td>
-                    <td className={`px-4 py-3 text-right tabular-nums ${lleno ? 'text-[var(--lg-error)] font-medium' : ''}`}>
-                      {o.uso.usuarios}
-                      <span className="text-[var(--lg-on-surface-variant)] font-normal">
-                        {o.uso.cupoUsuarios !== null ? ` / ${o.uso.cupoUsuarios}` : ' / sin límite'}
+                    <td data-etiqueta="Usuarios" className={`px-4 py-3 text-right tabular-nums ${CELDA_MOVIL} ${lleno ? 'text-[var(--lg-error)] font-medium' : ''}`}>
+                      <span>
+                        {o.uso.usuarios}
+                        <span className="text-[var(--lg-on-surface-variant)] font-normal">
+                          {o.uso.cupoUsuarios !== null ? ` / ${o.uso.cupoUsuarios}` : ' / sin límite'}
+                        </span>
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{o.uso.proyectos}</td>
-                    <td className="px-4 py-3 text-[var(--lg-on-surface-variant)]">{fecha(o.uso.ultimoAcceso)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1" aria-label={`Acciones de ${o.nombre}`}>
+                    <td data-etiqueta="Subproyectos" className={`px-4 py-3 text-right tabular-nums ${CELDA_MOVIL}`}>{o.uso.proyectos}</td>
+                    <td data-etiqueta="Último acceso" className={`px-4 py-3 text-[var(--lg-on-surface-variant)] ${CELDA_MOVIL}`}>{fecha(o.uso.ultimoAcceso)}</td>
+                    <td className="px-4 py-3 max-md:block">
+                      <div className="flex items-center justify-end gap-1 max-md:flex-wrap max-md:justify-start" aria-label={`Acciones de ${o.nombre}`}>
                         <button
                           type="button"
                           className={CLASE_ACCION}
