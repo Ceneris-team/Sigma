@@ -1,5 +1,7 @@
 # SS-26 · HT-10-T03 — Rotación de credenciales y escaneo
 
+Actualización 02/12/2026: [seguimiento de la ronda 1 y verificación de acceso/rechazo](ss-26-evidencia-operativa.md). La evidencia operativa sigue pendiente; no se declara rotación real por aprobar pruebas sintéticas.
+
 ## Estado de esta entrega
 
 Desarrollo local del 01/12/2026. No se han leído ni modificado secretos reales de AWS, cambiado contraseñas de proveedores, reiniciado staging/producción ni ejecutado Actions desde esta sesión. La tarea **no está cerrada operativamente** hasta adjuntar la evidencia de rotación, revocación y continuidad en los entornos correspondientes. Los registros históricos de HT-16 se conservan como antecedentes; no certifican el estado actual.

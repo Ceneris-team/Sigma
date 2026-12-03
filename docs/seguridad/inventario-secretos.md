@@ -1,5 +1,7 @@
 # Inventario de credenciales de SIGMA (HT-16-T01 · SIG-178)
 
+**Actualización SS-26 / SS-257 (02/12/2026):** [evidencia operativa y situación de EMOs](../../backend/docs/ss-26-evidencia-operativa.md). Responsable indicado: supervisor; identificación nominal pendiente. EMOs está retirado del código; Ceneris sigue alimentando Personal. La revocación histórica y el proveedor/estado por ambiente requieren confirmación. Los antecedentes siguientes no acreditan una rotación actual.
+
 Inventario de todas las credenciales que usa SIGMA, dónde viven, si se expusieron y cómo se rotan. **Este archivo no contiene ni debe contener valores.**
 
 **Ticket vigente SS-26 / HT-10 (01/12/2026):** [procedimiento y verificador de rotación](../../backend/docs/ss-26-rotacion-secretos.md). Las fechas y comprobaciones históricas que siguen no se han vuelto a validar contra staging/producción en esta entrega; el nuevo verificador distingue cambios en el gestor de revocación y continuidad reales.

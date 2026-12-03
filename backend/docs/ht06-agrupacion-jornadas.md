@@ -1,5 +1,7 @@
 # HT-06 — Jornadas por día o turno en rangos largos
 
+Actualización 02/12/2026: [SS-18 — corrección de DEF-48 / SS-303](ss-18-correccion-ronda1.md) documenta la adaptación de los rangos con fecha y hora al contrato de calendario y las comprobaciones de la ronda 1. La evidencia inicial que sigue es histórica.
+
 Implementación para revisión de QA; la aprobación funcional y la revisión del PR siguen pendientes.
 
 ## Reglas de agrupación

@@ -11,6 +11,7 @@ import { programaContextoStorage } from '../../common/programa-contexto';
 import { actualizarDetectoresImportados, consultarDetectores, estadoDetector, guardarDetector, validarDetector } from './detectores';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { ImportacionGasesService } from './importacion/importacion.service';
+import * as registroDetector from './registro-detector';
 
 dotenv.config({ quiet: true });
 const valido = { serie: 'DET-1', marca: 'Blackline', modelo: 'G7', fechaCalibracion: '2026-01-01', fechaVencimiento: '2027-01-01' };
@@ -28,6 +29,7 @@ describe('HU-22 reglas del catálogo', () => {
 
 const describeBase = process.env.DATABASE_URL ? describe : describe.skip;
 describeBase('HU-22 migración, catálogo e importación en PostgreSQL aislado', () => {
+  let fechaPrueba: jest.SpyInstance;
   let admin: ReturnType<typeof postgres>;
   let cx: ReturnType<typeof postgres>;
   let db: ReturnType<typeof drizzle<typeof schema>>;
@@ -36,6 +38,8 @@ describeBase('HU-22 migración, catálogo e importación en PostgreSQL aislado',
   const programa = randomUUID(); const otro = randomUUID();
   const archivo = (nombre: string) => readFileSync(join(__dirname,'../../../drizzle',nombre),'utf8');
   beforeAll(async () => {
+    // SS-21: fijar la fecha de la fixture; su vigencia no depende del día del CI.
+    fechaPrueba = jest.spyOn(registroDetector, 'hoyLima').mockReturnValue('2026-10-01');
     admin = postgres(process.env.DATABASE_URL!, { max:1, onnotice: () => {} });
     await admin`CREATE SCHEMA ${admin(esquema)}`;
     cx = postgres(process.env.DATABASE_URL!, { max:1, connection:{search_path:esquema}, onnotice: () => {} });
@@ -59,7 +63,7 @@ describeBase('HU-22 migración, catálogo e importación en PostgreSQL aislado',
     svc = new AnalisisDatosService(db);
     jest.spyOn(svc,'programaId').mockResolvedValue(programa);
   });
-  afterAll(async () => {
+  afterAll(async () => { fechaPrueba.mockRestore();
     if (cx) await cx.end();
     if (admin) { await admin`DROP SCHEMA IF EXISTS ${admin(esquema)} CASCADE`; await admin.end(); }
   });

@@ -1,0 +1,98 @@
+{
+  "titulo": "SS-26 / HT-10 ÔÇö REPORTE DE PRUEBA SIMULADA",
+  "tipoEvidencia": "SIMULACION_SIN_ACCESOS_REALES",
+  "fecha": "2026-12-02T23:07:37.488Z",
+  "entorno": "simulacion-local",
+  "advertencia": "No acredita retiro de EMOs, rotaci├│n, revocaci├│n ni continuidad en staging o producci├│n. No es un comprobante del proveedor ni aprobaci├│n de QA.",
+  "acreditaCP391": false,
+  "acreditaCP395aCP398": false,
+  "acreditaCP402": false,
+  "aptoParaCierreSS26": false,
+  "conexionesReales": 0,
+  "origen": "scripts/simular-evidencia-ss26.mjs con adaptadores sint├®ticos inyectados",
+  "comando": "node scripts/simular-evidencia-ss26.mjs",
+  "resultados": [
+    {
+      "familia": "postgres",
+      "escenario": "Nuevo aceptado y anterior rechazado",
+      "codigoEsperado": 0,
+      "codigoObservado": 0,
+      "accesoNuevoSimulado": "ACEPTADA",
+      "accesoAnteriorSimulado": "RECHAZADA",
+      "pruebaDelVerificador": "PASA"
+    },
+    {
+      "familia": "postgres",
+      "escenario": "Credencial anterior a├║n aceptada",
+      "codigoEsperado": 1,
+      "codigoObservado": 1,
+      "accesoNuevoSimulado": "ACEPTADA",
+      "accesoAnteriorSimulado": "ACEPTADA",
+      "pruebaDelVerificador": "PASA"
+    },
+    {
+      "familia": "postgres",
+      "escenario": "Fallo de red no acredita revocaci├│n",
+      "codigoEsperado": 1,
+      "codigoObservado": 1,
+      "accesoNuevoSimulado": "INCONCLUSA",
+      "accesoAnteriorSimulado": "INCONCLUSA",
+      "pruebaDelVerificador": "PASA"
+    },
+    {
+      "familia": "jwt",
+      "escenario": "Token nuevo aceptado y anterior rechazado",
+      "codigoEsperado": 0,
+      "codigoObservado": 0,
+      "accesoNuevoSimulado": "ACEPTADA",
+      "accesoAnteriorSimulado": "RECHAZADA",
+      "pruebaDelVerificador": "PASA"
+    },
+    {
+      "familia": "jwt",
+      "escenario": "Token anterior a├║n aceptado",
+      "codigoEsperado": 1,
+      "codigoObservado": 1,
+      "accesoNuevoSimulado": "ACEPTADA",
+      "accesoAnteriorSimulado": "ACEPTADA",
+      "pruebaDelVerificador": "PASA"
+    },
+    {
+      "familia": "smtp",
+      "escenario": "Login nuevo aceptado y anterior rechazado",
+      "codigoEsperado": 0,
+      "codigoObservado": 0,
+      "accesoNuevoSimulado": "ACEPTADA",
+      "accesoAnteriorSimulado": "RECHAZADA",
+      "pruebaDelVerificador": "PASA"
+    },
+    {
+      "familia": "smtp",
+      "escenario": "Login anterior a├║n aceptado",
+      "codigoEsperado": 1,
+      "codigoObservado": 1,
+      "accesoNuevoSimulado": "ACEPTADA",
+      "accesoAnteriorSimulado": "ACEPTADA",
+      "pruebaDelVerificador": "PASA"
+    },
+    {
+      "familia": "emos-retirado",
+      "escenario": "Acceso hist├│rico rechazado",
+      "codigoEsperado": 0,
+      "codigoObservado": 0,
+      "accesoNuevoSimulado": "NO_APLICA",
+      "accesoAnteriorSimulado": "RECHAZADA",
+      "pruebaDelVerificador": "PASA"
+    },
+    {
+      "familia": "emos-retirado",
+      "escenario": "Acceso hist├│rico a├║n aceptado",
+      "codigoEsperado": 1,
+      "codigoObservado": 1,
+      "accesoNuevoSimulado": "NO_APLICA",
+      "accesoAnteriorSimulado": "ACEPTADA",
+      "pruebaDelVerificador": "PASA"
+    }
+  ],
+  "resultadoSimulacion": "PASA"
+}

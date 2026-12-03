@@ -5,6 +5,7 @@ import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
 import { programaActual } from '../../common/programa-contexto';
 import { consultarDetectores, guardarDetector } from './detectores';
+import { DetectoresImportacion } from './importacion/detectores-importacion';
 import {
   rangoFlota,
   sqlFlota,
@@ -214,6 +215,12 @@ export class AnalisisDatosService {
 
   async detectores() {
     return consultarDetectores(this.db, await this.programaId());
+  }
+  desactivarDetectorDuplicado(id: string, usuarioId: string | null) {
+    return new DetectoresImportacion(this.db).desactivarDuplicado(
+      id,
+      usuarioId,
+    );
   }
   async registrarDetector(entrada: EntradaDetector, id?: string) {
     return guardarDetector(this.db, await this.programaId(), entrada, id);

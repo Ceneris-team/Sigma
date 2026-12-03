@@ -1,4 +1,5 @@
 "use client";
+import { DetectoresDuplicados } from "./DetectoresDuplicados";
 
 import type {
   EleccionDetector,
@@ -10,11 +11,17 @@ export function IdentificarDetectores({
   elecciones,
   onCambiar,
   deshabilitado,
+  puedeEditarDuplicados = false,
+  onDesactivarDuplicado,
+  onRevisarDuplicados,
 }: {
   revision: RevisionDetectores;
   elecciones: Record<string, EleccionDetector>;
   onCambiar: (eleccion: EleccionDetector) => void;
   deshabilitado: boolean;
+  puedeEditarDuplicados?: boolean;
+  onDesactivarDuplicado?: (id: string) => void;
+  onRevisarDuplicados?: () => void;
 }) {
   return (
     <div className="mt-4 min-h-0 overflow-y-auto text-[13px]">
@@ -39,6 +46,11 @@ export function IdentificarDetectores({
                 d.numeroSerie.trim().toLowerCase() ===
                 p.numeroSerie!.trim().toLowerCase(),
             );
+          const serie = p.numeroSerie ?? revision.catalogo.find(d => d.id === e?.equipoId)?.numeroSerie;
+          const duplicados = serie ? revision.catalogo.filter(d =>
+            d.numeroSerie.trim().toLowerCase() === serie.trim().toLowerCase() &&
+            (!d.marca?.trim() || d.marca.toLowerCase().includes(p.origen))) : [];
+          const ambiguo = p.motivo === "ambiguo" || duplicados.filter(d => d.activo).length > 1;
           return (
             <fieldset
               key={p.clave}
@@ -53,12 +65,10 @@ export function IdentificarDetectores({
               <p className="break-words text-[12px] text-[var(--lg-on-surface-variant)]">
                 {p.archivos.join(", ")}
               </p>
-              {p.motivo === "ambiguo" ? (
-                <p role="alert" className="text-red-600 dark:text-red-400">
-                  Hay varios detectores activos con la serie {p.numeroSerie}.
-                  No se puede elegir uno automáticamente. Solicita corregir las
-                  series duplicadas en el catálogo y vuelve a revisar los archivos.
-                </p>
+              {ambiguo ? (
+                <DetectoresDuplicados detectores={duplicados} puedeEditar={puedeEditarDuplicados && !!onDesactivarDuplicado}
+                  deshabilitado={deshabilitado} onDesactivar={id => onDesactivarDuplicado?.(id)}
+                  onRevisar={() => onRevisarDuplicados?.()} />
               ) : p.origen === "crowcon" ? (
                 <>
                   <label className="grid gap-1">

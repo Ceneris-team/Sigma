@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../../db/schema';
@@ -63,6 +68,80 @@ const PATRON_MARCAS = PARSERS.map((p) => p.origen).join('|');
 /** Identidades disponibles en el catálogo de detectores y el inventario del espacio. */
 export class DetectoresImportacion {
   constructor(private readonly db: PostgresJsDatabase<typeof schema>) {}
+
+  /** SS-21 / DEF-47: resolver inventario duplicado sin exigir el módulo Equipos. */
+  async desactivarDuplicado(id: string, usuarioId: string | null) {
+    if (!usuarioId?.trim())
+      throw new UnauthorizedException(
+        'Identifica al usuario antes de resolver el detector.',
+      );
+    const programaId = programaIdParaNuevo();
+    return this.db.transaction(async (tx) => {
+      const [inicial] = await tx
+        .select()
+        .from(equipos)
+        .where(and(eq(equipos.id, id), eq(equipos.programaId, programaId)))
+        .limit(1);
+      if (!inicial)
+        throw new NotFoundException(
+          'El detector no está disponible en este espacio.',
+        );
+      // Orden común de bloqueo: dos peticiones no pueden desactivar ambos equipos.
+      const grupo = await tx
+        .select()
+        .from(equipos)
+        .where(
+          and(
+            eq(equipos.programaId, programaId),
+            sql`lower(btrim(${equipos.numeroSerie})) = ${normalizar(inicial.numeroSerie)}`,
+          ),
+        )
+        .orderBy(equipos.id)
+        .for('update');
+      const catalogo = await this.catalogo(tx);
+      const detector = grupo.find(
+        (d) => d.id === id && catalogo.some((c) => c.id === d.id),
+      );
+      if (!detector)
+        throw new NotFoundException(
+          'El detector no está disponible en este espacio.',
+        );
+      const activos = grupo.filter(
+        (d) => d.activo && catalogo.some((c) => c.id === d.id),
+      );
+      const ambiguo = PARSERS.some(
+        (p) =>
+          marcaCompatible(detector.marca, p.origen) &&
+          activos.filter((d) => marcaCompatible(d.marca, p.origen)).length > 1,
+      );
+      if (!detector.activo || !ambiguo)
+        throw new ConflictException(
+          'Solo se puede desactivar un duplicado activo; debe quedar otro detector compatible activo. Vuelve a revisar.',
+        );
+      await tx
+        .update(equipos)
+        .set({ activo: false, updatedAt: sql`now()` })
+        .where(and(eq(equipos.id, id), eq(equipos.programaId, programaId)));
+      await tx.insert(auditoriaAcciones).values({
+        usuarioId,
+        accion: 'gas_detector.desactivar_duplicado',
+        tablaAfectada: 'equipos',
+        registroId: id,
+        datosAntes: {
+          programaId,
+          numeroSerie: detector.numeroSerie,
+          activo: true,
+        },
+        datosDespues: {
+          programaId,
+          numeroSerie: detector.numeroSerie,
+          activo: false,
+          origen: 'SS-21/DEF-47',
+        },
+      });
+      return { id, numeroSerie: detector.numeroSerie, activo: false };
+    });
+  }
 
   async catalogo(db = this.db): Promise<DetectorCatalogo[]> {
     const inventario = await db
