@@ -1,0 +1,37 @@
+SS-34 · SS-111 · CP-205 · Simulacro de RPO y RTO en Lightsail (producción, clúster aparte 5433)
+Fecha: 2026-12-03 · script /opt/sigma-respaldos/restaurar-prueba-s3.sh (sha256 236135c1f8b5cca1…, 4071 bytes)
+Credencial: usuario IAM temporal de solo lectura (sigma-restauracion-temporal), borrado al terminar.
+
+ubuntu@ip-172-26-4-239:~$ sudo -u postgres psql -d postgres -c "create table if not exists drill_ht18 (id serial primary key, ts timestamptz not null default clock_timestamp())"
+CREATE TABLE
+ubuntu@ip-172-26-4-239:~$ sudo -u postgres env PGTZ=UTC bash -c 'cd /tmp; for i in $(seq 1 48); do psql -qAt -d postgres -c "insert into drill_ht18 default values"; sleep 10; done; echo "INCIDENTE (UTC): $(date -u +%FT%TZ)"; echo "Ultimo dato escrito antes del incidente: $(psql -qAt -d postgres -c "select max(ts) from drill_ht18")"; SQL_PUNTO="select max(ts) from drill_ht18" /opt/sigma-respaldos/restaurar-prueba-s3.sh'
+INCIDENTE (UTC): 2026-12-03T21:11:50Z
+Ultimo dato escrito antes del incidente: 2026-12-03 21:11:40.405846+00
+Respaldo base: base-20261201T220402Z.tar.gz
+tar: A lone zero block at 284164
+Base descargada y extraída: 2347 ms
+=== RESULTADO ===
+Inicio de la restauración (UTC):   2026-12-03T21:11:50Z
+Base disponible en la copia (UTC): 2026-12-03T21:12:10Z
+Último punto recuperado (UTC):       2026-12-03 21:09:39.841308+00
+Salió de recuperación: t
+Bases restauradas: almacen, eter_db, postgres, sigma_db
+Tablas (esquema public) restauradas en sigma_db: 83
+Tablas en sigma_db en producción:               83
+Usuarios restaurados: 22 · en producción ahora: 22
+Escribe con normalidad: 1
+RTO de la prueba (descargar + restaurar + disponible): 20106 ms
+Carpeta de prueba eliminada.
+
+Limpieza:
+ubuntu@ip-172-26-4-239:~$ sudo -u postgres psql -d postgres -c "drop table drill_ht18"
+DROP TABLE
+ubuntu@ip-172-26-4-239:~$ sudo bash -c "sed -i '/^\[restauracion\]/,\$d' /var/lib/postgresql/.aws/credentials"
+ubuntu@ip-172-26-4-239:~$ sudo grep -c restauracion /var/lib/postgresql/.aws/credentials; sudo -u postgres psql -Atc "select failed_count from pg_stat_archiver"
+0
+0
+
+Cálculo:
+RPO = 21:11:50 (incidente) − 21:09:39.84 (último punto recuperado) = 130 s (2 min 10 s) ≤ 900 s → cumple
+RTO = 21:12:10 (copia disponible) − 21:11:50 (incidente) = 20 s ≤ 14400 s → cumple
+Datos perdidos en el simulacro: las filas entre 21:09:39.8 y 21:11:40.4 (WAL aún sin archivar; archive_timeout = 300 s).
