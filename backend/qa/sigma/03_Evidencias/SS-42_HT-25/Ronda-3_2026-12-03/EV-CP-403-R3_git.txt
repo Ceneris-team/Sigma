@@ -1,0 +1,33 @@
+SS-42 / SS-267 · Ronda 3 · 03/12/2026 · CP-403 / DEF-49 / SS-306
+Rama qa_jorge: 9382593fadba440711aa27d3a8313f8931124518
+Referencia develop: 07ae3ac28d3979acac005b4301673b1bc0a6bb40
+PR #175 integrado mediante 07ae3ac2. Archivos del caso idénticos al merge.
+D-4 = True · Última migración en el código: 0148. El texto de despliegue del ADR indica 0148.
+U-1 = True · Llamadas directas en el código: 19. El ADR indica 19 y documenta InvitacionesService.consultar.
+Resultado: 2/2.
+
+Líneas del ADR que respaldan las comprobaciones:
+- Usos de plataforma. Hay 19 llamadas a `comoPlataforma(` en `backend/src` (sin
+| `InvitacionesService.consultar` (SS-44) | Ubica el token de la invitación antes de conocer su organización; la pantalla pública de aceptación no trae sesión. | La consulta corre con `comoTenant` de la invitación y rechaza las organizaciones suspendidas o inactivas. |
+`CADENA_MIGRACIONES` (`backend/src/db/migraciones.ts`, hoy hasta la 0148),
+
+Inventario de usos directos en backend/src (sin pruebas ni implementación del helper):
+HEAD:backend/src/common/owner-plataforma.interceptor.ts:27:      comoPlataforma('owner: administración de espacios', () =>
+HEAD:backend/src/modules/analisis-gases/importacion/importacion.service.ts:101:        await comoPlataforma('arranque: marcar cola del bump', () =>
+HEAD:backend/src/modules/ausencias/ausencias-sync.service.ts:67:    const { personalId, tenantId } = await comoPlataforma(
+HEAD:backend/src/modules/auth/auth.service.ts:172:    return comoPlataforma('login: programa y rol del usuario', () =>
+HEAD:backend/src/modules/auth/auth.service.ts:339:    return comoPlataforma('cambiar de espacio: validar membresía', () =>
+HEAD:backend/src/modules/auth/auth.service.ts:477:    return comoPlataforma('refresh: permisos del espacio de la sesión', () =>
+HEAD:backend/src/modules/cadenas-custodia/cadenas-custodia.service.ts:481:    const [firma] = await comoPlataforma('consulta pública de integridad por código aleatorio', () =>
+HEAD:backend/src/modules/monitoreo/exportacion-excel.service.ts:101:      await comoPlataforma('arranque: cerrar exportaciones interrumpidas', () =>
+HEAD:backend/src/modules/notificaciones-organizacion/notificaciones.service.ts:366:    await comoPlataforma('notificaciones: confirmar rebote SMTP', () =>
+HEAD:backend/src/modules/notificaciones-organizacion/notificaciones.service.ts:593:    return comoPlataforma(
+HEAD:backend/src/modules/organizaciones/organizaciones.service.ts:93:    const filas = await comoPlataforma(
+HEAD:backend/src/modules/organizaciones/organizaciones.service.ts:246:    const { eventos, historiaDesde } = await comoPlataforma(
+HEAD:backend/src/modules/organizaciones/organizaciones.service.ts:289:    return comoPlataforma('owner: panel Ceneris, auditoría', async () => {
+HEAD:backend/src/modules/organizaciones/organizaciones.service.ts:345:    return comoPlataforma(motivoPlataforma, () =>
+HEAD:backend/src/modules/programas/programa-contexto.service.ts:59:    const filas = await comoPlataforma('resolver el espacio de la petición', () =>
+HEAD:backend/src/modules/retencion/retencion.service.ts:194:      const programas = await comoPlataforma('retención: programas con trabajo pendiente', () =>
+HEAD:backend/src/modules/roles-tenant/rol-tenant-sesion.ts:45:  return comoPlataforma(
+HEAD:backend/src/modules/usuarios/invitaciones.service.ts:313:    const [porToken] = await comoPlataforma(
+HEAD:backend/src/modules/usuarios/invitaciones.service.ts:363:    const [porToken] = await comoPlataforma('aceptar invitación: ubicar el token', () =>
