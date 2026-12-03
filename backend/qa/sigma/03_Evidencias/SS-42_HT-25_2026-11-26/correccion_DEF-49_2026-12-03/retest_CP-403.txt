@@ -1,0 +1,35 @@
+SS-42 · DEF-49 (SS-306) · retest de CP-403 contra develop 08dc59cc + corrección del ADR-006 (v1.3)
+Fecha: 2026-12-03. Método de QA: comparar el ADR-006 con backend/src/db/migraciones.ts y contar las llamadas a comoPlataforma en backend/src sin pruebas ni el helper.
+
+## D-4 · cadena de migraciones
+Mayor número en CADENA_MIGRACIONES: 0148
+0147 y 0148 no crean tablas: backend/drizzle/0147_ss12_retirar_permiso_umbrales_editar.sql:0 backend/drizzle/0148_ss17_fuente_o2_lenguaje_claro.sql:0  (83 tablas con tenant_id se mantienen)
+ADR-006 (v1.3) menciona: 'hasta la 0148' x3 y '0137 a 0148: 18 migraciones y 14 tablas nuevas'
+
+## U-1 · llamadas a comoPlataforma(
+common/owner-plataforma.interceptor.ts:27:      comoPlataforma('owner: administración de 
+modules/analisis-gases/importacion/importacion.service.ts:101:        await comoPlataforma
+modules/ausencias/ausencias-sync.service.ts:67:    const { personalId, tenantId } = await 
+modules/auth/auth.service.ts:172:    return comoPlataforma('login: programa y rol del usua
+modules/auth/auth.service.ts:339:    return comoPlataforma('cambiar de espacio: validar me
+modules/auth/auth.service.ts:477:    return comoPlataforma('refresh: permisos del espacio 
+modules/cadenas-custodia/cadenas-custodia.service.ts:481:    const [firma] = await comoPla
+modules/monitoreo/exportacion-excel.service.ts:101:      await comoPlataforma('arranque: c
+modules/notificaciones-organizacion/notificaciones.service.ts:366:    await comoPlataforma
+modules/notificaciones-organizacion/notificaciones.service.ts:593:    return comoPlataform
+modules/organizaciones/organizaciones.service.ts:93:    const filas = await comoPlataforma
+modules/organizaciones/organizaciones.service.ts:246:    const { eventos, historiaDesde } 
+modules/organizaciones/organizaciones.service.ts:289:    return comoPlataforma('owner: pan
+modules/organizaciones/organizaciones.service.ts:345:    return comoPlataforma(motivoPlata
+modules/programas/programa-contexto.service.ts:59:    const filas = await comoPlataforma('
+modules/retencion/retencion.service.ts:194:      const programas = await comoPlataforma('r
+modules/roles-tenant/rol-tenant-sesion.ts:45:  return comoPlataforma(
+modules/usuarios/invitaciones.service.ts:313:    const [porToken] = await comoPlataforma(
+modules/usuarios/invitaciones.service.ts:363:    const [porToken] = await comoPlataforma('
+TOTAL: 19  (ADR-006 v1.3: 19; la nueva es InvitacionesService.consultar de SS-44, fila añadida a la tabla de usos)
+
+## Comprobación del texto del ADR
+0146 restantes en el ADR como cadena vigente: 0
+'18 llamadas' restantes: 0
+
+Resultado: D-4 cerrada (0148) y U-1 cerrada (19). Solo cambia documentación.
