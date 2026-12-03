@@ -1,0 +1,16 @@
+CP-269 · ADR-006 v1.2 frente al código de develop d5a41f8e · 01/12/2026
+
+OK    D-1 los pasos de despliegue no ejecutan «db:migrate -- <archivo>» :: []
+OK    D-2 los pasos usan «npm run db:migrate» sin argumento y luego db:rol-app
+OK    D-3 run-migrations.ts: con argumento filtra la cadena a ese archivo; sin argumento usa toda la CADENA_MIGRACIONES
+FALLA D-4 la cadena llega a la 0146 y el ADR lo dice :: 0148
+OK    D-5 el ADR nombra las 16 migraciones intermedias (0129–0134 y 0137–0146)
+OK    D-6 esas 16 migraciones están en CADENA_MIGRACIONES :: []
+FALLA U-1 el código tiene 18 llamadas a comoPlataforma( (sin pruebas) y el ADR dice 18 :: 19
+OK    U-2 cada uno de los 12 archivos con usos aparece en la tabla del ADR :: []
+OK    U-3 están las categorías que QA marcó como faltantes: integridad pública, notificaciones, panel del owner y rol de la sesión
+OK    E-1 ya no dice «implementada en la rama jorge»
+OK    E-2 el contexto cita 83 tablas (las cifras antiguas 69/71/73 quedan solo como históricas)
+OK    E-3 cita SS-42 / SS-267 además de SIG-845
+
+10 de 12 comprobaciones correctas
