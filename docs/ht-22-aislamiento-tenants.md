@@ -25,10 +25,16 @@ que se probó todo:
   B (hoy 83 de 83). Se corrige en `scripts/ht22/datos-tenants.ts`; solo se
   admite en `SIEMBRA_JUSTIFICADA`, con motivo.
 - **Cobertura incompleta:** un endpoint cuya petición de ataque *y* cuya
-  petición propia de A se cortan en validación o permisos (400/401/403/422) no se
-  atacó. Se arregla con un fixture en `scripts/ht22/fixtures.ts` (cuerpo, query,
-  rol o archivo válido) o, si no se puede atacar con un administrador de A
-  (solo owner, público, webhook), se declara en `EXCEPCIONES` con su motivo.
+  petición propia de A no llegan al servicio no se probó. «Llegar» exige pasar
+  validación y permisos **y** terminar sin error: 400, 401, 403, 422, 429, todo
+  5xx y la falta de respuesta cuentan como no llegó (SS-43 · DEF-33: un 500/500
+  no prueba el aislamiento). La regla está en `scripts/ht22/cobertura.ts` y la
+  suite la comprueba con casos sintéticos al arrancar (sale 2 si alguien la
+  rompe; `npm run test:ht22 -- --solo-clasificador` la corre sin base). Se
+  arregla con un fixture en `scripts/ht22/fixtures.ts` (cuerpo, query, rol o
+  archivo válido) o, si no se puede atacar con un administrador de A (solo
+  owner, público, webhook, o una dependencia que el entorno no tiene, como el
+  worker PDF con Redis), se declara en `EXCEPCIONES` con su motivo.
 
 **Qué mira el oráculo de lectura.** Además de la respuesta al intento dirigido
 a B, revisa lo que recibe A *en su propio programa* y el control: un listado sin

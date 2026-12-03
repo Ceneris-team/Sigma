@@ -38,6 +38,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import * as dotenv from 'dotenv';
 import postgres from 'postgres';
+import { endpointsSinCobertura, verificarClasificador } from './ht22/cobertura';
 
 const RAIZ = resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -145,6 +146,21 @@ const ORDEN: Record<string, number> = {
 };
 
 async function main() {
+  // SS-43 (CP-276): antes de tocar la base, el clasificador de cobertura se
+  // comprueba con casos sintéticos (500/500, 403/403, 502/sin respuesta…).
+  const fallosClasificador = verificarClasificador();
+  if (fallosClasificador.length) {
+    console.error(
+      'CLASIFICADOR DE COBERTURA INCORRECTO:\n' +
+        fallosClasificador.map((f) => `  - ${f}`).join('\n'),
+    );
+    process.exit(2);
+  }
+  console.log(
+    'Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).',
+  );
+  if (opcion('solo-clasificador')) return;
+
   const { admin: urlAdmin, app: urlApp, modo, base } = conexiones();
   if (modo === 'rls') await verificarRlsActivo(urlApp);
   fijarEntorno(urlApp, urlAdmin);
@@ -326,21 +342,10 @@ async function main() {
     const llegaron = new Set(
       resultados.filter((r) => r.llegoAlServicio).map((r) => r.firma),
     );
-    // SS-43 (DEF-33): un endpoint cuya petición propia Y la de ataque se cortan en
-    // validación o permisos (400/401/403/422) no se probó. Solo se admite si está
-    // en EXCEPCIONES con su motivo; de lo contrario falla la suite.
-    const sinCobertura = [
-      ...new Set(
-        resultados
-          .filter(
-            (r) =>
-              r.variante === 'B' &&
-              !r.llegoAlServicio &&
-              r.propioLlegoAlServicio === false,
-          )
-          .map((r) => r.firma),
-      ),
-    ].sort();
+    // SS-43 (DEF-33): un endpoint cuya petición propia Y la de ataque no llegan al
+    // servicio (validación, permisos, límite, error 5xx o sin respuesta) no se
+    // probó. Solo se admite si está en EXCEPCIONES con su motivo.
+    const sinCobertura = endpointsSinCobertura(resultados);
     const sinCoberturaJustificada = sinCobertura.filter((f) => EXCEPCIONES[f]);
     const sinCoberturaInjustificada = sinCobertura.filter(
       (f) => !EXCEPCIONES[f],
@@ -397,7 +402,7 @@ async function main() {
     }
     if (!autoprueba && !fugas.length && sinCoberturaInjustificada.length) {
       console.error(
-        `COBERTURA INCOMPLETA: ${sinCoberturaInjustificada.length} endpoints no llegan al servicio ni con los recursos de A (400/401/403/422) y no están en EXCEPCIONES:\n` +
+        `COBERTURA INCOMPLETA: ${sinCoberturaInjustificada.length} endpoints no llegan al servicio ni con los recursos de A (400/401/403/422/429, 5xx o sin respuesta) y no están en EXCEPCIONES:\n` +
           sinCoberturaInjustificada.map((f) => `  - ${f}`).join('\n') +
           '\nAgrega su fixture en scripts/ht22/fixtures.ts o justifícalo en EXCEPCIONES.',
       );

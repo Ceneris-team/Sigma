@@ -21,6 +21,7 @@
  *     recurso de B de uno inexistente).
  *   - AISLADO: B recibe exactamente lo mismo que algo que no existe.
  */
+import { llegoAlServicio } from './cobertura';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import request from 'supertest';
@@ -88,7 +89,7 @@ export interface Resultado {
   estadoControl: number;
   veredicto: Veredicto;
   motivo: string;
-  /** Si la petición con B pasó validación, permisos y llegó al servicio (no 400/401/403/422). */
+  /** Si la petición con B llegó al servicio y terminó sin error (ver cobertura.ts). */
   llegoAlServicio: boolean;
   /**
    * Control positivo: la misma petición con los recursos de A. Si A recibe
@@ -494,13 +495,11 @@ export class MotorCruzado {
       estadoControl: rc.estado,
       veredicto,
       motivo,
-      llegoAlServicio: ![400, 401, 403, 422, 0].includes(rb.estado),
+      llegoAlServicio: llegoAlServicio(rb.estado),
       ms: rb.ms + rc.ms,
       estadoPropio,
       propioLlegoAlServicio:
-        estadoPropio === undefined
-          ? undefined
-          : ![400, 401, 403, 422, 0].includes(estadoPropio),
+        estadoPropio === undefined ? undefined : llegoAlServicio(estadoPropio),
       propioVeDatos,
       respuestaPropia,
     };
