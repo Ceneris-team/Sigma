@@ -1,0 +1,45 @@
+Revisión estática | 08dc59cc0df5c7274a07aed85c3e2b7e468b1e04
+Sin cambios desde ronda 1 en el runner, migración 0143 y workflow indicados.
+OBS-172: la precondición y los datos sembrados por migraciones siguen presentes.
+OBS-173: permanece la incompatibilidad de nombres entre roles globales y roles_tenant.
+OBS-174: el workflow carece de disparador push. No se ejecutó Jest ni se verificó una corrida de Actions.
+
+origin/develop:backend/scripts/qa-ht20-organizaciones.ts:72:      assert.equal(r.n, 0, `La base debe estar vacía: ${tabla}`);
+origin/develop:backend/scripts/qa-ht20-organizaciones.ts:88:          'catalogo_opciones',
+origin/develop:backend/scripts/qa-ht20-organizaciones.ts:122:    await sql`INSERT INTO catalogo_opciones (campo,valor) VALUES ('cv_estado','Bueno')`;
+origin/develop:backend/scripts/qa-ht20-organizaciones.ts:161:      (await sql`SELECT tenant_id FROM catalogo_opciones`)[0].tenant_id,
+origin/develop:backend/scripts/qa-ht20-organizaciones.ts:359:        await sql`SELECT count(*)::int n FROM catalogo_opciones WHERE tenant_id=${demo.id}`
+
+origin/develop:backend/drizzle/0143_roles_tenant.sql:6:  nombre varchar(50) NOT NULL CHECK (nombre ~ '^[a-z][a-z0-9_]{1,49}$'),
+origin/develop:backend/drizzle/0143_roles_tenant.sql:54:  SELECT NEW.id, r.id, r.nombre, r.etiqueta, left(r.descripcion, 500),
+origin/develop:backend/drizzle/0143_roles_tenant.sql:58:  FROM public.roles r WHERE r.activo AND r.nombre <> 'owner'
+origin/develop:backend/drizzle/0143_roles_tenant.sql:63:CREATE TRIGGER organizaciones_precargar_roles AFTER INSERT ON public.organizaciones
+origin/develop:backend/drizzle/0143_roles_tenant.sql:66:SELECT o.id, r.id, r.nombre, r.etiqueta, left(r.descripcion, 500),
+origin/develop:backend/drizzle/0143_roles_tenant.sql:70:FROM public.organizaciones o CROSS JOIN public.roles r WHERE r.activo AND r.nombre <> 'owner'
+
+origin/develop:backend/src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:78:          VALUES (${`qa-hu12-${randomUUID().slice(0, 8)}`}, 'QA HU12') RETURNING id`)) as Fila[];
+origin/develop:backend/src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:81:          VALUES (${rol.id}, 'Técnico', 'HU12', ${`qa-hu12-${randomUUID()}@sigma.test`}, 'inutilizable-qa', ${p.id}) RETURNING id`)) as Fila[];
+
+origin/develop:.github/workflows/tenant-organizaciones.yml:4:  pull_request:
+origin/develop:.github/workflows/tenant-organizaciones.yml:6:  workflow_dispatch:
+origin/develop:.github/workflows/tenant-organizaciones.yml:47:        run: npx drizzle-kit push --force
+origin/develop:.github/workflows/tenant-organizaciones.yml:49:        run: npm run test:ht20
+
+Evidencia histórica de OBS-172:
+
+> backend@0.0.1 test:ht20
+> ts-node scripts/qa-ht20-organizaciones.ts
+
+AssertionError [ERR_ASSERTION]: La base debe estar vacía: catalogo_opciones
+
+247 !== 0
+
+    at main (<develop>\backend\scripts\qa-ht20-organizaciones.ts:72:14)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 247,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
