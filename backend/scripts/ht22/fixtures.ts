@@ -276,6 +276,42 @@ export const FIXTURES: Record<string, Fixture> = {
     }),
   },
   'POST /uploads/sustento': { archivo: pdf('sustento.pdf') },
+  // SS-43 (DEF-33): con la regla nueva (un 5xx no cuenta como cobertura) estos
+  // endpoints daban 500 también a A: les faltaba el cuerpo o el archivo válido.
+  'POST /personal/import': {
+    archivo: () =>
+      xlsx(
+        'Activos',
+        ['DNI', 'Nombres Completos'],
+        [['73000011', 'HT22 Importado Personal']],
+      ),
+  },
+  'POST /personal/sap/importar-excel': {
+    archivo: () =>
+      xlsx(
+        'SAP',
+        ['REGISTRO', 'APELLIDOS Y NOMBRES'],
+        [[990011, 'HT22 IMPORTADO SAP']],
+      ),
+  },
+  // Sin DTO de clase: el cuerpo no se puede deducir del inventario.
+  'POST /push-tokens': {
+    cuerpo: (j) => ({
+      token: `ht22-${marcaDe(j)}-${CORRIDA}`,
+      plataforma: 'web',
+    }),
+  },
+  'DELETE /push-tokens': {
+    cuerpo: (j) => ({ token: `ht22-${marcaDe(j)}-${CORRIDA}` }),
+  },
+  'POST /cadenas-custodia/generar': {
+    cuerpo: (j) => ({
+      proyectoId: idDe(j),
+      agenteId: idDe(j),
+      periodoInicio: RANGO.desde,
+      periodoFin: RANGO.hasta,
+    }),
+  },
 };
 
 /**
@@ -312,6 +348,10 @@ export const EXCEPCIONES: Record<string, string> = {
     PUBLICO + ' Integración con token.',
   'POST /notificaciones-organizacion/integracion/rebote':
     PUBLICO + ' Integración con token.',
+  // SS-43 (DEF-33): responde 503 a cualquiera mientras no haya REDIS_URL ni el
+  // worker PDF (HT-44). Se declara para que NO cuente como probado.
+  'GET /monitoreo/analisis-datos/reporte':
+    'Requiere REDIS_URL y el worker PDF (HT-44); sin ellos responde 503 a A y a B. HT-22 no lo puede ejercitar en este entorno y queda fuera de su cobertura.',
 };
 
 /** Fixture de un endpoint, si lo hay. */
