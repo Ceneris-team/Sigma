@@ -3,6 +3,9 @@
 # No toca el clúster en producción (5432) ni sube nada a S3: archive_mode va apagado.
 # Necesita una credencial de LECTURA en el perfil [restauracion] del archivo de credenciales.
 # Uso: sudo -u postgres /opt/sigma-respaldos/restaurar-prueba-s3.sh [AAAA-MM-DD HH:MM:SS+00]   (sin hora = hasta el último WAL)
+# Simulacro de RPO/RTO: pasar SQL_PUNTO (y DB_PUNTO, por defecto postgres) con una consulta que devuelva el último dato
+# recuperado, por ejemplo: sudo -u postgres env SQL_PUNTO="select max(ts) from drill_ht18" /opt/sigma-respaldos/restaurar-prueba-s3.sh
+# Con la hora del incidente anotada: RPO = incidente - último punto recuperado; RTO = servicio disponible - incidente.
 set -euo pipefail
 . /opt/sigma-respaldos/respaldos.env
 export AWS_SHARED_CREDENTIALS_FILE
@@ -11,6 +14,7 @@ PGBIN=/usr/lib/postgresql/14/bin; DEST=/var/lib/postgresql/restauracion_prueba; 
 OBJETIVO="${1:-}"
 ms() { date +%s%3N; }
 T0=$(ms)
+INICIO_UTC=$(date -u +%FT%TZ)
 if [ -d "$DEST/datos" ]; then "$PGBIN/pg_ctl" -D "$DEST/datos" -m immediate stop >/dev/null 2>&1 || true; fi
 rm -rf "$DEST"; mkdir -p "$DEST/datos"; chmod 700 "$DEST/datos"
 BASE=$(aws s3 ls "s3://$B/base/" --region "$R" --profile "$P" | sort | tail -1 | awk '{print $4}')
@@ -38,8 +42,12 @@ for _ in $(seq 1 300); do
   sleep 1
 done
 T1=$(ms)
+DISPONIBLE_UTC=$(date -u +%FT%TZ)
 Q() { "$PGBIN/psql" -h "$DEST" -p $PUERTO -d "$1" -Atc "$2"; }
 echo "=== RESULTADO ==="
+echo "Inicio de la restauración (UTC):   $INICIO_UTC"
+echo "Base disponible en la copia (UTC): $DISPONIBLE_UTC"
+[ -n "${SQL_PUNTO:-}" ] && echo "Último punto recuperado (UTC):       $(Q "${DB_PUNTO:-postgres}" "${SQL_PUNTO}")"
 echo "Salió de recuperación: $(Q postgres 'select not pg_is_in_recovery()')"
 echo "Bases restauradas: $(Q postgres "select string_agg(datname, ', ' order by datname) from pg_database where not datistemplate")"
 echo "Tablas (esquema public) restauradas en sigma_db: $(Q sigma_db "select count(*) from information_schema.tables where table_schema='public'")"
