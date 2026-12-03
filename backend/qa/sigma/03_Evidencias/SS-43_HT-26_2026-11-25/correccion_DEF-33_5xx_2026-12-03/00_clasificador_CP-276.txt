@@ -1,0 +1,18 @@
+SS-43 · DEF-33 (SS-283) · CP-276 · control de cobertura con respuestas de servidor
+Fecha: 2026-12-03 · base: develop 07ae3ac2 + SS-43_DEF-33_5xx.patch
+
+1) Autoverificación con la regla nueva (npm run test:ht22 -- --solo-clasificador):
+Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).
+salida 0
+
+2) Control negativo: se rompe la regla a propósito para que un 5xx cuente como "llegó" (estado < 600),
+es decir, el comportamiento anterior que encontró QA:
+CLASIFICADOR DE COBERTURA INCORRECTO:
+  - estado 500: se esperaba no llega
+  - estado 502: se esperaba no llega
+  - estado 503: se esperaba no llega
+  - estado 504: se esperaba no llega
+  - huecos ["GET /sintetico/403-403"]; se esperaba ["GET /sintetico/403-403","GET /sintetico/500-500","GET /sintetico/502-0"]
+salida 2
+Con la regla anterior, el 500/500 quedaba fuera de los huecos de cobertura (el falso positivo de CP-276).
+Restaurada la regla: salida 0.

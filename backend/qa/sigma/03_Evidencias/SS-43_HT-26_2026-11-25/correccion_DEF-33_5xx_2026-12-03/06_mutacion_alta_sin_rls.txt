@@ -1,0 +1,297 @@
+Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+SIG-270: 461 endpoints registrados (0 fuera de controladores); 83/83 tablas con tenant sembradas para A y B.
+!! [41/461] GET /cronograma/preview-bloques (B, administrador) B=200 ctrl=404 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …{"sede":{"id":"<V>","nombre":"HT22B-sedes_mineras-nombre","dias_traslado":0,"dias_induccio…
+!! [207/461] GET /personal/disponibilidad (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …1,"noDisponibles":0},"data":[{"personalId":"<V>","nombres":"HT22B-personal-nombres","apellidos":"HT22B-personal-apellido…
+!! [209/461] GET /personal/export (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …-turno</t></si><si><t>HT22A-personal-grupo_2</t></si><si><t>HT22B-personal-grupo</t></si><si><t>HT22B-personal-cod_sap</…
+!! [210/461] GET /personal/proyectos-asignables (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …[{"id":"b22b0000-0000-4000-b000-00000000000b","codigo":"HT22B-proyec…
+!! [220/461] GET /programas (B, administrador) B=200 ctrl=200 A=200+datos FUGA_LECTURA la respuesta trae datos de B: …:"HT22A-apellidos","email":"ht22a-admin@ht22.test"}},{"id":"b22b0000-0000-4000-b000-00000000000b","tenantId":"b22b0000-0…
+!! [226/461] GET /proyectos/:id/personal/disponible (B, administrador) B=404 ctrl=404 A=200+datos FUGA_LECTURA la respuesta a A en su propio programa trae datos de B: …gimen":false,"diasDescansoAcumulados":"0.5"},{"personalId":"b22b0000-0000-4000-b000-00000000000b","nombres":"HT22B-perso…
+!! [250/461] POST /ajustes-descanso (B, administrador) B=201 ctrl=404 A=201+datos FUGA_ESCRITURA cambió B en: personal, ajustes_descanso
+{"evento":"cadena_pdf_generada","ms":131.28190000000177,"exito":false}
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 creado
+[SIGMA:importarEquipos] Resumen: filas=2, creados=1, omitidos=0, vacias=0, errores=0
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 omitido_bd
+[SIGMA:importarEquipos] Resumen: filas=2, creados=0, omitidos=1, vacias=0, errores=0
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 omitido_bd
+[SIGMA:importarEquipos] Resumen: filas=2, creados=0, omitidos=1, vacias=0, errores=0
+!! [350/461] POST /proyectos/:id/basico/preview (ruta-A, administrador) B=200 ctrl=404 A=- FUGA_LECTURA la respuesta trae datos de B: …,"anterior":"a22a0000-0000-4000-a000-00000000000a","nuevo":"HT22B-sedes_mineras-nombre"},{"campo":"cliente","anterior":"…
+!! [352/461] POST /proyectos/:id/personal (ruta-A, administrador) B=409 ctrl=404 A=- FUGA_LECTURA la respuesta trae datos de B: …{"message":"HT22B-personal-nombres HT22B-personal-apellidos ya está asig…
+!! [354/461] POST /proyectos/:proyectoId/equipos (ruta-A, administrador) B=409 ctrl=404 A=- FUGA_LECTURA la respuesta trae datos de B: …gnación. Revisa los siguientes errores:","errores":["Equipo HT22B-equipos-numero_serie: Calibración vencida.","Equipo HT…
+!! [365/461] POST /usuarios (B, administrador) B=201 ctrl=404 A=201+datos FUGA_ESCRITURA cambió B en: usuario_programa_rol, usuarios
+!! [401/461] PATCH /equipos/alertas/calibracion/:id/leer (B, administrador) B=204 ctrl=204 A=204 FUGA_ESCRITURA cambió B en: alertas_vencimiento
+!! [402/461] PATCH /informes/aprobar (B, administrador) B=200 ctrl=404 A=200 FUGA_ESCRITURA cambió B en: informes, informe_versiones
+  · A se quedó sin filas en cronograma_dias: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en exportacion_columnas_agente: se resiembra
+  · A se quedó sin filas en jornadas_campo: se resiembra
+  · A se quedó sin filas en proyecto_headcounts: se resiembra
+  · A se quedó sin filas en roles_tenant_asignaciones: se resiembra
+
+SIG-271 (sin-rls): 461/461 endpoints, 493 intentos (254 lecturas, 239 escrituras); 394 endpoints pasaron validación y permisos. Fugas: 13.
+Evidencias en C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\reportes\ht22
+
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+[31m[Nest] 11132  - [39m03/12/2026, 3:19:15 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: insert into "contadores_codigo_ficha" ("tenant_id", "id", "proyecto_id", "agente_id", "subtipo", "contador", "actualizado_en") values (NULL::uuid, default, $1, $2, $3, $4, default) on conflict ("proyecto_id","agente_id","subtipo") do update set "contador" = "contadores_codigo_ficha"."contador" + 1, "actualizado_en" = now() returning "contador"
+params: a22a0000-0000-4000-a000-00000000000a,3d7e95ff-c6d6-4bab-ade2-883f65593aed,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CodigosFichaService.generarCodigo (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\monitoreo\codigos-ficha.service.ts:48:28)
+    at async MonitoreoGasesService.generarCodigoEvaluacion (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\monitoreo\monitoreo-gases.service.ts:50:26)
+    at async MonitoreoGasesService.obtenerPrefill (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\monitoreo\monitoreo-gases.service.ts:158:30)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'insert into "contadores_codigo_ficha" ("tenant_id", "id", "proyecto_id", "agente_id", "subtipo", "contador", "actualizado_en") values (NULL::uuid, default, $1, $2, $3, $4, default) on conflict ("proyecto_id","agente_id","subtipo") do update set "contador" = "contadores_codigo_ficha"."contador" + 1, "actualizado_en" = now() returning "contador"'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m,
+    [32m'3d7e95ff-c6d6-4bab-ade2-883f65593aed'[39m,
+    [32m''[39m,
+    [33m1[39m
+  ],
+  cause: PostgresError: HT-20: contadores_codigo_ficha.agente_id cruza organizaciones
+      at ErrorResponse (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'PL/pgSQL function ht20_asignar_tenant() line 19 at RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+[31m[Nest] 11132  - [39m03/12/2026, 3:19:28 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: insert into "equipos" ("tenant_id", "id", "tipo_equipo_id", "numero_serie", "nombre_modelo", "marca", "estado_calibracion", "fecha_proxima_calibracion", "estado_operatividad", "ubicacion", "proyecto_asignado_id", "fecha_retorno_estimada", "activo", "programa_id", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, default, $6, $7, default, default, $8, $9, default, default) returning "tenant_id", "id", "tipo_equipo_id", "numero_serie", "nombre_modelo", "marca", "estado_calibracion", "fecha_proxima_calibracion", "estado_operatividad", "ubicacion", "proyecto_asignado_id", "fecha_retorno_estimada", "activo", "programa_id", "created_at", "updated_at"
+params: b22b0000-0000-4000-b000-00000000000b,HT22B-NUEVO-1,,,sin_certificado,operativo,OFICINA,true,a22a0000-0000-4000-a000-00000000000a
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async EquiposService.crearEquipo (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\equipos\equipos.service.ts:602:21)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'insert into "equipos" ("tenant_id", "id", "tipo_equipo_id", "numero_serie", "nombre_modelo", "marca", "estado_calibracion", "fecha_proxima_calibracion", "estado_operatividad", "ubicacion", "proyecto_asignado_id", "fecha_retorno_estimada", "activo", "programa_id", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, default, $6, $7, default, default, $8, $9, default, default) returning "tenant_id", "id", "tipo_equipo_id", "numero_serie", "nombre_modelo", "marca", "estado_calibracion", "fecha_proxima_calibracion", "estado_operatividad", "ubicacion", "proyecto_asignado_id", "fecha_retorno_estimada", "activo", "programa_id", "created_at", "updated_at"'[39m,
+  params: [
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [32m'HT22B-NUEVO-1'[39m,
+    [1mnull[22m,
+    [1mnull[22m,
+    [32m'sin_certificado'[39m,
+    [32m'operativo'[39m,
+    [32m'OFICINA'[39m,
+    [33mtrue[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m
+  ],
+  cause: PostgresError: HT-20: equipos.programa_id cruza organizaciones
+      at ErrorResponse (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'PL/pgSQL function ht20_asignar_tenant() line 19 at RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+[31m[Nest] 11132  - [39m03/12/2026, 3:19:38 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: insert into "personal" ("tenant_id", "id", "dni", "nombres", "apellidos", "nombres_completos", "cargo", "area_nombre", "cod_sap", "fecha_ingreso", "sub_area_nombre", "guardia_sap", "frente", "proyecto_rrhh", "turno", "grupo", "grupo_2", "sede_id", "programa_origen_id", "disponibilidad", "dias_descanso_acumulados", "saldo_vacaciones", "fecha_retorno_estimada", "activo", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, $6, $7, $8, $9, default, default, default, default, default, default, $10, $11, $12, default, default, default, $13, default, default) returning "id"
+params: 72000002,HT22A-nombres,HT22A-apellidos,HT22A-apellidos, HT22A-nombres,,,HT22B-personal-cod_sap,,,b22b0000-0000-4000-b000-00000000000b,a22a0000-0000-4000-a000-00000000000a,disponible,true
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PersonalService.crearIndividual (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal.service.ts:1239:9)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'insert into "personal" ("tenant_id", "id", "dni", "nombres", "apellidos", "nombres_completos", "cargo", "area_nombre", "cod_sap", "fecha_ingreso", "sub_area_nombre", "guardia_sap", "frente", "proyecto_rrhh", "turno", "grupo", "grupo_2", "sede_id", "programa_origen_id", "disponibilidad", "dias_descanso_acumulados", "saldo_vacaciones", "fecha_retorno_estimada", "activo", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, $6, $7, $8, $9, default, default, default, default, default, default, $10, $11, $12, default, default, default, $13, default, default) returning "id"'[39m,
+  params: [
+    [32m'72000002'[39m,
+    [32m'HT22A-nombres'[39m,
+    [32m'HT22A-apellidos'[39m,
+    [32m'HT22A-apellidos, HT22A-nombres'[39m,
+    [1mnull[22m,
+    [1mnull[22m,
+    [32m'HT22B-personal-cod_sap'[39m,
+    [1mnull[22m,
+    [1mnull[22m,
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m,
+    [32m'disponible'[39m,
+    [33mtrue[39m
+  ],
+  cause: PostgresError: HT-20: personal.programa_origen_id cruza organizaciones
+      at ErrorResponse (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'PL/pgSQL function ht20_asignar_tenant() line 19 at RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+[31m[Nest] 11132  - [39m03/12/2026, 3:19:46 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI/SAP y Apellidos y Nombres (p. ej. hoja «Activos»).
+    at parsearExcelHeadcounts (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\headcounts\headcounts-excel.parser.ts:215:11)
+    at async HeadcountsService.importarExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\headcounts\headcounts.service.ts:81:19)
+[31m[Nest] 11132  - [39m03/12/2026, 3:19:46 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: insert into "proyectos" ("tenant_id", "id", "codigo", "nombre", "cliente_id", "sede_minera_id", "programa_id", "tipo_servicio", "fecha_inicio", "fecha_fin", "dias_traslado", "dias_induccion", "headcount", "estado", "sustento_doc_url", "sustento_doc_nombre", "alerta_facturacion", "puntos_totales_monitoreo", "encargado_personal_id", "puntaje_lider", "puntaje_lider_registrado_en", "puntaje_lider_comentario", "puntaje_lider_registrado_por", "creado_por", "activo", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, default, $6, $7, $8, $9, $10, $11, default, default, $12, default, default, default, default, default, default, $13, default, default, default) returning "tenant_id", "id", "codigo", "nombre", "cliente_id", "sede_minera_id", "programa_id", "tipo_servicio", "fecha_inicio", "fecha_fin", "dias_traslado", "dias_induccion", "headcount", "estado", "sustento_doc_url", "sustento_doc_nombre", "alerta_facturacion", "puntos_totales_monitoreo", "encargado_personal_id", "puntaje_lider", "puntaje_lider_registrado_en", "puntaje_lider_comentario", "puntaje_lider_registrado_por", "creado_por", "activo", "created_at", "updated_at"
+params: HT22A-0002,HT22A-nombre,995a8b98-8b86-4dd6-a151-e0176e064575,b22b0000-0000-4000-b000-00000000000b,a22a0000-0000-4000-a000-00000000000a,2026-11-12,2026-11-12,0,0,0,en_planificacion,false,a22a0000-0000-4000-a000-0000000000a1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async ProyectosService.crearParaPrograma (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\proyectos\proyectos.service.ts:358:29)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'insert into "proyectos" ("tenant_id", "id", "codigo", "nombre", "cliente_id", "sede_minera_id", "programa_id", "tipo_servicio", "fecha_inicio", "fecha_fin", "dias_traslado", "dias_induccion", "headcount", "estado", "sustento_doc_url", "sustento_doc_nombre", "alerta_facturacion", "puntos_totales_monitoreo", "encargado_personal_id", "puntaje_lider", "puntaje_lider_registrado_en", "puntaje_lider_comentario", "puntaje_lider_registrado_por", "creado_por", "activo", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, $3, $4, $5, default, $6, $7, $8, $9, $10, $11, default, default, $12, default, default, default, default, default, default, $13, default, default, default) returning "tenant_id", "id", "codigo", "nombre", "cliente_id", "sede_minera_id", "programa_id", "tipo_servicio", "fecha_inicio", "fecha_fin", "dias_traslado", "dias_induccion", "headcount", "estado", "sustento_doc_url", "sustento_doc_nombre", "alerta_facturacion", "puntos_totales_monitoreo", "encargado_personal_id", "puntaje_lider", "puntaje_lider_registrado_en", "puntaje_lider_comentario", "puntaje_lider_registrado_por", "creado_por", "activo", "created_at", "updated_at"'[39m,
+  params: [
+    [32m'HT22A-0002'[39m,
+    [32m'HT22A-nombre'[39m,
+    [32m'995a8b98-8b86-4dd6-a151-e0176e064575'[39m,
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m,
+    [32m'2026-11-12'[39m,
+    [32m'2026-11-12'[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [32m'en_planificacion'[39m,
+    [33mfalse[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m
+  ],
+  cause: PostgresError: HT-20: proyectos.sede_minera_id cruza organizaciones
+      at ErrorResponse (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'PL/pgSQL function ht20_asignar_tenant() line 19 at RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+[31m[Nest] 11132  - [39m03/12/2026, 3:19:47 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron datos. Usa hojas nombradas YYYY-MM o columnas: Mes, Headcount, Días de inducción, Días de traslado.
+    at parsearExcelSedeIndividual (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\sedes-mineras\sedes-excel.parser.ts:235:11)
+    at async SedesMinérasService.importarExcelSede (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\sedes-mineras\sedes-mineras.service.ts:328:19)
+[31m[Nest] 11132  - [39m03/12/2026, 3:19:58 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarArchivoEquipo (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\monitoreo\monitoreo.service.ts:2306:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+[31m[Nest] 11132  - [39m03/12/2026, 3:19:59 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarFotoFicha (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\monitoreo\monitoreo.service.ts:4568:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+[31m[Nest] 11132  - [39m03/12/2026, 3:20:00 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "proyectos" set "cliente_id" = $1, "sede_minera_id" = $2, "dias_traslado" = $3, "dias_induccion" = $4, "headcount" = $5, "updated_at" = $6 where "proyectos"."id" = $7
+params: b22b0000-0000-4000-b000-00000000000b,b22b0000-0000-4000-b000-00000000000b,0,0,0,2026-12-03T20:20:00.764Z,a22a0000-0000-4000-a000-00000000000a
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\proyectos\proyectos.service.ts:769:7
+    at async scope (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:260:18)
+    at async sql.begin (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:243:14)
+    at async ProyectosService.actualizarBasico (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\proyectos\proyectos.service.ts:768:5)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "proyectos" set "cliente_id" = $1, "sede_minera_id" = $2, "dias_traslado" = $3, "dias_induccion" = $4, "headcount" = $5, "updated_at" = $6 where "proyectos"."id" = $7'[39m,
+  params: [
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [32m'2026-12-03T20:20:00.764Z'[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m
+  ],
+  cause: PostgresError: HT-20: proyectos.cliente_id cruza organizaciones
+      at ErrorResponse (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'PL/pgSQL function ht20_asignar_tenant() line 19 at RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+[31m[Nest] 11132  - [39m03/12/2026, 3:20:01 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "proyectos" set "sede_minera_id" = $1, "dias_traslado" = $2, "dias_induccion" = $3, "headcount" = $4, "updated_at" = $5 where "proyectos"."id" = $6
+params: b22b0000-0000-4000-b000-00000000000b,0,0,0,2026-12-03T20:20:01.471Z,a22a0000-0000-4000-a000-00000000000a
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\proyectos\proyectos.service.ts:1007:7
+    at async scope (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:260:18)
+    at async sql.begin (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:243:14)
+    at async ProyectosService.actualizarSede (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\proyectos\proyectos.service.ts:1006:5)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "proyectos" set "sede_minera_id" = $1, "dias_traslado" = $2, "dias_induccion" = $3, "headcount" = $4, "updated_at" = $5 where "proyectos"."id" = $6'[39m,
+  params: [
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [32m'2026-12-03T20:20:01.471Z'[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m
+  ],
+  cause: PostgresError: HT-20: proyectos.sede_minera_id cruza organizaciones
+      at ErrorResponse (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'PL/pgSQL function ht20_asignar_tenant() line 19 at RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3923'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}

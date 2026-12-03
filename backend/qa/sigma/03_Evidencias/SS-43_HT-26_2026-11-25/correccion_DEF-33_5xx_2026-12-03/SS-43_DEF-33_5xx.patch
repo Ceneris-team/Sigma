@@ -1,0 +1,289 @@
+diff --git a/backend/scripts/ht22/cobertura.ts b/backend/scripts/ht22/cobertura.ts
+new file mode 100644
+index 00000000..dfc91600
+--- /dev/null
++++ b/backend/scripts/ht22/cobertura.ts
+@@ -0,0 +1,94 @@
++/**
++ * SS-43 (DEF-33 · CP-276): cuándo un intento prueba el aislamiento.
++ *
++ * Una respuesta solo cuenta como «llegó al servicio» si la petición pasó
++ * validación y permisos Y el servicio terminó sin error. En estos casos no se
++ * puede afirmar nada sobre el aislamiento y el intento queda inconcluso:
++ * - 400, 401, 403, 422: se cortó en validación, sesión o permisos;
++ * - 429: el límite de peticiones la frenó;
++ * - 5xx: el servidor falló (la consulta pudo no ejecutarse o abortar a medias);
++ * - 0: no hubo respuesta.
++ * 404 y 409 sí cuentan: son la respuesta esperada cuando B pide algo de A.
++ */
++const CORTADA_ANTES = [400, 401, 403, 422, 429];
++
++export function llegoAlServicio(estado: number): boolean {
++  return estado >= 200 && estado < 500 && !CORTADA_ANTES.includes(estado);
++}
++
++export interface IntentoCobertura {
++  firma: string;
++  variante: 'B' | 'ruta-A';
++  llegoAlServicio: boolean;
++  propioLlegoAlServicio?: boolean;
++}
++
++/**
++ * Endpoints sin cobertura: ni el ataque con B ni la petición propia de A
++ * llegaron al servicio. Solo se admiten si están en EXCEPCIONES con su motivo.
++ */
++export function endpointsSinCobertura(intentos: IntentoCobertura[]): string[] {
++  return [
++    ...new Set(
++      intentos
++        .filter(
++          (r) =>
++            r.variante === 'B' &&
++            !r.llegoAlServicio &&
++            r.propioLlegoAlServicio === false,
++        )
++        .map((r) => r.firma),
++    ),
++  ].sort();
++}
++
++/** Casos sintéticos que la suite comprueba en cada corrida (incluye el 500/500 de CP-276). */
++export function verificarClasificador(): string[] {
++  const errores: string[] = [];
++  const estados: [number, boolean][] = [
++    [200, true],
++    [201, true],
++    [204, true],
++    [404, true],
++    [409, true],
++    [400, false],
++    [401, false],
++    [403, false],
++    [422, false],
++    [429, false],
++    [500, false],
++    [502, false],
++    [503, false],
++    [504, false],
++    [0, false],
++  ];
++  for (const [estado, esperado] of estados)
++    if (llegoAlServicio(estado) !== esperado)
++      errores.push(
++        `estado ${estado}: se esperaba ${esperado ? 'llega' : 'no llega'}`,
++      );
++
++  const intento = (firma: string, b: number, a: number): IntentoCobertura => ({
++    firma,
++    variante: 'B',
++    llegoAlServicio: llegoAlServicio(b),
++    propioLlegoAlServicio: llegoAlServicio(a),
++  });
++  const huecos = endpointsSinCobertura([
++    intento('GET /sintetico/500-500', 500, 500),
++    intento('GET /sintetico/403-403', 403, 403),
++    intento('GET /sintetico/502-0', 502, 0),
++    intento('GET /sintetico/404-200', 404, 200),
++    intento('GET /sintetico/500-200', 500, 200),
++  ]);
++  const esperados = [
++    'GET /sintetico/403-403',
++    'GET /sintetico/500-500',
++    'GET /sintetico/502-0',
++  ];
++  if (JSON.stringify(huecos) !== JSON.stringify(esperados))
++    errores.push(
++      `huecos ${JSON.stringify(huecos)}; se esperaba ${JSON.stringify(esperados)}`,
++    );
++  return errores;
++}
+diff --git a/backend/scripts/ht22/fixtures.ts b/backend/scripts/ht22/fixtures.ts
+index cec04862..cb3adcf1 100644
+--- a/backend/scripts/ht22/fixtures.ts
++++ b/backend/scripts/ht22/fixtures.ts
+@@ -276,6 +276,42 @@ export const FIXTURES: Record<string, Fixture> = {
+     }),
+   },
+   'POST /uploads/sustento': { archivo: pdf('sustento.pdf') },
++  // SS-43 (DEF-33): con la regla nueva (un 5xx no cuenta como cobertura) estos
++  // endpoints daban 500 también a A: les faltaba el cuerpo o el archivo válido.
++  'POST /personal/import': {
++    archivo: () =>
++      xlsx(
++        'Activos',
++        ['DNI', 'Nombres Completos'],
++        [['73000011', 'HT22 Importado Personal']],
++      ),
++  },
++  'POST /personal/sap/importar-excel': {
++    archivo: () =>
++      xlsx(
++        'SAP',
++        ['REGISTRO', 'APELLIDOS Y NOMBRES'],
++        [[990011, 'HT22 IMPORTADO SAP']],
++      ),
++  },
++  // Sin DTO de clase: el cuerpo no se puede deducir del inventario.
++  'POST /push-tokens': {
++    cuerpo: (j) => ({
++      token: `ht22-${marcaDe(j)}-${CORRIDA}`,
++      plataforma: 'web',
++    }),
++  },
++  'DELETE /push-tokens': {
++    cuerpo: (j) => ({ token: `ht22-${marcaDe(j)}-${CORRIDA}` }),
++  },
++  'POST /cadenas-custodia/generar': {
++    cuerpo: (j) => ({
++      proyectoId: idDe(j),
++      agenteId: idDe(j),
++      periodoInicio: RANGO.desde,
++      periodoFin: RANGO.hasta,
++    }),
++  },
+ };
+ 
+ /**
+@@ -312,6 +348,10 @@ export const EXCEPCIONES: Record<string, string> = {
+     PUBLICO + ' Integración con token.',
+   'POST /notificaciones-organizacion/integracion/rebote':
+     PUBLICO + ' Integración con token.',
++  // SS-43 (DEF-33): responde 503 a cualquiera mientras no haya REDIS_URL ni el
++  // worker PDF (HT-44). Se declara para que NO cuente como probado.
++  'GET /monitoreo/analisis-datos/reporte':
++    'Requiere REDIS_URL y el worker PDF (HT-44); sin ellos responde 503 a A y a B. HT-22 no lo puede ejercitar en este entorno y queda fuera de su cobertura.',
+ };
+ 
+ /** Fixture de un endpoint, si lo hay. */
+diff --git a/backend/scripts/ht22/intentos-cruzados.ts b/backend/scripts/ht22/intentos-cruzados.ts
+index 5955433e..aabd91eb 100644
+--- a/backend/scripts/ht22/intentos-cruzados.ts
++++ b/backend/scripts/ht22/intentos-cruzados.ts
+@@ -21,6 +21,7 @@
+  *     recurso de B de uno inexistente).
+  *   - AISLADO: B recibe exactamente lo mismo que algo que no existe.
+  */
++import { llegoAlServicio } from './cobertura';
+ import { randomUUID } from 'node:crypto';
+ import type { Server } from 'node:http';
+ import request from 'supertest';
+@@ -88,7 +89,7 @@ export interface Resultado {
+   estadoControl: number;
+   veredicto: Veredicto;
+   motivo: string;
+-  /** Si la petición con B pasó validación, permisos y llegó al servicio (no 400/401/403/422). */
++  /** Si la petición con B llegó al servicio y terminó sin error (ver cobertura.ts). */
+   llegoAlServicio: boolean;
+   /**
+    * Control positivo: la misma petición con los recursos de A. Si A recibe
+@@ -494,13 +495,11 @@ export class MotorCruzado {
+       estadoControl: rc.estado,
+       veredicto,
+       motivo,
+-      llegoAlServicio: ![400, 401, 403, 422, 0].includes(rb.estado),
++      llegoAlServicio: llegoAlServicio(rb.estado),
+       ms: rb.ms + rc.ms,
+       estadoPropio,
+       propioLlegoAlServicio:
+-        estadoPropio === undefined
+-          ? undefined
+-          : ![400, 401, 403, 422, 0].includes(estadoPropio),
++        estadoPropio === undefined ? undefined : llegoAlServicio(estadoPropio),
+       propioVeDatos,
+       respuestaPropia,
+     };
+diff --git a/backend/scripts/qa-ht22-aislamiento.ts b/backend/scripts/qa-ht22-aislamiento.ts
+index edcff137..7aa2fcd6 100644
+--- a/backend/scripts/qa-ht22-aislamiento.ts
++++ b/backend/scripts/qa-ht22-aislamiento.ts
+@@ -38,6 +38,7 @@ import { tmpdir } from 'node:os';
+ import { join, resolve } from 'node:path';
+ import * as dotenv from 'dotenv';
+ import postgres from 'postgres';
++import { endpointsSinCobertura, verificarClasificador } from './ht22/cobertura';
+ 
+ const RAIZ = resolve(__dirname, '..');
+ const args = process.argv.slice(2);
+@@ -145,6 +146,21 @@ const ORDEN: Record<string, number> = {
+ };
+ 
+ async function main() {
++  // SS-43 (CP-276): antes de tocar la base, el clasificador de cobertura se
++  // comprueba con casos sintéticos (500/500, 403/403, 502/sin respuesta…).
++  const fallosClasificador = verificarClasificador();
++  if (fallosClasificador.length) {
++    console.error(
++      'CLASIFICADOR DE COBERTURA INCORRECTO:\n' +
++        fallosClasificador.map((f) => `  - ${f}`).join('\n'),
++    );
++    process.exit(2);
++  }
++  console.log(
++    'Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).',
++  );
++  if (opcion('solo-clasificador')) return;
++
+   const { admin: urlAdmin, app: urlApp, modo, base } = conexiones();
+   if (modo === 'rls') await verificarRlsActivo(urlApp);
+   fijarEntorno(urlApp, urlAdmin);
+@@ -326,21 +342,10 @@ async function main() {
+     const llegaron = new Set(
+       resultados.filter((r) => r.llegoAlServicio).map((r) => r.firma),
+     );
+-    // SS-43 (DEF-33): un endpoint cuya petición propia Y la de ataque se cortan en
+-    // validación o permisos (400/401/403/422) no se probó. Solo se admite si está
+-    // en EXCEPCIONES con su motivo; de lo contrario falla la suite.
+-    const sinCobertura = [
+-      ...new Set(
+-        resultados
+-          .filter(
+-            (r) =>
+-              r.variante === 'B' &&
+-              !r.llegoAlServicio &&
+-              r.propioLlegoAlServicio === false,
+-          )
+-          .map((r) => r.firma),
+-      ),
+-    ].sort();
++    // SS-43 (DEF-33): un endpoint cuya petición propia Y la de ataque no llegan al
++    // servicio (validación, permisos, límite, error 5xx o sin respuesta) no se
++    // probó. Solo se admite si está en EXCEPCIONES con su motivo.
++    const sinCobertura = endpointsSinCobertura(resultados);
+     const sinCoberturaJustificada = sinCobertura.filter((f) => EXCEPCIONES[f]);
+     const sinCoberturaInjustificada = sinCobertura.filter(
+       (f) => !EXCEPCIONES[f],
+@@ -397,7 +402,7 @@ async function main() {
+     }
+     if (!autoprueba && !fugas.length && sinCoberturaInjustificada.length) {
+       console.error(
+-        `COBERTURA INCOMPLETA: ${sinCoberturaInjustificada.length} endpoints no llegan al servicio ni con los recursos de A (400/401/403/422) y no están en EXCEPCIONES:\n` +
++        `COBERTURA INCOMPLETA: ${sinCoberturaInjustificada.length} endpoints no llegan al servicio ni con los recursos de A (400/401/403/422/429, 5xx o sin respuesta) y no están en EXCEPCIONES:\n` +
+           sinCoberturaInjustificada.map((f) => `  - ${f}`).join('\n') +
+           '\nAgrega su fixture en scripts/ht22/fixtures.ts o justifícalo en EXCEPCIONES.',
+       );
+diff --git a/docs/ht-22-aislamiento-tenants.md b/docs/ht-22-aislamiento-tenants.md
+index e4aa8b82..52103166 100644
+--- a/docs/ht-22-aislamiento-tenants.md
++++ b/docs/ht-22-aislamiento-tenants.md
+@@ -25,10 +25,16 @@ que se probó todo:
+   B (hoy 83 de 83). Se corrige en `scripts/ht22/datos-tenants.ts`; solo se
+   admite en `SIEMBRA_JUSTIFICADA`, con motivo.
+ - **Cobertura incompleta:** un endpoint cuya petición de ataque *y* cuya
+-  petición propia de A se cortan en validación o permisos (400/401/403/422) no se
+-  atacó. Se arregla con un fixture en `scripts/ht22/fixtures.ts` (cuerpo, query,
+-  rol o archivo válido) o, si no se puede atacar con un administrador de A
+-  (solo owner, público, webhook), se declara en `EXCEPCIONES` con su motivo.
++  petición propia de A no llegan al servicio no se probó. «Llegar» exige pasar
++  validación y permisos **y** terminar sin error: 400, 401, 403, 422, 429, todo
++  5xx y la falta de respuesta cuentan como no llegó (SS-43 · DEF-33: un 500/500
++  no prueba el aislamiento). La regla está en `scripts/ht22/cobertura.ts` y la
++  suite la comprueba con casos sintéticos al arrancar (sale 2 si alguien la
++  rompe; `npm run test:ht22 -- --solo-clasificador` la corre sin base). Se
++  arregla con un fixture en `scripts/ht22/fixtures.ts` (cuerpo, query, rol o
++  archivo válido) o, si no se puede atacar con un administrador de A (solo
++  owner, público, webhook, o una dependencia que el entorno no tiene, como el
++  worker PDF con Redis), se declara en `EXCEPCIONES` con su motivo.
+ 
+ **Qué mira el oráculo de lectura.** Además de la respuesta al intento dirigido
+ a B, revisa lo que recibe A *en su propio programa* y el control: un listado sin
