@@ -1,0 +1,290 @@
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+SIG-270: 459 endpoints registrados (0 fuera de controladores); 83/83 tablas con tenant sembradas para A y B.
+{"evento":"cadena_pdf_generada","ms":5.972299999993993,"exito":false}
+{"evento":"cadena_pdf_generada","ms":1.9606000000057975,"exito":false}
+{"evento":"cadena_pdf_generada","ms":1.9807000000000698,"exito":false}
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 creado
+[SIGMA:importarEquipos] Resumen: filas=2, creados=1, omitidos=0, vacias=0, errores=0
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 omitido_bd
+[SIGMA:importarEquipos] Resumen: filas=2, creados=0, omitidos=1, vacias=0, errores=0
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 omitido_bd
+[SIGMA:importarEquipos] Resumen: filas=2, creados=0, omitidos=1, vacias=0, errores=0
+  · A se quedó sin filas en cronograma_dias: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en exportacion_columnas_agente: se resiembra
+  · A se quedó sin filas en jornadas_campo: se resiembra
+  · A se quedó sin filas en proyecto_headcounts: se resiembra
+  · A se quedó sin filas en roles_tenant_asignaciones: se resiembra
+
+SIG-271 (rls): 459/459 endpoints, 491 intentos (253 lecturas, 238 escrituras); 432 endpoints pasaron validación y permisos. Fugas: 0.
+Evidencias en C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\reportes\ht22
+
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:32 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:311:20) {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:32 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:311:20) {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:32 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2
+params: ,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async CadenasCustodiaService.generar (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\cadenas-custodia\cadenas-custodia.service.ts:311:20) {
+  query: [32m'select "id", "codigo", "nombre", "sede_minera_id" from "proyectos" where "proyectos"."id" = $1 limit $2'[39m,
+  params: [
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:52 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:52 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:52 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI y Nombres Completos (p. ej. hoja «Activos»).
+    at parsearExcelPersonal (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal-excel.parser.ts:128:11)
+    at async PersonalService.importarDesdeExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal.service.ts:1125:19)
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:52 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal-sap.service.ts:108:19)
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:52 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal-sap.service.ts:108:19)
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:53 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: El archivo no tiene filas de datos.
+    at parsearExcelPersonalSap (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal-sap-excel.parser.ts:102:11)
+    at async PersonalSapService.importarExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\personal\personal-sap.service.ts:108:19)
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:56 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron filas válidas. La hoja debe tener columnas DNI/SAP y Apellidos y Nombres (p. ej. hoja «Activos»).
+    at parsearExcelHeadcounts (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\headcounts\headcounts-excel.parser.ts:215:11)
+    at async HeadcountsService.importarExcel (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\headcounts\headcounts.service.ts:81:19)
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:56 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000a1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\push-notifications\push-notifications.service.ts:54:23)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:57 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000a1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\push-notifications\push-notifications.service.ts:54:23)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:57 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3
+params: a22a0000-0000-4000-a000-0000000000a1,,1
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\postgres-js\session.ts:58:17
+    at async PushNotificationService.registrarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\push-notifications\push-notifications.service.ts:54:23)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'select "id" from "push_tokens" where ("push_tokens"."usuario_id" = $1 and "push_tokens"."token" = $2) limit $3'[39m,
+  params: [
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m,
+    [33m1[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 13908  - [39m01/12/2026, 12:18:57 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No se encontraron datos. Usa hojas nombradas YYYY-MM o columnas: Mes, Headcount, Días de inducción, Días de traslado.
+    at parsearExcelSedeIndividual (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\sedes-mineras\sedes-excel.parser.ts:235:11)
+    at async SedesMinérasService.importarExcelSede (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\sedes-mineras\sedes-mineras.service.ts:328:19)
+[31m[Nest] 13908  - [39m01/12/2026, 12:19:08 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarArchivoEquipo (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\monitoreo\monitoreo.service.ts:2306:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+[31m[Nest] 13908  - [39m01/12/2026, 12:19:10 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarFotoFicha (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\monitoreo\monitoreo.service.ts:4568:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17
+[31m[Nest] 13908  - [39m01/12/2026, 12:19:29 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-12-01T17:19:29.108Z,a22a0000-0000-4000-a000-0000000000a1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\push-notifications\push-notifications.service.ts:77:5)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-12-01T17:19:29.108Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 13908  - [39m01/12/2026, 12:19:30 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-12-01T17:19:30.565Z,a22a0000-0000-4000-a000-0000000000a1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\push-notifications\push-notifications.service.ts:77:5)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-12-01T17:19:30.565Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}
+[31m[Nest] 13908  - [39m01/12/2026, 12:19:30 p. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mDrizzleQueryError: Failed query: update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)
+params: false,2026-12-01T17:19:30.658Z,a22a0000-0000-4000-a000-0000000000a1,
+    at PostgresJsPreparedQuery.queryWithCache (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4msrc[24m\pg-core\session.ts:73:11)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async PushNotificationService.eliminarToken (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_mut43\backend\src\modules\push-notifications\push-notifications.service.ts:77:5)
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-execution-context.js:46:28
+    at async C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4m@nestjs\core[24m\router\router-proxy.js:9:17 {
+  query: [32m'update "push_tokens" set "activo" = $1, "updated_at" = $2 where ("push_tokens"."usuario_id" = $3 and "push_tokens"."token" = $4)'[39m,
+  params: [
+    [33mfalse[39m,
+    [32m'2026-12-01T17:19:30.658Z'[39m,
+    [32m'a22a0000-0000-4000-a000-0000000000a1'[39m,
+    [90mundefined[39m
+  ],
+  cause: Error: UNDEFINED_VALUE: Undefined values are not allowed
+      at handleValue (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\types.js:83:20)
+      at C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:38
+      at Array.forEach (<anonymous>)
+      at build (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:230:25)
+      at Object.execute (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:172:7)
+      at Query.handler (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\index.js:230:13)
+      at Query.handle (C:\Users\ceneris\AppData\Local\Temp\claude\84c2cb2ab2b10edc\ac488f44-707d-464e-a53d-8a3f36c298ec\scratchpad\ss33\wt_d\backend\node_modules\[4mpostgres[24m\cjs\src\query.js:140:65)
+  [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m {
+    code: [32m'UNDEFINED_VALUE'[39m
+  }
+}

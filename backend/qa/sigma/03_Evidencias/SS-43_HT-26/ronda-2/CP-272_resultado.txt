@@ -1,0 +1,6 @@
+CP-272 | qa_jorge 33c1632c | PostgreSQL local desechable
+Inventario normal: salida 0. 461 rutas registradas. Conteo físico bilateral: 83/83.
+roles_tenant: 9/9. roles_tenant_asignaciones: 1/1.
+lmp_configuraciones: 1/1. lmp_evaluaciones: 1/1.
+Control con tabla adicional que rechaza toda siembra: salida 2, SIEMBRA INCOMPLETA.
+Servidor local de prueba detenido al finalizar.
