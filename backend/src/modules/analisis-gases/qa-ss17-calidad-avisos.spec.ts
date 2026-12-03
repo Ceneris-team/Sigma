@@ -1,5 +1,5 @@
 /**
- * QA · SS-253 · SS-17 (SS HU-12) · Ronda 1.
+ * QA · SS-253 · SS-17 (SS HU-12) · Ronda 1 (actualizada en la ronda 2).
  * Aviso de cobertura insuficiente que agregó HU-12 en `evaluarCalidad` (bordes, exclusión con
  * «Indicadores no disponibles», cadencia inválida) y su convivencia con el aviso «Faltan lecturas
  * en parte del periodo» que arma la pantalla con el mismo dato (CA-02: avisos agrupados, sin redundancia).
@@ -11,10 +11,6 @@ const cobertura = (m: string[]) =>
   m.filter((x) => x.startsWith('Cobertura insuficiente'));
 const noDisponibles = (m: string[]) =>
   m.filter((x) => x.startsWith('Indicadores no disponibles'));
-
-/** Réplica literal de la condición de la pantalla (page.tsx: `cobertura < 50` con Math.round). */
-const avisoPantalla = (periodoMin: number, coberturaMin: number) =>
-  Math.min(100, Math.round((coberturaMin / periodoMin) * 100)) < 50;
 
 describe('QA SS-17 · HU-12 · avisos de calidad del dato', () => {
   describe('CP-352 · aviso de cobertura insuficiente: bordes', () => {
@@ -64,30 +60,21 @@ describe('QA SS-17 · HU-12 · avisos de calidad del dato', () => {
     );
   });
 
-  // DEF-40: el mismo hueco de lecturas se avisa dos veces (backend + pantalla). `it.failing` en
-  // verde = el defecto sigue; al corregirse, estas pruebas pasan a rojo y se quita el `.failing`.
-  describe('CP-352 · convivencia con el aviso de la pantalla (DEF-40)', () => {
-    it.failing.each([
+  // DEF-40 (corregido en 8557a980, retest ronda 2): el backend explica la cobertura una sola vez y la
+  // pantalla ya no añade un segundo aviso (lo prueba `mostrarAvisoMuestreo` en qa-ss17-avisos.test.mjs y el
+  // E2E qa-ss17-retest-r2.cjs). La réplica de la condición vieja de la pantalla y sus `it.failing` se retiraron.
+  describe('CP-352 · el backend avisa la cobertura una sola vez (DEF-40)', () => {
+    it.each([
       [480, 100],
       [480, 200],
       [200, 90],
+      [250, 94],
     ])(
-      'periodo %p, medido %p: un solo aviso de falta de lecturas',
+      'periodo %p, medido %p: un solo motivo de cobertura',
       (periodo, medido) => {
-        const back = cobertura(
-          evaluarCalidad(periodo, medido, 1, POLITICA).motivos,
-        ).length;
-        expect(back + Number(avisoPantalla(periodo, medido))).toBe(1);
-      },
-    );
-
-    it.failing(
-      'entre 49,5 % y 50 % backend y pantalla coinciden en avisar o no avisar',
-      () => {
-        const back = cobertura(
-          evaluarCalidad(200, 99.2, 1, POLITICA).motivos,
-        ).length;
-        expect(back === 1).toBe(avisoPantalla(200, 99.2));
+        expect(
+          cobertura(evaluarCalidad(periodo, medido, 1, POLITICA).motivos),
+        ).toHaveLength(1);
       },
     );
   });

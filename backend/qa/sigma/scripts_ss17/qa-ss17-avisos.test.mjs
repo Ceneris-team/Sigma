@@ -50,3 +50,18 @@ test('CP-350 · dos alarmas y dos rojos: las advertencias quedan plegadas, no se
   assert.deepEqual(claves(r.visibles), ['al1', 'al2']);
   assert.deepEqual(claves(r.agrupados), ['r1', 'r2']);
 });
+
+// Ronda 2 · CP-352 (DEF-40): con el motivo de cobertura del backend la pantalla no añade un segundo aviso.
+const { mostrarAvisoMuestreo } = await import(pathToFileURL(MOD).href);
+test('CP-352 · DEF-40 · el aviso de la pantalla no repite el motivo de cobertura del backend', () => {
+  const motivo = 'Cobertura insuficiente: se midieron 94 min de 250 min del periodo, menos del 50 % esperado.';
+  assert.equal(mostrarAvisoMuestreo(38, [motivo]), false);
+  assert.equal(mostrarAvisoMuestreo(38, [`2026-11-24: ${motivo}`]), false);
+  assert.equal(mostrarAvisoMuestreo(38, ['Indicadores no disponibles: sin cadencia válida.']), false);
+});
+test('CP-352 · DEF-40 · sin diagnóstico del backend, la pantalla conserva su aviso de respaldo y otros motivos no lo ocultan', () => {
+  assert.equal(mostrarAvisoMuestreo(38, []), true);
+  assert.equal(mostrarAvisoMuestreo(38, ['Cadencia irregular entre lecturas.']), true);
+  assert.equal(mostrarAvisoMuestreo(60, []), false);
+  assert.equal(mostrarAvisoMuestreo(null, []), false);
+});

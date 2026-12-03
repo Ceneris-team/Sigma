@@ -1,0 +1,269 @@
+{
+  "sufijo": "677A96",
+  "fecha": "2026-12-03T18:09:56.336Z",
+  "api": "http://localhost:3001",
+  "front": "http://localhost:3000",
+  "resultados": [
+    {
+      "cp": "CP-347",
+      "def": "DEF-42",
+      "que": "Ayuda › Glosario (abierto con teclado, sin lecturas): siglas reportadas con definición",
+      "esperado": "COV, PID, IA, O₂, D.S. y ACGIH con nombre y definición no vacía",
+      "obtenido": "16 siglas; faltan=ninguna; definiciones vacías=0; inventario en pantallas: sin definir=ninguna",
+      "resultado": "Aprobado",
+      "extra": {
+        "siglas": [
+          {
+            "sigla": "Promedio de la jornada (TWA)",
+            "definicion": "La concentración media que respiró el trabajador durante su turno, la «dosis» del día. Se compara con un límite escrito para 8 horas; si el turno fue más largo, ese límite baja en proporción.Time-Weighted Average"
+          },
+          {
+            "sigla": "Promedio de 15 minutos (STEL)",
+            "definicion": "El valor mostrado es el promedio medido más alto en 15 minutos seguidos; se compara con el límite STEL (límite de exposición de corta duración). STEL designa el límite de referencia, no la medición.Short-Term Exposure Limit"
+          },
+          {
+            "sigla": "Equipo de protección personal (EPP)",
+            "definicion": "Lo que lleva puesto el trabajador para protegerse del gas, como el respirador con filtro o el equipo autónomo. Al nivel de evacuación sale del área quien no lo lleva."
+          },
+          {
+            "sigla": "Límite inferior de explosividad (LEL)",
+            "definicion": "La menor cantidad de gas combustible en el aire con la que una chispa ya puede encenderlo. El detector lo da en % de ese límite: 10 %LEL es una décima parte del camino a una mezcla explosiva.Lower Explosive Limit"
+          },
+          {
+            "sigla": "Partes por millón (PPM)",
+            "definicion": "Unidad de los gases tóxicos: cuántas moléculas del gas hay en cada millón de moléculas de aire. 10 ppm = 0,001 % del aire."
+          },
+          {
+            "sigla": "Compuestos orgánicos volátiles (COV)",
+            "definicion": "Grupo de sustancias orgánicas que pueden estar presentes como vapores en el aire. COV es el nombre de un grupo, no de un gas único."
+          },
+          {
+            "sigla": "Detector de fotoionización (PID)",
+            "definicion": "Tipo de sensor que responde a determinados compuestos orgánicos volátiles (COV). PID identifica el canal del detector, no una sustancia concreta.Photoionization Detector"
+          },
+          {
+            "sigla": "Inteligencia artificial (IA)",
+            "definicion": "Asistente que ayuda a explicar los datos. Sus respuestas requieren revisión y no sustituyen la norma configurada ni las decisiones del responsable."
+          },
+          {
+            "sigla": "Oxígeno (O₂)",
+            "definicion": "Símbolo del oxígeno molecular. En los archivos también aparece como O2; el detector muestra su concentración como porcentaje del aire."
+          },
+          {
+            "sigla": "Sulfuro de hidrógeno (H₂S)",
+            "definicion": "Fórmula del sulfuro de hidrógeno, un gas tóxico. En los archivos aparece también como H2S."
+          },
+          {
+            "sigla": "Dióxido de azufre (SO₂)",
+            "definicion": "Fórmula del dióxido de azufre, un gas irritante. En los archivos aparece también como SO2."
+          },
+          {
+            "sigla": "Monóxido de carbono (CO)",
+            "definicion": "Fórmula del monóxido de carbono, un gas tóxico. Es una sustancia distinta del dióxido de carbono (CO₂)."
+          },
+          {
+            "sigla": "Dióxido de carbono (CO₂)",
+            "definicion": "Fórmula del dióxido de carbono. En los archivos aparece también como CO2; es una sustancia distinta del monóxido de carbono (CO)."
+          },
+          {
+            "sigla": "Dióxido de nitrógeno (NO₂)",
+            "definicion": "Fórmula del dióxido de nitrógeno, un gas irritante. En los archivos aparece también como NO2."
+          },
+          {
+            "sigla": "Decreto Supremo (D.S.)",
+            "definicion": "Tipo de disposición normativa. La referencia aplicada debe indicar su número y la sección que corresponde a la evaluación."
+          },
+          {
+            "sigla": "Organización de higienistas industriales (ACGIH)",
+            "definicion": "Organización que publica referencias de higiene ocupacional. Una cita debe identificar la edición y el valor utilizado; su nombre por sí solo no especifica el límite aplicado.American Conference of Governmental Industrial Hygienists"
+          }
+        ],
+        "conteo": {
+          "TWA": 38,
+          "STEL": 38,
+          "EPP": 4,
+          "LEL": 6,
+          "PPM": 3,
+          "COV": 28,
+          "PID": 25,
+          "IA": 15,
+          "O2": 37,
+          "SO2": 6,
+          "CO": 6,
+          "CO2": 9,
+          "NO2": 6,
+          "D.S.": 4,
+          "ACGIH": 4
+        },
+        "sinDefinir": []
+      }
+    },
+    {
+      "cp": "CP-354-ayuda",
+      "def": "DEF-44",
+      "que": "FAQ «límites del equipo»",
+      "obtenido": "remite a Configuración › Límites del equipo; sin «alternar»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-356",
+      "def": "DEF-41",
+      "que": "URL con solo ?gas=PID; cambiar de gas con ratón, teclado y cambio rápido, con el equipo por defecto",
+      "esperado": "el selector, la serie y los avisos siguen a COV (PID); el equipo por defecto no cambia",
+      "obtenido": "URL ?gas=PID→«COV (PID) · 91 lecturas» (deriva=true); ratón O₂→«O₂ · 91 lecturas» (deriva en O₂=false); ratón PID→«COV (PID) · 91 lecturas»; ArrowUp→«O₂ · 91 lecturas»; rápido→«COV (PID) · 91 lecturas» (deriva=true); equipo estable=true",
+      "resultado": "Aprobado",
+      "extra": {
+        "diagnostico": [
+          {
+            "paso": "inicial",
+            "gas": "O₂ · 91 lecturas",
+            "equipo": "SS17-677A96-A1",
+            "url": "",
+            "opciones": [
+              {
+                "v": "O2",
+                "t": "O₂ · 91 lecturas"
+              },
+              {
+                "v": "PID",
+                "t": "COV (PID) · 91 lecturas"
+              }
+            ]
+          },
+          {
+            "paso": "url ?gas=PID",
+            "gas": "COV (PID) · 91 lecturas",
+            "equipo": "SS17-677A96-A1",
+            "url": "?gas=PID",
+            "deriva": true
+          },
+          {
+            "paso": "a O2 (ratón)",
+            "gas": "O₂ · 91 lecturas",
+            "equipo": "SS17-677A96-A1",
+            "url": "?gas=O2",
+            "derivaEnO2": false
+          },
+          {
+            "paso": "a PID (ratón)",
+            "gas": "COV (PID) · 91 lecturas",
+            "equipo": "SS17-677A96-A1",
+            "url": "?gas=PID"
+          },
+          {
+            "paso": "ArrowUp",
+            "gas": "O₂ · 91 lecturas",
+            "equipo": "SS17-677A96-A1",
+            "url": "?gas=O2"
+          },
+          {
+            "paso": "rápido PID→O2→PID",
+            "gas": "COV (PID) · 91 lecturas",
+            "equipo": "SS17-677A96-A1",
+            "url": "?gas=PID",
+            "derivaRap": true
+          }
+        ]
+      }
+    },
+    {
+      "cp": "CP-352",
+      "def": "DEF-40",
+      "que": "PID de A (94/250 min ≈ 36 %): la falta de lecturas se avisa una sola vez y el total cuadra",
+      "esperado": "un solo aviso de cobertura; el contador no incluye un duplicado",
+      "obtenido": "título=«Avisos sobre los datos (2)»; total=2; avisos de cobertura=1; duplicado=false",
+      "resultado": "Aprobado",
+      "extra": {
+        "avisos": [
+          "Avisos sobre los datos (2)",
+          "Revisa estos avisos antes de interpretar los resultados. Los más importantes aparecen primero.",
+          "El sensor de COV (PID) del equipo SS17-677A96-A1 reporta 19 lecturas negativas (mínimo -0.3 ppm el 24-nov., 07:00): señal de deriva de cero. Conviene calibrarlo antes de usar su dato. Ver la deriva en Configuración",
+          "Cobertura insuficiente: se midieron 94 de 250 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo. Para confiar en el TWA se requieren al menos 360 min medidos."
+        ],
+        "elementos": null
+      }
+    },
+    {
+      "cp": "CP-353",
+      "def": "DEF-43",
+      "que": "O2 con norma heredada: migración 0148 (dos veces), texto visible y límites intactos",
+      "esperado": "la norma de O₂ no muestra códigos internos, conserva «pendiente de validación», límites sin cambios y una sola auditoría",
+      "obtenido": "antes en BD: «SSOst0026 §6.1.5.A: mínimo O2; máximo O2 pendiente de fuente validada (OBS-02/CP-018)»; después: «SSOst0026 §6.1.5.A: mínimo de oxígeno; fuente del límite máximo de oxígeno pendiente de validación»; pantalla: «Norma o fuente aplicada: SSOst0026 §6.1.5.A: mínimo de oxígeno; fuente del límite máximo de oxígeno pendiente de validación»; límites iguales=true; auditoría tras 1.ª/2.ª ejecución=1/1",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-354",
+      "def": "DEF-44",
+      "que": "ayuda y ubicación real de los límites del equipo",
+      "esperado": "la ayuda dice «Configuración › Límites del equipo»; Configuración los muestra; los resultados no los alternan",
+      "obtenido": "FAQ coherente=Aprobado; Configuración muestra 30/fuente=true; pestaña «Los que trae el equipo» en resultados=0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-356-m",
+      "def": "DEF-41",
+      "que": "móvil 375 px: ?gas=PID mantiene PID y los avisos, sin desborde",
+      "esperado": "PID seleccionado; avisos de PID; sin desborde horizontal",
+      "obtenido": "«COV (PID) · 91 lecturas»; deriva=true; desborde=0px",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos de la corrida",
+      "esperado": "0/0/0",
+      "obtenido": "{\"programas\":0,\"usuarios\":0,\"umbrales\":0}",
+      "resultado": "Aprobado"
+    }
+  ],
+  "diagnostico": [
+    {
+      "paso": "inicial",
+      "gas": "O₂ · 91 lecturas",
+      "equipo": "SS17-677A96-A1",
+      "url": "",
+      "opciones": [
+        {
+          "v": "O2",
+          "t": "O₂ · 91 lecturas"
+        },
+        {
+          "v": "PID",
+          "t": "COV (PID) · 91 lecturas"
+        }
+      ]
+    },
+    {
+      "paso": "url ?gas=PID",
+      "gas": "COV (PID) · 91 lecturas",
+      "equipo": "SS17-677A96-A1",
+      "url": "?gas=PID",
+      "deriva": true
+    },
+    {
+      "paso": "a O2 (ratón)",
+      "gas": "O₂ · 91 lecturas",
+      "equipo": "SS17-677A96-A1",
+      "url": "?gas=O2",
+      "derivaEnO2": false
+    },
+    {
+      "paso": "a PID (ratón)",
+      "gas": "COV (PID) · 91 lecturas",
+      "equipo": "SS17-677A96-A1",
+      "url": "?gas=PID"
+    },
+    {
+      "paso": "ArrowUp",
+      "gas": "O₂ · 91 lecturas",
+      "equipo": "SS17-677A96-A1",
+      "url": "?gas=O2"
+    },
+    {
+      "paso": "rápido PID→O2→PID",
+      "gas": "COV (PID) · 91 lecturas",
+      "equipo": "SS17-677A96-A1",
+      "url": "?gas=PID",
+      "derivaRap": true
+    }
+  ]
+}
