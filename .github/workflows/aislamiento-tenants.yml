@@ -1,14 +1,17 @@
 name: HT-22 Aislamiento entre organizaciones
 
+# Control crítico: corre en los PR a develop y a main (no en push, el PR ya lo cubrió).
 on:
-  push:
-    branches: [main, develop, jorge]
   pull_request:
-    branches: [main, develop, jorge]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ht22-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   aislamiento-tenants:

@@ -1,8 +1,10 @@
 name: Organizaciones y tenant (HT-20)
 
+# Solo en los PR a main, sin filtro de carpetas para que siempre corra y se
+# pueda exigir como check obligatorio.
 on:
   pull_request:
-    paths: ["backend/**", ".github/workflows/tenant-organizaciones.yml"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -1,9 +1,11 @@
 name: CI
 
+# Corre en todo PR (develop y main). El push a develop no se repite: el PR ya
+# pasó estos mismos controles. El push a main se conserva como red de seguridad.
 on:
   pull_request:
   push:
-    branches: [main, develop]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -42,6 +44,9 @@ jobs:
       JWT_SECRET: ci-solo-pruebas
       NODE_ENV: test
       TZ: America/Lima
+      # OBS-13: qa-ht03 falla (en vez de omitir el proxy) si falta frontend/node_modules.
+      # Antes solo lo exigía analisis-datos.yml, que ya no corre en los PR a develop.
+      QA_EXIGIR_FRONTEND: '1'
     steps:
       - uses: actions/checkout@v5
         with:

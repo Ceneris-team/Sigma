@@ -77,7 +77,7 @@ Trivy 0.76.0 revisa secretos en filesystem y configuración de ambas imágenes. 
 
 ## CI y criterios
 
-`.github/workflows/containers.yml` se ejecuta en PR, push a main/develop/Ccasani y de forma manual. Construye las dos imágenes, escanea, levanta Compose, ejecuta la misma verificación y conserva JSON como artefacto durante 30 días. No publica imágenes ni despliega a producción. El workflow de CI de HT-18 se conserva.
+`.github/workflows/containers.yml` se ejecuta en los PR a main y de forma manual (desde el 07/12/2026 ya no corre en los PR a develop ni en push; ver `docs/ci.md`). Construye las dos imágenes, escanea, levanta Compose, ejecuta la misma verificación y conserva JSON como artefacto durante 30 días. No publica imágenes ni despliega a producción. El workflow de CI de HT-18 se conserva.
 
 | Subtarea | Evidencia |
 |---|---|

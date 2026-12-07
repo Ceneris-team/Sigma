@@ -1,8 +1,10 @@
 name: Worker PDF (HT-44)
 
+# Solo en los PR a main, sin filtro de carpetas para que siempre corra y se
+# pueda exigir como check obligatorio.
 on:
   pull_request:
-    paths: ["backend/**", "frontend/**", "compose.yaml", ".github/workflows/pdf-worker.yml"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

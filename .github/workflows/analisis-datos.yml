@@ -7,13 +7,15 @@
 # TWA y hora a hora, la importación y el aislamiento por programa) se omiten
 # en vez de correr; aquí corren todos. También instala el frontend, porque qa-ht03
 # prueba frontend/proxy.ts (OBS-13); con QA_EXIGIR_FRONTEND, si falta, falla.
+#
+# En los PR a develop estas suites ya corren dentro de `npm run test:ci` del
+# job Backend de ci.yml (con QA_EXIGIR_FRONTEND), así que aquí solo corre en
+# los PR a main.
 name: Análisis de datos
 
 on:
-  push:
-    branches: [main, develop, jorge]
   pull_request:
-    branches: [main, develop, jorge]
+    branches: [main]
   workflow_dispatch:
 
 jobs:

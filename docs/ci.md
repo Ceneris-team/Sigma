@@ -1,8 +1,38 @@
 # Integración continua
 
-El workflow **CI** se ejecuta en toda pull request, push a main/develop y ejecución manual; exige, en paralelo, lint,
+El workflow **CI** se ejecuta en toda pull request, push a main y ejecución manual; exige, en paralelo, lint,
 typecheck, pruebas y build de `backend` y `frontend`. El backend levanta
 PostgreSQL efímero y prepara su esquema antes de sus pruebas.
+
+## Qué corre en cada rama (07/12/2026)
+
+Para bajar el consumo de minutos de Actions, los PR a `develop` corren solo los
+controles esenciales y los PR a `main` corren todo. Ningún workflow corre en
+push a `develop`: el PR ya pasó los mismos controles.
+
+| Workflow | Check (job) | PR a `develop` | PR a `main` | Push |
+|---|---|---|---|---|
+| CI | `Backend (lint, tipos, pruebas y build)` | Sí | Sí | main |
+| CI | `Frontend (lint, tipos, pruebas y build)` | Sí | Sí | main |
+| CI | `Seguridad (dependencias críticas)` | Sí | Sí | main |
+| CI | `Seguridad (análisis estático)` | Sí | Sí | main |
+| CI | `CI aprobado` | Sí | Sí | main |
+| HT-22 Aislamiento entre organizaciones | `HT-22 (aislamiento entre organizaciones)` | Sí | Sí | No |
+| Escaneo de secretos | `gitleaks` | Sí | Sí | No (también cada lunes) |
+| Protección de uploads HT-12 | `archivos-operativos` | Sí | Sí | No |
+| Contenedores HT-30 | `Construcción, secretos y arranque local` | No | Sí | No |
+| Análisis de datos | `pruebas` | No | Sí | No |
+| Organizaciones y tenant (HT-20) | `pertenencia` | No | Sí | No |
+| Worker PDF (HT-44) | `pdf` | No | Sí | No |
+| Frontend unificado HT-26 | `paridad` | No | Sí | No |
+
+- **Análisis de datos** no se pierde en `develop`: sus suites están en
+  `backend/src` y ya corren en `npm run test:ci` del job Backend, que también
+  define `QA_EXIGIR_FRONTEND`.
+- Los workflows que solo corren hacia `main` no tienen filtro de carpetas, para
+  que siempre se ejecuten y se puedan exigir como checks obligatorios.
+- Cualquiera se puede lanzar a mano desde Actions (*Run workflow*) para probar
+  una rama antes de abrir el PR a `main`.
 
 **SS-32 / HT-15 (01/12/2026):** el check final `CI aprobado` depende de los dos jobs funcionales y los dos de seguridad. No aprueba si alguno falla, se cancela, se omite o no proporciona metadatos válidos. El backend instala también las dependencias frontend que necesitan sus pruebas de integración. La configuración revisable y la comprobación de la protección real están en [el runbook SS-32](runbooks/ci-main-ss32.md).
 
@@ -83,24 +113,32 @@ seguridad; sin eso Trivy y Semgrep avisan pero no bloquean nada, y entraron 5
 commits a `develop` sin PR ni checks (23 al 27/11/2026).
 
 **Forma rápida:** Settings → Rules → Rulesets → New ruleset → *Import a
-ruleset* con [`ci/ruleset-develop-main.json`](ci/ruleset-develop-main.json). Exige
-PR con 1 aprobación, los checks `Seguridad (dependencias críticas)` y
-`Seguridad (análisis estático)`, y bloquea el push directo, el borrado y la
-reescritura de historia. No exige los checks de backend y frontend mientras
-`develop` tenga las pruebas ajenas en rojo (SS-275): se agregan a
-`required_status_checks` cuando salgan en verde.
+ruleset*, una vez con cada archivo:
 
-**Manual:** Settings → Branches → Add branch ruleset, selecciona `develop` y
-`main` y activa:
+| Archivo | Rama | Checks exigidos | Rama actualizada |
+|---|---|---|---|
+| [`ci/ruleset-develop.json`](ci/ruleset-develop.json) | `develop` | Los 8 de la columna «PR a `develop`» de la tabla de arriba | No |
+| [`ci/ruleset-main.json`](ci/ruleset-main.json) | `main` | Los 13 de la tabla | Sí |
 
-- Require a pull request before merging, con **1** aprobación.
-- Require status checks to pass before merging, seleccionando
-  `Backend (lint, tipos, pruebas y build)`,
-  `Frontend (lint, tipos, pruebas y build)`,
-  `Seguridad (dependencias críticas)` y `Seguridad (análisis estático)` del
-  workflow **CI**.
-- Exigir también `CI aprobado`, que reúne el resultado de los controles y la medición de duración.
-- Require branches to be up to date before merging.
+Los dos exigen PR con 1 aprobación y bloquean el push directo, el borrado y la
+reescritura de historia. `main` además invalida aprobaciones antiguas, exige
+que apruebe alguien distinto de quien hizo el último push y que se resuelvan
+las conversaciones, igual que `.github/protection/main.json`. Los checks se
+atan a la app de GitHub Actions (`integration_id` 15368) para que un estado
+externo con el mismo nombre no los satisfaga.
+
+`develop` no exige rama actualizada: con esa opción, cada fusión obliga a
+actualizar y volver a correr el CI de todos los PR abiertos.
+
+**Antes de activarlos**, los checks deben estar en verde en `develop` (ver
+SS-275); si no, ningún PR se podrá fusionar. Si GitHub avisa de que la regla
+no se aplica a un repositorio privado con el plan actual, la regla queda
+guardada pero no bloquea nada.
+
+**Manual:** Settings → Rules → Rulesets → New branch ruleset, con
+*Enforcement status: Active*, la rama como destino, *Require a pull request
+before merging* con **1** aprobación y *Require status checks to pass* con los
+checks de la tabla para esa rama.
 
 La configuración requiere permisos de administración del repositorio y no se
 puede activar únicamente desde el checkout. La evidencia histórica registró una limitación del plan del repositorio privado. Su estado actual no se ha verificado: el administrador debe comprobar que la regla está efectivamente aplicada, además de guardada. Un impedimento del plan no se registra como CA cumplido.
