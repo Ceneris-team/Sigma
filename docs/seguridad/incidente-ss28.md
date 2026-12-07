@@ -2,6 +2,8 @@
 
 **Estado:** abierto; registro de desarrollo pendiente de validación con el responsable de datos. No se ha enviado una notificación externa ni se afirma su aceptación.
 
+**Actualización de verificación 03/12/2026:** el árbol de HEAD pasa `node scripts/seguridad/ht12.mjs --arbol`: no contiene uploads privados versionados. El inventario histórico local revisa 1.378 commits desde 92 referencias y sigue detectando siete rutas históricas, cinco blobs y 684 candidatos externos para clasificar; estado `PURGA_PENDIENTE`. Se conserva la distinción entre retirar archivos del árbol y purgar el historial. Los resultados del 01/12 que siguen son antecedentes, no el estado actual del árbol.
+
 **Responsable de datos:** pendiente de identificación/confirmación. **Responsable de ejecución de la purga:** administrador del repositorio por designar. **Revisión funcional:** QA por asignar.
 
 ## Hechos comprobados el 01/12/2026

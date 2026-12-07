@@ -54,4 +54,4 @@ Resultado local del 01/12/2026: 15 pruebas aprobadas, sin omisiones; estructura 
 
 Para completar la HU, adjuntar un PR real con jobs backend/frontend en verde (lint, tipos, pruebas y build), el check final, tiempos finales, configuración aplicada a main, rechazo de fusión con CI fallido o sin revisión y fusión permitida al cumplir ambos. El PR también necesita la revisión mínima acordada. No se da por cumplido el DoD únicamente por versionar esta configuración.
 
-La tarea HT-12 mantiene un control independiente de uploads que actualmente detecta archivos aún versionados. No desactivar ese control ni contabilizar un workflow rojo de esa tarea como aprobación global del repositorio.
+Actualización 03/12/2026: HT-12 mantiene su control independiente de uploads y el árbol de HEAD ya lo pasa; el auditor histórico sigue detectando cinco blobs pendientes de purga. No desactivar el control ni contabilizar un workflow rojo como aprobación global del repositorio. Los resultados actualizados de CI y sus pendientes están en [la evidencia de HT-15](../evidencias/2026-12-03/HT15_SS32_EVIDENCIA_Y_COMENTARIO.md).

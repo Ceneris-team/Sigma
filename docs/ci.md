@@ -159,7 +159,15 @@ checks de la tabla para esa rama.
 La configuración requiere permisos de administración del repositorio y no se
 puede activar únicamente desde el checkout. La evidencia histórica registró una limitación del plan del repositorio privado. Su estado actual no se ha verificado: el administrador debe comprobar que la regla está efectivamente aplicada, además de guardada. Un impedimento del plan no se registra como CA cumplido.
 
-## Duración
+## Evidencia descargable para QA (03/12/2026)
+
+`ci.yml` conserva `ci-backend-pruebas-<SHA>-<intento>` y `ci-general-<SHA>-<intento>` durante 30 días; las suites de Análisis de datos van dentro de `ci-backend-pruebas` (el workflow `analisis-datos.yml` se eliminó el 07/12/2026 porque repetía esas pruebas). En un PR de solo documentos Jest no corre y no se genera `ci-backend-pruebas`. En Actions, abrir la ejecución del SHA entregado y descargar sus artifacts para adjuntarlos al ticket. El resumen de Jest muestra aprobadas, fallidas, omitidas, pendientes de implementar y suites fallidas, sin copiar tokens, cuerpos de respuestas ni datos de fixtures. Si las pruebas no llegaron a ejecutarse, el informe indica que no hay evidencia válida.
+
+El resultado general conserva el veredicto y la duración del control existente. Los reportes se generan también ante un fallo; adjuntar un artifact no equivale a CI aprobado. Deben comprobarse todos los workflows exigidos, el intento vigente y la revisión del PR. No se añadieron omisiones de suites ni `continue-on-error` para producir estos reportes.
+
+La [matriz de entrega de las siete historias](evidencias/EVIDENCIAS_QA_HU15_HU19_HT06_HT10_HT11_HT12_HT15.md) registra la verificación local y los pendientes que requieren evidencia externa.
+
+## Duración del pipeline
 
 La meta documentada es **menos de 10 minutos**. Backend y frontend mantienen timeouts de 9 minutos; dependencias, 5; SAST, 8; y la comprobación final, 2. Esos timeouts individuales no demuestran por sí solos la duración total: los jobs pueden esperar runner o comenzar en momentos diferentes.
 

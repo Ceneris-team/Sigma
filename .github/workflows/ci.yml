@@ -56,7 +56,7 @@ jobs:
           fetch-depth: 0
       - name: Pruebas de controles del pipeline
         working-directory: .
-        run: node --test scripts/ci/pipeline.test.mjs
+        run: node --test scripts/ci/pipeline.test.mjs scripts/ci/resumir-jest.test.mjs
       - name: ¿El PR cambia código?
         id: alcance
         working-directory: .
@@ -102,7 +102,20 @@ jobs:
           npx drizzle-kit push --force
           npx ts-node scripts/ci-preparar-base.ts
       - if: steps.alcance.outputs.codigo == 'true'
-        run: npm run test:ci
+        run: npm run test:ci -- --json --outputFile=reportes/ci-jest.json
+      # La evidencia se guarda aunque fallen las pruebas, pero no en un PR de
+      # solo documentos: ahí Jest no corre y no hay reporte que resumir.
+      - name: Resumen sanitizado de pruebas
+        if: always() && steps.alcance.outputs.codigo == 'true'
+        run: node ../scripts/ci/resumir-jest.mjs reportes/ci-jest.json reportes/ci-evidencia.md
+      - name: Conservar evidencia de pruebas
+        if: always() && steps.alcance.outputs.codigo == 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: ci-backend-pruebas-${{ github.sha }}-${{ github.run_attempt }}
+          path: backend/reportes/ci-evidencia.md
+          retention-days: 30
+          if-no-files-found: error
       # HT-29: la cadena completa de db:migrate crea una base vacía desde 0000.
       # Va en una base aparte para no tocar la que usan las pruebas.
       - name: Migrar una base vacía desde cero
@@ -237,3 +250,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           CI_RESULTADOS: ${{ toJSON(needs) }}
         run: node scripts/ci/verificar-ejecucion.mjs
+      - name: Conservar resultado general y duración
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ci-general-${{ github.sha }}-${{ github.run_attempt }}
+          path: reportes/ci-general.json
+          retention-days: 30
+          if-no-files-found: error

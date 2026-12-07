@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { posicionAyuda } from "@/lib/posicion-ayuda";
 import { createPortal } from "react-dom";
 import { IconChartLine, IconHelpCircle } from "@tabler/icons-react";
 import type { Serie } from "@/modules/monitoreo/analisis-datos.api";
@@ -66,8 +74,8 @@ export function terminosKpi(serie: Serie): Termino[] {
       titulo: nombreSigla("STEL"),
       que: (
         <>
-          El indicador muestra el promedio medido; se compara con el límite STEL.
-          {" "}{b("Short-Term Exposure Limit")}: máximo promedio admisible en{" "}
+          El indicador muestra el promedio medido; se compara con el límite
+          STEL. {b("Short-Term Exposure Limit")}: máximo promedio admisible en{" "}
           {b("15 minutos")} seguidos. Protege de efectos agudos (irritación,
           mareo) y no debe superarse en todo el turno.
         </>
@@ -89,24 +97,24 @@ export function terminosKpi(serie: Serie): Termino[] {
           menos horas para eliminarlo.
         </>
       ),
-      como: inst
-        ? `No aplica a ${gas}, por lo mismo que el STEL.`
-        : (
-          <>
-            Se toma el día de mayor dosis y se reparte entre las horas que ese
-            día tuvo lecturas, no entre la primera y la última: un corte no es
-            jornada.
-            {twa && serie.jornadaMin - twa.coberturaMin >= 1 && (
-              <>
-                {" "}
-                Aquí: {b(fmtMinutos(twa.coberturaMin))} con lecturas, de las{" "}
-                {fmtMinutos(serie.jornadaMin)} entre la primera y la última.
-              </>
-            )}{" "}
-            Con menos de 8 h se reparte igual sobre 8 h. Confiable con al menos
-            6 h medidas; con menos, solo orientativo.
-          </>
-        ),
+      como: inst ? (
+        `No aplica a ${gas}, por lo mismo que el STEL.`
+      ) : (
+        <>
+          Se toma el día de mayor dosis y se reparte entre las horas que ese día
+          tuvo lecturas, no entre la primera y la última: un corte no es
+          jornada.
+          {twa && serie.jornadaMin - twa.coberturaMin >= 1 && (
+            <>
+              {" "}
+              Aquí: {b(fmtMinutos(twa.coberturaMin))} con lecturas, de las{" "}
+              {fmtMinutos(serie.jornadaMin)} entre la primera y la última.
+            </>
+          )}{" "}
+          Con menos de 8 h se reparte igual sobre 8 h. Confiable con al menos 6
+          h medidas; con menos, solo orientativo.
+        </>
+      ),
       para: "Delata exposición acumulada del turno aunque ningún pico haya sido alto.",
     },
     {
@@ -149,11 +157,14 @@ export function terminosKpi(serie: Serie): Termino[] {
         ),
       como: (
         <>
-          Salen de los límites vigentes de este programa{serie.umbral.fuenteNorma ? ` (${serie.umbral.fuenteNorma})` : ""}. El nivel de
-          acción define el rojo de toda la pantalla. Se editan en Configuración, para todo
-          el espacio con «Configurar límites», junto con el STEL, el TWA y el
-          umbral de cambio. Los límites que trae grabados el equipo en el export
-          los consultan los usuarios autorizados para configurar en Configuración, en «Límites del equipo». Si no tienes acceso, solicita esta información al responsable del espacio.
+          Salen de los límites vigentes de este programa
+          {serie.umbral.fuenteNorma ? ` (${serie.umbral.fuenteNorma})` : ""}. El
+          nivel de acción define el rojo de toda la pantalla. Se editan en
+          Configuración, para todo el espacio con «Configurar límites», junto
+          con el STEL, el TWA y el umbral de cambio. Los límites que trae
+          grabados el equipo en el export los consultan los usuarios autorizados
+          para configurar en Configuración, en «Límites del equipo». Si no
+          tienes acceso, solicita esta información al responsable del espacio.
           {serie.umbral.fuenteNorma === null &&
             " La fuente de estos valores está pendiente de registrar."}
         </>
@@ -352,6 +363,51 @@ export function Ayuda({
 
   useEffect(() => cancelarCierre, []);
 
+  // Medir el contenido real antes de pintar: una ayuda larga puede necesitar
+  // abrirse por arriba y desplazarse por dentro, sin salirse de la pantalla.
+  useLayoutEffect(() => {
+    if (!pos || !panel.current || !boton.current) return;
+    const elemento = panel.current;
+    const colocar = () => {
+      if (!boton.current) return;
+      const vv = window.visualViewport;
+      const vista = {
+        width: vv?.width ?? window.innerWidth,
+        height: vv?.height ?? window.innerHeight,
+        left: vv?.offsetLeft ?? 0,
+        top: vv?.offsetTop ?? 0,
+      };
+      elemento.style.width = `${Math.max(1, Math.min(ANCHO, vista.width - 16))}px`;
+      const calculada = posicionAyuda(
+        boton.current.getBoundingClientRect(),
+        {
+          width: elemento.getBoundingClientRect().width,
+          height: elemento.scrollHeight + 2,
+        },
+        vista,
+      );
+      Object.assign(elemento.style, {
+        top: `${calculada.top}px`,
+        left: `${calculada.left}px`,
+        width: `${calculada.width}px`,
+        maxHeight: `${calculada.maxHeight}px`,
+      });
+      elemento.dataset.lado = calculada.lado;
+    };
+    colocar();
+    const observador = new ResizeObserver(colocar);
+    observador.observe(elemento);
+    window.addEventListener("resize", colocar);
+    window.visualViewport?.addEventListener("resize", colocar);
+    window.visualViewport?.addEventListener("scroll", colocar);
+    return () => {
+      observador.disconnect();
+      window.removeEventListener("resize", colocar);
+      window.visualViewport?.removeEventListener("resize", colocar);
+      window.visualViewport?.removeEventListener("scroll", colocar);
+    };
+  }, [pos]);
+
   useEffect(() => {
     if (!abierto) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
@@ -359,15 +415,18 @@ export function Ayuda({
       const t = e.target as Node;
       if (!boton.current?.contains(t) && !panel.current?.contains(t)) cerrar();
     };
+    const onScroll = (e: Event) => {
+      // Desplazar una explicación larga no debe cerrar la propia ayuda.
+      if (e.target instanceof Node && panel.current?.contains(e.target)) return;
+      cerrar();
+    };
     window.addEventListener("keydown", onKey);
     window.addEventListener("mousedown", onDown);
-    window.addEventListener("scroll", cerrar, true);
-    window.addEventListener("resize", cerrar);
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("scroll", cerrar, true);
-      window.removeEventListener("resize", cerrar);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [abierto, cerrar]);
 
@@ -383,6 +442,7 @@ export function Ayuda({
         aria-label={children ? undefined : `Qué significa ${termino.titulo}`}
         aria-expanded={abierto}
         aria-controls={id}
+        aria-describedby={abierto ? id : undefined}
         onClick={() => {
           if (fijado) cerrar();
           else {
@@ -409,8 +469,17 @@ export function Ayuda({
             onMouseEnter={cancelarCierre}
             onMouseLeave={programarCierre}
             role="tooltip"
-            style={{ top: pos.top, left: pos.left, width: ANCHO }}
-            className={`${pos.tema} fixed z-50 rounded-xl border border-[var(--lg-overlay-border-strong)] bg-[var(--lg-surface-container-high)] p-3 shadow-xl normal-case tracking-normal`}
+            style={{
+              top: pos.top,
+              left: pos.left,
+              width: ANCHO,
+              maxWidth: "calc(100vw - 16px)",
+              overflowY: "auto",
+              overflowWrap: "anywhere",
+              overscrollBehavior: "contain",
+            }}
+            tabIndex={0}
+            className={`${pos.tema} fixed z-[200] rounded-xl border border-[var(--lg-overlay-border-strong)] bg-[var(--lg-surface-container-high)] p-3 shadow-xl normal-case tracking-normal`}
           >
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--lg-on-surface-variant)]">
               {termino.titulo}
@@ -527,10 +596,10 @@ export function terminosOrigenDatos(): TerminoOrigen[] {
       titulo: "Los límites que usa la plataforma",
       trae: (
         <>
-          Se configuran por programa, con dos niveles: {b("alarma baja")}{" "}
-          (donde se actúa) y {b("alarma alta")} (evacuación). La fuente y los
-          valores de cada gas aparecen junto al gráfico y pueden ser editados
-          por quien tenga permiso.
+          Se configuran por programa, con dos niveles: {b("alarma baja")} (donde
+          se actúa) y {b("alarma alta")} (evacuación). La fuente y los valores
+          de cada gas aparecen junto al gráfico y pueden ser editados por quien
+          tenga permiso.
         </>
       ),
     },

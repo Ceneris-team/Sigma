@@ -227,6 +227,7 @@ describeBase(
       },
     };
     const rolMonitorista = randomUUID();
+    const tenantId = randomUUID();
     const llamadas: string[] = [];
 
     /** Doble de los servicios: registra la llamada y devuelve algo servible. */
@@ -285,12 +286,20 @@ describeBase(
         connection: { search_path: esquema },
       });
       await cx.unsafe(`
+      CREATE TABLE organizaciones (id uuid PRIMARY KEY, plan text NOT NULL, configuracion jsonb NOT NULL DEFAULT '{}');
+      CREATE TABLE programas (id uuid PRIMARY KEY, tenant_id uuid NOT NULL);
+      CREATE TABLE modulos (clave text PRIMARY KEY, es_core boolean NOT NULL DEFAULT false);
+      CREATE TABLE modulo_dependencias (modulo_clave text, requiere_clave text);
       CREATE TABLE programa_modulos (programa_id uuid, modulo_clave varchar(60), activo boolean NOT NULL DEFAULT false,
         PRIMARY KEY (programa_id, modulo_clave));
       CREATE TABLE roles (id uuid PRIMARY KEY, nombre varchar(60));
       CREATE TABLE programa_rol_modulos (programa_id uuid, rol_id uuid, modulo_clave varchar(60), visible boolean NOT NULL DEFAULT true,
         PRIMARY KEY (programa_id, rol_id, modulo_clave));
       CREATE TABLE usuarios (id uuid PRIMARY KEY, hibrido boolean NOT NULL DEFAULT false, hibrido_expira_en timestamptz);`);
+      await cx`INSERT INTO organizaciones (id, plan) VALUES (${tenantId}, 'estandar')`;
+      for (const espacio of Object.values(espacios))
+        await cx`INSERT INTO programas (id, tenant_id) VALUES (${espacio.id}, ${tenantId})`;
+      await cx`INSERT INTO modulos (clave) VALUES (${MODULO})`;
       await cx`INSERT INTO programa_modulos (programa_id, modulo_clave, activo)
       VALUES (${espacios.MINSUR.id}, ${MODULO}, true), (${espacios.CV.id}, ${MODULO}, false)`;
       await cx`INSERT INTO roles (id, nombre) VALUES (${rolMonitorista}, 'monitorista')`;
@@ -532,10 +541,17 @@ describeFrontend(
     });
 
     it.each(['red', '500', 'respuesta inválida'])(
-      'no abre gases si falla la comprobación de módulos: %s', async (fallo) => {
-        global.fetch = jest.fn(() => fallo === 'red'
-          ? Promise.reject(new Error('Sin conexión'))
-          : Promise.resolve(new Response(fallo === '500' ? '{}' : '{"modulos":null}', { status: fallo === '500' ? 500 : 200 }))) as typeof fetch;
+      'no abre gases si falla la comprobación de módulos: %s',
+      async (fallo) => {
+        global.fetch = jest.fn(() =>
+          fallo === 'red'
+            ? Promise.reject(new Error('Sin conexión'))
+            : Promise.resolve(
+                new Response(fallo === '500' ? '{}' : '{"modulos":null}', {
+                  status: fallo === '500' ? 500 : 200,
+                }),
+              ),
+        ) as typeof fetch;
         const res = await abrir('/espacios/MINSUR/analisis-datos');
         expect(res.status).toBe(503);
         expect(res.headers.get('x-middleware-next')).toBeNull();

@@ -4,7 +4,7 @@
 
 La implementación está en `scripts/seguridad/ht12.mjs`. No cambia referencias Git, no elimina archivos operativos y no publica nada. Sus informes detallados contienen metadatos personales y deben permanecer fuera de Git, bajo custodia del responsable de datos. La carpeta `.artifacts/ht12` está ignorada y bloqueada por el pre-commit.
 
-Los siete archivos identificados aún están en el índice/historial del repositorio original. Por ello `--arbol` y `--verificar-historial` deben fallar hoy. El workflow no oculta ese incumplimiento. No basta con subir este PR para dar por terminada la HT.
+Actualización 03/12/2026: el árbol de HEAD pasa `--arbol`; los cinco blobs de las siete rutas históricas siguen detectándose en las referencias locales y la purga está pendiente. La salida 0 del inventario no certifica eliminación del historial. El workflow y el auditor no ocultan ese incumplimiento. No basta con subir el código o este documento para dar por terminada la HT.
 
 ## 1. Inventario reproducible
 
