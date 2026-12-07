@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import * as dotenv from 'dotenv';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -120,8 +120,12 @@ describeBase('CP-048 · SIG-29 auditoría de cada edición del umbral', () => {
     expect(a.ip_origen).toBe('10.0.0.7');
     expect(a.accion).toBe('gas_umbral.actualizar');
     expect(a.tabla_afectada).toBe('gas_umbrales');
-    expect(new Date(a.created_at).getTime()).toBeGreaterThanOrEqual(inicio - 1000);
-    expect(new Date(a.created_at).getTime()).toBeLessThanOrEqual(Date.now() + 1000);
+    expect(new Date(a.created_at).getTime()).toBeGreaterThanOrEqual(
+      inicio - 1000,
+    );
+    expect(new Date(a.created_at).getTime()).toBeLessThanOrEqual(
+      Date.now() + 1000,
+    );
     expect(a.datos_antes).toEqual({
       programaId,
       gas: 'H2S',
@@ -202,10 +206,13 @@ describeBase('CP-048 · SIG-29 auditoría de cada edición del umbral', () => {
     }
   });
 
-  it('gas inexistente conserva el 404 y no escribe auditoría', async () => {
+  it('un gas nuevo sin unidad se rechaza y no escribe auditoría', async () => {
     await expect(
       servicio().guardarUmbral('CO', input, usuarioId),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(await cx`SELECT * FROM gas_umbrales WHERE gas = 'CO'`).toHaveLength(
+      0,
+    );
     expect(await cx`SELECT * FROM auditoria_acciones`).toHaveLength(0);
   });
 });

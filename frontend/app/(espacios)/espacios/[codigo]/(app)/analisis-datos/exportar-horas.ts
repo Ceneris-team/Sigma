@@ -436,7 +436,9 @@ export async function descargarHorasExcel(
   serie: Serie,
   filtros: FiltrosExport,
 ): Promise<void> {
-  const mod = await import("exceljs");
+  // El paquete principal incluye streams y utilidades de Node durante SSR.
+  // La descarga se ejecuta en el navegador y usa su distribución autónoma.
+  const mod = await import("exceljs/dist/exceljs.min.js");
   const ExcelJS = "default" in mod ? mod.default : mod;
   const libro = libroHoras(contenido, serie, filtros);
   const datos = await escribirLibro(ExcelJS, libro, serie.umbral);

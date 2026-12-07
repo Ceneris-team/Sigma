@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { appendFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { evaluarEjecucion, leerGithub, repoGithub } from "./controles.mjs";
 
 try {
@@ -29,6 +29,11 @@ try {
     ejecucion: `https://github.com/${repo}/actions/runs/${run}/attempts/${intento}`,
   };
   console.log(JSON.stringify(salida, null, 2));
+  mkdirSync("reportes", { recursive: true });
+  writeFileSync("reportes/ci-general.json", JSON.stringify({
+    ...salida,
+    sha: /^[a-f0-9]{40,64}$/i.test(process.env.GITHUB_SHA ?? "") ? process.env.GITHUB_SHA : "NO_VERIFICADO",
+  }, null, 2) + "\n");
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
@@ -36,6 +41,10 @@ try {
     );
   process.exitCode = informe.estado === "PASA" ? 0 : 1;
 } catch {
+  mkdirSync("reportes", { recursive: true });
+  writeFileSync("reportes/ci-general.json", JSON.stringify({
+    ticket: "SS-32", estado: "NO_APROBADO", motivo: "Faltan controles aprobados o metadatos verificables; consultar los jobs anteriores.",
+  }, null, 2) + "\n");
   console.error(
     "CI no aprobado: falta un control correcto, una medición válida o acceso a los metadatos de esta ejecución. Revisa los jobs anteriores y los permisos Actions: read. No se registraron tokens.",
   );

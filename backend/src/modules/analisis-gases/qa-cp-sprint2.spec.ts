@@ -302,25 +302,37 @@ describeBase('QA · historias del MIN Sprint 2', () => {
         const real = await programa(tx, 'QA programa real');
         const demo = await programa(tx, 'QA demo');
         const dni = dniNuevo();
-        const [original] = filas<{ id: string }>(await tx.execute(sql`
+        const [original] = filas<{ id: string }>(
+          await tx.execute(sql`
           INSERT INTO personal (dni, nombres, apellidos, programa_origen_id)
           VALUES (${dni}, 'Trabajador', 'Real', ${real.id})
           RETURNING id
-        `));
+        `),
+        );
         const cuenta = await alta(usuariosDe(tx), demo.codigo, dni);
         const fichas = filas<{ id: string; programa_origen_id: string }>(
-          await tx.execute(sql`SELECT id, programa_origen_id FROM personal WHERE dni=${dni}`),
+          await tx.execute(
+            sql`SELECT id, programa_origen_id FROM personal WHERE dni=${dni}`,
+          ),
         );
-        return { original: original.id, cuenta: cuenta.personalId, fichas, real: real.id, demo: demo.id };
+        return {
+          original: original.id,
+          cuenta: cuenta.personalId,
+          fichas,
+          real: real.id,
+          demo: demo.id,
+        };
       });
       // HT-20 admite el mismo DNI en organizaciones distintas, con fichas
       // independientes: el alta nunca reutiliza la ficha del otro programa.
       expect(resultado.cuenta).not.toBe(resultado.original);
       expect(resultado.fichas).toHaveLength(2);
-      expect(resultado.fichas).toEqual(expect.arrayContaining([
-        { id: resultado.original, programa_origen_id: resultado.real },
-        { id: resultado.cuenta, programa_origen_id: resultado.demo },
-      ]));
+      expect(resultado.fichas).toEqual(
+        expect.arrayContaining([
+          { id: resultado.original, programa_origen_id: resultado.real },
+          { id: resultado.cuenta, programa_origen_id: resultado.demo },
+        ]),
+      );
     });
 
     it('sí enlaza a un trabajador del mismo programa', async () => {
@@ -417,6 +429,7 @@ describeBase('QA · historias del MIN Sprint 2', () => {
       // La retención HU-SA65 se ejecuta por programa y solo con reglas activas;
       // el otro cron vence el modo híbrido de cada cuenta.
       expect(programados).toEqual([
+        'modules/notificaciones-organizacion/notificaciones.service.ts',
         'modules/retencion/retencion.service.ts',
         'modules/usuarios/equipo-trabajo-expiracion.cron.ts',
       ]);

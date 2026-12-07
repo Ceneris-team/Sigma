@@ -47,6 +47,8 @@ import {
 } from './analisis-datos.service';
 import { AnalisisDatosAsistenteService } from './asistente/analisis-datos-asistente.service';
 import { AnalisisDatosReporteService } from './reporte/analisis-datos-reporte.service';
+import { ejecutarEnWorkerPdf } from '../../pdf-worker/contexto';
+import * as clientePdf from '../../pdf-worker/cliente';
 
 dotenv.config({ quiet: true });
 
@@ -967,33 +969,58 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
           Object.create(AnalisisDatosReporteService.prototype) as object,
           { db: tx, analisis: svc },
         ) as unknown as AnalisisDatosReporteService;
-        // Una copia Uint8Array independiente del pool de Buffer evita errores
-        // XRef del lector PDF antiguo en el runner de CI.
-        const parsePdf = require('pdf-parse') as (
-          bytes: Uint8Array,
-        ) => Promise<{ text: string }>;
-        await svc.guardarRegistroSeguridad(registro('Trabajador'), null);
-        const borrador = await reporte.generarPdf({
-          equipo: EQUIPO,
-          desde: DIA,
-          hasta: DIA,
-        });
-        expect(
-          (await parsePdf(Uint8Array.from(borrador.buffer))).text,
-        ).toContain('BORRADOR');
-        await justificarTodas(svc);
-        await svc.guardarRegistroSeguridad(
-          { equipo: EQUIPO, fecha: DIA, estado: 'cerrada' },
-          null,
-        );
-        const cerrado = await reporte.generarPdf({
-          equipo: EQUIPO,
-          desde: DIA,
-          hasta: DIA,
-        });
-        expect(
-          (await parsePdf(Uint8Array.from(cerrado.buffer))).text,
-        ).toContain('CERRADA');
+        // Sustituye solo el transporte de la cola; el worker dibuja y se
+        // interpreta un PDF real con los datos consultados en PostgreSQL.
+        const transporte = jest
+          .spyOn(clientePdf, 'generarPdfRemoto')
+          .mockImplementation((tipo, metodo, args) => {
+            expect(tipo).toBe('reporte-gases');
+            expect(metodo).toBe('renderizarDatos');
+            return ejecutarEnWorkerPdf(() =>
+              reporte.renderizarDatos(
+                ...(args as Parameters<
+                  AnalisisDatosReporteService['renderizarDatos']
+                >),
+              ),
+            );
+          });
+        try {
+          // Una copia Uint8Array independiente del pool de Buffer evita errores
+          // XRef del lector PDF antiguo en el runner de CI.
+          const parsePdf = require('pdf-parse') as (
+            bytes: Uint8Array,
+          ) => Promise<{ text: string }>;
+          await svc.guardarRegistroSeguridad(registro('Trabajador'), null);
+          // Este caso verifica el PDF dibujado; ejecuta el renderizador real
+          // como lo hace el worker, sin requerir Redis ni omitir el PDF.
+          const borrador = await ejecutarEnWorkerPdf(() =>
+            reporte.generarPdf({
+              equipo: EQUIPO,
+              desde: DIA,
+              hasta: DIA,
+            }),
+          );
+          expect(
+            (await parsePdf(Uint8Array.from(borrador.buffer))).text,
+          ).toContain('BORRADOR');
+          await justificarTodas(svc);
+          await svc.guardarRegistroSeguridad(
+            { equipo: EQUIPO, fecha: DIA, estado: 'cerrada' },
+            null,
+          );
+          const cerrado = await ejecutarEnWorkerPdf(() =>
+            reporte.generarPdf({
+              equipo: EQUIPO,
+              desde: DIA,
+              hasta: DIA,
+            }),
+          );
+          expect(
+            (await parsePdf(Uint8Array.from(cerrado.buffer))).text,
+          ).toContain('CERRADA');
+        } finally {
+          transporte.mockRestore();
+        }
       });
     });
     it('dos sesiones concurrentes no crean ni cierran dos veces la misma jornada', async () => {

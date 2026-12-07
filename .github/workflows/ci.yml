@@ -61,7 +61,7 @@ jobs:
         run: npm ci
       - name: Pruebas de controles del pipeline
         working-directory: .
-        run: node --test scripts/ci/pipeline.test.mjs
+        run: node --test scripts/ci/pipeline.test.mjs scripts/ci/resumir-jest.test.mjs
       - name: Lint de archivos modificados
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
@@ -80,7 +80,18 @@ jobs:
         run: |
           npx drizzle-kit push --force
           npx ts-node scripts/ci-preparar-base.ts
-      - run: npm run test:ci
+      - run: npm run test:ci -- --json --outputFile=reportes/ci-jest.json
+      - name: Resumen sanitizado de pruebas
+        if: always()
+        run: node ../scripts/ci/resumir-jest.mjs reportes/ci-jest.json reportes/ci-evidencia.md
+      - name: Conservar evidencia de pruebas
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ci-backend-pruebas-${{ github.sha }}-${{ github.run_attempt }}
+          path: backend/reportes/ci-evidencia.md
+          retention-days: 30
+          if-no-files-found: error
       # HT-29: la cadena completa de db:migrate crea una base vacía desde 0000.
       # Va en una base aparte para no tocar la que usan las pruebas.
       - name: Migrar una base vacía desde cero
@@ -205,3 +216,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           CI_RESULTADOS: ${{ toJSON(needs) }}
         run: node scripts/ci/verificar-ejecucion.mjs
+      - name: Conservar resultado general y duración
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ci-general-${{ github.sha }}-${{ github.run_attempt }}
+          path: reportes/ci-general.json
+          retention-days: 30
+          if-no-files-found: error

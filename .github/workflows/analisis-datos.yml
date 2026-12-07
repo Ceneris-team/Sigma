@@ -74,4 +74,15 @@ jobs:
         run: npx ts-node scripts/ci-preparar-base.ts
 
       - name: Pruebas
-        run: npx jest --ci "(analisis-datos|hu03-norma|normas-gases|qa-hu16|qa-cp|qa-hu05|qa-ht03|qa-ht07|proyecto-del-programa|modulo-activo|acceso-programa|programa-contexto|medidor-cuota|qa-ht90|archivo-original|detectores|calidad-medicion|flota|retencion|avance-evaluaciones).*\.spec\.ts$"
+        run: npx jest --ci --json --outputFile=reportes/analisis-jest.json "(analisis-datos|hu03-norma|normas-gases|qa-hu16|qa-cp|qa-hu05|qa-ht03|qa-ht07|proyecto-del-programa|modulo-activo|acceso-programa|programa-contexto|medidor-cuota|qa-ht90|archivo-original|detectores|calidad-medicion|flota|retencion|avance-evaluaciones).*\.spec\.ts$"
+      - name: Resumen sanitizado de pruebas
+        if: always()
+        run: node ../scripts/ci/resumir-jest.mjs reportes/analisis-jest.json reportes/analisis-evidencia.md
+      - name: Conservar evidencia de Análisis de datos
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: analisis-datos-pruebas-${{ github.sha }}-${{ github.run_attempt }}
+          path: backend/reportes/analisis-evidencia.md
+          retention-days: 30
+          if-no-files-found: error

@@ -21,9 +21,11 @@ import {
 } from "@/modules/monitoreo/analisis-datos.api";
 import { RutaModelos } from "./ModelosIA";
 import { Tarjeta, btnSecundario } from "./ui";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
 
 export function AccesosConfiguracion() {
   const { codigo } = useParams<{ codigo: string }>();
+  const { usuario } = useAuth();
   const [estadoIA, setEstadoIA] = useState<EstadoIA | null>(null);
   const [errorIA, setErrorIA] = useState(false);
 
@@ -43,11 +45,30 @@ export function AccesosConfiguracion() {
 
   const tarjeta =
     "flex flex-col gap-2 rounded-xl border border-[var(--lg-overlay-border)] p-4";
-  const texto = "text-[13px] leading-relaxed text-[var(--lg-on-surface-variant)]";
+  const texto =
+    "text-[13px] leading-relaxed text-[var(--lg-on-surface-variant)]";
 
   return (
     <Tarjeta titulo="Detectores, flota y asistente">
       <div className="grid gap-3 md:grid-cols-3">
+        {usuario?.rol.nombre === "owner" && (
+          <div className={tarjeta}>
+            <h3 className="text-[14px] font-semibold">Permisos de gases</h3>
+            <p className={texto}>
+              Administra quién puede editar umbrales y justificaciones mediante
+              los roles del espacio.
+            </p>
+            <Link
+              className={`${btnSecundario} mt-auto self-start`}
+              href={rutaEspacio(
+                codigo,
+                "/analisis-datos/configuracion/permisos",
+              )}
+            >
+              Administrar permisos de gases
+            </Link>
+          </div>
+        )}
         <div className={tarjeta}>
           <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[var(--lg-on-surface)]">
             <IconCpu size={16} />
