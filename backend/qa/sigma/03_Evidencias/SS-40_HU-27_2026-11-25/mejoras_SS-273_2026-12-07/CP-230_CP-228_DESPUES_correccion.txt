@@ -1,0 +1,16 @@
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+Mediana con correo existente: 274.4 ms · inexistente: 269.8 ms · diferencia: 4.6 ms (12 muestras c/u)
+OK  CP-230 · diferencia de medianas < 50 ms
+OK  CP-230 · el correo inexistente sigue respondiendo 401 «Credenciales incorrectas»
+OK  CP-228 · el administrador entra (HTTP 200)
+OK  CP-228 · PATCH /usuarios/:id/contrasena responde 200 (HTTP 200)
+OK  CP-228 · se creó exactamente 1 fila de auditoría
+OK  CP-228 · registra QUIÉN lo cambió (el administrador)
+OK  CP-228 · registra A QUIÉN se le cambió
+OK  CP-228 · registra CUÁNDO (fecha de la base)
+OK  CP-228 · la fila NO contiene la contraseña ni su hash
+OK  CP-228 · el cambio sigue funcionando: entra con la contraseña nueva
+OK  CP-228 · un segundo cambio deja una segunda fila (todo cambio se registra)
+OK  CP-228 · un cambio rechazado (HTTP 404) no deja fila
+
+Todos los criterios se cumplen

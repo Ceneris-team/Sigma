@@ -1,0 +1,6 @@
+SS-273 · Endurecer el login (OBS-151 tiempo uniforme, OBS-153 auditoria de cambio de contrasena)
+Base desechable, app real (AppModule) con RLS (sigma_app), peticiones HTTP.
+Script: backend/scripts/qa-ss273-login.ts  (CP-230 tiempo, CP-228 auditoria)
+ANTES (develop): diferencia 275 ms, 0 filas de auditoria -> 7 criterios fallan.
+DESPUES: diferencia 4,6 ms (<50), 1 fila por cambio -> todos los criterios OK.
+Pruebas existentes auth+usuarios: 55 OK. HT-22: salida 0, 461/461 endpoints, 0 fugas.
