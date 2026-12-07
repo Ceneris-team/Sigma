@@ -105,6 +105,51 @@ test("SS-32: exactamente 10 minutos ya incumple la meta menor de 10 minutos", ()
     "NO_PASA_DURACION",
   );
 });
+test("SS-32: en la ejecución manual la duración se informa pero no bloquea", () => {
+  const r = evaluarEjecucion(jobs(), resultados(), inicio + 700000, {
+    exigirDuracion: false,
+  });
+  assert.equal(r.estado, "PASA_SIN_META_DURACION");
+  assert.equal(r.metaDuracion, "INFORMATIVA");
+  assert.equal(r.duracionSegundos, 700);
+  assert.equal(
+    evaluarEjecucion(jobs(), resultados(), inicio + 350000, {
+      exigirDuracion: false,
+    }).estado,
+    "PASA",
+  );
+  assert.equal(
+    evaluarEjecucion(jobs(), resultados(), inicio + 700000).metaDuracion,
+    "EXIGIDA",
+  );
+});
+test("SS-32: sin meta de duración, un job fallido sigue sin aprobar", () => {
+  const r = resultados();
+  r.sast.result = "cancelled";
+  assert.throws(
+    () =>
+      evaluarEjecucion(jobs(), r, inicio + 700000, { exigirDuracion: false }),
+    /incompleto o fallido/,
+  );
+});
+test("SS-32: la meta de duración solo se relaja en workflow_dispatch", () => {
+  const ci = readFileSync(
+    new URL("../../.github/workflows/ci.yml", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    ci,
+    /timeout-minutes: \$\{\{ github\.event_name == 'workflow_dispatch' && 20 \|\| 8 \}\}/,
+  );
+  const verificar = readFileSync(
+    new URL("./verificar-ejecucion.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    verificar,
+    /exigirDuracion: process\.env\.GITHUB_EVENT_NAME !== "workflow_dispatch"/,
+  );
+});
 test("SS-32: después de finalizar usa la hora real de fin, no la de consultar el informe", () => {
   const lista = [
     ...jobs(),

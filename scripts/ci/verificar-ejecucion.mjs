@@ -19,9 +19,13 @@ try {
     if (datos.jobs.length < 100) break;
     if (pagina >= 20) throw new Error("Listado de jobs incompleto.");
   }
+  // Solo la ejecución manual (escaneo completo de Semgrep) queda fuera de la
+  // meta de duración; cualquier otro evento, o uno desconocido, la exige.
   const informe = evaluarEjecucion(
     jobs,
     JSON.parse(process.env.CI_RESULTADOS ?? "{}"),
+    Date.now(),
+    { exigirDuracion: process.env.GITHUB_EVENT_NAME !== "workflow_dispatch" },
   );
   const salida = {
     ticket: "SS-32",
@@ -37,9 +41,12 @@ try {
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `### SS-32 · CI\n\nEstado: **${informe.estado}**. Duración medida: ${informe.duracionSegundos} s (límite: menos de ${informe.limiteSegundos} s). Medición: ${informe.medicion}.\n\n[Ver ejecución](${salida.ejecucion})\n`,
+      `### SS-32 · CI\n\nEstado: **${informe.estado}**. Duración medida: ${informe.duracionSegundos} s (límite: menos de ${informe.limiteSegundos} s; meta ${informe.metaDuracion === "EXIGIDA" ? "exigida" : "informativa en ejecución manual"}). Medición: ${informe.medicion}.\n\n[Ver ejecución](${salida.ejecucion})\n`,
     );
-  process.exitCode = informe.estado === "PASA" ? 0 : 1;
+  process.exitCode =
+    informe.estado === "PASA" || informe.estado === "PASA_SIN_META_DURACION"
+      ? 0
+      : 1;
 } catch {
   mkdirSync("reportes", { recursive: true });
   writeFileSync("reportes/ci-general.json", JSON.stringify({

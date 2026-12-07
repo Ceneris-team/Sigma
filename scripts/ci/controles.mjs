@@ -24,8 +24,17 @@ export function esSoloDocumentacion(archivos) {
   );
 }
 
-/** Los jobs cancelados, omitidos, repetidos o sin tiempos válidos nunca aprueban. */
-export function evaluarEjecucion(jobs, resultados, ahora = Date.now()) {
+/**
+ * Los jobs cancelados, omitidos, repetidos o sin tiempos válidos nunca aprueban.
+ * La meta de duración se exige salvo que `exigirDuracion` sea false: en la
+ * ejecución manual Semgrep revisa todo el código y la duración solo se informa.
+ */
+export function evaluarEjecucion(
+  jobs,
+  resultados,
+  ahora = Date.now(),
+  { exigirDuracion = true } = {},
+) {
   if (
     !Array.isArray(jobs) ||
     !resultados ||
@@ -63,9 +72,15 @@ export function evaluarEjecucion(jobs, resultados, ahora = Date.now()) {
     throw new Error("Fin de ejecución inválido.");
   const duracionSegundos = (fin - Math.min(...comienzos)) / 1000;
   return {
-    estado: duracionSegundos < LIMITE_SEGUNDOS ? "PASA" : "NO_PASA_DURACION",
+    estado:
+      duracionSegundos < LIMITE_SEGUNDOS
+        ? "PASA"
+        : exigirDuracion
+          ? "NO_PASA_DURACION"
+          : "PASA_SIN_META_DURACION",
     duracionSegundos,
     limiteSegundos: LIMITE_SEGUNDOS,
+    metaDuracion: exigirDuracion ? "EXIGIDA" : "INFORMATIVA",
     medicion: puerta?.status === "completed" ? "FINAL" : "HASTA_DECISION_CI",
     controles: Object.keys(JOBS_CI),
   };
