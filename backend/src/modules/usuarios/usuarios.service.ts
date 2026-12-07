@@ -264,34 +264,46 @@ export class UsuariosService {
   }
 
   async resetearContrasena(id: string, dto: ResetPasswordDto, actor: Actor | null): Promise<UsuarioResponse> {
-    await this._exigirGestionable(id, actor);
+    const previo = await this._exigirGestionable(id, actor);
     const passwordHash = await hash(dto.contrasena, BCRYPT_ROUNDS);
 
     // Con la contraseña nueva la cuenta también queda desbloqueada (HU-15):
     // es la forma de sacar a alguien del bloqueo antes de que venza.
-    await this.db
-      .update(usuarios)
-      .set({
-        passwordHash,
-        intentosFallidos: 0,
-        bloqueadoHasta: null,
-        // HU-19: quien tuviera la contraseña vieja queda fuera. Los JWT
-        // emitidos antes de esta marca dejan de valer (ver auth/sesiones.ts).
-        sesionesRevocadasEn: sql`now()`,
-        updatedAt: new Date().toISOString(),
-      })
-      .where(eq(usuarios.id, id));
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(usuarios)
+        .set({
+          passwordHash,
+          intentosFallidos: 0,
+          bloqueadoHasta: null,
+          // HU-19: quien tuviera la contraseña vieja queda fuera. Los JWT
+          // emitidos antes de esta marca dejan de valer (ver auth/sesiones.ts).
+          sesionesRevocadasEn: sql`now()`,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(usuarios.id, id));
 
-    // Mismo cierre que `revocarSesionesDeUsuario` (auth/sesiones.ts), con la
-    // conexión de este servicio: los dos drivers de drizzle no comparten tipo.
-    await this.db
-      .update(sesiones)
-      .set({
-        activa: false,
-        cerradaEn: sql`now()`,
-        motivoCierre: 'contrasena_admin',
-      })
-      .where(and(eq(sesiones.usuarioId, id), eq(sesiones.activa, true)));
+      // Mismo cierre que `revocarSesionesDeUsuario` (auth/sesiones.ts), con la
+      // conexión de este servicio: los dos drivers de drizzle no comparten tipo.
+      await tx
+        .update(sesiones)
+        .set({
+          activa: false,
+          cerradaEn: sql`now()`,
+          motivoCierre: 'contrasena_admin',
+        })
+        .where(and(eq(sesiones.usuarioId, id), eq(sesiones.activa, true)));
+
+      // SS-273 (OBS-153): quién cambió la contraseña de quién y cuándo (la fecha
+      // la pone la base). Nunca se guarda la contraseña ni su hash.
+      await tx.insert(auditoriaAcciones).values({
+        usuarioId: actor?.sub ?? null,
+        accion: 'usuario.contrasena_cambiada',
+        tablaAfectada: 'usuarios',
+        registroId: id,
+        datosDespues: { usuarioAfectado: id, email: previo.email, programaId: previo.programaId },
+      });
+    });
 
     return this._obtenerPorId(id);
   }
