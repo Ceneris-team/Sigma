@@ -1,34 +1,48 @@
 # Integración continua
 
-El workflow **CI** se ejecuta en toda pull request, push a main y ejecución manual; exige, en paralelo, lint,
-typecheck, pruebas y build de `backend` y `frontend`. El backend levanta
-PostgreSQL efímero y prepara su esquema antes de sus pruebas.
+El workflow **CI** se ejecuta en toda pull request y a mano; exige, en paralelo, lint,
+tipos, pruebas y build de `backend` y `frontend`. El backend levanta
+PostgreSQL efímero y prepara su esquema antes de sus pruebas. Los tipos se
+revisan dentro del build: `nest build` y `next build` fallan ante un error de
+tipos, así que no se compila dos veces.
 
 ## Qué corre en cada rama (07/12/2026)
 
 Para bajar el consumo de minutos de Actions, los PR a `develop` corren solo los
 controles esenciales y los PR a `main` corren todo. Ningún workflow corre en
-push a `develop`: el PR ya pasó los mismos controles.
+push: a `develop` y a `main` solo se llega por PR, que ya pasó los controles.
 
-| Workflow | Check (job) | PR a `develop` | PR a `main` | Push |
+| Workflow | Check (job) | PR a `develop` | PR a `main` | Otros |
 |---|---|---|---|---|
-| CI | `Backend (lint, tipos, pruebas y build)` | Sí | Sí | main |
-| CI | `Frontend (lint, tipos, pruebas y build)` | Sí | Sí | main |
-| CI | `Seguridad (dependencias críticas)` | Sí | Sí | main |
-| CI | `Seguridad (análisis estático)` | Sí | Sí | main |
-| CI | `CI aprobado` | Sí | Sí | main |
-| HT-22 Aislamiento entre organizaciones | `HT-22 (aislamiento entre organizaciones)` | Sí | Sí | No |
-| Escaneo de secretos | `gitleaks` | Sí | Sí | No (también cada lunes) |
-| Protección de uploads HT-12 | `archivos-operativos` | Sí | Sí | No |
-| Contenedores HT-30 | `Construcción, secretos y arranque local` | No | Sí | No |
-| Análisis de datos | `pruebas` | No | Sí | No |
-| Organizaciones y tenant (HT-20) | `pertenencia` | No | Sí | No |
-| Worker PDF (HT-44) | `pdf` | No | Sí | No |
-| Frontend unificado HT-26 | `paridad` | No | Sí | No |
+| CI | `Backend (lint, tipos, pruebas y build)` | Sí | Sí | — |
+| CI | `Frontend (lint, tipos, pruebas y build)` | Sí | Sí | — |
+| CI | `Seguridad (dependencias críticas)` | Sí | Sí | — |
+| CI | `Seguridad (análisis estático)` | Sí | Sí | — |
+| CI | `CI aprobado` | Sí | Sí | — |
+| HT-22 Aislamiento entre organizaciones | `HT-22 (aislamiento entre organizaciones)` | Sí | Sí | — |
+| Escaneo de secretos | `gitleaks` | Sí (commits del PR) | Sí (commits del PR) | Historial completo cada lunes |
+| Protección de uploads HT-12 | `archivos-operativos` | Sí | Sí | — |
+| Contenedores HT-30 | `Construcción, secretos y arranque local` | No | Sí | — |
+| Organizaciones y tenant (HT-20) | `pertenencia` | No | Sí | — |
+| Worker PDF (HT-44) | `pdf` | No | Sí | — |
+| Frontend unificado HT-26 | `paridad` | No | Sí | — |
+| Reporte semanal de dependencias | — | No | No | Cada lunes |
 
-- **Análisis de datos** no se pierde en `develop`: sus suites están en
-  `backend/src` y ya corren en `npm run test:ci` del job Backend, que también
+- **PR solo de documentos.** Si todos los archivos del PR son documentos
+  (`.md` en cualquier carpeta, o PDF, imágenes, Office, `.txt`, `.html`,
+  `.csv` o `.patch` dentro de `docs/` o `backend/qa/`), Backend, Frontend y
+  HT-22 terminan en verde sin instalar, probar ni compilar. Los `.json`,
+  `.ts` y `.mjs` de esas carpetas cuentan como código: hay pruebas que leen
+  JSON de `docs/` y `tsc` compila los `.ts` de `backend/qa/`. La regla está en
+  `esSoloDocumentacion` (`scripts/ci/controles.mjs`) y tiene pruebas en
+  `scripts/ci/pipeline.test.mjs`. Seguridad, secretos y uploads corren siempre.
+- **Análisis de datos (HT-89)** se eliminó: todas sus suites están en
+  `backend/src` y ya corrían en `npm run test:ci` del job Backend, que ahora
   define `QA_EXIGIR_FRONTEND`.
+- **Pasos repetidos que se quitaron** de los workflows de `main`: el build y
+  las suites de Jest de HT-20, las cuatro suites de HT-44 que no necesitan
+  Chromium, y `test:ht26` y los tipos de HT-26. Todos corren ya en el job
+  Backend o Frontend. Cada uno conserva solo lo que nadie más prueba.
 - Los workflows que solo corren hacia `main` no tienen filtro de carpetas, para
   que siempre se ejecuten y se puedan exigir como checks obligatorios.
 - Cualquiera se puede lanzar a mano desde Actions (*Run workflow*) para probar
@@ -68,8 +82,7 @@ El mismo workflow **CI** añade dos jobs de seguridad:
 | `Seguridad (dependencias críticas)` | Trivy sobre los tres `package-lock.json` | Una dependencia de producción tiene una vulnerabilidad **CRITICAL** |
 | `Seguridad (análisis estático)` | Semgrep CE (reglas `p/javascript`, `p/typescript`, `p/nodejsscan`, `p/react` y las propias de `.semgrep/nestjs.yml`) | El PR **introduce** un hallazgo de severidad ERROR, o fallan los casos de prueba de las reglas propias |
 
-Las vulnerabilidades HIGH aparecen en el log y en el reporte semanal, pero no
-bloquean. Los hallazgos de Semgrep que ya existían no bloquean, igual que la
+Las vulnerabilidades HIGH no bloquean y aparecen en el reporte semanal. Los hallazgos de Semgrep que ya existían no bloquean, igual que la
 deuda de lint; el SARIF completo queda como artifact `semgrep-sarif`.
 
 Se usa Semgrep en lugar de CodeQL porque, en un repositorio privado, CodeQL
@@ -90,9 +103,12 @@ Para aceptar una vulnerabilidad sin arreglo disponible, se añade su CVE o GHSA
 a `.trivyignore` con un comentario que indique el motivo, quién la aceptó y
 cuándo se revisa.
 
-**Dependabot** (`.github/dependabot.yml`) revisa cada lunes npm (raíz, backend
-y frontend) y las acciones de GitHub, y abre PR contra `develop`. Agrupa
-*minor* y *patch* en un PR por proyecto.
+**Dependabot** (`.github/dependabot.yml`) revisa **una vez al mes** npm (raíz,
+backend y frontend) y las acciones de GitHub, y abre PR contra `develop`, con
+1 o 2 PR abiertos como máximo por proyecto. Agrupa *minor* y *patch* en un PR
+por proyecto. Antes era semanal con hasta 15 PR abiertos: cada uno corre el CI
+de `develop` y lo repite cada vez que Dependabot lo actualiza. Las alertas y
+los PR de seguridad de Dependabot no dependen de este archivo.
 
 **Reporte semanal:** el workflow **Reporte semanal de dependencias** corre los
 lunes a las 08:30 (Lima). Lista las dependencias desactualizadas y las
@@ -118,7 +134,7 @@ ruleset*, una vez con cada archivo:
 | Archivo | Rama | Checks exigidos | Rama actualizada |
 |---|---|---|---|
 | [`ci/ruleset-develop.json`](ci/ruleset-develop.json) | `develop` | Los 8 de la columna «PR a `develop`» de la tabla de arriba | No |
-| [`ci/ruleset-main.json`](ci/ruleset-main.json) | `main` | Los 13 de la tabla | Sí |
+| [`ci/ruleset-main.json`](ci/ruleset-main.json) | `main` | Los 12 checks de la tabla | Sí |
 
 Los dos exigen PR con 1 aprobación y bloquean el push directo, el borrado y la
 reescritura de historia. `main` además invalida aprobaciones antiguas, exige

@@ -7,7 +7,35 @@ import {
   JOBS_CI,
   CHECK_CI,
   repoGithub,
+  esSoloDocumentacion,
 } from "./controles.mjs";
+
+test("alcance: un PR solo de documentos omite pruebas y build", () => {
+  assert.equal(
+    esSoloDocumentacion([
+      "backend/qa/sigma/06_Informes/informe.pdf",
+      "backend/qa/sigma/03_Evidencias/SS-34/README.md",
+      "docs/ci.md",
+      "README.md",
+      "docs/capturas/paso 1.png",
+    ]),
+    true,
+  );
+});
+test("alcance: código, JSON o configuración obligan a correr todo", () => {
+  for (const archivo of [
+    "backend/src/main.ts",
+    "backend/qa/sigma/scripts/poc.ts",
+    "docs/arquitectura/HT-26_inventario.json",
+    "docs/script.mjs",
+    ".github/workflows/ci.yml",
+    "frontend/public/logo.png",
+    "backend/package-lock.json",
+  ])
+    assert.equal(esSoloDocumentacion(["docs/ci.md", archivo]), false, archivo);
+  assert.equal(esSoloDocumentacion([]), false);
+  assert.equal(esSoloDocumentacion(null), false);
+});
 
 const inicio = Date.parse("2026-12-01T12:00:00Z");
 const resultados = () =>

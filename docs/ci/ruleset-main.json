@@ -35,7 +35,6 @@
           { "context": "gitleaks", "integration_id": 15368 },
           { "context": "archivos-operativos", "integration_id": 15368 },
           { "context": "Construcción, secretos y arranque local", "integration_id": 15368 },
-          { "context": "pruebas", "integration_id": 15368 },
           { "context": "pertenencia", "integration_id": 15368 },
           { "context": "pdf", "integration_id": 15368 },
           { "context": "paridad", "integration_id": 15368 }

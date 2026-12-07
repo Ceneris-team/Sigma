@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -21,13 +21,14 @@ jobs:
       - run: npm ci --prefix frontend
       - run: npm ci --prefix backend --ignore-scripts
       - run: npm exec --prefix backend -- playwright install --with-deps chromium
-      - run: npm --prefix frontend run test:ht26
-      - run: npm --prefix frontend run typecheck
+      # Solo el recorrido en navegador. test:ht26 (lib/menu-tenant.test.mjs) y
+      # los tipos ya corren en el job Frontend de ci.yml (npm run test y build).
       - run: npm --prefix frontend run test:ht26:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: ht26-evidencias
           path: |
             docs/arquitectura/HT-26_e2e.json
             output/ht26/
+          retention-days: 14
