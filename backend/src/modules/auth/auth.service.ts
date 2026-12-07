@@ -61,6 +61,13 @@ import { comoPlataforma } from '../../db/contexto-rls';
 /** Mismo costo que el alta y el reseteo de usuarios (usuarios.service.ts). */
 const BCRYPT_ROUNDS = 12;
 
+/**
+ * SS-273 (OBS-151): hash de relleno, del mismo costo que los reales. Cuando el
+ * correo no existe se compara contra este para que la respuesta tarde lo mismo
+ * que con un correo real y el tiempo no delate qué correos están registrados.
+ */
+export const HASH_FALSO = '$2b$12$jGFEHYMsHLONvt085m3xteur9NS/G/j9Qji8ihmlQV/QN.SObd82q';
+
 /** Lo que el controlador necesita para poner las cookies de sesión. */
 export interface TokensSesion {
   accessToken: string;
@@ -209,6 +216,7 @@ export class AuthService {
 
     // 2. Validar existencia
     if (!usuario) {
+      await compare(dto.password, HASH_FALSO);
       throw new UnauthorizedException('Credenciales incorrectas');
     }
 
