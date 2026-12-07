@@ -43,11 +43,15 @@ function fijarEntorno(redisUrl: string) {
 async function servir(puerto: number) {
   Object.assign(process.env, fijarEntorno(process.env.REDIS_URL ?? ''));
   process.chdir(mkdtempSync(join(tmpdir(), 'sigma-ss274-')));
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { arrancarApp } = require('./ht22/arrancar-app') as typeof import('./ht22/arrancar-app');
+
+  /* eslint-disable @typescript-eslint/no-require-imports -- después de fijar el entorno: db/client lee DATABASE_URL al importarse */
+  const { arrancarApp } =
+    require('./ht22/arrancar-app') as typeof import('./ht22/arrancar-app');
   const app = await arrancarApp();
   // Igual que src/arranque.ts: sin esto req.ip sería siempre 127.0.0.1.
-  const { trustProxy } = require('../src/modules/auth/limite-login') as typeof import('../src/modules/auth/limite-login'); // eslint-disable-line @typescript-eslint/no-require-imports
+  const { trustProxy } =
+    require('../src/modules/auth/limite-login') as typeof import('../src/modules/auth/limite-login');
+  /* eslint-enable @typescript-eslint/no-require-imports */
   app.set('trust proxy', trustProxy());
   await app.listen(puerto, '127.0.0.1');
   console.log(`INSTANCIA LISTA ${puerto}`);
@@ -62,8 +66,8 @@ function lanzar(puerto: number, redisUrl: string): Promise<ChildProcess> {
   );
   hijos.push(h);
   let log = '';
-  h.stdout!.on('data', (d) => (log += d));
-  h.stderr!.on('data', (d) => (log += d));
+  h.stdout.on('data', (d) => (log += d));
+  h.stderr.on('data', (d) => (log += d));
   (h as ChildProcess & { log: () => string }).log = () => log;
   return new Promise((res, rej) => {
     const t = setInterval(() => {
@@ -76,7 +80,10 @@ function lanzar(puerto: number, redisUrl: string): Promise<ChildProcess> {
       clearInterval(t);
       rej(new Error(`La instancia ${puerto} terminó:\n${log.slice(-800)}`));
     });
-    setTimeout(() => rej(new Error(`La instancia ${puerto} no arrancó en 120 s`)), 120_000);
+    setTimeout(
+      () => rej(new Error(`La instancia ${puerto} no arrancó en 120 s`)),
+      120_000,
+    );
   });
 }
 const matar = (h: ChildProcess) =>
@@ -93,7 +100,10 @@ const intento = async (puerto: number, ip: string) =>
     await fetch(`http://127.0.0.1:${puerto}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
-      body: JSON.stringify({ email: 'no-existe-ss274@ss274.test', password: 'Incorrecta-1!' }),
+      body: JSON.stringify({
+        email: 'no-existe-ss274@ss274.test',
+        password: 'Incorrecta-1!',
+      }),
     })
   ).status;
 async function ráfaga(puerto: number, ip: string, n: number) {
@@ -119,9 +129,15 @@ async function main() {
     const b0 = await lanzar(3742, '');
     const ip0 = nuevaIp();
     const r0 = await ráfaga(3741, ip0, LIMITE + 1);
-    verifica(r0[LIMITE] === 429, `instancia A: el intento ${LIMITE + 1} da 429 (${r0[LIMITE]})`);
+    verifica(
+      r0[LIMITE] === 429,
+      `instancia A: el intento ${LIMITE + 1} da 429 (${r0[LIMITE]})`,
+    );
     const e0 = await intento(3742, ip0);
-    verifica(e0 === 401, `instancia B NO conoce esos intentos y deja pasar (HTTP ${e0}) → el defecto de OBS-152`);
+    verifica(
+      e0 === 401,
+      `instancia B NO conoce esos intentos y deja pasar (HTTP ${e0}) → el defecto de OBS-152`,
+    );
     await matar(a0);
     await matar(b0);
 
@@ -132,11 +148,17 @@ async function main() {
     const ip = nuevaIp();
     const rA = await ráfaga(3743, ip, 20);
     const rB = await ráfaga(3744, ip, 10);
-    verifica([...rA, ...rB].every((s) => s === 401), '30 intentos repartidos entre A (20) y B (10): todos pasan al login (401)');
+    verifica(
+      [...rA, ...rB].every((s) => s === 401),
+      '30 intentos repartidos entre A (20) y B (10): todos pasan al login (401)',
+    );
     const e31 = await intento(3743, ip);
     verifica(e31 === 429, `el intento 31, en A: 429 (HTTP ${e31})`);
     const e32 = await intento(3744, ip);
-    verifica(e32 === 429, `el siguiente, en B: 429 (HTTP ${e32}) → B vio los intentos de A`);
+    verifica(
+      e32 === 429,
+      `el siguiente, en B: 429 (HTTP ${e32}) → B vio los intentos de A`,
+    );
     const otra = await intento(3744, nuevaIp());
     verifica(otra === 401, `otra IP no se ve afectada (HTTP ${otra})`);
 
@@ -145,14 +167,20 @@ async function main() {
     await matar(b);
     const c = await lanzar(3745, REDIS_QA);
     const tras = await intento(3745, ip);
-    verifica(tras === 429, `instancia nueva, misma IP: sigue en 429 (HTTP ${tras})`);
+    verifica(
+      tras === 429,
+      `instancia nueva, misma IP: sigue en 429 (HTTP ${tras})`,
+    );
     await matar(c);
 
     console.log('\n[4] Redis caído: el login NO debe dar 5xx');
     const d = await lanzar(3746, 'redis://127.0.0.1:6399/0');
     const t = Date.now();
     const caido = await ráfaga(3746, nuevaIp(), 3);
-    verifica(caido.every((s) => s === 401), `con Redis inexistente responde 401, no 5xx (${caido.join(',')}) en ${Date.now() - t} ms`);
+    verifica(
+      caido.every((s) => s === 401),
+      `con Redis inexistente responde 401, no 5xx (${caido.join(',')}) en ${Date.now() - t} ms`,
+    );
     await matar(d);
   } finally {
     for (const h of hijos) h.kill();
@@ -160,7 +188,11 @@ async function main() {
     if (sobra.length) await redis.del(...sobra);
     await redis.quit();
   }
-  console.log(fallos ? `\n${fallos} criterio(s) FALLAN` : '\nTodos los criterios se cumplen');
+  console.log(
+    fallos
+      ? `\n${fallos} criterio(s) FALLAN`
+      : '\nTodos los criterios se cumplen',
+  );
   process.exit(fallos ? 1 : 0);
 }
 

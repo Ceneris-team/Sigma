@@ -7,11 +7,14 @@ import { randomUUID } from 'crypto';
 import IORedis from 'ioredis';
 import { AlmacenLimiteLogin, FabricaRedis } from './limite-login-redis';
 
+type Registro = Awaited<ReturnType<AlmacenLimiteLogin['increment']>>;
+type Ventanas = Map<string, { n: number; vence: number }>;
+
 const LIMITE = 30;
 const TTL = 60_000;
 
 /** Redis falso con el mismo contrato que el script Lua: INCR + PEXPIRE + PTTL. */
-function redisFalso(compartido: Map<string, { n: number; vence: number }>) {
+function redisFalso(compartido: Ventanas) {
   const eval_ = jest.fn(
     (_s: string, _k: number, clave: string, ttl: string) => {
       const ahora = Date.now();
@@ -33,7 +36,7 @@ function redisFalso(compartido: Map<string, { n: number; vence: number }>) {
 }
 
 const golpear = async (a: AlmacenLimiteLogin, ip: string, veces: number) => {
-  let r;
+  let r: Registro | undefined;
   for (let i = 0; i < veces; i++)
     r = await a.increment(ip, TTL, LIMITE, 0, 'login');
   return r!;
@@ -63,7 +66,7 @@ describe('Límite de login por IP en Redis (SS-274)', () => {
   });
 
   it('CA-02: el conteo sobrevive a un reinicio (instancia nueva, mismo Redis)', async () => {
-    const compartido = new Map();
+    const compartido: Ventanas = new Map();
     const env = { REDIS_URL: 'redis://x:6379' };
     const antes = new AlmacenLimiteLogin(env, redisFalso(compartido).fabrica);
     await golpear(antes, 'ip-r', LIMITE);
