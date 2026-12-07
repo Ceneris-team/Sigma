@@ -202,7 +202,10 @@ jobs:
   sast:
     name: Seguridad (análisis estático)
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # En un PR solo se revisan los archivos cambiados (~1 min). La ejecución
+    # manual revisa todo el código: ~1275 s de CPU, unos 11 min en los runners
+    # de 2 núcleos del repositorio privado (medido el 07/12/2026).
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 20 || 8 }}
     container:
       image: semgrep/semgrep:1.184.0
     steps:

@@ -169,6 +169,8 @@ La [matriz de entrega de las siete historias](evidencias/EVIDENCIAS_QA_HU15_HU19
 
 ## Duración del pipeline
 
-La meta documentada es **menos de 10 minutos**. Backend y frontend mantienen timeouts de 9 minutos; dependencias, 5; SAST, 8; y la comprobación final, 2. Esos timeouts individuales no demuestran por sí solos la duración total: los jobs pueden esperar runner o comenzar en momentos diferentes.
+La meta documentada es **menos de 10 minutos**. Backend y frontend mantienen timeouts de 9 minutos; dependencias, 5; SAST, 8 en un PR y 20 en la ejecución manual; y la comprobación final, 2. Esos timeouts individuales no demuestran por sí solos la duración total: los jobs pueden esperar runner o comenzar en momentos diferentes.
 
 `CI aprobado` mide desde el primer inicio de los cuatro jobs hasta su decisión y falla si llega a 600 segundos. Incluye las esperas intermedias, pero no la cola anterior al primer inicio. El resumen identifica esa medición como provisional (`HASTA_DECISION_CI`); QA debe contrastar las marcas finales de Actions tras terminar el job, incluyendo su cierre. Cache de npm y cancelación de ejecuciones obsoletas reducen trabajo repetido. No hay una duración real aprobada en GitHub adjunta desde el desarrollo local.
+
+**Ejecución manual (07/12/2026):** con *Run workflow* no hay base de comparación y Semgrep revisa todo el código: unos 1275 s de CPU, que en los runners de 2 núcleos del repositorio privado son ~11 min (la ejecución #152 se canceló por el timeout de 8). Por eso, solo en `workflow_dispatch`, SAST tiene 20 minutos y `CI aprobado` informa la duración sin exigir la meta (`PASA_SIN_META_DURACION`, `metaDuracion: INFORMATIVA`). En los PR y en cualquier otro evento la meta de menos de 600 s se sigue exigiendo. Un job fallido, cancelado u omitido sigue sin aprobar en todos los casos.
