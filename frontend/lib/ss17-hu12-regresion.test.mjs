@@ -115,6 +115,9 @@ test('DEF-44: la pregunta frecuente real dirige a Configuración y no ofrece alt
     './formato': { fmtMinutos: String, fmtValor: String, gasLabel: String },
     './destacar': {}, './grafico-exposicion': { idGraficoTrazo: x => x, ID_GRAFICO_COMBINADO: 'grafico' },
     './ui': {}, './siglas': { nombreSigla },
+    // SS-17: el glosario posiciona su ayuda con este módulo; aquí solo se leen
+    // las preguntas frecuentes, que no lo usan, y el alias @/ no resuelve con require.
+    '@/lib/posicion-ayuda': { posicionAyuda: () => ({}) },
   };
   const modulo = { exports: {} };
   runInNewContext(codigo, { exports: modulo.exports, require: k => k in mocks ? mocks[k] : real(k) });
