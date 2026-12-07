@@ -1,0 +1,18 @@
+
+[1] Sin REDIS_URL (comportamiento anterior): 2 instancias
+OK  instancia A: el intento 31 da 429 (429)
+OK  instancia B NO conoce esos intentos y deja pasar (HTTP 401) → el defecto de OBS-152
+
+[2] Con REDIS_URL compartido: 2 instancias (CP-226)
+OK  30 intentos repartidos entre A (20) y B (10): todos pasan al login (401)
+OK  el intento 31, en A: 429 (HTTP 429)
+OK  el siguiente, en B: 429 (HTTP 429) → B vio los intentos de A
+OK  otra IP no se ve afectada (HTTP 401)
+
+[3] Reinicio de las dos instancias (CA-02)
+OK  instancia nueva, misma IP: sigue en 429 (HTTP 429)
+
+[4] Redis caído: el login NO debe dar 5xx
+OK  con Redis inexistente responde 401, no 5xx (401,401,401) en 1483 ms
+
+Todos los criterios se cumplen

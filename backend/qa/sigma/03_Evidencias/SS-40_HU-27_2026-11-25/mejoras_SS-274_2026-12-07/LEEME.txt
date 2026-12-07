@@ -1,0 +1,8 @@
+SS-274 · Limite de login por IP compartido en Redis (OBS-152)
+Instancias REALES (procesos aparte, puertos 3741-3746), base desechable, Redis 7 en Docker (puerto 6391).
+Script: backend/scripts/qa-ss274-limite-ip.ts
+[1] Sin REDIS_URL (antes): A da 429 al 31, B no conoce los intentos y deja pasar (defecto).
+[2] Con REDIS_URL: 20 en A + 10 en B pasan; el 31 da 429 en A y el siguiente en B. Otra IP no se afecta.
+[3] Reinicio: instancia nueva, misma IP, sigue en 429.
+[4] Redis caido: el login responde 401, nunca 5xx.
+Pruebas unitarias: 7 OK contra Redis real (+ Redis falso). Auth+usuarios: 62 OK. HT-22: salida 0, 0 fugas.

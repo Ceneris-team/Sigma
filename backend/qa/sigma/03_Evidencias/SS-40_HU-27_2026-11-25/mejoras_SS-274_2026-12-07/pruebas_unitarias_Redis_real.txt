@@ -1,0 +1,2 @@
+PASS src/modules/auth/limite-login-redis.spec.ts
+Tests:       7 passed, 7 total
