@@ -4,7 +4,7 @@
 
 Se amplía el workflow existente sin suprimir los controles de lint, tipos, pruebas, build, migraciones, SCA y SAST. El check **CI aprobado** exige que los cuatro jobs previos hayan terminado correctamente y que la duración medida sea menor de 600 segundos. Se ejecuta también cuando los anteriores fallan, para que una omisión o cancelación no parezca una aprobación.
 
-El workflow corre en PR de cualquier destino, push a main/develop y ejecución manual. Conserva concurrencia por PR/rama y caché de npm. En push el lint compara contra el commit anterior al push; en PR, contra su base; en ejecución manual, contra HEAD^. El lint sigue la política gradual documentada de no introducir errores nuevos, no una afirmación de que toda la deuda histórica esté resuelta.
+El workflow corre en PR de cualquier destino y en ejecución manual (desde el 07/12/2026 ya no en push; ver `docs/ci.md`). Conserva concurrencia por PR/rama y caché de npm. En PR el lint compara contra su base; en ejecución manual, contra HEAD^. El lint sigue la política gradual documentada de no introducir errores nuevos, no una afirmación de que toda la deuda histórica esté resuelta.
 
 La preparación de PostgreSQL y la migración desde cero permanecen en CI. Las dependencias frontend se instalan además en el job backend porque hay pruebas que importan Next. No se reemplazan esas pruebas por aprobaciones simuladas para reducir tiempo.
 

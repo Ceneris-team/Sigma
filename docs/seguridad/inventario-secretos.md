@@ -75,7 +75,7 @@ Contraseñas en texto plano de cuentas de SIGMA que estaban en el árbol de `dev
 **Tokens de sesión en evidencias de QA** (hallados por gitleaks, aceptados uno por uno en `.gitleaksignore`): 9 cookies `sigma_token` (JWT de sesión de producción) quedaron grabadas en los `k6-resumen.json` de las pruebas de estrés del 14 y 15/10 (`backend/qa/sigma/03_Evidencias/…`). Vencieron a las 8 h y **quedan inservibles al rotar `JWT_SECRET`** (checklist, fila 7). **OBS-HT16-06 (2026-11-12):** se redactaron en el árbol actual (`sigma_token=<redactado-OBS-HT16-06>`). Las 9 entradas de `.gitleaksignore` se mantienen porque los valores siguen en el historial, donde ya no sirven. Los tres scripts de k6 (`estres-plataforma`, `operaciones-pesadas` y `saas-mixto`) ya no escriben en el resumen la cookie que devuelve `setup()`.
 
 **Falsos positivos del escaneo** (no son secretos reales; se permiten en el escaneo):
-- `postgres:postgres@localhost` del servicio de Postgres efímero de `.github/workflows/analisis-datos.yml`.
+- `postgres:postgres@localhost` de los servicios de Postgres efímeros de los workflows de `.github/workflows/` (antes, `analisis-datos.yml`, eliminado el 07/12/2026).
 - El token de ejemplo del badge de CircleCI en `backend/README.md` (plantilla de NestJS).
 - `SMTP_PASS: 'testpass'` en specs.
 - Los `QA_PASSWORD="…"` de ejemplo en los scripts de estrés.

@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api";
 import { fechasCalendarioDeJornadas } from "./rango-agrupacion";
-import type { ConsultaAgrupacionJornadas, GrupoJornada } from "../../../backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas";
+import type { ConsultaAgrupacionJornadas, GrupoJornada } from "../../../backend/src/modules/analisis-gases/analisis-datos.contrato";
 export type { GrupoJornada };
 
 import { descargar } from "./export.api";

@@ -7,6 +7,23 @@ export const JOBS_CI = Object.freeze({
 export const CHECK_CI = "CI aprobado";
 export const LIMITE_SEGUNDOS = 600;
 
+// Archivos que no se compilan, no se prueban y ningún test lee: documentos de
+// docs/ y de backend/qa/ (informes, evidencias, capturas) y cualquier .md.
+// Los .json, .ts, .mjs, etc. de esas carpetas SÍ cuentan como código: hay
+// pruebas que leen JSON de docs/ y tsc compila los .ts de backend/qa/.
+const DOCUMENTO = /\.(md|pdf|png|jpe?g|gif|webp|docx|xlsx|pptx|txt|html|csv|patch)$/i;
+
+/** true solo si TODOS los archivos son documentos; una lista vacía o rara, false. */
+export function esSoloDocumentacion(archivos) {
+  if (!Array.isArray(archivos) || archivos.length === 0) return false;
+  return archivos.every(
+    (f) =>
+      typeof f === "string" &&
+      (/\.md$/i.test(f) ||
+        (/^(docs|backend\/qa)\//.test(f) && DOCUMENTO.test(f))),
+  );
+}
+
 /** Los jobs cancelados, omitidos, repetidos o sin tiempos válidos nunca aprueban. */
 export function evaluarEjecucion(jobs, resultados, ahora = Date.now()) {
   if (

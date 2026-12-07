@@ -1,8 +1,10 @@
 name: Worker PDF (HT-44)
 
+# Solo en los PR a main, sin filtro de carpetas para que siempre corra y se
+# pueda exigir como check obligatorio.
 on:
   pull_request:
-    paths: ["backend/**", "frontend/**", "compose.yaml", ".github/workflows/pdf-worker.yml"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -39,7 +41,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node scripts/verificar-pdf-frontend.mjs
-      - run: npx jest --runInBand --runTestsByPath src/pdf-worker/contrato.spec.ts src/pdf-worker/cliente.spec.ts src/pdf-worker/renderizado.integration.spec.ts src/modules/plantillas-entregables/entregable-pdf.service.spec.ts src/modules/informes/services/pdf-storage.spec.ts
+      # Solo la prueba que necesita Chromium real (HT44_CHROMIUM_TEST). Las de
+      # contrato, cliente, entregable-pdf y pdf-storage ya corren en el job
+      # Backend de ci.yml.
+      - run: npx jest --runInBand --runTestsByPath src/pdf-worker/renderizado.integration.spec.ts
       - run: npm run test:ht44
       - uses: actions/upload-artifact@v4
         if: always()
@@ -47,3 +52,4 @@ jobs:
           name: ht44-evidencia-pdf
           path: backend/docs/evidencias/ht44-*.json
           if-no-files-found: ignore
+          retention-days: 14

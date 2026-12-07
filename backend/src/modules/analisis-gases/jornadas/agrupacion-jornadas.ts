@@ -1,24 +1,14 @@
 import { BadRequestException } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
 
-export interface ConsultaAgrupacionJornadas {
-  desde: string;
-  hasta: string;
-  agrupacion?: 'dia' | 'turno';
-  inicioTurno?: string;
-  horasTurno?: number;
-  equipo?: string;
-  gas?: string;
-}
-export type GrupoJornada = {
-  equipo: string;
-  inicio: string;
-  fin: string;
-  primeraLectura: string;
-  ultimaLectura: string;
-  lecturas: number;
-  gases: string[];
-};
+import type { ConsultaAgrupacionJornadas } from '../analisis-datos.contrato';
+
+// Los tipos viven en el contrato para que el frontend los importe sin traer
+// @nestjs/common ni drizzle-orm; se reexportan para los imports existentes.
+export type {
+  ConsultaAgrupacionJornadas,
+  GrupoJornada,
+} from '../analisis-datos.contrato';
 
 /** El rango selecciona fechas de INICIO de jornada; el extremo final es exclusivo. */
 export function validarAgrupacion(p: ConsultaAgrupacionJornadas) {

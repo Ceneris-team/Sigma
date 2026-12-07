@@ -1146,3 +1146,26 @@ export interface RespuestaChat {
   /** Cómo queda la IA tras esta respuesta: quién atiende la siguiente y cuánto le queda. */
   ia: EstadoIA;
 }
+
+// ── Jornadas agrupadas (HT-06) ───────────────────────────────────────────────
+
+/** Parámetros de GET /jornadas/agrupadas; los valida `validarAgrupacion`. */
+export interface ConsultaAgrupacionJornadas {
+  desde: string;
+  hasta: string;
+  agrupacion?: 'dia' | 'turno';
+  inicioTurno?: string;
+  horasTurno?: number;
+  equipo?: string;
+  gas?: string;
+}
+
+export type GrupoJornada = {
+  equipo: string;
+  inicio: string;
+  fin: string;
+  primeraLectura: string;
+  ultimaLectura: string;
+  lecturas: number;
+  gases: string[];
+};
