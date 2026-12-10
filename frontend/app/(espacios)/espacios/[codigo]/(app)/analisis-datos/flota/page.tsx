@@ -76,7 +76,7 @@ function EntradaFlota() {
       key={filtros.toString()}
       desdeInicial={filtros.get("desde") ?? porDefecto?.desde ?? null}
       hastaInicial={filtros.get("hasta") ?? porDefecto?.hasta ?? null}
-      solo={filtros.get("soloExcepciones") !== "false"}
+      solo={!["false", "0"].includes(filtros.get("soloExcepciones") ?? "")}
     />
   );
 }
@@ -196,6 +196,39 @@ function VistaFlota({
         certificado. La calibración se contrasta con el último día del periodo;
         los tramos simultáneos cuentan una sola vez.
       </p>
+      <details className="rounded-xl border border-[var(--lg-overlay-border)] p-4 text-sm">
+        <summary className="cursor-pointer font-medium">
+          ¿Qué detectores aparecen como excepción?
+        </summary>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-[var(--lg-on-surface-variant)]">
+          <li>
+            Alarmas: uno o más episodios en el periodo, incluso si no tienen
+            duración medible.
+          </li>
+          <li>
+            Fuera de límite: cualquier tiempo medido fuera de los límites del
+            espacio. Los intervalos simultáneos no se suman dos veces.
+          </li>
+          <li>
+            Sin registro de seguridad: al menos un día con mediciones que no
+            tiene registro.
+          </li>
+          <li>
+            Calibración vencida: su fecha de vencimiento es anterior al último
+            día consultado.
+          </li>
+          <li>
+            Sin certificado: no hay certificado o fecha de vencimiento
+            disponible.
+          </li>
+        </ul>
+        <p className="mt-3 text-[var(--lg-on-surface-variant)]">
+          Basta una condición para aparecer. Se muestran todos los motivos de
+          cada detector. Una calibración solo «Por vencer» no activa este
+          filtro. Se incluyen únicamente detectores con mediciones válidas en el
+          periodo.
+        </p>
+      </details>
       {error && <PlantillaError>{error}</PlantillaError>}
       {!datos && !error && <PlantillaEsqueleto filas={5} />}
       {datos && (
@@ -209,7 +242,7 @@ function VistaFlota({
             <PlantillaVacio>
               {datos.totalEquipos === 0
                 ? "No hay mediciones válidas en este periodo. Selecciona otras fechas."
-                : "Ningún detector requiere atención. Desactiva “Solo excepciones” para ver toda la flota."}
+                : "Ningún detector requiere atención. Desactiva «Solo excepciones» para ver toda la flota."}
             </PlantillaVacio>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-[var(--lg-overlay-border)]">
@@ -292,6 +325,18 @@ function VistaFlota({
                                 className={`rounded-md px-2 py-1 text-xs ${m === "alarmas" || m === "fuera_limite" ? "bg-red-500/10 text-red-600 dark:text-red-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}
                               >
                                 {MOTIVOS[m]}
+                                <span className="mt-1 block font-normal">
+                                  {m === "alarmas" &&
+                                    `${d.alarmas} episodio(s) en el periodo`}
+                                  {m === "fuera_limite" &&
+                                    `${(d.horasFueraLimite * 60).toLocaleString("es-PE", { maximumFractionDigits: 2 })} min fuera de los límites`}
+                                  {m === "sin_registro" &&
+                                    `${d.jornadasSinRegistrar} día(s) con mediciones sin registro`}
+                                  {m === "calibracion_vencida" &&
+                                    `Venció ${d.fechaProximaCalibracion ?? "según el estado del inventario"}`}
+                                  {m === "sin_certificado" &&
+                                    "Registra o completa el certificado de calibración"}
+                                </span>
                               </span>
                             ))
                           ) : (
