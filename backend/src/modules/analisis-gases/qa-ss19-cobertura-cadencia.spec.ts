@@ -1,5 +1,7 @@
 /**
  * QA · SS-254 · SS-19 (SS HU-15) · Ronda 1 · develop eb49e132 (HU-15 llega en 0caa0ac7 y af03f387).
+ * Ronda 2 · develop 18af9dfe (arreglo 3df65e04): los `it.failing` de DEF-45 y DEF-46 pasan a `it`;
+ * las «referencias del estado actual» se reemplazan por el comportamiento corregido y se agregan bordes.
  * Criterios de cobertura y cadencia insuficientes (`calidad-medicion.ts`), su detección sobre los
  * registros de cada jornada (`ExposicionGasesService`) y el motivo que llega al Panel (`calcular`).
  * Sin base: los casos con SQL real (Jornadas, `calidadPorGas`) van en scripts_ss19/qa-ss19-api.cjs.
@@ -196,7 +198,7 @@ describe('QA SS-19 · HU-15 · cobertura y cadencia insuficientes', () => {
     // DEF-45: el periodo va de la primera a la última lectura. Un registro de 2 h (o 70 min) de un
     // turno queda «100 % cubierto»: no hay ningún motivo de cobertura aunque el TWA no sea confiable
     // por no llegar a las 6 h medidas que exige el propio criterio (TWA_COBERTURA_MIN).
-    it.failing.each([
+    it.each([
       [70, 'registro de 70 min'],
       [120, 'registro de 2 h'],
       [300, 'registro de 5 h'],
@@ -210,13 +212,13 @@ describe('QA SS-19 · HU-15 · cobertura y cadencia insuficientes', () => {
       },
     );
 
-    it('referencia del estado actual (DEF-45): 2 h medidas → motivos vacíos y TWA «no confiable» genérico', () => {
+    it('R2 · DEF-45: 2 h medidas → un solo motivo con los minutos medidos y los 360 requeridos', () => {
       const [d] = jornadas(lecturas('2026-11-03', [[0, 120]]));
-      expect(d.calidad.motivos).toEqual([]);
+      expect(d.calidad.motivos).toEqual([
+        'Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos.',
+      ]);
       expect(d.confiable).toBe(false);
-      expect(d.motivo).toBe(
-        'No confiable: se requieren al menos 6 h medidas y cadencia adecuada.',
-      );
+      expect(d.motivo).toBe(d.calidad.motivos.join(' '));
     });
   });
 
@@ -257,7 +259,7 @@ describe('QA SS-19 · HU-15 · cobertura y cadencia insuficientes', () => {
 
     // DEF-45: 8 h con un corte de 3 h (300 min medidos, 62,5 %): el TWA no es confiable, pero
     // ningún motivo explica el corte ni la cobertura que falta.
-    it.failing(
+    it(
       '8 h con un corte de 3 h: el motivo explica la interrupción o la cobertura que falta',
       () => {
         const [d] = jornadas(
@@ -268,6 +270,9 @@ describe('QA SS-19 · HU-15 · cobertura y cadencia insuficientes', () => {
         );
         expect(d.confiable).toBe(false);
         expect(deCobertura(d.calidad.motivos).length).toBeGreaterThan(0);
+        expect(d.calidad.motivos.join(' ')).toMatch(
+          /se midieron 305 min; se requieren al menos 360 min medidos/,
+        );
       },
     );
   });
@@ -332,19 +337,92 @@ describe('QA SS-19 · HU-15 · cobertura y cadencia insuficientes', () => {
 
     // DEF-46: el Panel (serie) solo trae la calidad de la jornada de referencia (la de mayor % del
     // límite). Con el 03/11 completo y el 04/11 de 40 min, la serie no lleva ningún motivo.
-    it.failing(
+    it(
       'Panel (calcular): el motivo del día incompleto llega a la serie',
       () => {
         const r = calculo.calcular(rango(), { gas: 'CO', umbral: UMBRAL });
         expect(r.jornadas).toHaveLength(2);
         expect(r.calidad.motivos.join(' ')).toMatch(/40 min medidos/);
+        expect(r.calidad.motivos).toEqual([
+          expect.stringMatching(/^2026-11-04: Indicadores no disponibles: hay 40 min medidos/),
+        ]);
       },
     );
 
-    it('referencia del estado actual (DEF-46): la serie trae la calidad del día completo', () => {
+    it('R2 · DEF-46: los escalares siguen siendo de la jornada de referencia (día completo)', () => {
       const r = calculo.calcular(rango(), { gas: 'CO', umbral: UMBRAL });
-      expect(r.calidad.motivos).toEqual([]);
+      expect(r.calidad.indicadoresDisponibles).toBe(true);
+      expect(r.jornadas[0].calidad.motivos).toEqual([]);
       expect(r.jornadas[1].calidad.indicadoresDisponibles).toBe(false);
+    });
+
+    it('R2 · DEF-46: con un solo día los motivos no llevan fecha (sin cambio de formato)', () => {
+      const r = calculo.calcular(lecturas('2026-11-03', [[0, 120]]), { gas: 'CO', umbral: UMBRAL });
+      expect(r.jornadas).toHaveLength(1);
+      expect(r.calidad.motivos).toEqual([
+        'Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos.',
+      ]);
+    });
+
+    it('R2 · DEF-46: dos días completos → sin avisos', () => {
+      const r = calculo.calcular(
+        [...lecturas('2026-11-03', [[0, 480]]), ...lecturas('2026-11-04', [[0, 480]])],
+        { gas: 'CO', umbral: UMBRAL },
+      );
+      expect(r.calidad.motivos).toEqual([]);
+    });
+  });
+
+  describe('R2 · bordes del arreglo de DEF-45 (evaluarCalidad)', () => {
+    const P = { intervaloMin: 60, cadenciaMaxMin: 5 };
+    const motivosDe = (periodo: number, medido: number, aplica = true, cadencia: number | null = 1) =>
+      evaluarCalidad(periodo, medido, cadencia, P, aplica).motivos;
+
+    it('359 min medidos de 359 → aviso TWA; 360 de 360 → sin aviso (borde exacto)', () => {
+      expect(TWA_COBERTURA_MIN).toBe(360);
+      expect(motivosDe(359, 359)).toEqual([
+        'Cobertura insuficiente para el TWA: se midieron 359 min; se requieren al menos 360 min medidos.',
+      ]);
+      expect(motivosDe(360, 360)).toEqual([]);
+    });
+
+    it('60 min exactos: indicadores disponibles y aviso TWA', () => {
+      const c = evaluarCalidad(60, 60, 1, P, true);
+      expect(c.indicadoresDisponibles).toBe(true);
+      expect(c.motivos).toEqual([
+        'Cobertura insuficiente para el TWA: se midieron 60 min; se requieren al menos 360 min medidos.',
+      ]);
+    });
+
+    it('55 min: solo «Indicadores no disponibles», sin un segundo aviso TWA (sin duplicado)', () => {
+      const m = motivosDe(55, 55);
+      expect(m).toHaveLength(1);
+      expect(m[0]).toMatch(/^Indicadores no disponibles: hay 55 min medidos/);
+    });
+
+    it('cobertura < 50 % y < 360 min → un único motivo con las dos cifras', () => {
+      const m = motivosDe(480, 125);
+      expect(m).toHaveLength(1);
+      expect(m[0]).toMatch(/se midieron 125 de 480 min del periodo, menos del 50 %/);
+      expect(m[0]).toMatch(/Para confiar en el TWA se requieren al menos 360 min medidos\./);
+    });
+
+    it('O₂ y LEL (no aplica exposición): 2 h sin aviso TWA; < 50 % sin la frase del TWA', () => {
+      expect(motivosDe(120, 120, false)).toEqual([]);
+      const m = motivosDe(480, 125, false);
+      expect(m).toHaveLength(1);
+      expect(m[0]).not.toMatch(/TWA/);
+    });
+
+    it('cadencia lenta se sigue avisando junto con la cobertura TWA', () => {
+      const m = motivosDe(120, 120, true, 10);
+      expect(m.some((x) => /Cobertura insuficiente para el TWA/.test(x))).toBe(true);
+      expect(m.some((x) => /una lectura cada 10 min/.test(x))).toBe(true);
+    });
+
+    it('O₂ en el cálculo de jornada (mapJornadaExposicion, aplicaExposicion=false): 2 h sin motivos', () => {
+      const [f] = calculo.jornadasMedidas(calculo.pasos(lecturas('2026-11-03', [[0, 120]])));
+      expect(mapJornadaExposicion(f, null, false).calidad.motivos).toEqual([]);
     });
   });
 

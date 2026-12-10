@@ -1,0 +1,152 @@
+::error file=backend/scripts/ht22/valores.ts,line=210,col=9::Unsafe assignment of an error typed value. (@typescript-eslint/no-unsafe-assignment)
+::error file=backend/scripts/ht22/valores.ts,line=212,col=34::Unsafe member access .patrones on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=213,col=35::Unsafe member access .patrones on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=213,col=45::Unsafe member access .every on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=213,col=60::Unsafe member access .test on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=221,col=7::Unsafe member access .largoMax on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=222,col=18::Unsafe member access .largoMax on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=224,col=33::Unsafe member access .largoMax on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=227,col=7::Unsafe member access .largoMin on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=228,col=18::Unsafe member access .largoMin on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=230,col=23::Unsafe member access .largoMin on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=232,col=11::Unsafe member access .minimo on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=232,col=41::Unsafe member access .minimo on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=232,col=58::Unsafe member access .minimo on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=233,col=11::Unsafe member access .maximo on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=233,col=41::Unsafe member access .maximo on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=233,col=58::Unsafe member access .maximo on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/ht22/valores.ts,line=213,col=33::Unsafe return of a value of type error. (@typescript-eslint/no-unsafe-return)
+::error file=backend/scripts/ht22/valores.ts,line=213,col=58::Unsafe return of a value of type `any`. (@typescript-eslint/no-unsafe-return)
+::error file=backend/scripts/ht22/valores.ts,line=213,col=33::Unsafe call of a type that could not be resolved. (@typescript-eslint/no-unsafe-call)
+::error file=backend/scripts/ht22/valores.ts,line=213,col=58::Unsafe call of an `any` typed value. (@typescript-eslint/no-unsafe-call)
+::error file=backend/scripts/qa-ht22-aislamiento.ts,line=266,col=72::Unsafe member access [t] on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/scripts/qa-ss273-login.ts,line=25,col=36::Insert `⏎·` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=41,col=33::Insert `⏎·` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=51,col=26::Insert `⏎···` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=55,col=21::Insert `⏎·····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=56,col=17::Replace `·throw·new·Error('Falta·la·siembra·de·HT-22:·corre·antes·npm·run·test:ht22.'` with `⏎······throw·new·Error(⏎········'Falta·la·siembra·de·HT-22:·corre·antes·npm·run·test:ht22.',⏎······` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=73,col=27::Replace `.post('/auth/login').set('X-Forwarded-For',·nuevaIp())` with `⏎········.post('/auth/login')⏎········.set('X-Forwarded-For',·nuevaIp())⏎········` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=74,col=15::Replace `·ms:·Number(process.hrtime.bigint()·-·t)·/·1e6,·estado:·r.status` with `⏎········ms:·Number(process.hrtime.bigint()·-·t)·/·1e6,⏎········estado:·r.status,⏎·····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=81,col=28::Insert `⏎·······` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=83,col=18::Replace `(await·medir(`no-existe-${i}-${randomUUID().slice(0,·6)}@ss273.test`)).ms` with `⏎········(await·medir(`no-existe-${i}-${randomUUID().slice(0,·6)}@ss273.test`))⏎··········.ms,⏎······` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=87,col=17::Replace ``Mediana·con·correo·existente:·${mr.toFixed(1)}·ms···inexistente:·${mf.toFixed(1)}·ms···diferencia:·${Math.abs(mr·-·mf).toFixed(1)}·ms·(${MUESTRAS}·muestras·c/u)`` with `⏎······`Mediana·con·correo·existente:·${mr.toFixed(1)}·ms···inexistente:·${mf.toFixed(1)}·ms···diferencia:·${Math.abs(mr·-·mf).toFixed(1)}·ms·(${MUESTRAS}·muestras·c/u)`,⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=88,col=14::Replace `Math.abs(mr·-·mf)·<·UMBRAL_MS,·`CP-230···diferencia·de·medianas·<·${UMBRAL_MS}·ms`` with `⏎······Math.abs(mr·-·mf)·<·UMBRAL_MS,⏎······`CP-230···diferencia·de·medianas·<·${UMBRAL_MS}·ms`,⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=90,col=14::Replace `m.estado·===·401,·'CP-230···el·correo·inexistente·sigue·respondiendo·401·«Credenciales·incorrectas»'` with `⏎······m.estado·===·401,⏎······'CP-230···el·correo·inexistente·sigue·respondiendo·401·«Credenciales·incorrectas»',⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=93,col=29::Replace `.post('/auth/login').set('X-Forwarded-For',·nuevaIp())` with `⏎······.post('/auth/login')⏎······.set('X-Forwarded-For',·nuevaIp())⏎······` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=94,col=14::Replace `login.status·===·200·||·login.status·===·201,·`CP-228···el·administrador·entra·(HTTP·${login.status})`` with `⏎······login.status·===·200·||·login.status·===·201,⏎······`CP-228···el·administrador·entra·(HTTP·${login.status})`,⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=96,col=23::Insert `⏎·····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=98,col=18::Insert `⏎·····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=99,col=30::Replace `.patch(`/usuarios/${objetivo.id}/contrasena`).set('Cookie',·cookies).set('X-Forwarded-For',·nuevaIp())` with `⏎······.patch(`/usuarios/${objetivo.id}/contrasena`)⏎······.set('Cookie',·cookies)⏎······.set('X-Forwarded-For',·nuevaIp())⏎······` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=100,col=14::Replace `cambio.status·===·200,·`CP-228···PATCH·/usuarios/:id/contrasena·responde·200·(HTTP·${cambio.status})`` with `⏎······cambio.status·===·200,⏎······`CP-228···PATCH·/usuarios/:id/contrasena·responde·200·(HTTP·${cambio.status})`,⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=101,col=18::Insert `⏎·····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=103,col=14::Replace `filas.length·===·antes[0].n·+·1,·'CP-228···se·creó·exactamente·1·fila·de·auditoría'` with `⏎······filas.length·===·antes[0].n·+·1,⏎······'CP-228···se·creó·exactamente·1·fila·de·auditoría',⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=105,col=14::Replace `f?.usuario_id·===·adminA.id,·'CP-228···registra·QUIÉN·lo·cambió·(el·administrador)'` with `⏎······f?.usuario_id·===·adminA.id,⏎······'CP-228···registra·QUIÉN·lo·cambió·(el·administrador)',⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=106,col=14::Replace `f?.registro_id·===·objetivo.id,·'CP-228···registra·A·QUIÉN·se·le·cambió'` with `⏎······f?.registro_id·===·objetivo.id,⏎······'CP-228···registra·A·QUIÉN·se·le·cambió',⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=107,col=14::Replace `!!f?.created_at·&&·Date.now()·-·new·Date(f.created_at).getTime()·<·60_000,·'CP-228···registra·CUÁNDO·(fecha·de·la·base)'` with `⏎······!!f?.created_at·&&·Date.now()·-·new·Date(f.created_at).getTime()·<·60_000,⏎······'CP-228···registra·CUÁNDO·(fecha·de·la·base)',⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=108,col=24::Replace `await·sql`SELECT·password_hash·AS·h·FROM·usuarios·WHERE·id·=·${objetivo.id}`` with `⏎······await·sql`SELECT·password_hash·AS·h·FROM·usuarios·WHERE·id·=·${objetivo.id}`⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=109,col=14::Replace `!!f·&&·!JSON.stringify(f).includes(nueva)·&&·!JSON.stringify(f).includes(hashNuevo),·'CP-228···la·fila·NO·contiene·la·contraseña·ni·su·hash'` with `⏎······!!f·&&⏎········!JSON.stringify(f).includes(nueva)·&&⏎········!JSON.stringify(f).includes(hashNuevo),⏎······'CP-228···la·fila·NO·contiene·la·contraseña·ni·su·hash',⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=110,col=29::Replace `.post('/auth/login').set('X-Forwarded-For',·nuevaIp())` with `⏎······.post('/auth/login')⏎······.set('X-Forwarded-For',·nuevaIp())⏎······` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=111,col=14::Replace `entra.status·===·200·||·entra.status·===·201,·'CP-228···el·cambio·sigue·funcionando:·entra·con·la·contraseña·nueva'` with `⏎······entra.status·===·200·||·entra.status·===·201,⏎······'CP-228···el·cambio·sigue·funcionando:·entra·con·la·contraseña·nueva',⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=112,col=31::Replace `.patch(`/usuarios/${objetivo.id}/contrasena`).set('Cookie',·cookies).set('X-Forwarded-For',·nuevaIp())` with `⏎······.patch(`/usuarios/${objetivo.id}/contrasena`)⏎······.set('Cookie',·cookies)⏎······.set('X-Forwarded-For',·nuevaIp())⏎······` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=113,col=15::Insert `⏎·····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=114,col=14::Replace `cambio2.status·===·200·&&·n2[0].n·===·antes[0].n·+·2,·'CP-228···un·segundo·cambio·deja·una·segunda·fila·(todo·cambio·se·registra)'` with `⏎······cambio2.status·===·200·&&·n2[0].n·===·antes[0].n·+·2,⏎······'CP-228···un·segundo·cambio·deja·una·segunda·fila·(todo·cambio·se·registra)',⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=116,col=19::Insert `⏎·····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=117,col=34::Replace `.patch(`/usuarios/${randomUUID()}/contrasena`).set('Cookie',·cookies).set('X-Forwarded-For',·nuevaIp())` with `⏎······.patch(`/usuarios/${randomUUID()}/contrasena`)⏎······.set('Cookie',·cookies)⏎······.set('X-Forwarded-For',·nuevaIp())⏎······` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=118,col=15::Insert `⏎·····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=119,col=14::Replace `sinPermiso.status·>=·400·&&·n3[0].n·===·total2[0].n,·`CP-228···un·cambio·rechazado·(HTTP·${sinPermiso.status})·no·deja·fila`` with `⏎······sinPermiso.status·>=·400·&&·n3[0].n·===·total2[0].n,⏎······`CP-228···un·cambio·rechazado·(HTTP·${sinPermiso.status})·no·deja·fila`,⏎····` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=128,col=15::Replace `fallos·?·`\n${fallos}·criterio(s)·FALLAN`·:·'\nTodos·los·criterios·se·cumplen'` with `⏎····fallos⏎······?·`\n${fallos}·criterio(s)·FALLAN`⏎······:·'\nTodos·los·criterios·se·cumplen',⏎··` (prettier/prettier)
+::error file=backend/scripts/qa-ss273-login.ts,line=93,col=91::Unsafe assignment of an `any` value. (@typescript-eslint/no-unsafe-assignment)
+::error file=backend/src/modules/analisis-gases/detectores-ss21.integration.spec.ts,line=180,col=17::Unsafe call of a type that could not be resolved. (@typescript-eslint/no-unsafe-call)
+::error file=backend/src/modules/analisis-gases/detectores-ss21.integration.spec.ts,line=183,col=17::Unsafe call of a type that could not be resolved. (@typescript-eslint/no-unsafe-call)
+::error file=backend/src/modules/analisis-gases/detectores-ss21.integration.spec.ts,line=187,col=21::Unsafe call of a type that could not be resolved. (@typescript-eslint/no-unsafe-call)
+::error file=backend/src/modules/analisis-gases/detectores-ss21.integration.spec.ts,line=194,col=17::Unsafe call of a type that could not be resolved. (@typescript-eslint/no-unsafe-call)
+::error file=backend/src/modules/analisis-gases/detectores.spec.ts,line=42,col=5::Replace `fechaPrueba·=·jest.spyOn(registroDetector,·'hoyLima')` with `··fechaPrueba·=·jest⏎········.spyOn(registroDetector,·'hoyLima')⏎········` (prettier/prettier)
+::error file=backend/src/modules/analisis-gases/detectores.spec.ts,line=66,col=1::Replace `··afterAll(async·()·=>·{` with `····afterAll(async·()·=>·{⏎·····` (prettier/prettier)
+::error file=backend/src/modules/analisis-gases/detectores.spec.ts,line=32,col=1::Insert `··` (prettier/prettier)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=21,col=16::Unsafe member access .desde on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=21,col=35::Unsafe member access .hasta on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=24,col=19::Unsafe member access .hasta on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=24,col=56::Unsafe member access .desde on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=31,col=9::Unsafe member access .agrupacion on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=31,col=66::Unsafe member access .agrupacion on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=34,col=7::Unsafe member access .agrupacion on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=35,col=15::Unsafe member access .inicioTurno on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=36,col=43::Unsafe member access .inicioTurno on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=37,col=27::Unsafe member access .horasTurno on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=43,col=22::Unsafe member access .equipo on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=43,col=32::Unsafe member access .gas on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=48,col=32::Unsafe member access .agrupacion on a type that cannot be resolved. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=59,col=7::Unsafe member access .agrupacion on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=61,col=49::Unsafe member access .horasTurno on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=61,col=107::Unsafe member access .inicioTurno on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=63,col=7::Unsafe member access .agrupacion on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=65,col=40::Unsafe member access .horasTurno on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=71,col=34::Unsafe member access .desde on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=72,col=33::Unsafe member access .hasta on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=73,col=13::Unsafe member access .equipo on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=73,col=45::Unsafe member access .equipo on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=74,col=13::Unsafe member access .gas on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=74,col=39::Unsafe member access .gas on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=82,col=25::Unsafe member access .desde on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=82,col=55::Unsafe member access .hasta on an `any` value. (@typescript-eslint/no-unsafe-member-access)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=48,col=3::Unsafe return of a value of type `any`. (@typescript-eslint/no-unsafe-return)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=48,col=18::Unsafe assignment of an error typed value. (@typescript-eslint/no-unsafe-assignment)
+::error file=backend/src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts,line=57,col=9::Unsafe assignment of an `any` value. (@typescript-eslint/no-unsafe-assignment)
+::error file=backend/src/modules/auth/auth.service.ts,line=69,col=26::Insert `⏎·` (prettier/prettier)
+::error file=backend/src/modules/usuarios/usuarios.service.ts,line=304,col=24::Replace `·usuarioAfectado:·id,·email:·previo.email,·programaId:·previo.programaId` with `⏎··········usuarioAfectado:·id,⏎··········email:·previo.email,⏎··········programaId:·previo.programaId,⏎·······` (prettier/prettier)
+Lint de archivos modificados: 52 revisados (base → PR):
+  scripts/ht22/cobertura.ts: 0 → 0 errores
+  scripts/ht22/datos-tenants.ts: 9 → 0 errores
+  scripts/ht22/fixtures.ts: 0 → 0 errores
+  scripts/ht22/intentos-cruzados.ts: 0 → 0 errores
+  scripts/ht22/inventario-endpoints.ts: 0 → 0 errores
+  scripts/ht22/valores.ts: 1 → 21 errores  (21 NUEVOS)
+  scripts/qa-ht22-aislamiento.ts: 3 → 1 errores  (1 NUEVOS)
+  scripts/qa-ss273-login.ts: 0 → 36 errores  (36 NUEVOS)
+  scripts/qa-ss274-limite-ip.ts: 0 → 0 errores
+  scripts/run-migrations.ts: 0 → 0 errores
+  src/db/migracion-0025b.spec.ts: 0 → 0 errores
+  src/db/migraciones.spec.ts: 0 → 0 errores
+  src/db/migraciones.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos-ss17.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos-ss18-http.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos-ss19-sql.integration.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos-ss19.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos-veredicto.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos.contrato.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos.controller.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos.service.ts: 0 → 0 errores
+  src/modules/analisis-gases/calidad-medicion.ts: 0 → 0 errores
+  src/modules/analisis-gases/detectores-ss21-http.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/detectores-ss21.integration.spec.ts: 0 → 4 errores  (4 NUEVOS)
+  src/modules/analisis-gases/detectores.spec.ts: 126 → 129 errores  (3 NUEVOS)
+  src/modules/analisis-gases/exposicion/analisis-datos-jornada-twa.ts: 0 → 0 errores
+  src/modules/analisis-gases/exposicion/exposicion.service.ts: 0 → 0 errores
+  src/modules/analisis-gases/hu03-norma-cliente-sql.integration.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/importacion/detectores-importacion.ts: 0 → 0 errores
+  src/modules/analisis-gases/jornadas/agrupacion-jornadas.ts: 0 → 29 errores  (29 NUEVOS)
+  src/modules/analisis-gases/jornadas/analisis-datos-jornada.ts: 0 → 0 errores
+  src/modules/analisis-gases/jornadas/analisis-datos-veredicto.ts: 0 → 0 errores
+  src/modules/analisis-gases/qa-cp-ejecucion.spec.ts: 1 → 0 errores
+  src/modules/analisis-gases/qa-cp-importacion.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/qa-cp-registro.spec.ts: 1 → 1 errores
+  src/modules/analisis-gases/qa-cp-sprint2.spec.ts: 9 → 1 errores
+  src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts: 6 → 2 errores
+  src/modules/analisis-gases/qa-hu05-auditoria.spec.ts: 9 → 7 errores
+  src/modules/analisis-gases/qa-hu08-veredicto.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/qa-hu16-limites.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/umbrales/normas-gases.catalogo.ts: 0 → 0 errores
+  src/modules/auth/auth.module.ts: 0 → 0 errores
+  src/modules/auth/auth.service.ts: 64 → 65 errores  (1 NUEVOS)
+  src/modules/auth/bloqueo-login.spec.ts: 0 → 0 errores
+  src/modules/auth/bloqueo-login.ts: 0 → 0 errores
+  src/modules/auth/limite-login-redis.spec.ts: 0 → 0 errores
+  src/modules/auth/limite-login-redis.ts: 0 → 0 errores
+  src/modules/auth/limite-login.module.ts: 0 → 0 errores
+  src/modules/auth/login-tiempo-uniforme.spec.ts: 0 → 0 errores
+  src/modules/configuracion-espacio/politica-modulos.integration.spec.ts: 1 → 0 errores
+  src/modules/usuarios/invitaciones.service.ts: 5 → 5 errores
+  src/modules/usuarios/usuarios.service.ts: 102 → 103 errores  (1 NUEVOS)
+
+✖ 96 error(es) nuevo(s). Los errores que ya existían en la base no bloquean.
+exit=1

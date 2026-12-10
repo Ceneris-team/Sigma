@@ -1,0 +1,10 @@
+Lint de archivos modificados: 6 revisados (base → PR):
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/Glosario.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/avisos-calidad.ts: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/cobertura-jornadas.ts: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/page.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/veredicto-jornada.ts: 0 → 0 errores
+  lib/ss19-cobertura-jornadas.test.mjs: 0 → 0 errores
+
+✔ Sin errores nuevos.
+exit=0

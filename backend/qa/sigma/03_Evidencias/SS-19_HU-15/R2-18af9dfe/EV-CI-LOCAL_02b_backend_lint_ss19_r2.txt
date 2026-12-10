@@ -1,0 +1,13 @@
+Lint de archivos modificados: 9 revisados (base → PR):
+  src/modules/analisis-gases/analisis-datos-ss19-sql.integration.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos-ss19.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos-veredicto.spec.ts: 0 → 0 errores
+  src/modules/analisis-gases/analisis-datos.contrato.ts: 0 → 0 errores
+  src/modules/analisis-gases/calidad-medicion.ts: 0 → 0 errores
+  src/modules/analisis-gases/exposicion/analisis-datos-jornada-twa.ts: 0 → 0 errores
+  src/modules/analisis-gases/exposicion/exposicion.service.ts: 0 → 0 errores
+  src/modules/analisis-gases/jornadas/analisis-datos-jornada.ts: 0 → 0 errores
+  src/modules/analisis-gases/jornadas/analisis-datos-veredicto.ts: 0 → 0 errores
+
+✔ Sin errores nuevos.
+exit=0

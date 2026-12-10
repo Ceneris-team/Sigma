@@ -1,0 +1,9 @@
+ESLint directo sobre los 8 archivos que marcó lint-errores-nuevos (se excluye prettier/prettier por los finales CRLF de Windows)
+\scripts\ht22\valores.ts: 0 
+\scripts\qa-ht22-aislamiento.ts: 0 
+\scripts\qa-ss273-login.ts: 1 @typescript-eslint/no-unsafe-assignment L93
+\src\modules\analisis-gases\detectores-ss21.integration.spec.ts: 0 
+\src\modules\analisis-gases\detectores.spec.ts: 0 
+\src\modules\analisis-gases\jornadas\agrupacion-jornadas.ts: 0 
+\src\modules\auth\auth.service.ts: 1 @typescript-eslint/no-unused-vars L684
+\src\modules\usuarios\usuarios.service.ts: 4 @typescript-eslint/unbound-method L131, @typescript-eslint/no-unsafe-assignment L153, @typescript-eslint/no-unsafe-assignment L408, @typescript-eslint/no-unsafe-assignment L425

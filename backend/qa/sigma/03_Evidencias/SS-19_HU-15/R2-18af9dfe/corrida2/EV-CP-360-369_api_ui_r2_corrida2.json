@@ -1,0 +1,702 @@
+{
+  "sufijo": "0D719F",
+  "fecha": "2026-12-10T15:09:39.658Z",
+  "api": "http://localhost:3001",
+  "front": "http://localhost:3000",
+  "resultados": [
+    {
+      "cp": "CP-360",
+      "que": "E1 25/11 completo (8 h, 1/min) · Panel y Jornadas",
+      "esperado": "sin motivos en los dos",
+      "obtenido": "Panel 200 motivos=[] · Jornadas motivos=[]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-361",
+      "que": "E1 26/11 de 40 min · Jornadas",
+      "esperado": "motivo «Indicadores no disponibles: hay 40 min medidos… 60 min»",
+      "obtenido": "[\"Indicadores no disponibles: hay 40 min medidos en un periodo de 40 min; se requieren al menos 60 min medidos.\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-361",
+      "que": "E2 registro de 2 h (DEF-45) · Panel y Jornadas",
+      "esperado": "un motivo de cobertura: 120 min no alcanzan para el TWA (360 min)",
+      "obtenido": "Panel motivos=[\"Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos.\"] · Jornadas motivos=[\"Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos.\"] · jornada.motivo=«Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos.»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-361",
+      "que": "E2 · el motivo dice los minutos medidos (120) y los requeridos (360) · Panel y Jornadas",
+      "esperado": "«Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos.» en los dos, una vez",
+      "obtenido": "Panel=[\"Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos.\"] · Jornadas=[\"Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos.\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-361",
+      "que": "E2 · veredicto de la jornada (DEF-45: antes «Conforme»)",
+      "esperado": "incompleta, con PID en gasesIncompletos",
+      "obtenido": "estado=incompleta · gasesIncompletos=[\"PID\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-361",
+      "que": "E2 · O₂ (valor instantáneo, sin TWA) no recibe el aviso TWA",
+      "esperado": "sin motivos en Panel y Jornadas",
+      "obtenido": "Panel=[] · Jornadas=[]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-360",
+      "que": "E1 25/11 completo · veredicto de la jornada (regresión del arreglo)",
+      "esperado": "conforme",
+      "obtenido": "estado=conforme · gasesIncompletos=[]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-362",
+      "que": "E3 corte de 6 h en 8 h · Panel y Jornadas",
+      "esperado": "«se midieron 125 de 480 min… menos del 50 %» en los dos",
+      "obtenido": "Panel=[\"Cobertura insuficiente: se midieron 125 de 480 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo. Para confiar en el TWA se requieren al menos 360 min medidos.\"] · Jornadas=[\"Cobertura insuficiente: se midieron 125 de 480 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo. Para confiar en el TWA se requieren al menos 360 min medidos.\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-362",
+      "que": "E3 · un solo motivo de cobertura que explica también el TWA (DEF-40)",
+      "esperado": "1 motivo de cobertura con «Para confiar en el TWA se requieren al menos 360 min»",
+      "obtenido": "Panel=1 · Jornadas=1",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-362",
+      "que": "E5 8 h con un corte de 3 h (DEF-45) · Panel y Jornadas",
+      "esperado": "«se midieron 305 min; se requieren al menos 360 min medidos» en los dos",
+      "obtenido": "Panel=[\"Cobertura insuficiente para el TWA: se midieron 305 min; se requieren al menos 360 min medidos.\"] · Jornadas=[\"Cobertura insuficiente para el TWA: se midieron 305 min; se requieren al menos 360 min medidos.\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-362",
+      "que": "E5 · veredicto de la jornada",
+      "esperado": "incompleta",
+      "obtenido": "estado=incompleta · gasesIncompletos=[\"PID\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-368",
+      "que": "E4 cada 10 min · importar sin confirmar y confirmando",
+      "esperado": "409 CADENCIA_REQUIERE_CONFIRMACION y luego 2xx",
+      "obtenido": "sin=409 CADENCIA_REQUIERE_CONFIRMACION (O2 10/5, PID 10/5) · con=201",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-363",
+      "que": "E4 cada 10 min · Panel y Jornadas",
+      "esperado": "«una lectura cada 10 min; el máximo… 5 min» en los dos",
+      "obtenido": "Panel=[\"Cobertura insuficiente para el TWA: se midieron 240 min; se requieren al menos 360 min medidos.\",\"Cadencia insuficiente: una lectura cada 10 min; el máximo aceptable configurado es 5 min. Pueden perderse eventos cortos entre lecturas.\"] · Jornadas=[\"Cobertura insuficiente para el TWA: se midieron 240 min; se requieren al menos 360 min medidos.\",\"Cadencia insuficiente: una lectura cada 10 min; el máximo aceptable configurado es 5 min. Pueden perderse eventos cortos entre lecturas.\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-364",
+      "que": "E1 rango completo (25/11 completo + 26/11 de 40 min) · Panel (DEF-46)",
+      "esperado": "el aviso del Panel incluye el día de 40 min",
+      "obtenido": "serie.calidad.motivos=[\"2026-11-26: Indicadores no disponibles: hay 40 min medidos en un periodo de 40 min; se requieren al menos 60 min medidos.\"] · jornadas=[{\"fecha\":\"2026-11-25\",\"motivos\":[]},{\"fecha\":\"2026-11-26\",\"motivos\":[\"Indicadores no disponibles: hay 40 min medidos en un periodo de 40 min; se requieren al menos 60 min medidos.\"]}]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-364",
+      "que": "E1 rango completo · el motivo identifica el día",
+      "esperado": "«2026-11-26: Indicadores no disponibles: hay 40 min medidos…» y nada del 25/11",
+      "obtenido": "[\"2026-11-26: Indicadores no disponibles: hay 40 min medidos en un periodo de 40 min; se requieren al menos 60 min medidos.\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-365",
+      "que": "periodo, cobertura, cadencia y motivos: Panel vs Jornadas (5 días × 2 gases)",
+      "esperado": "10 de 10 iguales",
+      "obtenido": "10 de 10 iguales",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-369",
+      "que": "B pide la serie y las jornadas del equipo E3 de A",
+      "esperado": "sin datos de A (404/400 o vacío)",
+      "obtenido": "serie 200 lecturas=0 · jornadas 200 n=0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-369",
+      "que": "supervisor de A · ve el motivo y no configura",
+      "esperado": "motivo en Panel y Jornadas; PUT umbrales 403",
+      "obtenido": "{\"supervisor\":{\"serie\":200,\"motivoPanel\":true,\"motivoJornadas\":true,\"putUmbral\":403},\"monitorista\":{\"serie\":403,\"motivoPanel\":false,\"motivoJornadas\":false,\"putUmbral\":403},\"solo_lectura\":{\"serie\":403,\"motivoPanel\":false,\"motivoJornadas\":false,\"putUmbral\":403}}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "OBS-208",
+      "que": "monitorista y solo_lectura abren el módulo (actor de la HU y «usuarios de consulta» del doc del dev)",
+      "esperado": "ven el motivo (doc del dev)",
+      "obtenido": "{\"monitorista\":{\"serie\":403,\"motivoPanel\":false,\"motivoJornadas\":false,\"putUmbral\":403},\"solo_lectura\":{\"serie\":403,\"motivoPanel\":false,\"motivoJornadas\":false,\"putUmbral\":403}}",
+      "resultado": "Fallido"
+    },
+    {
+      "cp": "CP-366",
+      "que": "Panel E3 (corte) · supervisor · 1440 px",
+      "esperado": "aviso «Cobertura insuficiente: se midieron 125 de 480 min…»",
+      "obtenido": "«Avisos sobre los datos (1)»: Avisos sobre los datos (1) / Revisa estos avisos antes de interpretar los resultados. Los más importantes aparecen primero. / Cobertura insuficiente: se midieron 125 de 480 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo. Para confiar en el TWA se requieren al menos 360 min medidos.",
+      "resultado": "Aprobado",
+      "extra": {
+        "avisosDeCobertura": 1
+      }
+    },
+    {
+      "cp": "DEF-40",
+      "que": "Panel E3 · ¿un solo aviso de falta de lecturas? (reprueba de HU-12)",
+      "esperado": "1 aviso",
+      "obtenido": "1 avisos de falta de lecturas",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-366",
+      "que": "Panel E2 (registro de 2 h, DEF-45) · supervisor",
+      "esperado": "un aviso explica que la cobertura no alcanza para el TWA",
+      "obtenido": "avisos «Avisos sobre los datos (1)»: Avisos sobre los datos (1) / Revisa estos avisos antes de interpretar los resultados. Los más importantes aparecen primero. / Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos. · «No confiable» en pantalla=true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-362",
+      "que": "Panel E5 (corte de 3 h, DEF-45) · supervisor",
+      "esperado": "un aviso con 305 min y 360 requeridos",
+      "obtenido": "avisos «Avisos sobre los datos (1)»: Avisos sobre los datos (1) / Revisa estos avisos antes de interpretar los resultados. Los más importantes aparecen primero. / Cobertura insuficiente para el TWA: se midieron 305 min; se requieren al menos 360 min medidos.",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-364",
+      "que": "Panel E1 con el rango por defecto (25/11 + 26/11) · supervisor (DEF-46)",
+      "esperado": "aviso del 26/11: 40 min medidos",
+      "obtenido": "avisos «Avisos sobre los datos (1)»: Avisos sobre los datos (1) / Revisa estos avisos antes de interpretar los resultados. Los más importantes aparecen primero. / 2026-11-26: Indicadores no disponibles: hay 40 min medidos en un periodo de 40 min; se requieren al menos 60 min medidos.",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-366",
+      "que": "Panel E3 (corte) · supervisor · 375 px",
+      "esperado": "aviso «Cobertura insuficiente: se midieron 125 de 480 min…»",
+      "obtenido": "«Avisos sobre los datos (1)»: Avisos sobre los datos (1) / Revisa estos avisos antes de interpretar los resultados. Los más importantes aparecen primero. / Cobertura insuficiente: se midieron 125 de 480 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo. Para confiar en el TWA se requieren al menos 360 min medidos.",
+      "resultado": "Aprobado",
+      "extra": {
+        "avisosDeCobertura": 1
+      }
+    },
+    {
+      "cp": "CP-367",
+      "que": "Lista de jornadas del Panel · E2 (2 h) y E5 (corte 3 h) · supervisor (DEF-45)",
+      "esperado": "E2 y E5 «Incompleta»; E1 25/11 «Conforme»",
+      "obtenido": "{\"E1\":\"25 nov. 2026 06:00 – 14:00 SS19-0D719F-E1 Sin registrar O₂, COV (PID) Conforme\",\"E2\":\"25 nov. 2026 06:00 – 08:00 SS19-0D719F-E2 Sin registrar O₂, COV (PID) IncompletaCOV (PID)\",\"E5\":\"25 nov. 2026 06:00 – 14:00 SS19-0D719F-E5 Sin registrar O₂, COV (PID) IncompletaCOV (PID)\"}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-367",
+      "que": "Jornadas · supervisor · E1 PID (26/11), E4 PID (cadencia) y E1 O2",
+      "esperado": "motivo del día y del gas elegidos, con sus cifras",
+      "obtenido": "E1 PID 26/11=true · E4 cadencia=true · E1 O2=true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-368",
+      "que": "Importar en pantalla un archivo cada 10 min · administrador",
+      "esperado": "«Revisa la cadencia antes de importar» con 10 min y el máximo de 5 min",
+      "obtenido": "Revisa la cadencia antes de importar / _tmp_QA-SS19-E4b.csv · SS19-0D719F-E4 · O2 · 2026-11-25: una lectura cada 10 min. El máximo aceptable configurado es 5 min. / _tmp_QA-SS19-E4b.csv · SS19-0D719F-E4 · PID · 2026-11-25: una lectura cada 10 min. El máximo aceptable configurado es 5 min. / Pueden perderse eventos cortos entre lecturas. No se ha guardado ningún archivo. Puedes cancelar o importar de todos modos; los indicadores conservarán sus advertencias de calidad. / Volver a los archivos / L",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-369",
+      "que": "administrador de A abre el Panel del espacio de B",
+      "esperado": "no ve datos ni avisos de B (sin acceso)",
+      "obtenido": "HTTP 503 · «SIGMA / 503 / No se pudo comprobar el acceso / No pudimos confirmar que este módulo esté habilitado en el espacio. Intenta nuevamente en unos segundos. / Reinte»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos de la corrida",
+      "esperado": "0/0/0",
+      "obtenido": "{\"programas\":0,\"usuarios\":0,\"lecturas\":0}",
+      "resultado": "Aprobado"
+    }
+  ],
+  "datosApi": {
+    "resumen_equipos": [],
+    "equipos": {
+      "E1": "SS19-0D719F-E1",
+      "E2": "SS19-0D719F-E2",
+      "E3": "SS19-0D719F-E3",
+      "E4": "SS19-0D719F-E4",
+      "E5": "SS19-0D719F-E5"
+    },
+    "cp360": {
+      "serie": {
+        "indicadoresDisponibles": true,
+        "intervaloMin": 60,
+        "cadenciaMaxMin": 5,
+        "periodoMin": 480,
+        "coberturaMedidaMin": 480,
+        "cadenciaMin": 1,
+        "cadenciaAdecuada": true,
+        "motivos": []
+      },
+      "jornadas": {
+        "indicadoresDisponibles": true,
+        "intervaloMin": 60,
+        "cadenciaMaxMin": 5,
+        "periodoMin": 480,
+        "coberturaMedidaMin": 480,
+        "cadenciaMin": 1,
+        "cadenciaAdecuada": true,
+        "motivos": []
+      },
+      "status": 200
+    },
+    "cp361_e2": {
+      "serie": {
+        "indicadoresDisponibles": true,
+        "intervaloMin": 60,
+        "cadenciaMaxMin": 5,
+        "periodoMin": 120,
+        "coberturaMedidaMin": 120,
+        "cadenciaMin": 1,
+        "cadenciaAdecuada": true,
+        "motivos": [
+          "Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos."
+        ]
+      },
+      "jornadas": {
+        "indicadoresDisponibles": true,
+        "intervaloMin": 60,
+        "cadenciaMaxMin": 5,
+        "periodoMin": 120,
+        "coberturaMedidaMin": 120,
+        "cadenciaMin": 1,
+        "cadenciaAdecuada": true,
+        "motivos": [
+          "Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos."
+        ]
+      },
+      "twa": {
+        "valor": 0.15,
+        "fecha": "2026-11-25",
+        "coberturaMin": 120,
+        "confiable": false
+      },
+      "jornadas_serie": [
+        {
+          "fecha": "2026-11-25",
+          "inicio": "2026-11-25T06:00:00",
+          "fin": "2026-11-25T08:00:00",
+          "lecturas": 121,
+          "jornadaMin": 120,
+          "jornadaHoras": 2,
+          "horasReparto": 8,
+          "coberturaMin": 120,
+          "factorJornada": 1,
+          "limiteTwaBase": null,
+          "limiteTwa": null,
+          "twa": 0.15,
+          "porcentajeDelLimite": null,
+          "confiable": false,
+          "aplicaExposicion": true,
+          "calidad": {
+            "indicadoresDisponibles": true,
+            "intervaloMin": 60,
+            "cadenciaMaxMin": 5,
+            "periodoMin": 120,
+            "coberturaMedidaMin": 120,
+            "cadenciaMin": 1,
+            "cadenciaAdecuada": true,
+            "motivos": [
+              "Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos."
+            ]
+          },
+          "motivo": "Cobertura insuficiente para el TWA: se midieron 120 min; se requieren al menos 360 min medidos."
+        }
+      ]
+    },
+    "cp361_e2_veredicto": {
+      "equipo": "SS19-0D719F-E2",
+      "fecha": "2026-11-25",
+      "trabajador": null,
+      "trabajadorOrigen": null,
+      "estado": "incompleta",
+      "gases": [
+        "O2",
+        "PID"
+      ],
+      "lecturas": 242,
+      "primeraLectura": "06:00",
+      "ultimaLectura": "08:00",
+      "alarmas": 0,
+      "alarmasEvacuacion": 0,
+      "gasesIncompletos": [
+        "PID"
+      ],
+      "gasesTwaExcedido": [],
+      "gasCritico": {
+        "gas": "O2",
+        "unidad": "%vol",
+        "valor": 20.9,
+        "hora": "2026-11-25T06:00:00",
+        "limite": null,
+        "tipoLimite": null,
+        "sentido": "sobre",
+        "porcentaje": null
+      }
+    },
+    "cp361_e2_o2": {
+      "serie": [],
+      "jornadas": []
+    },
+    "cp362": {
+      "serie": {
+        "indicadoresDisponibles": true,
+        "intervaloMin": 60,
+        "cadenciaMaxMin": 5,
+        "periodoMin": 480,
+        "coberturaMedidaMin": 125,
+        "cadenciaMin": 1,
+        "cadenciaAdecuada": true,
+        "motivos": [
+          "Cobertura insuficiente: se midieron 125 de 480 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo. Para confiar en el TWA se requieren al menos 360 min medidos."
+        ]
+      },
+      "jornadas": {
+        "indicadoresDisponibles": true,
+        "intervaloMin": 60,
+        "cadenciaMaxMin": 5,
+        "periodoMin": 480,
+        "coberturaMedidaMin": 125,
+        "cadenciaMin": 1,
+        "cadenciaAdecuada": true,
+        "motivos": [
+          "Cobertura insuficiente: se midieron 125 de 480 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo. Para confiar en el TWA se requieren al menos 360 min medidos."
+        ]
+      }
+    },
+    "cp362_e5": {
+      "serie": {
+        "indicadoresDisponibles": true,
+        "intervaloMin": 60,
+        "cadenciaMaxMin": 5,
+        "periodoMin": 480,
+        "coberturaMedidaMin": 305,
+        "cadenciaMin": 1,
+        "cadenciaAdecuada": true,
+        "motivos": [
+          "Cobertura insuficiente para el TWA: se midieron 305 min; se requieren al menos 360 min medidos."
+        ]
+      },
+      "jornadas": {
+        "indicadoresDisponibles": true,
+        "intervaloMin": 60,
+        "cadenciaMaxMin": 5,
+        "periodoMin": 480,
+        "coberturaMedidaMin": 305,
+        "cadenciaMin": 1,
+        "cadenciaAdecuada": true,
+        "motivos": [
+          "Cobertura insuficiente para el TWA: se midieron 305 min; se requieren al menos 360 min medidos."
+        ]
+      },
+      "veredicto": {
+        "equipo": "SS19-0D719F-E5",
+        "fecha": "2026-11-25",
+        "trabajador": null,
+        "trabajadorOrigen": null,
+        "estado": "incompleta",
+        "gases": [
+          "O2",
+          "PID"
+        ],
+        "lecturas": 604,
+        "primeraLectura": "06:00",
+        "ultimaLectura": "14:00",
+        "alarmas": 0,
+        "alarmasEvacuacion": 0,
+        "gasesIncompletos": [
+          "PID"
+        ],
+        "gasesTwaExcedido": [],
+        "gasCritico": {
+          "gas": "O2",
+          "unidad": "%vol",
+          "valor": 20.9,
+          "hora": "2026-11-25T06:00:00",
+          "limite": null,
+          "tipoLimite": null,
+          "sentido": "sobre",
+          "porcentaje": null
+        }
+      }
+    },
+    "cp368": {
+      "sin": {
+        "status": 409,
+        "code": "CADENCIA_REQUIERE_CONFIRMACION",
+        "advertencias": [
+          {
+            "archivo": "QA-SS19-E4.csv",
+            "equipo": "Detector por identificar",
+            "gas": "O2",
+            "fecha": "2026-11-25",
+            "cadenciaMin": 10,
+            "cadenciaMaxMin": 5
+          },
+          {
+            "archivo": "QA-SS19-E4.csv",
+            "equipo": "Detector por identificar",
+            "gas": "PID",
+            "fecha": "2026-11-25",
+            "cadenciaMin": 10,
+            "cadenciaMaxMin": 5
+          }
+        ]
+      },
+      "con": 201
+    },
+    "cp364": {
+      "calidad": {
+        "indicadoresDisponibles": true,
+        "intervaloMin": 60,
+        "cadenciaMaxMin": 5,
+        "periodoMin": 480,
+        "coberturaMedidaMin": 480,
+        "cadenciaMin": 1,
+        "cadenciaAdecuada": true,
+        "motivos": [
+          "2026-11-26: Indicadores no disponibles: hay 40 min medidos en un periodo de 40 min; se requieren al menos 60 min medidos."
+        ]
+      },
+      "jornadas": [
+        {
+          "fecha": "2026-11-25",
+          "motivos": []
+        },
+        {
+          "fecha": "2026-11-26",
+          "motivos": [
+            "Indicadores no disponibles: hay 40 min medidos en un periodo de 40 min; se requieren al menos 60 min medidos."
+          ]
+        }
+      ]
+    },
+    "cp364_cobertura": {
+      "exposicion": {
+        "periodoMin": 1480,
+        "coberturaMin": 520
+      },
+      "jornadas": [
+        {
+          "fecha": "2026-11-25",
+          "jornadaMin": 480,
+          "coberturaMin": 480
+        },
+        {
+          "fecha": "2026-11-26",
+          "jornadaMin": 40,
+          "coberturaMin": 40
+        }
+      ]
+    },
+    "cp365": [
+      {
+        "equipo": "E1",
+        "dia": "25",
+        "gas": "PID",
+        "panel": [
+          480,
+          480,
+          1
+        ],
+        "jornadas": [
+          480,
+          480,
+          1
+        ],
+        "igual": true
+      },
+      {
+        "equipo": "E1",
+        "dia": "25",
+        "gas": "O2",
+        "panel": [
+          480,
+          480,
+          1
+        ],
+        "jornadas": [
+          480,
+          480,
+          1
+        ],
+        "igual": true
+      },
+      {
+        "equipo": "E1",
+        "dia": "26",
+        "gas": "PID",
+        "panel": [
+          40,
+          40,
+          1
+        ],
+        "jornadas": [
+          40,
+          40,
+          1
+        ],
+        "igual": true
+      },
+      {
+        "equipo": "E1",
+        "dia": "26",
+        "gas": "O2",
+        "panel": [
+          40,
+          40,
+          1
+        ],
+        "jornadas": [
+          40,
+          40,
+          1
+        ],
+        "igual": true
+      },
+      {
+        "equipo": "E2",
+        "dia": "25",
+        "gas": "PID",
+        "panel": [
+          120,
+          120,
+          1
+        ],
+        "jornadas": [
+          120,
+          120,
+          1
+        ],
+        "igual": true
+      },
+      {
+        "equipo": "E2",
+        "dia": "25",
+        "gas": "O2",
+        "panel": [
+          120,
+          120,
+          1
+        ],
+        "jornadas": [
+          120,
+          120,
+          1
+        ],
+        "igual": true
+      },
+      {
+        "equipo": "E3",
+        "dia": "25",
+        "gas": "PID",
+        "panel": [
+          480,
+          125,
+          1
+        ],
+        "jornadas": [
+          480,
+          125,
+          1
+        ],
+        "igual": true
+      },
+      {
+        "equipo": "E3",
+        "dia": "25",
+        "gas": "O2",
+        "panel": [
+          480,
+          125,
+          1
+        ],
+        "jornadas": [
+          480,
+          125,
+          1
+        ],
+        "igual": true
+      },
+      {
+        "equipo": "E4",
+        "dia": "25",
+        "gas": "PID",
+        "panel": [
+          480,
+          240,
+          10
+        ],
+        "jornadas": [
+          480,
+          240,
+          10
+        ],
+        "igual": true
+      },
+      {
+        "equipo": "E4",
+        "dia": "25",
+        "gas": "O2",
+        "panel": [
+          480,
+          240,
+          10
+        ],
+        "jornadas": [
+          480,
+          240,
+          10
+        ],
+        "igual": true
+      }
+    ],
+    "cp369_b": {
+      "serie": {
+        "status": 200,
+        "puntos": 0,
+        "motivos": [
+          "Indicadores no disponibles: hay 0 min medidos en un periodo de 0 min; se requieren al menos 60 min medidos.",
+          "No hay suficientes lecturas para determinar la cadencia."
+        ]
+      },
+      "jornadas": {
+        "status": 200,
+        "n": 0
+      }
+    },
+    "cp369_roles": {
+      "supervisor": {
+        "serie": 200,
+        "motivoPanel": true,
+        "motivoJornadas": true,
+        "putUmbral": 403
+      },
+      "monitorista": {
+        "serie": 403,
+        "motivoPanel": false,
+        "motivoJornadas": false,
+        "putUmbral": 403
+      },
+      "solo_lectura": {
+        "serie": 403,
+        "motivoPanel": false,
+        "motivoJornadas": false,
+        "putUmbral": 403
+      }
+    }
+  }
+}

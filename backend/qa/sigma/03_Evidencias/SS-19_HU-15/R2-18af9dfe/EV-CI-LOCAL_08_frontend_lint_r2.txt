@@ -1,0 +1,36 @@
+Lint de archivos modificados: 32 revisados (base → PR):
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/AccesosConfiguracion.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/DetectoresDuplicados.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/FormularioImportacion.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/Glosario.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/IdentificarDetectores.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/JornadasAgrupadas.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/ModuloGases.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/PanelAyuda.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/avisos-calidad.ts: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/cobertura-jornadas.ts: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/configuracion/permisos/page.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/detectores/modelos.ts: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/detectores/page.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/exportar-horas.ts: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/page.tsx: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/seleccion-serie.ts: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/siglas.ts: 0 → 0 errores
+  app/(espacios)/espacios/[codigo]/(app)/analisis-datos/veredicto-jornada.ts: 0 → 0 errores
+  app/(espacios)/organizaciones/page.tsx: 0 → 0 errores
+  components/espacios/panel/tabs/ModulosPorPlan.tsx: 0 → 0 errores
+  components/espacios/ui/GlassModal.tsx: 0 → 0 errores
+  lib/posicion-ayuda.test.mjs: 0 → 0 errores
+  lib/posicion-ayuda.ts: 0 → 0 errores
+  lib/ss17-hu12-regresion.test.mjs: 0 → 0 errores
+  lib/ss17-hu12-render.test.mjs: 0 → 0 errores
+  lib/ss18-rango-jornadas.test.mjs: 0 → 0 errores
+  lib/ss19-cobertura-jornadas.test.mjs: 0 → 0 errores
+  lib/ss21-detectores-duplicados.test.mjs: 0 → 0 errores
+  modules/monitoreo/analisis-datos.api.ts: 0 → 0 errores
+  modules/monitoreo/rango-agrupacion.ts: 0 → 0 errores
+  modules/organizaciones/api.ts: 0 → 0 errores
+  types/exceljs-browser.d.ts: 0 → 0 errores
+
+✔ Sin errores nuevos.
+exit=0
