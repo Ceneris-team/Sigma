@@ -104,7 +104,7 @@ export function MarcoGases({ children }: { children: ReactNode }) {
               Análisis de gases
             </h1>
             <p className="text-[13px] text-[var(--lg-on-surface-variant)]">
-              Lecturas de detectores Blackline y Crowcon, hora a hora.
+              Lecturas de detectores Blackline, Crowcon y Hanwei, hora a hora.
             </p>
           </div>
         </div>

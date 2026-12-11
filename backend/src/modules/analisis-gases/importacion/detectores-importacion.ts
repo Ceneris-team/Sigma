@@ -37,6 +37,7 @@ export interface ArchivoDetector {
   nombreArchivo: string;
   leido: {
     origen: OrigenLecturas;
+    serieEnArchivo?: boolean;
     filas: Array<{ equipo: string }>;
     eventosDetectores?: Array<{ equipo: string }>;
   } | null;
@@ -208,7 +209,8 @@ export class DetectoresImportacion {
       const { origen } = a.leido;
       // Si el export no trae la serie (el CSV de Crowcon), cada archivo es un
       // detector por identificar; si la trae, se agrupa por serie entre archivos.
-      const { serieEnArchivo } = parserDeOrigen(origen);
+      const serieEnArchivo =
+        a.leido.serieEnArchivo ?? parserDeOrigen(origen).serieEnArchivo;
       const series = serieEnArchivo
         ? [...new Set(registros.map((f) => serieDetector(f.equipo)))]
         : [null];
@@ -287,7 +289,7 @@ export class DetectoresImportacion {
       const eleccion = elecciones.find((e) => e.clave === s.clave);
       const parser = parserDeOrigen(s.origen);
       if (
-        parser.serieEnArchivo &&
+        s.numeroSerie !== null &&
         (eleccion?.equipoId ||
           (eleccion?.numeroSerie && eleccion.numeroSerie !== s.numeroSerie))
       )
@@ -300,7 +302,7 @@ export class DetectoresImportacion {
         );
       let numeroSerie = s.numeroSerie;
       let existente: DetectorCatalogo | undefined;
-      if (!parser.serieEnArchivo && eleccion?.equipoId) {
+      if (s.numeroSerie === null && eleccion?.equipoId) {
         existente = catalogo.find((e) => e.id === eleccion.equipoId);
         if (!existente)
           throw new BadRequestException(

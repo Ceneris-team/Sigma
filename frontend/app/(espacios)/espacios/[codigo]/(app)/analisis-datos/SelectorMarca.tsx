@@ -6,12 +6,11 @@ import { EXPORTS_CONSOLA, ORIGEN } from "./formato";
 
 /**
  * Marca del detector, lo primero que se elige antes de importar: de ella
- * depende qué archivos se piden y cuáles son obligatorios. Hanwei se muestra
- * para que quien lo use sepa que está previsto, pero aún no hay lector de sus
- * exports.
+ * depende qué archivos se piden y cuáles son obligatorios. SS-25 habilita
+ * Hanwei con su export real XLS y su variante guardada como XLSX.
  */
 
-type Marca = OrigenLecturas | "hanwei";
+type Marca = OrigenLecturas;
 
 const MARCAS: Array<{
   clave: Marca;
@@ -21,11 +20,10 @@ const MARCAS: Array<{
 }> = [
   { clave: "blackline", ...ORIGEN.blackline, disponible: true },
   { clave: "crowcon", ...ORIGEN.crowcon, disponible: true },
-  { clave: "hanwei", nombre: "Hanwei", extension: "", disponible: false },
+  { clave: "hanwei", ...ORIGEN.hanwei, disponible: true },
 ];
 
 function resumen(clave: Marca): string {
-  if (clave === "hanwei") return "Próximamente: aún no se leen sus exports.";
   const n = EXPORTS_CONSOLA[clave];
   if (n.length === 1) return "Un archivo por equipo.";
   const obl = n.filter((c) => c.obligatorio).length;
@@ -60,7 +58,7 @@ export function SelectorMarca({
             aria-checked={activa}
             disabled={!m.disponible || deshabilitado}
             onClick={() =>
-              m.clave !== "hanwei" && m.disponible && onElegir(m.clave)
+              m.disponible && onElegir(m.clave)
             }
             className={`relative flex items-start gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
               activa

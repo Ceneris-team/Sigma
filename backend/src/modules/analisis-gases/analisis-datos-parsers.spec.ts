@@ -55,6 +55,7 @@ describe('CP-104 · HT-88 · registro de parsers de la aplicación', () => {
       'pivot-promedio': ['limites'],
       'pivot-twa': ['limites'],
       crowcon: ['lecturas'],
+      hanwei: ['lecturas', 'eventos'],
       desconocido: [],
     });
   });

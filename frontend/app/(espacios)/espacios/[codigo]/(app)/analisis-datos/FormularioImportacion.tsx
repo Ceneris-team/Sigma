@@ -191,7 +191,7 @@ export function FormularioImportacion({
       origenInicial ??
       (iniciales.every((f) => f.name.toLowerCase().endsWith(".csv"))
         ? "crowcon"
-        : "blackline");
+        : iniciales.every((f) => /\.xls$/i.test(f.name)) ? "hanwei" : "blackline");
     setOrigen(consola);
     void agregar(iniciales, consola);
     // Solo al abrir: el ref evita repartirlos dos veces.
@@ -252,7 +252,7 @@ export function FormularioImportacion({
     detectores.pendientes.every((p) => {
       if (p.motivo === "ambiguo") return false;
       const e = elecciones[p.clave];
-      return p.origen === "crowcon"
+      return p.numeroSerie === null
         ? !!(e?.equipoId || (e?.registrar && e.numeroSerie?.trim()))
         : !!e?.registrar;
     });

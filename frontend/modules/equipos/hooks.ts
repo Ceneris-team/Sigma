@@ -2,7 +2,7 @@
 'use client';
 
 import { useSyncExternalStore, useCallback, useState, useEffect } from 'react';
-import type { Equipo, ResumenCalibracion, TipoUbicacion, AlertaCalibracion, TipoAlertaCalibracion } from './types';
+import type { Equipo, ResumenCalibracion, AlertaCalibracion, TipoAlertaCalibracion } from './types';
 import { equiposService } from './equipos.service';
 import { getApiUrl } from '@/lib/api-url';
 
@@ -23,12 +23,18 @@ export function tipoAlertaEfectivo(alerta: AlertaCalibracion): TipoAlertaCalibra
 // ── Store global de equipos (mismo patrón que proyectoStore) ──────────────────
 type EquiposState = {
   equipos: Equipo[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
   loading: boolean;
   error: string | null;
 };
 
 const equiposStore = (() => {
-  let state: EquiposState = { equipos: [], loading: false, error: null };
+  let state: EquiposState = { equipos: [], total: 0, page: 1, limit: 20, totalPages: 0, loading: false, error: null };
+  let ultimaPeticion = 0;
+  let ultimosParams: Parameters<typeof equiposService.listar>[0];
   const listeners = new Set<() => void>();
 
   const getSnapshot = () => state;
@@ -41,19 +47,17 @@ const equiposStore = (() => {
     listeners.forEach((l) => l());
   };
 
-  const refresh = async (params?: {
-    estadoCalibracion?: string;
-    estadoOperatividad?: string;
-    busqueda?: string;
-    tipoEquipoId?: string;
-    ubicacion?: TipoUbicacion;
-    certificado?: string;
-  }) => {
+  const refresh = async (params?: Parameters<typeof equiposService.listar>[0]) => {
+    const peticion = ++ultimaPeticion;
+    if (params !== undefined) ultimosParams = params;
     setState({ loading: true, error: null });
     try {
-      const resultado = await equiposService.listar(params);
-      setState({ equipos: Array.isArray(resultado.data) ? resultado.data : [], loading: false });
+      const resultado = await equiposService.listar(ultimosParams);
+      if (peticion !== ultimaPeticion) return;
+      setState({ equipos: Array.isArray(resultado.data) ? resultado.data : [], total: resultado.total,
+        page: resultado.page, limit: resultado.limit, totalPages: resultado.totalPages, loading: false });
     } catch (e) {
+      if (peticion !== ultimaPeticion) return;
       setState({ loading: false, error: 'Error al cargar equipos' });
       console.error(e);
     }
@@ -63,25 +67,18 @@ const equiposStore = (() => {
 })();
 
 export function useEquipos() {
-  const { equipos, loading, error } = useSyncExternalStore(
+  const { equipos, total, page, limit, totalPages, loading, error } = useSyncExternalStore(
     equiposStore.subscribe,
     equiposStore.getSnapshot,
     equiposStore.getSnapshot,
   );
 
   const refresh = useCallback(
-    (params?: {
-      estadoCalibracion?: string;
-      estadoOperatividad?: string;
-      busqueda?: string;
-      tipoEquipoId?: string;
-      ubicacion?: TipoUbicacion;
-      certificado?: string;
-    }) => equiposStore.refresh(params),
+    (params?: Parameters<typeof equiposService.listar>[0]) => equiposStore.refresh(params),
     [],
   );
 
-  return { equipos, loading, error, refresh };
+  return { equipos, total, page, limit, totalPages, loading, error, refresh };
 }
 
 // ── Hook para cargar un certificado ──────────────────────────────────────────

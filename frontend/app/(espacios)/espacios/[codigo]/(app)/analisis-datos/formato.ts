@@ -40,6 +40,12 @@ export const ORIGEN: Record<
       'CSV reconocido por su columna Time y una columna por gas (p. ej. "O2 (%vol)"). El detector reporta cada minuto; se promedia en intervalos de 5 min.',
     cadenciaMin: 1,
   },
+  hanwei: {
+    nombre: "Hanwei",
+    extension: ".xls,.xlsx",
+    detalle: "Excel con Serial Number, Operator, Location, Channel, Gas, Unit, Alarm, Value y Date. Fechas día/mes/año; se conserva la hora del detector. Si falta la serie, selecciona el detector del catálogo.",
+    cadenciaMin: 1,
+  },
 };
 
 /**
@@ -75,6 +81,7 @@ export const TIPO_EXPORT: Record<
     aporta: "Solo el TWA Limit del equipo: no trae lectura instantánea.",
   },
   crowcon: { nombre: "CSV de Crowcon", aporta: "Lecturas por minuto." },
+  hanwei: { nombre: "Export de Hanwei", aporta: "Lecturas por gas y hora, con las alarmas registradas por el detector." },
   desconocido: { nombre: "Sin reconocer", aporta: "" },
 };
 
@@ -172,6 +179,10 @@ export const EXPORTS_CONSOLA: Record<OrigenLecturas, CasillaExport[]> = {
       trae: "Una columna por gas con la lectura de cada minuto; el nombre del archivo da el equipo.",
     },
   ],
+  hanwei: [{
+    tipo: "hanwei", nombre: "Registros Hanwei", archivo: "DATOS_HANWEI.xls", obligatorio: true,
+    trae: "Una fila por canal, gas y fecha. Lee ppm, ppb, %LEL y %vol; avisa de filas incompletas. Si la serie está vacía o no es válida, debes identificar el detector.",
+  }],
 };
 
 export function escaparHtml(t: string): string {

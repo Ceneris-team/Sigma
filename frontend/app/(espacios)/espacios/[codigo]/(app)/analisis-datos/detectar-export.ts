@@ -56,6 +56,7 @@ export async function detectarExport(archivo: File): Promise<TipoExport> {
   }
 
   const encabezados = filas.slice(0, 20).map((f) => new Set(f.map(normalizar)));
+  if (encabezados.some(f => ["serial number", "operator", "location", "channel", "gas", "unit", "alarm", "value", "date"].every(c => f.has(c)))) return "hanwei";
 
   for (const f of encabezados)
     if (

@@ -60,6 +60,8 @@ export interface LimitesLeidos {
 }
 
 export interface ResultadoParseo {
+  /** La serie está ausente/inservible en ciertos exports Hanwei: exigir selección explícita. */
+  serieEnArchivo?: boolean;
   eventosDetectores?: EventoDetector[];
   filas: FilaLectura[];
   total: number;

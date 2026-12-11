@@ -350,9 +350,9 @@ export class AnalisisDatosController {
       throw new BadRequestException(
         'No se recibió archivo. Usa el campo "archivo".',
       );
-    if (!/\.(xlsx|csv)$/i.test(archivo.originalname)) {
+    if (!/\.(xlsx|xls|csv)$/i.test(archivo.originalname)) {
       throw new BadRequestException(
-        'Solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).',
+        'Solo se aceptan .xls o .xlsx de Hanwei, .xlsx de Blackline o .csv de Crowcon.',
       );
     }
     return this.analisisDatosService.importar(
@@ -376,8 +376,10 @@ export class AnalisisDatosController {
   ) {
     if (!archivos?.length)
       throw new BadRequestException('No se recibió ningún archivo.');
-    if (archivos.some((a) => !/\.(xlsx|csv)$/i.test(a.originalname)))
-      throw new BadRequestException('Solo se aceptan archivos .xlsx o .csv.');
+    if (archivos.some((a) => !/\.(xlsx|xls|csv)$/i.test(a.originalname)))
+      throw new BadRequestException(
+        'Solo se aceptan archivos .xls, .xlsx o .csv.',
+      );
     return this.analisisDatosService.revisarDetectores(
       archivos.map((a) => ({
         buffer: a.buffer,
@@ -411,11 +413,11 @@ export class AnalisisDatosController {
         'No se recibió ningún archivo. Usa el campo "archivos".',
       );
     const invalido = archivos.find(
-      (a) => !/\.(xlsx|csv)$/i.test(a.originalname),
+      (a) => !/\.(xlsx|xls|csv)$/i.test(a.originalname),
     );
     if (invalido) {
       throw new BadRequestException(
-        `"${invalido.originalname}": solo se aceptan archivos .xlsx (export de Blackline) o .csv (export de Crowcon).`,
+        `"${invalido.originalname}": solo se aceptan .xls o .xlsx de Hanwei, .xlsx de Blackline o .csv de Crowcon.`,
       );
     }
     const lote = archivos.map((a) => ({
