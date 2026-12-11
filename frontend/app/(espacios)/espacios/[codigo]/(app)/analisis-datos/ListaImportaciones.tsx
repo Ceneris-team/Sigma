@@ -74,7 +74,7 @@ export function ListaImportaciones({
                 onClick={onElegir}
                 disabled={importando}
                 className={btnSecundario}
-                title="Blackline (.xlsx) o Crowcon (.csv). Se pueden subir varios a la vez; volver a subir el mismo archivo no duplica lecturas."
+                title="Hanwei (.xls o .xlsx), Blackline (.xlsx) o Crowcon (.csv). Se pueden subir varios a la vez; volver a subir el mismo archivo no duplica lecturas."
               >
                 <IconUpload size={16} />
                 {importando ? "Importando…" : "Subir archivos"}

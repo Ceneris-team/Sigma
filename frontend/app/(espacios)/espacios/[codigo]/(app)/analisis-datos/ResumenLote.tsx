@@ -43,6 +43,7 @@ export function ResumenLote({ archivos }: { archivos: ArchivoLote[] }) {
               ) : (
                 (a.nota ?? "sin lecturas nuevas.")
               )}
+              {a.importacion.filasImportadas > 0 && a.nota && <span className="mt-1 block text-[var(--lg-on-surface-variant)]">{a.nota}</span>}
             </>
           ) : null}
         </span>

@@ -17,7 +17,10 @@ function cargar(nombre, mocks = {}) {
   return modulo.exports;
 }
 const { DetectoresDuplicados } = cargar('DetectoresDuplicados');
-const { IdentificarDetectores } = cargar('IdentificarDetectores', { './DetectoresDuplicados': { DetectoresDuplicados } });
+const { IdentificarDetectores } = cargar('IdentificarDetectores', {
+  './DetectoresDuplicados': { DetectoresDuplicados },
+  './formato': { ORIGEN: { blackline: { nombre: 'Blackline' }, crowcon: { nombre: 'Crowcon' }, hanwei: { nombre: 'Hanwei' } } },
+});
 const a = { id: 'a', numeroSerie: 'SS21-X-AMB', marca: 'Blackline', nombreModelo: 'G7-A', activo: true };
 const b = { ...a, id: 'b', numeroSerie: 'ss21-x-amb ', nombreModelo: 'G7-B' };
 const props = { detectores: [a, b], puedeEditar: true, deshabilitado: false, onDesactivar() {}, onRevisar() {} };

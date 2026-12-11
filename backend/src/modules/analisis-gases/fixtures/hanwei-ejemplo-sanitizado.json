@@ -1,0 +1,186 @@
+{
+  "origen": "DATOS_HANWEI.xls",
+  "sha256Original": "70e205b67784000cc6b7862d80ed437123b7b9031171d6dded2d7ab65e60ba18",
+  "nota": "Extracto de filas reales. Solo se sustituyó Operator por OPERADOR_PRUEBA; series, columnas, fechas, unidades, alarmas y valores conservados.",
+  "encabezados": [
+    "Serial Number",
+    "Operator",
+    "Location",
+    "Channel",
+    "Gas",
+    "Unit",
+    "Alarm",
+    "Value",
+    "Date"
+  ],
+  "filas": [
+    {
+      "filaOriginal": 2,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "5",
+        null,
+        null,
+        "Normal",
+        "0",
+        "28/10/2025 14:20:56"
+      ]
+    },
+    {
+      "filaOriginal": 3,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "4",
+        "NO2",
+        "ppm",
+        "Normal",
+        "0",
+        "28/10/2025 14:20:56"
+      ]
+    },
+    {
+      "filaOriginal": 4,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "3",
+        "NO",
+        "ppm",
+        "Normal",
+        "0",
+        "28/10/2025 14:20:56"
+      ]
+    },
+    {
+      "filaOriginal": 5,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "2",
+        "LEL",
+        "%LEL",
+        "Normal",
+        "0",
+        "28/10/2025 14:20:55"
+      ]
+    },
+    {
+      "filaOriginal": 6,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "1",
+        "SO2",
+        "ppm",
+        "Normal",
+        "0",
+        "28/10/2025 14:20:55"
+      ]
+    },
+    {
+      "filaOriginal": 7,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "0",
+        "CO",
+        "ppm",
+        "Normal",
+        "0",
+        "28/10/2025 14:20:55"
+      ]
+    },
+    {
+      "filaOriginal": 1323,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "4",
+        "NO2",
+        "ppm",
+        "High",
+        "0",
+        "28/10/2025 9:48:52"
+      ]
+    },
+    {
+      "filaOriginal": 1329,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "4",
+        "NO2",
+        "ppm",
+        "High",
+        "15,4",
+        "28/10/2025 9:47:49"
+      ]
+    },
+    {
+      "filaOriginal": 1460,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "5",
+        null,
+        null,
+        "STEL",
+        "0",
+        "25/10/2025 11:33:14"
+      ]
+    },
+    {
+      "filaOriginal": 1463,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "2",
+        "LEL",
+        "%LEL",
+        "OL",
+        "0",
+        "25/10/2025 11:33:13"
+      ]
+    },
+    {
+      "filaOriginal": 2835,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "4",
+        "NO2",
+        "ppm",
+        "Low",
+        "0",
+        "17/10/2025 15:47:13"
+      ]
+    },
+    {
+      "filaOriginal": 59395,
+      "celdas": [
+        ",",
+        "OPERADOR_PRUEBA",
+        "00000",
+        "0",
+        "CO",
+        "ppm",
+        "TWA",
+        "0",
+        "29/06/2025 18:56:38"
+      ]
+    }
+  ]
+}
