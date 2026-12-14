@@ -13,7 +13,7 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../upload/multipart-seguro';
 import { memoryStorage } from 'multer';
 import type { Response } from 'express';
 import { SedesMinérasService } from './sedes-mineras.service';

@@ -21,7 +21,7 @@ import { IdentidadService } from '../identidad/identidad.service';
 } from '@nestjs/common';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Response } from 'express';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../upload/multipart-seguro';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { mkdirSync } from 'fs';

@@ -70,6 +70,8 @@ async function main() {
         'utf8',
       ),
     );
+    // SS-31: las tablas vienen del schema; las políticas RLS se instalan aparte.
+    await sql.unsafe(readFileSync(join(process.cwd(), 'dist/drizzle/0149_ss31_cuotas_seguridad_archivos.sql'), 'utf8'));
     const password = readFileSync(
       '/run/sigma-secrets/demo-password',
       'utf8',

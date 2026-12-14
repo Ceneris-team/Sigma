@@ -183,6 +183,7 @@ export const MIGRACIONES: readonly string[] = [
   '0146_lmp_excedencias.sql', // HU-42: normas, configuración y evaluación al aprobar
   '0147_ss12_retirar_permiso_umbrales_editar.sql', // SS-12 / DEF-36: permiso único de configuración
   '0148_ss17_fuente_o2_lenguaje_claro.sql', // SS-17 / DEF-43: cita pública sin códigos de QA
+  '0149_ss31_cuotas_seguridad_archivos.sql', // SS-31: metadatos de subidas y cuarentena con RLS
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */

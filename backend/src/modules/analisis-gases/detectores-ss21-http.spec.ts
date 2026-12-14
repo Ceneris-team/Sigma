@@ -1,3 +1,4 @@
+import { ALMACENAMIENTO_FIXTURE } from '../../../test/almacenamiento-fixture';
 import {
   INestApplication,
   UnauthorizedException,
@@ -24,7 +25,7 @@ describe('SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases', () 
   beforeAll(async () => {
     const modulo = await Test.createTestingModule({
       controllers: [AnalisisDatosController],
-      providers: [
+      providers: [ ALMACENAMIENTO_FIXTURE,
         {
           provide: AnalisisDatosService,
           useValue: { desactivarDetectorDuplicado: resolver },

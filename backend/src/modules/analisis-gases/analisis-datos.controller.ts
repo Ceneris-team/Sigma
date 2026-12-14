@@ -20,7 +20,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { RequiereModuloEnEspacio } from '../../common/guards/modulo-activo.guard';
-import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '../upload/multipart-seguro';
 import type { Response } from 'express';
 import { AnalisisDatosService } from './analisis-datos.service';
 import { leerEleccionesDetectores } from './importacion/detectores-importacion';

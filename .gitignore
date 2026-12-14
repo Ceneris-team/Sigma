@@ -116,4 +116,5 @@ __pycache__/
 # HT-12: datos operativos y evidencias privadas de la purga nunca se versionan.
 **/uploads/**
 !**/uploads/.gitkeep
+**/.sigma-quarantine/**
 /.artifacts/ht12/
