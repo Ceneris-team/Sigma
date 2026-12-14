@@ -1,3 +1,4 @@
+import { ALMACENAMIENTO_FIXTURE } from '../../../test/almacenamiento-fixture';
 import {
   ExecutionContext,
   INestApplication,
@@ -77,7 +78,7 @@ describe('CP-035 · configuración de gases por HTTP', () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [AnalisisDatosController],
-      providers: [
+      providers: [ ALMACENAMIENTO_FIXTURE,
         { provide: AnalisisDatosService, useValue: service },
         { provide: AnalisisDatosAsistenteService, useValue: asistente },
         { provide: AnalisisDatosReporteService, useValue: {} },

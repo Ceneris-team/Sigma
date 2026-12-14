@@ -1,3 +1,4 @@
+import { ALMACENAMIENTO_FIXTURE } from '../../../test/almacenamiento-fixture';
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Server } from 'node:http';
@@ -35,7 +36,7 @@ conBase(
       const db = drizzle(cx);
       const modulo = await Test.createTestingModule({
         controllers: [AnalisisDatosController],
-        providers: [
+        providers: [ ALMACENAMIENTO_FIXTURE,
           {
             provide: AnalisisDatosService,
             useValue: {

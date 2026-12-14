@@ -1,3 +1,4 @@
+import { ALMACENAMIENTO_FIXTURE } from '../../../test/almacenamiento-fixture';
 /**
  * SIG-205 · HT-03-T04: probar el acceso al módulo de gases en espacios
  * habilitados y no habilitados (padre SIG-34, HT-03).
@@ -309,7 +310,7 @@ describeBase(
       const pasa = { canActivate: () => true };
       const ref = await Test.createTestingModule({
         controllers: [AnalisisDatosController],
-        providers: [
+        providers: [ ALMACENAMIENTO_FIXTURE,
           { provide: AnalisisDatosService, useValue: doble() },
           { provide: AnalisisDatosAsistenteService, useValue: doble() },
           { provide: AnalisisDatosReporteService, useValue: doble() },

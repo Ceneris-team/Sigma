@@ -16,7 +16,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../upload/multipart-seguro';
 import type { Request, Response } from 'express';
 import { memoryStorage } from 'multer';
 import { HeadcountsService } from './headcounts.service';

@@ -1,3 +1,4 @@
+import { ALMACENAMIENTO_FIXTURE } from '../../../test/almacenamiento-fixture';
 import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
@@ -59,7 +60,7 @@ describe('HU-05 · descarga HTTP y autor de eliminación', () => {
     historialImportaciones: jest.fn().mockResolvedValue([]),
   };
   beforeAll(async () => {
-    const modulo = await Test.createTestingModule({ controllers: [AnalisisDatosController], providers: [
+    const modulo = await Test.createTestingModule({ controllers: [AnalisisDatosController], providers: [ ALMACENAMIENTO_FIXTURE,
       { provide: AnalisisDatosService, useValue: servicio },
       { provide: AnalisisDatosAsistenteService, useValue: {} },
       { provide: AnalisisDatosReporteService, useValue: {} },

@@ -2,7 +2,7 @@ import {
   BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus,
   Param, ParseUUIDPipe, Patch, Post, Query, Req, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../upload/multipart-seguro';
 import type { Request } from 'express';
 import { RequiereModuloEnEspacio } from '../../common/guards/modulo-activo.guard';
 import { ROL_ADMINISTRADOR, ROL_OWNER } from '../../db/rbac-catalogo';

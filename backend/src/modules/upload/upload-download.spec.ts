@@ -1,3 +1,4 @@
+import { ALMACENAMIENTO_FIXTURE } from '../../../test/almacenamiento-fixture';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { PassportModule, PassportStrategy } from '@nestjs/passport';
@@ -35,7 +36,7 @@ describe('Descargas privadas', () => {
     ruta = `/uploads/${carpeta.split(/[\\/]/).pop()}/firma.png`;
     const modulo = await Test.createTestingModule({
       imports: [PassportModule], controllers: [UploadController],
-      providers: [TestStrategy, UploadDownloadService],
+      providers: [ ALMACENAMIENTO_FIXTURE,TestStrategy, UploadDownloadService],
     }).compile();
     app = modulo.createNestApplication();
     await app.init();
