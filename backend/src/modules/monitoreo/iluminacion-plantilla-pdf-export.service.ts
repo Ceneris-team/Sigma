@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { IluminacionCvExportService } from './iluminacion-cv-export.service';
+import { IluminacionPlantillaExportService } from './iluminacion-plantilla-export.service';
 import { HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
  * Exporta la cadena de Iluminación CV a PDF renderizando la misma hoja Excel
- * que produce `IluminacionCvExportService.construirWorkbook()` — mismo motor
+ * que produce `IluminacionPlantillaExportService.construirWorkbook()` — mismo motor
  * y misma razón que el resto de agentes CV: no duplicar el mapeo de datos.
  *
  * Iluminación es un monitoreo **por punto** (de 1 a 40 filas de resultado
@@ -29,9 +29,9 @@ const ANCLA_FIRMA_REVISION = {
 };
 
 @Injectable()
-export class IluminacionCvPdfExportService {
+export class IluminacionPlantillaPdfExportService {
   constructor(
-    private readonly exportService: IluminacionCvExportService,
+    private readonly exportService: IluminacionPlantillaExportService,
     private readonly hojaPdf: HojaExcelPdfService,
     private readonly firmaAprobador: FirmaAprobadorService,
   ) {}

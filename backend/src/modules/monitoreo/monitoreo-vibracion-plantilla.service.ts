@@ -310,7 +310,7 @@ export class MonitoreoVibracionPlantillaService {
     }
 
     // `cadenasCustodia` (con su propio PDF "ficha de campo") es exclusivo de
-    // San Martín — Cerro Verde exporta con `VibracionCvExportService`/`VibracionCvPdfExportService`
+    // San Martín — Cerro Verde exporta con `VibracionPlantillaExportService`/`VibracionPlantillaPdfExportService`
     // a partir de `codigoCadena`, sin usar esta tabla en absoluto. Generarla para CV
     // no solo era trabajo desperdiciado: `CadenasCustodiaService.generarDesdeFicha`
     // usa `pdfService.generar()` (el motor de SM) para cualquier agente que no sea

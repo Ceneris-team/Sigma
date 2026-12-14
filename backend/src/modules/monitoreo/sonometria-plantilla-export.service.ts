@@ -14,7 +14,7 @@ import { anclaNativa } from './ancla-imagen.util';
 
 /**
  * Exporta la cadena de Sonometría de Cerro Verde en el formato oficial
- * CEN.SN-01. La plantilla `templates/cadena-sonometria-cv.xlsx` se derivó de
+ * CEN.SN-01. La plantilla `templates/cadena-sonometria-plantilla.xlsx` se derivó de
  * un Excel real emitido por el cliente
  * (`28.01_SON-01_C2 Produccion Segura Area Seca_Chancado Secundario -
  * Nivel Superior Túnel CV023.xlsx`), vaciando las celdas de dato y dejando:
@@ -120,11 +120,11 @@ function nombreFotoResultado(idx: number): string {
   return `Resultado ${idx + 1} - Foto`;
 }
 
-const PLANTILLA = 'cadena-sonometria-cv.xlsx';
+const PLANTILLA = 'cadena-sonometria-plantilla.xlsx';
 
 @Injectable()
-export class SonometriaCvExportService {
-  private readonly logger = new Logger(SonometriaCvExportService.name);
+export class SonometriaPlantillaExportService {
+  private readonly logger = new Logger(SonometriaPlantillaExportService.name);
 
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 

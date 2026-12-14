@@ -21,6 +21,7 @@
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { cambiosLint } from './ci/cambios-lint.mjs';
 
 const patron = new RegExp(process.argv[2] ?? '\\.(js|jsx|ts|tsx|mjs|cjs)$');
 const base = process.env.BASE_SHA;
@@ -36,10 +37,8 @@ const git = (...args) =>
 // Ruta del paquete dentro del repo (p. ej. "backend/"), para `git show base:ruta`.
 const prefijo = git('rev-parse', '--show-prefix').trim();
 
-const archivos = git('diff', '--relative', '--name-only', '--diff-filter=d', base, head)
-  .split('\n')
-  .map((f) => f.trim())
-  .filter((f) => f && patron.test(f));
+const archivos = cambiosLint(git('diff', '--relative', '--find-renames', '--name-status', '-z', '--diff-filter=d', base, head))
+  .filter(({ archivo }) => patron.test(archivo));
 
 if (archivos.length === 0) {
   console.log('Lint: el PR no modifica archivos de este paquete.');
@@ -59,9 +58,9 @@ const contar = (mensajes) => {
 };
 
 /** Números de línea (en la versión del PR) que el PR agregó o modificó. */
-function lineasCambiadas(archivo) {
+function lineasCambiadas(archivo, anterior) {
   const lineas = new Set();
-  const diff = git('diff', '--relative', '-U0', base, head, '--', archivo);
+  const diff = git('diff', '--relative', '-U0', base, head, '--', archivo, anterior);
   for (const [, inicio, largo] of diff.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
     const desde = Number(inicio);
     const n = largo === undefined ? 1 : Number(largo);
@@ -74,22 +73,36 @@ let revisados = 0;
 let nuevosTotal = 0;
 const filas = [];
 
-for (const archivo of archivos) {
+// ESLint tipado mantiene documentos virtuales en su servicio TypeScript.
+// Leer texto de la base en la ruta del PR puede cambiar los tipos de otros
+// archivos movidos. Evaluar primero TODO el PR evita esa contaminación.
+const resultadosPr = new Map();
+for (const { archivo } of archivos) {
   if (await eslint.isPathIgnored(archivo)) continue;
+  resultadosPr.set(archivo, soloErrores(await eslint.lintText(
+    git('show', `${head}:${prefijo}${archivo}`),
+    { filePath: path.resolve(archivo) },
+  )));
+}
+
+for (const { archivo, anterior } of archivos) {
+  if (!resultadosPr.has(archivo)) continue;
   revisados++;
 
   // Las dos versiones se leen de git, no del disco: así se comparan con los
   // mismos finales de línea (en Windows el disco tiene CRLF y git LF, y
   // prettier/prettier las vería distintas).
-  const lintear = async (sha) =>
+  const lintear = async (sha, ruta = archivo) =>
     soloErrores(
-      await eslint.lintText(git('show', `${sha}:${prefijo}${archivo}`), { filePath: path.resolve(archivo) }),
+      await eslint.lintText(git('show', `${sha}:${prefijo}${ruta}`), { filePath: path.resolve(archivo) }),
     );
 
-  const erroresPr = await lintear(head);
+  const erroresPr = resultadosPr.get(archivo);
   let erroresBase = [];
   try {
-    erroresBase = await lintear(base);
+    // El nombre nuevo no existía en la base, pero sí su archivo de origen.
+    // La comparación sigue detectando cualquier error añadido durante el movimiento.
+    erroresBase = await lintear(base, anterior);
   } catch {
     /* archivo nuevo en el PR: en la base no tenía errores */
   }
@@ -102,7 +115,7 @@ for (const archivo of archivos) {
   const porReglaBase = contar(erroresBase);
   const porReglaPr = contar(erroresPr);
   const textosBase = new Set(erroresBase.map((m) => `${m.ruleId} :: ${m.message}`));
-  const cambiadas = lineasCambiadas(archivo);
+  const cambiadas = lineasCambiadas(archivo, anterior);
   // Orden para señalar: primero en líneas que tocó el PR, después con un texto
   // que no estaba en la base, al final el resto.
   const prioridad = (m) =>

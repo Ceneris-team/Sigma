@@ -14,7 +14,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 /**
  * Exporta la cadena de Plomo de Cerro Verde en el formato oficial CEN.DS-01.1
- * v2022. La plantilla `templates/cadena-plomo-cv.xlsx` se derivó celda por celda
+ * v2022. La plantilla `templates/cadena-plomo-plantilla.xlsx` se derivó celda por celda
  * del Excel emitido real
  * `23.05_PB-01_Ventas_Controlador Calidad Ventas_67894.xlsx`, vaciando solo las
  * 65 celdas de dato (138 fusiones y los 71 rótulos intactos, fotos del
@@ -154,7 +154,7 @@ const IMAGENES = {
   ] as (Ancla & { leyenda: string | null })[],
 };
 
-const PLANTILLA = 'cadena-plomo-cv.xlsx';
+const PLANTILLA = 'cadena-plomo-plantilla.xlsx';
 
 @Injectable()
 export class PlomoExportService {

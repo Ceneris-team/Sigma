@@ -1,9 +1,11 @@
 name: Frontend unificado HT-26
-# Solo en los PR a main, sin filtro de carpetas para que siempre corra y se
-# pueda exigir como check obligatorio.
+# SS-50 / HT-28: conservar el nombre del check paridad para las reglas existentes.
+# Sin filtros de carpetas: también se comprueba el código integrado en develop.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
   workflow_dispatch:
 jobs:
   paridad:
@@ -21,14 +23,23 @@ jobs:
       - run: npm ci --prefix frontend
       - run: npm ci --prefix backend --ignore-scripts
       - run: npm exec --prefix backend -- playwright install --with-deps chromium
-      # Solo el recorrido en navegador. test:ht26 (lib/menu-tenant.test.mjs) y
-      # los tipos ya corren en el job Frontend de ci.yml (npm run test y build).
-      - run: npm --prefix frontend run test:ht26:e2e
+      - run: node --test scripts/ci/lint-renombres.test.mjs
+      - run: npm --prefix frontend run test:ht28
+      - name: Conservar plantillas, firmas y generación real de PDF
+        run: npm --prefix backend test -- --ci --runInBand ss50.spec.ts --json --outputFile=../.artifacts/ss50/jest-backend.json
+        env:
+          SS50_PDF_EVIDENCIAS_DIR: .artifacts/ss50/pdfs
+      # Los tipos, lint y builds completos siguen en ci.yml.
+      - run: npm --prefix frontend run test:ht28:e2e
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: ht26-evidencias
+          name: ss50-frontend-unificado
           path: |
-            docs/arquitectura/HT-26_e2e.json
-            output/ht26/
+            docs/arquitectura/SS-50_inventario.json
+            docs/arquitectura/SS-50_e2e.json
+            .artifacts/ss50/jest-backend.json
+            .artifacts/ss50/pdfs/
+            .artifacts/ss50/e2e/
+          include-hidden-files: true
           retention-days: 14

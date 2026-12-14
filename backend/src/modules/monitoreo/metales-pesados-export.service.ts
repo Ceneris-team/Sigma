@@ -15,7 +15,7 @@ import { anclaNativa } from './ancla-imagen.util';
 
 /**
  * Exporta la cadena de Metales Pesados de Cerro Verde en el formato oficial del
- * cliente. La plantilla `templates/cadena-metales-pesados-cv.xlsx` se derivó del
+ * cliente. La plantilla `templates/cadena-metales-pesados-plantilla.xlsx` se derivó del
  * Excel emitido real
  * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01.xlsx`, vaciando
  * solo las 62 celdas de dato (114 fusiones y todos los rótulos intactos, fotos
@@ -178,7 +178,7 @@ const AMBIENTE: Record<number, Ancla[]> = {
 };
 
 const MAX_FOTOS_AMBIENTE = 4;
-const PLANTILLA = 'cadena-metales-pesados-cv.xlsx';
+const PLANTILLA = 'cadena-metales-pesados-plantilla.xlsx';
 
 @Injectable()
 export class MetalesPesadosExportService {

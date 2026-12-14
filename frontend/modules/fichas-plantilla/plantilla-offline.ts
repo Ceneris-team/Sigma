@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Modo offline de Cerro Verde.
+ * Modo offline de los formularios con motor excel_plantilla.
  *
  * En la mina la tablet pierde la red a cada rato, y eso rompía las 12 pantallas
  * de agente de dos maneras:
@@ -18,14 +18,14 @@
  * `lib/offline/almacen-offline.ts`); la de localStorage se migra sola la
  * primera vez. Se sube sola al volver la red (`SincronizadorOffline`).
  *
- * Esta es la ÚNICA cola de Cerro Verde: la llenan los formularios de agente y
- * la leen tanto "Borradores" como el panel de "Sincronización". Es deliberado
- * que no comparta nada con San Martín (`app/(dashboard)/campo/campo-offline.ts`):
- * distinta clave de almacenamiento y distinto formato, así que las fichas de un
- * programa nunca pueden aparecer en el otro.
+ * La llenan los formularios de agente y la leen tanto "Borradores" como el
+ * panel de "Sincronización". Conserva las claves históricas del motor para
+ * recuperar trabajo pendiente al actualizar la aplicación; los formularios
+ * del motor pdf_descriptor mantienen su propio formato de almacenamiento.
  */
 
 import { ApiError, apiFetch } from '@/lib/api';
+import { endpointPendientePlantilla } from './endpoints-pendientes';
 import {
   eliminarOffline,
   guardarOffline,
@@ -138,7 +138,7 @@ export interface FichaPendientePlantilla {
   fotosSubidas?: number[];
 }
 
-/** Colección cifrada (IndexedDB) de Cerro Verde. Distinta de la de San Martín. */
+/** Colección cifrada del motor Excel; el nombre persistido es histórico. */
 const COLECCION_PLANTILLA = 'campo-cv-fichas';
 
 function metaPlantilla(f: FichaPendientePlantilla): MetaRegistro {
@@ -454,7 +454,7 @@ export async function sincronizarPendientePlantilla(
       // `fichaId` real (borrador del servidor editado sin red) sí se conserva.
       const { fichaId, ...resto } = ficha.dto as { fichaId?: unknown };
       const cuerpo = !fichaId || esIdLocal(fichaId as string) ? resto : ficha.dto;
-      const res = await apiFetch<{ fichaId?: string; id?: string }>(ficha.endpoint, {
+      const res = await apiFetch<{ fichaId?: string; id?: string }>(endpointPendientePlantilla(ficha.endpoint), {
         method: 'POST',
         body: { ...cuerpo, accion: 'borrador' },
         headers: { 'Idempotency-Key': `${idLocal}:ficha` },

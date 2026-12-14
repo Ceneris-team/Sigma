@@ -66,7 +66,7 @@ export function crearFixtures() {
   const proyectos = [
     { id: proyectoId, nombre: "Proyecto E2E", codigo: "E2E", estado: "activo" },
   ];
-  const fila = () => ({
+  const fila = (config = {}) => ({
     id: fichaId,
     fichaId,
     estado: estadoFicha,
@@ -80,8 +80,8 @@ export function crearFixtures() {
     proyectoId,
     proyectoCodigo: "E2E",
     proyectoNombre: "Proyecto E2E",
-    agenteId: agentes[2].id,
-    agenteNombre: agentes[2].nombre,
+    agenteId: (agentes.find(a => a.clave === config.agente) ?? agentes[2]).id,
+    agenteNombre: (agentes.find(a => a.clave === config.agente) ?? agentes[2]).nombre,
     codigoCadena: "E2E-001",
     creadoPorNombre: "Usuario E2E",
     aprobadaPorNombre: "Gabinete E2E",
@@ -163,6 +163,10 @@ export function crearFixtures() {
     }
     if (url.pathname === "/monitoreo/proyectos") return json(proyectos);
     if (url.pathname === "/monitoreo/agentes") return json(agentes);
+    if (url.pathname === "/personal/sap/catalogos")
+      return json({ puestos: [], superintendencias: [] });
+    if (/vibracion-cv|iluminacion-cv|sonometria-cv/.test(url.pathname))
+      return json({ message: "Ruta retirada" }, 404);
     if (/\/export\//.test(url.pathname)) {
       const pdf = url.pathname.endsWith("-pdf");
       res.writeHead(200, {
@@ -193,13 +197,13 @@ export function crearFixtures() {
     }
     if (req.method === "PATCH" && /\/firma-final$/.test(url.pathname))
       return json({ ok: true });
-    if (url.pathname === `/monitoreo/fichas/${fichaId}`) return json(fila());
+    if (url.pathname === `/monitoreo/fichas/${fichaId}`) return json(fila(config));
     if (
       /\/fichas\/(aprobadas|aprobadas-por-mi|pendientes-firma-final|pendientes-revision)$/.test(
         url.pathname,
       )
     )
-      return json([fila()]);
+      return json([fila(config)]);
     if (
       /\/fichas\/(borradores|revisadas-mias|por-completar)$/.test(url.pathname)
     )

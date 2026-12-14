@@ -49,15 +49,15 @@ const ANCLAS_AMBIENTE = [
 const PONDERACION_EJE = { x: 'Wd', y: 'Wd', z: 'Wk' } as const;
 
 @Injectable()
-export class VibracionCvExportService {
-  private readonly logger = new Logger(VibracionCvExportService.name);
+export class VibracionPlantillaExportService {
+  private readonly logger = new Logger(VibracionPlantillaExportService.name);
 
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 
   private plantillaPath(): string {
     const candidatos = [
-      join(process.cwd(), 'templates', 'cadena-vibracion-cv.xlsx'),
-      join(__dirname, '..', '..', '..', 'templates', 'cadena-vibracion-cv.xlsx'),
+      join(process.cwd(), 'templates', 'cadena-vibracion-plantilla.xlsx'),
+      join(__dirname, '..', '..', '..', 'templates', 'cadena-vibracion-plantilla.xlsx'),
     ];
     const encontrada = candidatos.find((p) => existsSync(p));
     if (!encontrada) {

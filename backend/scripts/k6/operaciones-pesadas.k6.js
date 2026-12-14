@@ -102,7 +102,7 @@ const COMUNES = [
 const ENDPOINT_POR_AGENTE = [
   [/sonometr/, 'sonometria'], [/dosimetr/, 'dosimetria'], [/frio/, 'estres-termico-frio'],
   [/calor/, 'estres-termico-calor'], [/mano.?brazo/, 'vibracion-mano-brazo'], [/cuerpo completo/, 'vibracion-cuerpo-completo'],
-  [/vibraci/, 'vibracion-cv'], [/biolog/, 'biologicos'], [/disergon/, 'disergonomicos'], [/psicosocial/, 'psicosocial'],
+  [/vibraci/, 'vibracion-plantilla'], [/biolog/, 'biologicos'], [/disergon/, 'disergonomicos'], [/psicosocial/, 'psicosocial'],
   [/gases?\b/, 'gases'], [/iluminaci/, 'iluminacion'], [/radiaci/, 'radiacion-uv'], [/pantalla/, 'uso-pantallas'],
   [/silice/, 'silice'], [/inhalable/, 'particulas-inhalables'], [/respirable/, 'particulas-respirables'],
   [/humos/, 'humos-metalicos'], [/polvo/, 'polvo'],

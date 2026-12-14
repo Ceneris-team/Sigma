@@ -19,7 +19,7 @@ import { anclaNativa } from './ancla-imagen.util';
  * línea amarilla/pesado ("ESTADO DEL EQUIPO...", más ancho) o no
  * ("VERIFICACIÓN DE CONTROLES IMPLEMENTADOS...", más angosto) — no es solo un
  * cambio de texto como en Dosimetría, son dos plantillas .xlsx distintas
- * (`cadena-polvo-cv-equipo.xlsx` / `cadena-polvo-cv-sin-equipo.xlsx`),
+ * (`cadena-polvo-plantilla-equipo.xlsx` / `cadena-polvo-plantilla-sin-equipo.xlsx`),
  * derivadas celda por celda de 3 Excel reales del cliente
  * (20.07_PRYSI-01/-05, 02.01_PRYSI-02) vaciando solo las celdas de dato y
  * conservando encabezados/fusiones/estilos.
@@ -111,7 +111,7 @@ interface LayoutPolvo {
  * original, no adivinadas).
  */
 const LAYOUT_EQUIPO: LayoutPolvo = {
-  plantilla: 'cadena-polvo-cv-equipo.xlsx',
+  plantilla: 'cadena-polvo-plantilla-equipo.xlsx',
   sheetIndex: 0,
   celdas: {
     codigoCadena: 'H4',
@@ -197,7 +197,7 @@ const LAYOUT_EQUIPO: LayoutPolvo = {
 };
 
 const LAYOUT_SIN_EQUIPO: LayoutPolvo = {
-  plantilla: 'cadena-polvo-cv-sin-equipo.xlsx',
+  plantilla: 'cadena-polvo-plantilla-sin-equipo.xlsx',
   sheetIndex: 0,
   celdas: {
     codigoCadena: 'G4',

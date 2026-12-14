@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { HojaExcelPdfService } from './hoja-excel-pdf.service';
-import { VibracionCvExportService } from './vibracion-cv-export.service';
+import { VibracionPlantillaExportService } from './vibracion-plantilla-export.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
  * Exporta la cadena de Vibración CV (Cuerpo Completo y Mano-Brazo comparten formato)
  * a PDF, renderizando la **misma hoja Excel** que produce
- * `VibracionCvExportService.construirWorkbook()` con el motor común
+ * `VibracionPlantillaExportService.construirWorkbook()` con el motor común
  * `HojaExcelPdfService`. Mismo enfoque que Dosimetría: el PDF no duplica el mapeo de
- * datos ni el layout, así que sigue solo a `templates/cadena-vibracion-cv.xlsx`.
+ * datos ni el layout, así que sigue solo a `templates/cadena-vibracion-plantilla.xlsx`.
  *
  * La hoja CEN.VB-01 es casi cuadrada (2012x2046 pt). Un tamaño de papel fijo
  * (`A3_HORIZONTAL`, 1190x842) no tiene ni de cerca esa proporción: al ajustar
@@ -29,9 +29,9 @@ const ANCLA_FIRMA_REVISION = {
 };
 
 @Injectable()
-export class VibracionCvPdfExportService {
+export class VibracionPlantillaPdfExportService {
   constructor(
-    private readonly exportService: VibracionCvExportService,
+    private readonly exportService: VibracionPlantillaExportService,
     private readonly hojaPdf: HojaExcelPdfService,
     private readonly firmaAprobador: FirmaAprobadorService,
   ) {}

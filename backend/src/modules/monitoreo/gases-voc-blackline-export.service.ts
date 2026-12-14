@@ -16,7 +16,7 @@ import { anclaNativa } from './ancla-imagen.util';
 /**
  * Exporta la cadena de Gases VOC Blackline de Cerro Verde en el formato
  * oficial del cliente (`CEN.GAS-01.1`, distinto del `CEN.DS-01.1` de Gases
- * VOC con bomba). La plantilla `templates/cadena-gases-voc-blackline-cv.xlsx`
+ * VOC con bomba). La plantilla `templates/cadena-gases-voc-blackline-plantilla.xlsx`
  * se derivó celda por celda del Excel emitido real
  * `07.08_VOC-01_Pta Confiable Area Humeda C2_Técnico Mto Mecánico -
  * Moly_9990410391.xlsx` (compartido 2026-08-12), vaciando solo las celdas de
@@ -109,7 +109,7 @@ const IMAGENES = {
 };
 
 const MAX_FOTOS_AMBIENTE = 4;
-const PLANTILLA = 'cadena-gases-voc-blackline-cv.xlsx';
+const PLANTILLA = 'cadena-gases-voc-blackline-plantilla.xlsx';
 
 /**
  * Reparte un ancla en N cajas iguales a lo ancho, por PUNTOS visibles de

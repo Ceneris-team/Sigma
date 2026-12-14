@@ -15,7 +15,7 @@ import { anclaNativa } from './ancla-imagen.util';
 
 /**
  * Exporta la cadena de Ácido Inorgánico Volátil de Cerro Verde en el formato
- * oficial del cliente. La plantilla `templates/cadena-acido-inorganico-volatil-cv.xlsx`
+ * oficial del cliente. La plantilla `templates/cadena-acido-inorganico-volatil-plantilla.xlsx`
  * se derivó celda por celda del Excel emitido real
  * `28.07_ACIV-01_Laboratorio Quimico y Caracterizacion_Técnico Lab. Químico
  * Abastecimiento de Reactivos_80284.xlsx` (compartido 2026-08-12), vaciando
@@ -124,7 +124,7 @@ const IMAGENES = {
 };
 
 const MAX_FOTOS_AMBIENTE = 4;
-const PLANTILLA = 'cadena-acido-inorganico-volatil-cv.xlsx';
+const PLANTILLA = 'cadena-acido-inorganico-volatil-plantilla.xlsx';
 
 /**
  * Reparte un ancla en N cajas iguales a lo ancho, por PUNTOS visibles de
