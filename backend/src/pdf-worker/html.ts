@@ -1,4 +1,5 @@
 import { chromium, type Browser } from 'playwright';
+import { enWorkerPdf } from './contexto';
 let browser: Promise<Browser> | undefined;
 export async function cerrarNavegadorPdf() {
   const actual = browser;
@@ -6,6 +7,10 @@ export async function cerrarNavegadorPdf() {
   await (await actual)?.close();
 }
 export async function renderizarHtml(html: string): Promise<Buffer> {
+  if (!enWorkerPdf())
+    throw new Error(
+      'El renderizado HTML solo se ejecuta en el worker PDF independiente.',
+    );
   if (typeof html !== 'string' || Buffer.byteLength(html) > 8 * 1024 * 1024)
     throw new Error('HTML inválido.');
   browser ??= chromium

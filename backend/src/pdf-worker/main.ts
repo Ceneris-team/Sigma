@@ -4,6 +4,7 @@ import IORedis from 'ioredis';
 import { COLA_PDF, validarSolicitud, type SolicitudPdf } from './contrato';
 import { procesarPdf } from './procesar';
 import { cerrarNavegadorPdf, renderizarHtml, documentoHtml } from './html';
+import { ejecutarEnWorkerPdf } from './contexto';
 
 async function iniciar() {
   const url = process.env.REDIS_URL;
@@ -12,8 +13,8 @@ async function iniciar() {
   if (!Number.isInteger(concurrencia) || concurrencia < 1 || concurrencia > 8)
     throw new Error('PDF_WORKER_CONCURRENCIA debe estar entre 1 y 8.');
   // Readiness solo después de comprobar que Chromium puede generar un PDF.
-  await renderizarHtml(
-    documentoHtml('Preparación del worker PDF', '<p>Ready</p>'),
+  await ejecutarEnWorkerPdf(() =>
+    renderizarHtml(documentoHtml('Preparación del worker PDF', '<p>Ready</p>')),
   );
   const prefix = process.env.COLA_TRABAJOS_PREFIJO || 'sigma';
   const connection = new IORedis(url, { maxRetriesPerRequest: null });

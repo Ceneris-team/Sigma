@@ -17,6 +17,7 @@ Estado del índice: publicado para revisión; conformidad con catálogo externo 
 | ADR-007 | [Worker independiente PDF](SIGMA_ADR007PDFWorker_v1.0.md) · HT-44 / SIG-88 | Implementado en código; aceptación pendiente. | HTML/Playwright y adaptadores en worker; p95 y escalado pendientes de verificación. | Concreta la separación de procesos propuesta en ADR-003. |
 | ADR-008 | [Esquemas versionados de higiene](SIGMA_ADR008EsquemasHigiene_v1.0.md) — HT-42 / SIG-67 | Implementado; ratificación pendiente. | Contrato Draft-07, motor y tres agentes comprobados; adopción en pantallas pendiente. | Concreta la opción declarativa de ADR-002; conserva sus flujos anteriores. |
 | ADR 0115 (legado) | [Borrador y cierre de jornadas](0115-jornada-gases-borrador-y-cierre.md) | «Decisión implementada; aceptación funcional del responsable pendiente», según su documento. | Implementación y migración descritas en el ADR existente. | Ninguna declarada. |
+| ADR-009 | [PDF oficial unificado](SIGMA_ADR009PDFUnificado_v1.0.md) - SS-55 / HT-32 | Implementada observada; ratificación y medición operativa pendientes. | Frontera del renderizador, inventario AST, medición de una/dos réplicas y CI hacia develop/main. | Complementa ADR-007; concreta ADR-003. |
 
 «Implementada observada» describe el repositorio, no una aprobación formal.
 Ninguna propuesta de HT-28 se considera aceptada por publicarla en este índice.

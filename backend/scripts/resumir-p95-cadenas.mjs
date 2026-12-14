@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 export function resumir(mediciones) {
-  const validas = mediciones.filter(
+  const relevantes = mediciones.filter(m => m?.evento === 'cadena_pdf_generada');
+  const validas = relevantes.filter(
     (m) =>
       m.evento === 'cadena_pdf_generada' &&
       Number.isFinite(m.ms) &&
@@ -14,6 +15,7 @@ export function resumir(mediciones) {
     .map((m) => m.ms)
     .sort((a, b) => a - b);
   const errores = validas.filter((m) => !m.exito).length;
+  const invalidas = relevantes.length - validas.length;
   const p95Ms = exitos.length
     ? exitos[Math.ceil(0.95 * exitos.length) - 1]
     : null;
@@ -22,8 +24,9 @@ export function resumir(mediciones) {
     muestras: validas.length,
     exitos: exitos.length,
     errores,
+    invalidas,
     p95Ms,
-    cumple: exitos.length >= 20 && errores === 0 && p95Ms < 10000,
+    cumple: exitos.length >= 20 && errores === 0 && invalidas === 0 && p95Ms < 10000,
   };
 }
 if (
