@@ -60,7 +60,7 @@ export function extraerPdfVibracionPlantilla(
   return extraerPdfConRespaldoLocal({
     archivo,
     hayInternet,
-    ruta: '/monitoreo/vibracion-cv/extraer-pdf',
+    ruta: '/monitoreo/vibracion-plantilla/extraer-pdf',
     local: extraerLocal,
   });
 }

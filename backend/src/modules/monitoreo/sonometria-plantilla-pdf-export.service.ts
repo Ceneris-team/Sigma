@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { HojaExcelPdfService } from './hoja-excel-pdf.service';
-import { SonometriaCvExportService } from './sonometria-cv-export.service';
+import { SonometriaPlantillaExportService } from './sonometria-plantilla-export.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
  * Exporta la cadena de Sonometría CV a PDF renderizando la misma hoja Excel
- * que produce `SonometriaCvExportService.construirWorkbook()` — mismo motor
+ * que produce `SonometriaPlantillaExportService.construirWorkbook()` — mismo motor
  * y misma razón que el resto de agentes CV: no duplicar el mapeo de datos.
  *
  * Sonometría es un monitoreo **por punto** (de 1 a 40 filas de resultado
@@ -31,9 +31,9 @@ const ANCLA_FIRMA_REVISION = {
 };
 
 @Injectable()
-export class SonometriaCvPdfExportService {
+export class SonometriaPlantillaPdfExportService {
   constructor(
-    private readonly exportService: SonometriaCvExportService,
+    private readonly exportService: SonometriaPlantillaExportService,
     private readonly hojaPdf: HojaExcelPdfService,
     private readonly firmaAprobador: FirmaAprobadorService,
   ) {}

@@ -50,8 +50,8 @@ export class DosimetriaExportService {
   private plantillaPath(): string {
     // En dev corre desde src/ y en build desde dist/: la plantilla vive junto al proyecto.
     const candidatos = [
-      join(process.cwd(), 'templates', 'cadena-dosimetria-cv.xlsx'),
-      join(__dirname, '..', '..', '..', 'templates', 'cadena-dosimetria-cv.xlsx'),
+      join(process.cwd(), 'templates', 'cadena-dosimetria-plantilla.xlsx'),
+      join(__dirname, '..', '..', '..', 'templates', 'cadena-dosimetria-plantilla.xlsx'),
     ];
     const encontrada = candidatos.find((p) => existsSync(p));
     if (!encontrada) {

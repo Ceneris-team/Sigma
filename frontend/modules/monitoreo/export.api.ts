@@ -55,12 +55,12 @@ export function descargarCadenaDosimetriaPdf(fichaId: string): Promise<void> {
 
 /** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
 export function descargarCadenaVibracionPlantillaExcel(fichaId: string): Promise<void> {
-  return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-cv-excel`, `cadena-${fichaId}.xlsx`);
+  return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-plantilla-excel`, `cadena-${fichaId}.xlsx`);
 }
 
 /** La misma cadena CEN.VB-01 en PDF (A3 horizontal, una página). */
 export function descargarCadenaVibracionPlantillaPdf(fichaId: string): Promise<void> {
-  return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-cv-pdf`, `cadena-${fichaId}.pdf`);
+  return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-plantilla-pdf`, `cadena-${fichaId}.pdf`);
 }
 
 /** Exporta la cadena de Polvo Respirable y Sílice CV en el formato oficial CEN.DS-01.1 (Excel). */
@@ -144,7 +144,7 @@ export function descargarCadenaMetalesPesadosPdf(fichaId: string): Promise<void>
 /** Cadena de Iluminación en el formato oficial CEN.SN-01 (Excel). */
 export function descargarCadenaIluminacionPlantillaExcel(fichaId: string): Promise<void> {
   return descargar(
-    `/monitoreo/fichas/${fichaId}/export/iluminacion-cv-excel`,
+    `/monitoreo/fichas/${fichaId}/export/iluminacion-plantilla-excel`,
     `cadena-${fichaId}.xlsx`,
   );
 }
@@ -152,7 +152,7 @@ export function descargarCadenaIluminacionPlantillaExcel(fichaId: string): Promi
 /** La misma cadena CEN.SN-01 de Iluminación en PDF. */
 export function descargarCadenaIluminacionPlantillaPdf(fichaId: string): Promise<void> {
   return descargar(
-    `/monitoreo/fichas/${fichaId}/export/iluminacion-cv-pdf`,
+    `/monitoreo/fichas/${fichaId}/export/iluminacion-plantilla-pdf`,
     `cadena-${fichaId}.pdf`,
   );
 }
@@ -160,7 +160,7 @@ export function descargarCadenaIluminacionPlantillaPdf(fichaId: string): Promise
 /** Cadena de Sonometría en el formato oficial CEN.SN-01 (Excel). */
 export function descargarCadenaSonometriaPlantillaExcel(fichaId: string): Promise<void> {
   return descargar(
-    `/monitoreo/fichas/${fichaId}/export/sonometria-cv-excel`,
+    `/monitoreo/fichas/${fichaId}/export/sonometria-plantilla-excel`,
     `cadena-${fichaId}.xlsx`,
   );
 }
@@ -168,7 +168,7 @@ export function descargarCadenaSonometriaPlantillaExcel(fichaId: string): Promis
 /** La misma cadena CEN.SN-01 de Sonometría en PDF. */
 export function descargarCadenaSonometriaPlantillaPdf(fichaId: string): Promise<void> {
   return descargar(
-    `/monitoreo/fichas/${fichaId}/export/sonometria-cv-pdf`,
+    `/monitoreo/fichas/${fichaId}/export/sonometria-plantilla-pdf`,
     `cadena-${fichaId}.pdf`,
   );
 }

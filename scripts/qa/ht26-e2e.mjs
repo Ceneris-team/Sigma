@@ -20,7 +20,9 @@ const { chromium } = require("playwright");
 const webPort = Number(process.env.HT26_WEB_PORT ?? 3100);
 const apiPort = Number(process.env.HT26_API_PORT ?? 3101);
 const origin = `http://127.0.0.1:${webPort}`;
-const output = path.join(root, "output/ht26");
+const historia = process.env.UNIFICACION_HISTORIA ?? "HT-26 / SIG-65";
+const output = path.join(root, process.env.UNIFICACION_OUTPUT ?? "output/ht26");
+const informe = path.join(root, process.env.UNIFICACION_INFORME ?? "docs/arquitectura/HT-26_e2e.json");
 fs.mkdirSync(output, { recursive: true });
 const fixtures = crearFixtures();
 const api = http.createServer((req, res) => {
@@ -38,32 +40,32 @@ const entorno = {
   ...process.env,
   BACKEND_INTERNAL_URL: `http://127.0.0.1:${apiPort}`,
   NEXT_PUBLIC_API_URL: "/api",
-  SIGMA_NEXT_DIST_DIR: ".next-ht26",
+  SIGMA_NEXT_DIST_DIR: process.env.UNIFICACION_DIST ?? ".next-ht26",
   NEXT_TELEMETRY_DISABLED: "1",
   NEXT_FONT_GOOGLE_MOCKED_RESPONSES: path.join(
     root,
     "scripts/qa/ht26-fonts.cjs",
   ),
 };
-const next = spawn(
-  process.execPath,
-  [
-    path.join(root, "frontend/node_modules/next/dist/bin/next"),
-    "dev",
-    "--webpack",
-    "--hostname",
-    "127.0.0.1",
-    "-p",
-    String(webPort),
-  ],
-  {
+const opcionesProceso = {
     cwd: path.join(root, "frontend"),
     windowsHide: true,
     env: entorno,
     stdio: ["ignore", log, log],
-  },
-);
+};
+const cliNext = path.join(root, "frontend/node_modules/next/dist/bin/next");
+const produccion = process.env.UNIFICACION_MODO === "production";
+const reutilizarBuild = process.env.UNIFICACION_REUTILIZAR_BUILD === "1";
+let next;
 const resultados = [];
+function guardarAvance() {
+  fs.writeFileSync(informe, JSON.stringify({
+    historia, fecha: new Date().toISOString(), estado: "en_curso",
+    alcance: "Next y navegador reales, API aislada con fixtures.",
+    casosEjecutados: resultados.length, resultados,
+  }, null, 2) + "\n");
+}
+guardarAvance();
 let browser;
 let secuencia = 0;
 async function sesion(codigo = "CV", rol = "monitorista", opciones = {}) {
@@ -71,12 +73,14 @@ async function sesion(codigo = "CV", rol = "monitorista", opciones = {}) {
   fixtures.flags.set(codigo, {
     motor,
     modulos: opciones.modulos ?? todosModulos,
+    agente: opciones.agente,
   });
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     serviceWorkers: "block",
     acceptDownloads: true,
   });
+  await context.route('https://fonts.googleapis.com/**', ruta => ruta.abort());
   const actor = usuario(codigo, rol, motor);
   const payload = {
     sub: `${actor.id}-${++secuencia}`,
@@ -126,7 +130,7 @@ async function sesion(codigo = "CV", rol = "monitorista", opciones = {}) {
   const errores = [];
   page.on("pageerror", (error) => errores.push(error.message));
   const ir = async (ruta) => {
-    const r = await page.goto(`${origin}/espacios/${codigo}${ruta}`);
+    const r = await page.goto(`${origin}/espacios/${codigo}${ruta}`, { waitUntil: 'domcontentloaded' });
     assert.ok(r.status() < 400, `${ruta}: HTTP ${r.status()}`);
   };
   return { context, page, ir, errores };
@@ -147,8 +151,21 @@ async function caso(nombre, ejecutar) {
     });
     console.error(String(error));
   }
+  guardarAvance();
 }
 try {
+  if (produccion && !reutilizarBuild) {
+    console.log('E2E: compilando el frontend de producción con API aislada');
+    const compilacion = spawn(process.execPath, [cliNext, 'build'], opcionesProceso);
+    const [codigo] = await once(compilacion, 'exit');
+    if (codigo !== 0) throw new Error(`Build de preparación fallido (${codigo}). Consultar ${output}/next.log`);
+  }
+  if (produccion && reutilizarBuild) {
+    const buildId = path.join(root, 'frontend', entorno.SIGMA_NEXT_DIST_DIR, 'BUILD_ID');
+    if (!fs.existsSync(buildId)) throw new Error('No existe el build de producción solicitado para el retest.');
+    console.log(`E2E: reutilizando build de producción ${fs.readFileSync(buildId, 'utf8').trim()}`);
+  }
+  next = spawn(process.execPath, [cliNext, ...(produccion ? ['start'] : ['dev', '--webpack']), '--hostname', '127.0.0.1', '-p', String(webPort)], opcionesProceso);
   {
     const plazo = Date.now() + 180000;
     while (true) {
@@ -165,7 +182,7 @@ try {
           );
       }
       if (next.exitCode !== null || Date.now() > plazo)
-        throw new Error("Next no inició. Consultar output/ht26/next.log");
+        throw new Error(`Next no inició. Consultar ${output}/next.log`);
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
   }
@@ -192,6 +209,7 @@ try {
           (await page.locator("input, select, textarea").count()) > 10,
           "Se conservan los campos",
         );
+        await page.screenshot({ path: path.join(output, `formulario-${slug}.png`) });
         await page
           .getByRole("button", { name: "REGRESAR", exact: true })
           .click();
@@ -225,10 +243,7 @@ try {
           .locator("aside a")
           .evaluateAll((a) => a.map((e) => e.getAttribute("href")));
         assert.ok(enlaces.every((h) => h.startsWith(`/espacios/${codigo}/`)));
-        if (codigo === "OTRO-TENANT")
-          await page.screenshot({
-            path: path.join(output, "tenant-configurable.png"),
-          });
+        await page.screenshot({ path: path.join(output, `tenant-${codigo}.png`) });
       } finally {
         await context.close();
       }
@@ -305,15 +320,13 @@ try {
       const { context, page, ir } = await sesion();
       try {
         await ir(`/campo/polvo?proyectoId=${proyectoId}`);
-        const peticion = page.waitForRequest(
+        const [req] = await Promise.all([page.waitForRequest(
           (r) =>
             r.method() === "POST" &&
             r.url().endsWith("/monitoreo/fichas/polvo"),
-        );
-        await page
+        ), page
           .getByRole("button", { name: "GUARDAR BORRADOR", exact: true })
-          .click();
-        const req = await peticion;
+          .click()]);
         assert.equal(req.postDataJSON().accion, "borrador");
         assert.equal(req.postDataJSON().proyectoId, proyectoId);
         await page.waitForURL("**/cadenas?tab=seguimiento&vista=borradores&**");
@@ -324,7 +337,7 @@ try {
     },
   );
   await caso(
-    "borrador offline cifrado y sincronización al recuperar conexión",
+    "borrador offline cifrado con API desconectada y recuperación",
     async () => {
       const { context, page, ir } = await sesion();
       try {
@@ -332,7 +345,14 @@ try {
         await page
           .getByRole("button", { name: "GUARDAR BORRADOR", exact: true })
           .waitFor();
-        await context.setOffline(true);
+        // El servidor Next sigue disponible: serviceWorkers están bloqueados
+        // en esta suite. Se interrumpe el API y se notifica la pérdida de red.
+        const sinApi = ruta => ruta.abort("internetdisconnected");
+        await context.route("**/api/**", sinApi);
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+          window.dispatchEvent(new Event('offline'));
+        });
         await page
           .getByRole("button", { name: "GUARDAR BORRADOR", exact: true })
           .click();
@@ -374,26 +394,34 @@ try {
             r.method() === "POST" &&
             r.url().endsWith("/monitoreo/fichas/polvo"),
         );
-        await context.setOffline(false);
-        assert.equal((await subida).postDataJSON().accion, "borrador");
+        await context.unroute("**/api/**", sinApi);
+        const [peticion] = await Promise.all([subida, page.evaluate(() => {
+          Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+          window.dispatchEvent(new Event('online'));
+        })]);
+        assert.equal(peticion.postDataJSON().accion, "borrador");
+      } catch (error) {
+        await page.screenshot({ path: path.join(output, "offline-error.png"), fullPage: true }).catch(() => {});
+        console.error(await page.locator("body").innerText().catch(() => "No se pudo leer la pantalla"));
+        throw error;
       } finally {
         await context.close();
       }
     },
   );
   await caso(
-    "exportación PDF y Excel desde Informes mantiene contratos",
+    "descargas desde Informes (respuesta de API fixture, no generación PDF)",
     async () => {
+      fixtures.setEstado("aprobado");
       const { context, page, ir } = await sesion("CV", "gabinete");
       try {
         await ir("/cadenas?tab=revision&vista=informes");
+        await page.getByRole("button", { name: /Polvo Respirable y Sílice/ }).click();
         for (const formato of ["PDF", "Excel"]) {
-          const download = page.waitForEvent("download");
-          await page
+          const [archivo] = await Promise.all([page.waitForEvent("download"), page
             .getByRole("button", { name: formato, exact: true })
             .first()
-            .click();
-          const archivo = await download;
+            .click()]);
           assert.ok(
             archivo
               .suggestedFilename()
@@ -406,6 +434,43 @@ try {
       }
     },
   );
+  for (const agente of ["vibracion", "iluminacion", "sonometria"])
+    await caso(`SS-50: ${agente} descarga por rutas genéricas`, async () => {
+      fixtures.setEstado("aprobado");
+      const { context, page, ir } = await sesion("CV", "gabinete", { agente });
+      try {
+        await ir("/cadenas?tab=revision&vista=informes");
+        const etiqueta = { vibracion: /Vibración/, iluminacion: /Iluminación/, sonometria: /Sonometría/ }[agente];
+        await page.getByRole("button", { name: etiqueta }).click();
+        for (const [boton, sufijo] of [["PDF", "pdf"], ["Excel", "excel"]]) {
+          const [, archivo] = await Promise.all([
+            page.waitForRequest(r => r.url().includes(`/export/${agente}-plantilla-${sufijo}`)),
+            page.waitForEvent("download"),
+            page.getByRole("button", { name: boton, exact: true }).first().click(),
+          ]);
+          assert.equal(await archivo.failure(), null);
+          await archivo.saveAs(path.join(output, `${agente}.${sufijo === "pdf" ? "pdf" : "xlsx"}.fixture`));
+        }
+        await page.screenshot({ path: path.join(output, `${agente}-informes.png`), fullPage: true });
+      } finally {
+        await context.close();
+      }
+    });
+  await caso("SS-50: vibración guarda por endpoint de plantilla", async () => {
+    const { context, page, ir } = await sesion();
+    try {
+      await ir(`/campo/vibracion?proyectoId=${proyectoId}`);
+      await page.getByRole('radio', { name: 'Cuerpo Completo', exact: true }).check();
+      const [peticion] = await Promise.all([
+        page.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/monitoreo/fichas/vibracion-plantilla")),
+        page.getByRole("button", { name: "GUARDAR BORRADOR", exact: true }).click(),
+      ]);
+      assert.equal(peticion.postDataJSON().accion, "borrador");
+      await page.waitForURL(/\/espacios\/CV\/cadenas\?/);
+    } finally {
+      await context.close();
+    }
+  });
   await caso(
     "versiones históricas conservan lectura sin shell ni botones de guardado",
     async () => {
@@ -415,7 +480,9 @@ try {
           `/campo/polvo?proyectoId=${proyectoId}&ficha_id=${fichaId}&modo=revision&version=campo&incrustado=1`,
         );
         await page.locator("fieldset[disabled]").waitFor();
-        assert.equal(await page.locator("aside").count(), 0);
+        // La ficha tiene un aside informativo de su versión de agente.
+        // Lo que se retira en el iframe es la navegación lateral del shell.
+        assert.equal(await page.locator("aside nav").count(), 0);
         assert.equal(
           await page
             .getByRole("button", { name: /GUARDAR|APROBAR CADENA/ })
@@ -457,7 +524,8 @@ try {
       error: "No se seleccionó ningún caso E2E.",
     });
   const evidencia = {
-    historia: "HT-26 / SIG-65",
+    historia,
+    preparacion: { produccion, reutilizarBuild, directorio: entorno.SIGMA_NEXT_DIST_DIR },
     fecha: new Date().toISOString(),
     alcance:
       "Navegador Chromium y Next reales, API aislada con fixtures; no certifica backend ni PDF productivo.",
@@ -475,7 +543,7 @@ try {
     peticiones: fixtures.peticiones.map(({ body, ...p }) => p),
   };
   fs.writeFileSync(
-    path.join(root, "docs/arquitectura/HT-26_e2e.json"),
+    informe,
     JSON.stringify(evidencia, null, 2) + "\n",
   );
   console.log(

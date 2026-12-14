@@ -1,0 +1,4033 @@
+{
+  "historia": "SS-50 / HT-28",
+  "preparacion": {
+    "produccion": true,
+    "reutilizarBuild": true,
+    "directorio": ".next-build-ss50"
+  },
+  "fecha": "2026-12-14T21:30:34.036Z",
+  "alcance": "Navegador Chromium y Next reales, API aislada con fixtures; no certifica backend ni PDF productivo.",
+  "transporte": "HTTP TCP local",
+  "estado": "correcta",
+  "casosEjecutados": 28,
+  "resultados": [
+    {
+      "nombre": "formulario dosimetria: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 1076
+    },
+    {
+      "nombre": "formulario vibracion: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 822
+    },
+    {
+      "nombre": "formulario polvo: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 717
+    },
+    {
+      "nombre": "formulario arsenico: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 634
+    },
+    {
+      "nombre": "formulario humos-metalicos: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 678
+    },
+    {
+      "nombre": "formulario plomo: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 671
+    },
+    {
+      "nombre": "formulario neblina-acida: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 666
+    },
+    {
+      "nombre": "formulario metales-pesados: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 733
+    },
+    {
+      "nombre": "formulario gases-voc: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 667
+    },
+    {
+      "nombre": "formulario gases-voc-blackline: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 747
+    },
+    {
+      "nombre": "formulario gases-so2-h2s: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 628
+    },
+    {
+      "nombre": "formulario acido-inorganico-volatil: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 726
+    },
+    {
+      "nombre": "formulario iluminacion: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 655
+    },
+    {
+      "nombre": "formulario sonometria: captura y regreso al espacio",
+      "correcto": true,
+      "ms": 875
+    },
+    {
+      "nombre": "menú por flags en CV",
+      "correcto": true,
+      "ms": 551
+    },
+    {
+      "nombre": "menú por flags en OTRO-TENANT",
+      "correcto": true,
+      "ms": 540
+    },
+    {
+      "nombre": "proxy bloquea URL de módulo apagado",
+      "correcto": true,
+      "ms": 279
+    },
+    {
+      "nombre": "gabinete conserva revisión, sin pestañas de monitorista",
+      "correcto": true,
+      "ms": 368
+    },
+    {
+      "nombre": "informes apagado se oculta también dentro de Cadenas",
+      "correcto": true,
+      "ms": 409
+    },
+    {
+      "nombre": "guardar borrador de polvo mantiene DTO, endpoint y navegación",
+      "correcto": true,
+      "ms": 552
+    },
+    {
+      "nombre": "borrador offline cifrado con API desconectada y recuperación",
+      "correcto": true,
+      "ms": 587
+    },
+    {
+      "nombre": "descargas desde Informes (respuesta de API fixture, no generación PDF)",
+      "correcto": true,
+      "ms": 896
+    },
+    {
+      "nombre": "SS-50: vibracion descarga por rutas genéricas",
+      "correcto": true,
+      "ms": 978
+    },
+    {
+      "nombre": "SS-50: iluminacion descarga por rutas genéricas",
+      "correcto": true,
+      "ms": 833
+    },
+    {
+      "nombre": "SS-50: sonometria descarga por rutas genéricas",
+      "correcto": true,
+      "ms": 914
+    },
+    {
+      "nombre": "SS-50: vibración guarda por endpoint de plantilla",
+      "correcto": true,
+      "ms": 803
+    },
+    {
+      "nombre": "versiones históricas conservan lectura sin shell ni botones de guardado",
+      "correcto": true,
+      "ms": 416
+    },
+    {
+      "nombre": "las rutas del dashboard por cliente se retiran",
+      "correcto": true,
+      "ms": 247
+    }
+  ],
+  "peticiones": [
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/vibracion_sistema_amortiguacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/vibracion_estado_asiento",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_condiciones_ambientales_clima",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_bomba",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/plomo_metodologia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/plomo_medio_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_bomba",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/neblina_acida_metodologia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_condiciones_ambientales_clima",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_bomba",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/metales_pesados_metodologia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/metales_pesados_medio_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_bomba",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/gases_voc_blackline_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_bomba",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/acido_inorganico_volatil_metodologia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/iluminacion_rango_lux",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/iluminacion_tipo_luminaria",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/sonometria_respuesta",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/sonometria_tasa_cambio",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/sonometria_ponderacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/OTRO-TENANT/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/configuracion-espacio/OTRO-TENANT/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=OTRO-TENANT",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=OTRO-TENANT",
+      "metodo": "GET",
+      "codigo": "OTRO-TENANT"
+    },
+    {
+      "ruta": "/configuracion-espacio/SIN-ANALISIS/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "SIN-ANALISIS"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/pendientes-revision",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/SIN-INFORMES/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "SIN-INFORMES"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "SIN-INFORMES"
+    },
+    {
+      "ruta": "/configuracion-espacio/SIN-INFORMES/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "SIN-INFORMES"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "SIN-INFORMES"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "SIN-INFORMES"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "SIN-INFORMES"
+    },
+    {
+      "ruta": "/monitoreo/fichas/pendientes-revision",
+      "query": "?programa=SIN-INFORMES",
+      "metodo": "GET",
+      "codigo": "SIN-INFORMES"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "SIN-INFORMES"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "SIN-INFORMES"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/polvo",
+      "query": "",
+      "metodo": "POST",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/fotos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/borradores",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/polvo",
+      "query": "",
+      "metodo": "POST",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/pendientes-revision",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/aprobadas-por-mi",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/export/polvo-pdf",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/export/polvo-excel",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/pendientes-revision",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/aprobadas-por-mi",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/export/vibracion-plantilla-pdf",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/export/vibracion-plantilla-excel",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/pendientes-revision",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/aprobadas-por-mi",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/export/iluminacion-plantilla-pdf",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/export/iluminacion-plantilla-excel",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/pendientes-revision",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/aprobadas-por-mi",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/export/sonometria-plantilla-pdf",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/export/sonometria-plantilla-excel",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/vibracion_sistema_amortiguacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/vibracion_estado_asiento",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/vibracion-plantilla",
+      "query": "",
+      "metodo": "POST",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/fotos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/revisadas-mias",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/borradores",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_jornada_laboral",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_regimen",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_tipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_protector_marca_modelo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_filtros_usados",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_calibrador",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_ciclon",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_periodo_evaluacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estatus_operacion",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estrategia_muestreo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_estado_equipo",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_detalles_adicionales",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_supervisor_responsable",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_control_implementado",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_responsable_revision",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/personal/sap/catalogos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/catalogos/cv_superintendencia",
+      "query": "?incluirInactivas=true",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/proyectos",
+      "query": "?programa=CV",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/personal-proyecto",
+      "query": "?proyecto_id=11111111-1111-4111-8111-111111111111",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/fichas/22222222-2222-4222-8222-222222222222/fotos",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    }
+  ]
+}

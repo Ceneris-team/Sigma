@@ -9,7 +9,7 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
  * No redibuja el formato CEN.DS-01.1 a mano: renderiza la **misma hoja Excel** que
  * produce `DosimetriaExportService.construirWorkbook()`, con el motor común
  * `HojaExcelPdfService`. El mapeo de datos no se duplica y cualquier cambio en
- * `templates/cadena-dosimetria-cv.xlsx` se refleja solo.
+ * `templates/cadena-dosimetria-plantilla.xlsx` se refleja solo.
  */
 
 /**

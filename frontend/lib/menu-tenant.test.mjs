@@ -167,12 +167,14 @@ function endpoints(fuente) {
   return firmas.sort();
 }
 
-test("la reorganización conserva los endpoints API del inventario", () => {
+test("conserva contratos del inventario con las rutas canónicas de SS-50", () => {
   assert.ok(inventario.endpointsProtegidos.length > 20);
   for (const { archivo, firmas } of inventario.endpointsProtegidos)
     assert.deepEqual(
       endpoints(fs.readFileSync(path.join(root, archivo), "utf8")),
-      firmas,
+      firmas.map((firma) => firma.replaceAll('vibracion-cv', 'vibracion-plantilla')
+        .replaceAll('sonometria-cv', 'sonometria-plantilla')
+        .replaceAll('iluminacion-cv', 'iluminacion-plantilla')).sort(),
       archivo,
     );
 });

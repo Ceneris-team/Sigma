@@ -1,0 +1,153 @@
+{
+  "historia": "SS-50 / HT-28",
+  "base": "ca868be3ca4692d5ea56aee4378952a86510fa56",
+  "fecha": "2026-12-14",
+  "antecedente": "HT-26_inventario.json (45 movimientos de páginas y componentes ya integrados)",
+  "movimientos": [
+    {
+      "anterior": "backend/src/modules/monitoreo/iluminacion-cv-export.service.ts",
+      "nuevo": "backend/src/modules/monitoreo/iluminacion-plantilla-export.service.ts",
+      "sha256": "e81e907a5e66a602dcf5df81b3164fd0b598f8c8f5aee472542c639b9376d6d7"
+    },
+    {
+      "anterior": "backend/src/modules/monitoreo/iluminacion-cv-pdf-export.service.ts",
+      "nuevo": "backend/src/modules/monitoreo/iluminacion-plantilla-pdf-export.service.ts",
+      "sha256": "049dd326e2efa9568b1a2b6e480a5fc7247ca0e4c5fc5e9a0e521b9f3d915570"
+    },
+    {
+      "anterior": "backend/src/modules/monitoreo/sonometria-cv-export.service.ts",
+      "nuevo": "backend/src/modules/monitoreo/sonometria-plantilla-export.service.ts",
+      "sha256": "4f372434b260366f7e9141211788a5021c44d9aad7a416ef27e4af36551a116f"
+    },
+    {
+      "anterior": "backend/src/modules/monitoreo/sonometria-cv-pdf-export.service.ts",
+      "nuevo": "backend/src/modules/monitoreo/sonometria-plantilla-pdf-export.service.ts",
+      "sha256": "3dd1c08b1e69d45178256028ed431522376d51b746efba32e753554896e7d282"
+    },
+    {
+      "anterior": "backend/src/modules/monitoreo/vibracion-cv-export.service.ts",
+      "nuevo": "backend/src/modules/monitoreo/vibracion-plantilla-export.service.ts",
+      "sha256": "d5a32117fb41ebdc344be294945c38e945cecb32c8af7b2e1d960e02dfcb21b8"
+    },
+    {
+      "anterior": "backend/src/modules/monitoreo/vibracion-cv-pdf-export.service.ts",
+      "nuevo": "backend/src/modules/monitoreo/vibracion-plantilla-pdf-export.service.ts",
+      "sha256": "00227db834af18181a3c55e43ea127b370423a4f23c74ec1560d9b30439aff2e"
+    },
+    {
+      "anterior": "backend/templates/cadena-acido-inorganico-volatil-cv.xlsx",
+      "nuevo": "backend/templates/cadena-acido-inorganico-volatil-plantilla.xlsx",
+      "sha256": "6991dc4cab70daea85064662d2351814368c1b426aa3103cbd0d785442fcbc35"
+    },
+    {
+      "anterior": "backend/templates/cadena-arsenico-cv.xlsx",
+      "nuevo": "backend/templates/cadena-arsenico-plantilla.xlsx",
+      "sha256": "76ff3b4867a0e73019ec9043e407ace37222e1dff9d8a91bd92fa49611a6b8d4"
+    },
+    {
+      "anterior": "backend/templates/cadena-dosimetria-cv.xlsx",
+      "nuevo": "backend/templates/cadena-dosimetria-plantilla.xlsx",
+      "sha256": "67ea4a77e9023eb8bf3a5bdd8f42cf8b5e90c7d82ef5c5b249db2efd68926cd5"
+    },
+    {
+      "anterior": "backend/templates/cadena-gases-so2-h2s-cv.xlsx",
+      "nuevo": "backend/templates/cadena-gases-so2-h2s-plantilla.xlsx",
+      "sha256": "7dbd645cc7fb1e26407abaef4d90068b6a5cc8e097e69b3d5616007917b70d6a"
+    },
+    {
+      "anterior": "backend/templates/cadena-gases-voc-blackline-cv.xlsx",
+      "nuevo": "backend/templates/cadena-gases-voc-blackline-plantilla.xlsx",
+      "sha256": "dcd7002ad6813ff80f14502a8e040935fef0d827aa9d6ac4606b21f731de030f"
+    },
+    {
+      "anterior": "backend/templates/cadena-gases-voc-cv.xlsx",
+      "nuevo": "backend/templates/cadena-gases-voc-plantilla.xlsx",
+      "sha256": "114466c673e1adde63b3269228df6a6044e8688a07a8bf472b248f346e62a650"
+    },
+    {
+      "anterior": "backend/templates/cadena-humos-metalicos-cv.xlsx",
+      "nuevo": "backend/templates/cadena-humos-metalicos-plantilla.xlsx",
+      "sha256": "3e938bd6e39addbb7f5eead07956ddf55f274a4712c39587519787ed23454b71"
+    },
+    {
+      "anterior": "backend/templates/cadena-iluminacion-cv.xlsx",
+      "nuevo": "backend/templates/cadena-iluminacion-plantilla.xlsx",
+      "sha256": "d86aad28e2031992c4cfdd632c9800aab2da32d92b5ab9c2bc207d6c0fc55148"
+    },
+    {
+      "anterior": "backend/templates/cadena-metales-pesados-cv.xlsx",
+      "nuevo": "backend/templates/cadena-metales-pesados-plantilla.xlsx",
+      "sha256": "940262e65af921b45aa7757cb15c307d434a2d6ac7f47621945737a4e87146dd"
+    },
+    {
+      "anterior": "backend/templates/cadena-neblina-acida-cv.xlsx",
+      "nuevo": "backend/templates/cadena-neblina-acida-plantilla.xlsx",
+      "sha256": "9888e8ad32cc655c7d6190a5a4642326610cffac8182f4968af02c3e4ea4c0e6"
+    },
+    {
+      "anterior": "backend/templates/cadena-plomo-cv.xlsx",
+      "nuevo": "backend/templates/cadena-plomo-plantilla.xlsx",
+      "sha256": "cc457993c96a0ea997977ba418a0b0d5c20945a91e4a3306d94098a301824189"
+    },
+    {
+      "anterior": "backend/templates/cadena-polvo-cv-equipo.xlsx",
+      "nuevo": "backend/templates/cadena-polvo-plantilla-equipo.xlsx",
+      "sha256": "d9c97ce7f54e1a18f0a2b1043e5ce1be03def39c3f26ca0347f90553be8cc785"
+    },
+    {
+      "anterior": "backend/templates/cadena-polvo-cv-sin-equipo.xlsx",
+      "nuevo": "backend/templates/cadena-polvo-plantilla-sin-equipo.xlsx",
+      "sha256": "a64f8f093f5697416cf3c254ba0903e6e9b9c2d3715c966687e4b163031b64f2"
+    },
+    {
+      "anterior": "backend/templates/cadena-sonometria-cv.xlsx",
+      "nuevo": "backend/templates/cadena-sonometria-plantilla.xlsx",
+      "sha256": "79335688a481fb85fbcc650451813c9e1c034597301e53a348c1bb5214c5fa08"
+    },
+    {
+      "anterior": "backend/templates/cadena-vibracion-cv.xlsx",
+      "nuevo": "backend/templates/cadena-vibracion-plantilla.xlsx",
+      "sha256": "e803c3835e89e25b707314835cf128dd8e56bf2ba8bc582a7c25266a47fa8b12"
+    }
+  ],
+  "rutasApi": [
+    {
+      "anterior": "/monitoreo/fichas/:id/export/vibracion-cv-excel",
+      "nuevo": "/monitoreo/fichas/:id/export/vibracion-plantilla-excel"
+    },
+    {
+      "anterior": "/monitoreo/fichas/:id/export/vibracion-cv-pdf",
+      "nuevo": "/monitoreo/fichas/:id/export/vibracion-plantilla-pdf"
+    },
+    {
+      "anterior": "/monitoreo/fichas/:id/export/iluminacion-cv-excel",
+      "nuevo": "/monitoreo/fichas/:id/export/iluminacion-plantilla-excel"
+    },
+    {
+      "anterior": "/monitoreo/fichas/:id/export/iluminacion-cv-pdf",
+      "nuevo": "/monitoreo/fichas/:id/export/iluminacion-plantilla-pdf"
+    },
+    {
+      "anterior": "/monitoreo/fichas/:id/export/sonometria-cv-excel",
+      "nuevo": "/monitoreo/fichas/:id/export/sonometria-plantilla-excel"
+    },
+    {
+      "anterior": "/monitoreo/fichas/:id/export/sonometria-cv-pdf",
+      "nuevo": "/monitoreo/fichas/:id/export/sonometria-plantilla-pdf"
+    },
+    {
+      "anterior": "/monitoreo/vibracion-cv/extraer-pdf",
+      "nuevo": "/monitoreo/vibracion-plantilla/extraer-pdf"
+    },
+    {
+      "anterior": "/monitoreo/fichas/vibracion-cv",
+      "nuevo": "/monitoreo/fichas/vibracion-plantilla"
+    }
+  ],
+  "compatibilidad": [
+    "Claves IndexedDB y colección cifrada existentes: conservar para no perder fichas pendientes.",
+    "Adaptar el endpoint de vibración de borradores anteriores únicamente al sincronizarlos.",
+    "Marcas, fotografías del espacio y contenido legal de formularios son datos del cliente, no rutas ni componentes."
+  ],
+  "alcance": "Rutas canónicas por espacio, motor de formulario por configuración y exportaciones por formato; sin modificar el contenido de los 15 XLSX."
+}
