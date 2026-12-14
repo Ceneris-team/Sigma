@@ -15,6 +15,7 @@ import {
   type ResultadoPdf,
 } from './contrato';
 import { renderizarHtml } from './html';
+import { renderizarCadenaHtml, type DatosCadenaHtml } from './cadena-html';
 import { programaContextoStorage } from '../common/programa-contexto';
 import { optionalUploadPath } from '../common/upload-path';
 
@@ -44,6 +45,8 @@ export async function procesarPdf(sobre: SolicitudPdf): Promise<ResultadoPdf> {
             );
           }
           case 'cadena': {
+            if (sobre.metodo === 'generar')
+              return renderizarCadenaHtml(a[0] as DatosCadenaHtml);
             const service = new CadenasCustodiaPdfService();
             // La lista de métodos permitidos se valida antes de indexar; nunca una ruta o módulo del usuario.
             const fn = (

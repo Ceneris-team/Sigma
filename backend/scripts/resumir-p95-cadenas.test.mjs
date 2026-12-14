@@ -38,3 +38,8 @@ test('un archivo vacío o métricas ajenas no demuestran rendimiento', () => {
     false,
   );
 });
+test('SS-55: las métricas inválidas de cadenas no se omiten para dar un aprobado', () => {
+  const r = resumir([...Array.from({ length: 20 }, () => muestra(1)), muestra(-1), muestra('2')]);
+  assert.equal(r.invalidas, 2);
+  assert.equal(r.cumple, false);
+});

@@ -1,4 +1,4 @@
-import { renderizarHtml, documentoHtml, escaparHtml as e } from '../../pdf-worker/html';
+import { renderizarCadenaHtml, type DatosCadenaHtml } from '../../pdf-worker/cadena-html';
 import { generarPdfRemoto } from '../../pdf-worker/cliente';
 import { enWorkerPdf } from '../../pdf-worker/contexto';
 import { optionalUploadPath } from '../../common/upload-path';
@@ -1581,31 +1581,9 @@ export class CadenasCustodiaPdfService {
     });
   }
 
-  async generar(cadena: {
-    codigo: string;
-    proyectoCodigo: string | null;
-    proyectoNombre: string;
-    sedeNombre: string | null;
-    agenteNombre: string;
-    periodoInicio: string;
-    periodoFin: string;
-    items: Array<{
-      numeroMuestra: number;
-      fechaMuestra: string;
-      nombreTrabajador: string | null;
-      valorTwa: string | null;
-      unidad: string;
-    }>;
-  }): Promise<Buffer> {
+  async generar(cadena: DatosCadenaHtml): Promise<Buffer> {
     if (!enWorkerPdf()) return generarPdfRemoto('cadena', 'generar', [cadena]);
-    return renderizarHtml(documentoHtml('CADENA DE CUSTODIA',
-      '<h1>CADENA DE CUSTODIA</h1><p>SIGMA · ' + e(cadena.codigo) + '</p>' +
-      '<p>' + e(cadena.proyectoCodigo) + ' · ' + e(cadena.proyectoNombre) + '</p>' +
-      '<p>Sede: ' + e(cadena.sedeNombre) + ' · Agente: ' + e(cadena.agenteNombre) + '</p>' +
-      '<p>Periodo: ' + e(cadena.periodoInicio) + ' — ' + e(cadena.periodoFin) + '</p>' +
-      '<table><thead><tr><th>Muestra</th><th>Fecha</th><th>Trabajador</th><th>TWA</th><th>Unidad</th></tr></thead><tbody>' +
-      cadena.items.map(i => '<tr><td>' + e(i.numeroMuestra) + '</td><td>' + e(i.fechaMuestra) + '</td><td>' + e(i.nombreTrabajador ?? '-') + '</td><td>' + e(i.valorTwa ?? '-') + '</td><td>' + e(i.unidad) + '</td></tr>').join('') +
-      '</tbody></table>'));
+    return renderizarCadenaHtml(cadena);
   }
 
   /* ── PÁGINA 1: datos generales, equipos, tareas, resultados ─────────── */

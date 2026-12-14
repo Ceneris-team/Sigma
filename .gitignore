@@ -106,6 +106,7 @@ backend/qa/**/*.html
 /.artifacts/hu29/
 /.artifacts/hu26/
 /.artifacts/ss50/
+/.artifacts/ss55/
 
 # Archivos de bloqueo de Office (Excel/Word abiertos)
 ~$*
