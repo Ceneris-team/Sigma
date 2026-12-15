@@ -28,6 +28,10 @@ import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import {
+  filtroPersonalCompartidoCampo,
+  filtroProyectoCompartidoCampo,
+} from './personal-compartido-campo.util';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { resolverSuperintendencia } from './superintendencia-sap.util';
 import { construirSnapshotVersion } from './snapshot-version.util';
@@ -103,7 +107,7 @@ export class MonitoreoDosimetriaService {
       })
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroProyectoCompartidoCampo()))
       .limit(1);
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 
@@ -137,7 +141,9 @@ export class MonitoreoDosimetriaService {
           area: personal.areaNombre,
         })
         .from(personal)
-        .where(eq(personal.dni, dni.trim()))
+        .where(
+          and(eq(personal.dni, dni.trim()), filtroPersonalCompartidoCampo()),
+        )
         .limit(1);
       if (p) {
         const [asig] = await this.db

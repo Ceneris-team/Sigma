@@ -86,6 +86,11 @@ import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
 import { usarInventarioDelEspacioEnCampo } from '../../common/equipos-campo';
+import {
+  filtroPersonalCompartidoCampo,
+  proyectoDePersonalCompartido,
+  usarPersonalDelEspacioEnCampo,
+} from './personal-compartido-campo.util';
 import { puedeAprobar, puedeAnular, puedeObservar } from './permisos-ficha.helper';
 import { PushNotificationService } from '../push-notifications/push-notifications.service';
 
@@ -332,6 +337,33 @@ export class MonitoreoService {
       throw new BadRequestException('Seleccione un proyecto para buscar trabajadores.');
     }
 
+    if (usarPersonalDelEspacioEnCampo()) {
+      await proyectoDePersonalCompartido(this.db, proyectoId);
+      const rows = await this.db
+        .select({
+          id: personal.id,
+          dni: personal.dni,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          cargo: personal.cargo,
+          area: personal.areaNombre,
+        })
+        .from(personal)
+        .where(
+          and(
+            filtroPersonalCompartidoCampo(),
+            ilike(personal.dni, `${prefix}%`),
+          ),
+        )
+        .orderBy(personal.dni)
+        .limit(25);
+      return rows.map((r) => ({
+        ...r,
+        area: resolverAreaPersonal(r.area),
+        nombreCompleto: `${r.nombres} ${r.apellidos}`.trim(),
+      }));
+    }
+
     const baseWhere = and(eq(personal.activo, true), ilike(personal.dni, `${prefix}%`));
 
     const rows = await this.db
@@ -367,6 +399,51 @@ export class MonitoreoService {
     fechaCampo?: string,
   ) {
     const dniNorm = this.validarDniTrabajador(dni);
+
+    if (usarPersonalDelEspacioEnCampo()) {
+      const proyecto = proyectoId
+        ? await proyectoDePersonalCompartido(this.db, proyectoId)
+        : null;
+      const [persona] = await this.db
+        .select({
+          id: personal.id,
+          dni: personal.dni,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          cargo: personal.cargo,
+          area: personal.areaNombre,
+        })
+        .from(personal)
+        .where(and(filtroPersonalCompartidoCampo(), eq(personal.dni, dniNorm)))
+        .limit(1);
+      if (!persona)
+        throw new NotFoundException(
+          'Trabajador no encontrado o inactivo en San Martín.',
+        );
+      const ausencia = await obtenerAusenciaBloqueoEnFecha(
+        this.db,
+        persona.id,
+        fechaCampo?.trim() || new Date().toISOString().slice(0, 10),
+      );
+      if (ausencia)
+        throw new BadRequestException(
+          `No se puede registrar al trabajador: tiene ${ausencia} en la fecha de campo.`,
+        );
+      return {
+        ...persona,
+        nombreCompleto: `${persona.nombres} ${persona.apellidos}`.trim(),
+        puestoReal: persona.cargo,
+        area: resolverAreaPersonal(persona.area),
+        subArea: proyecto?.nombre ?? null,
+        proyecto: proyecto
+          ? `${proyecto.codigo ?? ''} - ${proyecto.nombre}`
+              .replace(/^\s*-\s*/, '')
+              .trim()
+          : null,
+        proyectoId: proyecto?.id ?? null,
+        codigoEquipo: proyecto?.codigo ?? null,
+      };
+    }
 
     if (proyectoId) {
       const [row] = await this.db
@@ -513,8 +590,9 @@ export class MonitoreoService {
   /**
    * Roster de personal para el buscador de colaborador de las fichas de campo.
    *
-   * San Martín filtra por asignación al proyecto puntual (`proyectoPersonal`),
-   * como siempre. **Cerro Verde ya no usa ese concepto**: decisión del cliente,
+   * San Martín comparte el padrón activo del espacio entre todos sus proyectos,
+   * sin exigir asignaciones individuales. Cerro Verde sigue la regla del motor
+   * de plantilla Excel: decisión del cliente,
    * confirmada por la ingeniera Jenny tras ver el avance de esta funcionalidad —
    * "que se vaya directo a las cadenas", sin paso previo de asignación. Para CV
    * el roster es todo el personal activo de ese programa (`programaOrigenId`),
@@ -525,7 +603,7 @@ export class MonitoreoService {
   /**
    * Personal seleccionable como trabajador evaluado en una ficha de campo.
    *
-   * Un monitorista no se evalúa a sí mismo ni a sus compañeros de cuadrilla, así
+   * Fuera del padrón compartido de SM, un monitorista no se evalúa a sí mismo ni a sus compañeros de cuadrilla, así
    * que cuando quien consulta es monitorista se ocultan los monitoristas del
    * roster. Los demás roles (líder de proyecto, owner, gabinete…) sí los ven,
    * porque desde gabinete se registran fichas del propio personal de SIGMA.
@@ -537,6 +615,25 @@ export class MonitoreoService {
    * MONITOR" que no deben desaparecer del buscador.
    */
   async listarPersonalProyecto(proyectoId: string, rolSolicitante?: string | null) {
+    if (usarPersonalDelEspacioEnCampo()) {
+      await proyectoDePersonalCompartido(this.db, proyectoId);
+      // El padrón activo de SM es común a sus proyectos, también para monitoristas.
+      const rows = await this.db
+        .select({
+          id: personal.id,
+          dni: personal.dni,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          cargo: personal.cargo,
+          area: personal.areaNombre,
+          codSap: personal.codSap,
+          superintendencia: sql<string | null>`NULL`,
+        })
+        .from(personal)
+        .where(filtroPersonalCompartidoCampo())
+        .orderBy(personal.dni);
+      return rows.map((r) => ({ ...r, area: resolverAreaPersonal(r.area) }));
+    }
     const columnas = {
       id: personal.id,
       dni: personal.dni,

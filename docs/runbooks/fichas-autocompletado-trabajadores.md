@@ -30,8 +30,9 @@ fuente de datos propia del buscador.
 
 La corrección se aplica a los dos buscadores compartidos por las fichas que evalúan
 trabajadores. No agrega trabajadores a fichas ambientales que no tienen ese campo.
-San Martín conserva la asignación al proyecto y los permisos existentes; no se
-fabrican datos ni se incorporan personas de otro espacio.
+San Martín comparte ahora su padrón activo entre todos sus proyectos, conservando
+los permisos existentes y el aislamiento de otros espacios. Ver
+`fichas-personal-compartido-san-martin.md` para la ampliación del backend.
 
 ## Pruebas y comprobaciones
 
@@ -57,7 +58,7 @@ El build de frontend y el retest en producción siguen pendientes del despliegue
 
 ## Retest en San Martín
 
-1. Elegir un proyecto que tenga al trabajador registrado y asignado.
+1. Elegir un proyecto de San Martín y un trabajador activo registrado en el padrón SM.
 2. En Dosimetría, Gases u otra ficha con trabajador evaluado, escribir nombre y apellido.
 3. Comprobar que aparece la lista y elegir la persona correcta por su DNI.
 4. Verificar nombre, DNI, puesto y área; guardar la ficha.
@@ -66,5 +67,5 @@ El build de frontend y el retest en producción siguen pendientes del despliegue
 7. Adjuntar capturas reales, SHA desplegado y ejecución de CI al ticket correspondiente.
 
 Los campos se completan con la información registrada. Si puesto o área están vacíos
-en el catálogo, siguen vacíos; si el proyecto no tiene personal asignado, corresponde
-corregir esa asignación desde la administración del espacio.
+en el catálogo, siguen vacíos. En SM no hace falta asignar al trabajador a cada
+proyecto; debe pertenecer al padrón activo de San Martín.

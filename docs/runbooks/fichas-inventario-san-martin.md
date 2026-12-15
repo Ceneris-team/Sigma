@@ -20,7 +20,9 @@ proyectos del espacio `SM`.
 
 Compartir el inventario en las fichas no crea asignaciones logísticas ni modifica
 la ubicación física de los equipos. La selección guarda la referencia al equipo.
-El catálogo de trabajadores mantiene sus permisos y asignaciones existentes.
+El catálogo de trabajadores mantiene sus permisos. La ampliación posterior
+`fichas-personal-compartido-san-martin.md` comparte también el padrón activo de SM
+entre sus proyectos, sin exigir asignaciones individuales.
 
 ## Validación local
 

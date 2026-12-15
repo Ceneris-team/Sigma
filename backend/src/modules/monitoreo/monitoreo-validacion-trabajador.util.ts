@@ -6,6 +6,11 @@ import { personal } from '../../db/schema/auth';
 import { ausencias } from '../../db/schema/personal';
 import { programas, proyectoPersonal, proyectos } from '../../db/schema/proyectos';
 import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
+import {
+  filtroPersonalCompartidoCampo,
+  proyectoDePersonalCompartido,
+  usarPersonalDelEspacioEnCampo,
+} from './personal-compartido-campo.util';
 
 const ESTADOS_AUSENCIA_BLOQUEO = [
   'pendiente',
@@ -134,7 +139,11 @@ export async function validarTrabajadorEvaluadoParaFichaCampo(
     );
   }
 
-  const condiciones = [eq(personal.activo, true)];
+  const personalDelEspacio = usarPersonalDelEspacioEnCampo();
+  if (personalDelEspacio) await proyectoDePersonalCompartido(db, proyectoId);
+  const condiciones = [
+    filtroPersonalCompartidoCampo() ?? eq(personal.activo, true),
+  ];
   if (personalId) {
     condiciones.push(eq(personal.id, personalId));
   } else if (dniNorm) {
@@ -158,11 +167,9 @@ export async function validarTrabajadorEvaluadoParaFichaCampo(
 
   const personalIdValidado = persona.id;
 
-  // El motor excel_plantilla no exige asignación previa a un proyecto puntual (decisión del
-  // cliente, confirmada por la ingeniera Jenny): cualquier colaborador del
-  // programa sirve para cualquier proyecto/cadena del programa, identificado por su
-  // código SAP. San Martín mantiene la exigencia de asignación de siempre.
-  const usaPlantillaExcel = await proyectoUsaPlantillaExcel(db, proyectoId);
+  // SM comparte su padrón entre proyectos. Otros espacios conservan su regla de preset.
+  const usaPlantillaExcel =
+    personalDelEspacio || (await proyectoUsaPlantillaExcel(db, proyectoId));
 
   if (!usaPlantillaExcel) {
     const [asignacion] = await db
