@@ -3,7 +3,7 @@
 #################################
 node_modules
 /backend/docker/generated/
-/.artifacts/ht30/
+/.artifacts/
 **/node_modules
 
 #################################

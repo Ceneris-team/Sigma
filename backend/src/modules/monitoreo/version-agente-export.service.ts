@@ -68,14 +68,18 @@ export class VersionAgenteExportService {
     const p = programaActual();
     if (!p) throw new NotFoundException('Ficha no encontrada.');
     const [f] = await this.db.execute(
-      sql`SELECT agente_definicion AS definicion FROM fichas_monitoreo WHERE id=${fichaId} AND tenant_id=${p.id}`,
+      sql`SELECT agente_definicion AS definicion, datos_agente->'calculosVersionados' AS calculos
+          FROM fichas_monitoreo WHERE id=${fichaId} AND tenant_id=${p.id}`,
     );
     if (!f?.definicion)
       throw new NotFoundException('Ficha o definición no encontrada.');
     return conservarDefinicionEnArchivo(
       await this.identidad.aplicar(buffer, nombre),
       nombre,
-      f.definicion as Record<string, unknown>,
+      {
+        ...(f.definicion as Record<string, unknown>),
+        ...(f.calculos ? { resultadosCalculo: f.calculos } : {}),
+      },
     );
   }
 }

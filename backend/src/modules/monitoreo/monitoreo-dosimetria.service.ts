@@ -1,3 +1,4 @@
+import { prepararCalculosFicha } from './calculos-ficha.util';
 import {
   BadRequestException,
   Inject,
@@ -435,7 +436,7 @@ export class MonitoreoDosimetriaService {
     // la cadena de custodia de San Martín.
     const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, dto.proyectoId);
 
-    const datosAgente = {
+    const datosCapturados = {
       ...dto.datosAgente,
       // Se persiste la deducida: sin esto, una ficha sincronizada desde campo
       // saldría con SUPERINTENDENCIA en blanco en el PDF y el Excel.
@@ -443,6 +444,15 @@ export class MonitoreoDosimetriaService {
       codigoCadena,
       calibradorEquipoId: dto.calibradorEquipoId ?? null,
     };
+    const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
+      this.db,
+      {
+        fichaId: dto.fichaId,
+        agenteId: dto.agenteId,
+        proyectoId: dto.proyectoId,
+        datosAgente: datosCapturados,
+      },
+    );
 
     const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['limitePermisible'];
     const limiteNum =
@@ -492,6 +502,7 @@ export class MonitoreoDosimetriaService {
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
       datosAgente,
+      agenteVersionId,
       equipoId: dto.equipoId ?? null,
       agenteId: dto.agenteId,
       fechaCampo: dto.fechaCampo,

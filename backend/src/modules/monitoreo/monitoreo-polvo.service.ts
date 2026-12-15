@@ -1,3 +1,4 @@
+import { prepararCalculosFicha } from './calculos-ficha.util';
 import {
   BadRequestException,
   Inject,
@@ -250,10 +251,19 @@ export class MonitoreoPolvoService {
 
     // Se persiste la deducida: sin esto, una ficha sincronizada desde campo
     // saldría con SUPERINTENDENCIA en blanco en el PDF y el Excel.
-    const datosAgente = {
+    const datosCapturados = {
       ...dto.datosAgente,
       ...(superintendenciaSap ? { superintendencia: superintendenciaSap } : {}),
     };
+    const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
+      this.db,
+      {
+        fichaId: dto.fichaId,
+        agenteId: dto.agenteId,
+        proyectoId: dto.proyectoId,
+        datosAgente: datosCapturados,
+      },
+    );
 
     const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['leo'];
     const limiteNum =
@@ -292,6 +302,7 @@ export class MonitoreoPolvoService {
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
       datosAgente,
+      agenteVersionId,
       equipoId: null,
       agenteId: dto.agenteId,
       fechaCampo: dto.fechaCampo,

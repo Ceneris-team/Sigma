@@ -1,3 +1,4 @@
+import { prepararCalculosFicha } from './calculos-ficha.util';
 import {
   BadRequestException,
   Inject,
@@ -316,13 +317,23 @@ export class MonitoreoGasesService {
     }
 
     const { graficaBase64: _graficaBase64, ...datosAgenteSinBlob } = (dto.datosAgente ?? {}) as Record<string, unknown>;
-    const datosAgente = datosAgenteSinBlob as typeof dto.datosAgente;
+    const datosCapturados = datosAgenteSinBlob as typeof dto.datosAgente;
+    const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
+      this.db,
+      {
+        fichaId: dto.fichaId,
+        agenteId: dto.agenteId,
+        proyectoId: dto.proyectoId,
+        datosAgente: datosCapturados,
+      },
+    );
 
     const valores = {
       proyectoId: dto.proyectoId,
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
       datosAgente,
+      agenteVersionId,
       equipoId: dto.equipoId,
       agenteId: dto.agenteId,
       fechaCampo: dto.fechaCampo,
