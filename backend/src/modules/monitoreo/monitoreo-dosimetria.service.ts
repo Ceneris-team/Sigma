@@ -222,15 +222,7 @@ export class MonitoreoDosimetriaService {
 
     const errores: string[] = [];
     if (estricto) {
-      if (row.estadoCalibracion === 'vencida') {
-        errores.push(`Calibración vencida del equipo ${row.numeroSerie}.`);
-      }
-      if (row.estadoCalibracion === 'sin_certificado') {
-        errores.push(
-          `El equipo ${row.numeroSerie} no tiene certificado de calibración vigente.`,
-        );
-      }
-
+      // La calibración se devuelve con su estado real; no impide generar la ficha.
       const [asig] = await this.db
         .select({ id: proyectoEquipos.id })
         .from(proyectoEquipos)

@@ -262,8 +262,8 @@ export class MonitoreoService {
           ),
         )
         .where(and(...conditions))
-        .orderBy(equipos.numeroSerie)
-        .limit(100);
+        // El catálogo del proyecto se usa completo en fichas y en su caché offline.
+        .orderBy(equipos.numeroSerie);
     }
 
     return this.db
