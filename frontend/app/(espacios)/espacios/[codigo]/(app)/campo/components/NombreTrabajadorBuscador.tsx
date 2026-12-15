@@ -39,7 +39,7 @@ export function NombreTrabajadorBuscador({
   onLimpiar,
   errorNombre,
   requerido = true,
-  label = 'Nombre del trabajador',
+  label = 'Nombre del trabajador o DNI',
   roster = ROSTER_VACIO,
 }: NombreTrabajadorBuscadorProps) {
   const personalProyecto = useTrabajadoresProyecto(proyectoId);

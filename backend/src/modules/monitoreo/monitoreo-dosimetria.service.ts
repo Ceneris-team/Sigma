@@ -32,6 +32,8 @@ import { CodigosFichaService } from './codigos-ficha.service';
 import { resolverSuperintendencia } from './superintendencia-sap.util';
 import { construirSnapshotVersion } from './snapshot-version.util';
 import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
+import { filtroPrograma } from '../../common/programa-contexto';
+import { usarInventarioDelEspacioEnCampo } from '../../common/equipos-campo';
 
 const AGENTE_DOSIMETRIA = 'Dosimetría';
 
@@ -199,7 +201,13 @@ export class MonitoreoDosimetriaService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
+      .where(
+        and(
+          eq(equipos.id, equipoId),
+          eq(equipos.activo, true),
+          filtroPrograma(equipos.programaId),
+        ),
+      )
       .limit(1);
 
     if (!row) {
@@ -221,7 +229,7 @@ export class MonitoreoDosimetriaService {
     }
 
     const errores: string[] = [];
-    if (estricto) {
+    if (estricto && !usarInventarioDelEspacioEnCampo()) {
       // La calibración se devuelve con su estado real; no impide generar la ficha.
       const [asig] = await this.db
         .select({ id: proyectoEquipos.id })

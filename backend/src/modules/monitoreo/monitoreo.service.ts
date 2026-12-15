@@ -85,6 +85,7 @@ import {
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
+import { usarInventarioDelEspacioEnCampo } from '../../common/equipos-campo';
 import { puedeAprobar, puedeAnular, puedeObservar } from './permisos-ficha.helper';
 import { PushNotificationService } from '../push-notifications/push-notifications.service';
 
@@ -218,11 +219,14 @@ export class MonitoreoService {
   }
 
   async buscarEquipos(query?: string, tipoEquipoId?: string, proyectoId?: string) {
+    const inventarioDelEspacio = usarInventarioDelEspacioEnCampo();
     const conditions = [
       eq(equipos.activo, true),
-      eq(equipos.estadoOperatividad, 'operativo'),
       filtroPrograma(equipos.programaId),
     ];
+    if (!inventarioDelEspacio) {
+      conditions.push(eq(equipos.estadoOperatividad, 'operativo'));
+    }
     if (tipoEquipoId) {
       conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
     }
@@ -238,7 +242,7 @@ export class MonitoreoService {
       );
     }
 
-    if (proyectoId?.trim()) {
+    if (proyectoId?.trim() && !inventarioDelEspacio) {
       return this.db
         .select({
           id: equipos.id,
@@ -266,7 +270,7 @@ export class MonitoreoService {
         .orderBy(equipos.numeroSerie);
     }
 
-    return this.db
+    const catalogo = this.db
       .select({
         id: equipos.id,
         numeroSerie: equipos.numeroSerie,
@@ -281,8 +285,9 @@ export class MonitoreoService {
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
       .where(and(...conditions))
-      .orderBy(equipos.numeroSerie)
-      .limit(100);
+      .orderBy(equipos.numeroSerie);
+    // Todo el inventario activo de SM, sin asignación previa ni un tope de 100.
+    return inventarioDelEspacio ? catalogo : catalogo.limit(100);
   }
 
   private validarDniTrabajador(dni: string): string {

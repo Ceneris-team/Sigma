@@ -17,7 +17,7 @@ fuente de datos propia del buscador.
 
 ## Comportamiento final
 
-- Buscar desde «Nombre del trabajador» por nombre, apellidos o DNI.
+- Buscar desde «Nombre del trabajador o DNI» por nombre, apellidos o DNI.
 - Aceptar «Luis Gonzales» o «Gonzales Luis», espacios adicionales, tildes y mayúsculas.
 - Mostrar la lista del personal permitido del proyecto, con DNI, puesto y área.
 - Al seleccionar un trabajador, entregar esos datos a los campos del formulario.

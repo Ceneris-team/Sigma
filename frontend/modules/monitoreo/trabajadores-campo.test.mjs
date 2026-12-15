@@ -112,6 +112,15 @@ test('carga el personal sin depender de equipos y selecciona DNI, puesto y área
   assert.match(texto(nueva), /No se encontraron trabajadores/);
 });
 
+test('el campo indica Nombre del trabajador o DNI y permite completar los datos buscando el DNI', async () => {
+  const h = harness(); h.render(); await h.flush();
+  const arbol = await escribir(h, '12345678');
+  assert.match(texto(arbol), /Nombre del trabajador o DNI/);
+  const opcion = buscar(arbol, n => n.type === 'button' && texto(n).includes('12345678'));
+  assert(opcion); opcion.props.onMouseDown({ preventDefault() {} });
+  assert.equal(h.datos.dni, '12345678'); assert.equal(h.datos.puesto, 'Operador'); assert.equal(h.datos.area, 'Operaciones');
+});
+
 test('una carga tardía actualiza la lista aunque el nombre se haya escrito antes', async () => {
   let completar;
   const h = harness(() => new Promise(resolve => { completar = resolve; }));

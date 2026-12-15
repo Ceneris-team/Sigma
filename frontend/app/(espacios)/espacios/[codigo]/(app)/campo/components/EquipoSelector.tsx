@@ -30,7 +30,7 @@ export interface EquipoSelectorProps {
   /**
    * Substring to match against normalised tipoNombre.
    * Examples: 'dosimet', 'calibr', 'sonomet', 'vibr', 'lux', 'bomb', 'uv', 'gas'
-   * Leave undefined to show all equipment types assigned to the project.
+   * Leave undefined to show all equipment types available in the current space/project.
    */
   filtroTipo?: string;
   /** Currently selected equipoId ('') */
@@ -87,7 +87,7 @@ export function EquipoSelector({
   }, [proyectoId, value]);
 
   // La calibración se informa, pero no bloquea el registro de una ficha.
-  // El backend conserva el filtro de operatividad y asignación al proyecto.
+  // El backend resuelve si corresponde el catálogo del espacio o el del proyecto.
   const equiposHabilitados = useMemo(() => proyectoId ? allEquipos : [], [allEquipos, proyectoId]);
 
   // Apply filtroTipo
@@ -169,7 +169,7 @@ export function EquipoSelector({
 
       {proyectoId && !cargando && equiposFiltrados.length === 0 && (
         <p className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 rounded-lg px-3 py-2">
-          No hay equipos operativos asignados al proyecto para este tipo. La calibración no limita esta lista.
+          No hay equipos registrados disponibles para este tipo en el espacio o proyecto seleccionado.
         </p>
       )}
 
@@ -227,6 +227,7 @@ export function EquipoSelector({
             <input type="text" readOnly value={equipoSel.modelo ?? '—'} className={inputReadonly} />
           </div>
           <div className="col-span-2">
+            {equipoSel.estadoOperatividad && <p className="text-[11px] text-gray-500 mb-1">Operatividad: {({ operativo: 'Operativo', inoperativo: 'Inoperativo', en_mantenimiento: 'En mantenimiento', pendiente_revision: 'Pendiente de revisión' } as Record<string, string>)[equipoSel.estadoOperatividad] ?? equipoSel.estadoOperatividad}</p>}
             <label className="text-[10px] text-gray-400 block mb-0.5">Estado de calibración</label>
             <input
               type="text"

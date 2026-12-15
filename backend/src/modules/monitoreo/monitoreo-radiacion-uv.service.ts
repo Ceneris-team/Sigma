@@ -36,6 +36,8 @@ import {
   type MedicionesUva,
 } from './radiacion-uv.constants';
 import { CodigosFichaService } from './codigos-ficha.service';
+import { filtroPrograma } from '../../common/programa-contexto';
+import { usarInventarioDelEspacioEnCampo } from '../../common/equipos-campo';
 
 const AGENTE_RADIACION_UV = 'Radiación UV';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
@@ -52,11 +54,17 @@ export class MonitoreoRadiacionUvService {
   }
 
   async buscarEquiposProyecto(proyectoId: string, query?: string) {
+    const inventarioDelEspacio = usarInventarioDelEspacioEnCampo();
     const conditions = [
       eq(equipos.activo, true),
-      eq(proyectoEquipos.proyectoId, proyectoId),
-      isNull(proyectoEquipos.fechaDevolucion),
+      filtroPrograma(equipos.programaId),
     ];
+    if (!inventarioDelEspacio) {
+      conditions.push(
+        eq(proyectoEquipos.proyectoId, proyectoId),
+        isNull(proyectoEquipos.fechaDevolucion),
+      );
+    }
     if (query?.trim()) {
       const termino = `%${query.trim()}%`;
       conditions.push(
@@ -69,17 +77,29 @@ export class MonitoreoRadiacionUvService {
       );
     }
 
+    const columnas = {
+      id: equipos.id,
+      numeroSerie: equipos.numeroSerie,
+      marca: equipos.marca,
+      modelo: equipos.nombreModelo,
+      tipoEquipoId: equipos.tipoEquipoId,
+      tipoNombre: tiposEquipo.nombre,
+      estadoCalibracion: equipos.estadoCalibracion,
+      estadoOperatividad: equipos.estadoOperatividad,
+      fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+    };
+    if (inventarioDelEspacio) {
+      const rows = await this.db
+        .select(columnas)
+        .from(equipos)
+        .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+        .where(and(...conditions))
+        .orderBy(equipos.numeroSerie);
+      return rows.filter((r) => esMedidorUvTipoNombre(r.tipoNombre));
+    }
+
     const rows = await this.db
-      .select({
-        id: equipos.id,
-        numeroSerie: equipos.numeroSerie,
-        marca: equipos.marca,
-        modelo: equipos.nombreModelo,
-        tipoEquipoId: equipos.tipoEquipoId,
-        tipoNombre: tiposEquipo.nombre,
-        estadoCalibracion: equipos.estadoCalibracion,
-        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
-      })
+      .select(columnas)
       .from(proyectoEquipos)
       .innerJoin(equipos, eq(proyectoEquipos.equipoId, equipos.id))
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))

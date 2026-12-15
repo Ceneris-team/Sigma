@@ -78,3 +78,12 @@ test('conserva el filtro por tipo y no ofrece equipos cuando falta el proyecto',
   assert.match(texto(sinProyecto), /Seleccione el proyecto/);
   assert(!buscar(sinProyecto, n => n.type === 'select'));
 });
+
+test('el selector conserva y muestra el estado real de un equipo pendiente de revisión del catálogo del espacio', async () => {
+  const h = selector([{ ...equipo('sin_certificado'), estadoOperatividad: 'pendiente_revision' }]);
+  h.render(); await h.cargar();
+  const arbol = h.render({ value: 'sin_certificado' });
+  assert(buscar(arbol, n => n.type === 'option' && n.props.value === 'sin_certificado'));
+  assert.match(texto(arbol), /Operatividad: Pendiente de revisión/);
+  assert.match(texto(arbol), /Sin certificado de calibración registrado/);
+});

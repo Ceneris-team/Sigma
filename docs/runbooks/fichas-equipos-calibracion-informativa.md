@@ -20,10 +20,12 @@ Se permite asignar al proyecto equipos vencidos o sin certificado para que pueda
 aparecer en los selectores de las fichas.
 
 No se cambian certificados, fechas ni estados del inventario. La selección no acredita
-una calibración vigente. Se conservan el aislamiento del espacio, las categorías
-de equipos, la operatividad y las asignaciones al proyecto. Un equipo inoperativo,
-pendiente de revisión, desactivado o no asignado puede seguir sin estar disponible
-por esas condiciones distintas de la calibración. No se reasignan equipos de otros espacios.
+una calibración vigente. Se conservan el aislamiento del espacio y las categorías
+de equipos. La ampliación posterior para SM permite seleccionar su inventario activo
+sin exigir asignación previa ni un estado de operatividad concreto, conservando los
+estados visibles. Los demás espacios mantienen sus reglas de asignación y operatividad.
+Los equipos desactivados y los de otros espacios no se incluyen. Ver
+`fichas-inventario-san-martin.md` para la regla final y su verificación.
 
 ## Validación reproducible
 
