@@ -1,3 +1,7 @@
+import {
+  compilarCalculos,
+  type ResultadoFormula,
+} from '../calculos/motor-calculos';
 import Ajv from 'ajv';
 import contrato from './contrato-v1.schema.json';
 
@@ -160,6 +164,28 @@ export function compilarAgente(entrada: unknown) {
   const esquema = structuredClone(entrada) as EsquemaAgente;
   const validar = crearAjv().compile(esquema);
   const meta = esquema['x-sigma'];
+  const calculadora = compilarCalculos(
+    meta.calculos.map((c) => ({
+      id: c.destino,
+      version: meta.revision,
+      destino: c.destino,
+      unidad: '',
+      fuente: esquema.$id,
+      variables: Object.fromEntries(
+        c.entradas
+          .filter((k): k is string => typeof k === 'string')
+          .map((k) => [k, { unidad: '' }]),
+      ),
+      expresion: {
+        operacion: c.operacion,
+        entradas: c.entradas.map((k) =>
+          typeof k === 'number' ? k : { campo: k },
+        ),
+      },
+      ...(c.cuando ? { cuando: c.cuando } : {}),
+    })),
+  );
+
   return {
     identidad: {
       agente: meta.agente,
@@ -189,37 +215,15 @@ export function compilarAgente(entrada: unknown) {
       const erroresCalculo: string[] = [];
       // No confiar en resultados enviados por cliente, ni conservar derivados antiguos.
       for (const c of meta.calculos) delete resultado[c.destino];
-      for (const c of meta.calculos) {
-        if (!cumpleCondicion(c.cuando, resultado)) continue;
-        const valores = c.entradas.map((k) =>
-          typeof k === 'number' ? k : resultado[k],
+      let calculos: Record<string, ResultadoFormula> = {};
+      try {
+        const evaluacion = calculadora.evaluar(resultado);
+        Object.assign(resultado, evaluacion.datos);
+        calculos = evaluacion.resultados;
+      } catch (error) {
+        erroresCalculo.push(
+          error instanceof Error ? error.message : 'Cálculo inválido',
         );
-        if (valores.some((v) => v === undefined)) continue;
-        if (
-          !valores.every((v) => typeof v === 'number' && Number.isFinite(v))
-        ) {
-          erroresCalculo.push(`Entradas no numéricas: ${c.destino}`);
-          continue;
-        }
-        const n = valores as number[];
-        let valor: number;
-        switch (c.operacion) {
-          case 'suma':
-            valor = n.reduce((a, b) => a + b, 0);
-            break;
-          case 'promedio':
-            valor = n.reduce((a, b) => a + b, 0) / n.length;
-            break;
-          case 'producto':
-            valor = n.reduce((a, b) => a * b, 1);
-            break;
-          case 'division':
-            valor = n[0] / n[1];
-            break;
-        }
-        if (!Number.isFinite(valor))
-          erroresCalculo.push(`Resultado no finito: ${c.destino}`);
-        else resultado[c.destino] = valor;
       }
       const valido = validar(resultado) as boolean;
       const erroresDatos = (validar.errors ?? []).map((e) => ({
@@ -230,6 +234,7 @@ export function compilarAgente(entrada: unknown) {
       return {
         valido: valido && !erroresCalculo.length,
         datos: resultado,
+        calculos,
         errores: [
           ...erroresDatos,
           ...erroresCalculo.map((mensaje) => ({

@@ -1,3 +1,4 @@
+import { prepararCalculosFicha } from './calculos-ficha.util';
 import { filtroPrograma } from '../../common/programa-contexto';
 import {
   BadRequestException,
@@ -288,7 +289,16 @@ export class MonitoreoVibracionCuerpoCompletoService {
       ).codigoCadena;
     }
 
-    const datosAgente = { ...dto.datosAgente };
+    const datosCapturados = { ...dto.datosAgente };
+    const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
+      this.db,
+      {
+        fichaId: dto.fichaId,
+        agenteId: dto.agenteId,
+        proyectoId: dto.proyectoId,
+        datosAgente: datosCapturados,
+      },
+    );
     const lmpFromDatos = datosAgente['lmp'];
     const limiteNum =
       dto.limitePermisible ??
@@ -314,6 +324,7 @@ export class MonitoreoVibracionCuerpoCompletoService {
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
       datosAgente,
+      agenteVersionId,
       equipoId: dto.equipoId,
       agenteId: dto.agenteId,
       fechaCampo: dto.fechaCampo,

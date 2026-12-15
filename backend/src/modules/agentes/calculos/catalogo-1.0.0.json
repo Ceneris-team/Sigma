@@ -1,0 +1,1395 @@
+{
+  "contrato": 1,
+  "revision": "1.0.0",
+  "agentes": {
+    "dosimetria": [
+      {
+        "id": "nrrOrejerasPonderacionA",
+        "version": "1.0.0",
+        "destino": "nrrOrejerasCorregidoA",
+        "unidad": "dB",
+        "fuente": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95AppB",
+        "variables": {
+          "protOrejerasNrr": {
+            "unidad": "dB",
+            "minimo": 0,
+            "maximo": 60
+          }
+        },
+        "expresion": {
+          "operacion": "resta",
+          "entradas": [
+            {
+              "campo": "protOrejerasNrr"
+            },
+            7
+          ]
+        },
+        "cuando": {
+          "campo": "ponderacion",
+          "valor": "A"
+        }
+      },
+      {
+        "id": "nrrTaponesPonderacionA",
+        "version": "1.0.0",
+        "destino": "nrrTaponesCorregidoA",
+        "unidad": "dB",
+        "fuente": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95AppB",
+        "variables": {
+          "protTaponesNrr": {
+            "unidad": "dB",
+            "minimo": 0,
+            "maximo": 60
+          }
+        },
+        "expresion": {
+          "operacion": "resta",
+          "entradas": [
+            {
+              "campo": "protTaponesNrr"
+            },
+            7
+          ]
+        },
+        "cuando": {
+          "campo": "ponderacion",
+          "valor": "A"
+        }
+      },
+      {
+        "id": "dosisRuido",
+        "version": "1.0.0",
+        "destino": "dosisCalculadaPorcentaje",
+        "unidad": "%",
+        "fuente": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95AppA",
+        "variables": {
+          "nivelEquivalente": {
+            "unidad": "dB(A)",
+            "minimo": 0,
+            "maximo": 200
+          },
+          "tiempoExposicionHoras": {
+            "unidad": "h",
+            "minimo": 0,
+            "maximo": 24
+          },
+          "nivelCriterio": {
+            "unidad": "dB(A)",
+            "minimo": 0,
+            "maximo": 200
+          },
+          "tasaCambio": {
+            "unidad": "dB",
+            "positivo": true,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "producto",
+          "entradas": [
+            100,
+            {
+              "operacion": "division",
+              "entradas": [
+                {
+                  "campo": "tiempoExposicionHoras"
+                },
+                8
+              ]
+            },
+            {
+              "operacion": "potencia",
+              "entradas": [
+                2,
+                {
+                  "operacion": "division",
+                  "entradas": [
+                    {
+                      "operacion": "resta",
+                      "entradas": [
+                        {
+                          "campo": "nivelEquivalente"
+                        },
+                        {
+                          "campo": "nivelCriterio"
+                        }
+                      ]
+                    },
+                    {
+                      "campo": "tasaCambio"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "twaRuido",
+        "version": "1.0.0",
+        "destino": "twaCalculadoDbA",
+        "unidad": "dB(A)",
+        "fuente": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95AppA",
+        "variables": {
+          "dosisPorcentaje": {
+            "unidad": "%",
+            "positivo": true
+          },
+          "nivelCriterio": {
+            "unidad": "dB(A)",
+            "minimo": 0,
+            "maximo": 200
+          },
+          "tasaCambio": {
+            "unidad": "dB",
+            "positivo": true,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "suma",
+          "entradas": [
+            {
+              "campo": "nivelCriterio"
+            },
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "operacion": "division",
+                  "entradas": [
+                    {
+                      "campo": "tasaCambio"
+                    },
+                    {
+                      "operacion": "log10",
+                      "entradas": [2]
+                    }
+                  ]
+                },
+                {
+                  "operacion": "log10",
+                  "entradas": [
+                    {
+                      "operacion": "division",
+                      "entradas": [
+                        {
+                          "campo": "dosisPorcentaje"
+                        },
+                        100
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "sonometria": [
+      {
+        "id": "nrrOrejerasPonderacionA",
+        "version": "1.0.0",
+        "destino": "nrrOrejerasCorregidoA",
+        "unidad": "dB",
+        "fuente": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95AppB",
+        "variables": {
+          "protOrejerasNrr": {
+            "unidad": "dB",
+            "minimo": 0,
+            "maximo": 60
+          }
+        },
+        "expresion": {
+          "operacion": "resta",
+          "entradas": [
+            {
+              "campo": "protOrejerasNrr"
+            },
+            7
+          ]
+        },
+        "cuando": {
+          "campo": "ponderacion",
+          "valor": "A"
+        }
+      },
+      {
+        "id": "nrrTaponesPonderacionA",
+        "version": "1.0.0",
+        "destino": "nrrTaponesCorregidoA",
+        "unidad": "dB",
+        "fuente": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95AppB",
+        "variables": {
+          "protTaponesNrr": {
+            "unidad": "dB",
+            "minimo": 0,
+            "maximo": 60
+          }
+        },
+        "expresion": {
+          "operacion": "resta",
+          "entradas": [
+            {
+              "campo": "protTaponesNrr"
+            },
+            7
+          ]
+        },
+        "cuando": {
+          "campo": "ponderacion",
+          "valor": "A"
+        }
+      },
+      {
+        "id": "dosisRuido",
+        "version": "1.0.0",
+        "destino": "dosisCalculadaPorcentaje",
+        "unidad": "%",
+        "fuente": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95AppA",
+        "variables": {
+          "nivelEquivalente": {
+            "unidad": "dB(A)",
+            "minimo": 0,
+            "maximo": 200
+          },
+          "tiempoExposicionHoras": {
+            "unidad": "h",
+            "minimo": 0,
+            "maximo": 24
+          },
+          "nivelCriterio": {
+            "unidad": "dB(A)",
+            "minimo": 0,
+            "maximo": 200
+          },
+          "tasaCambio": {
+            "unidad": "dB",
+            "positivo": true,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "producto",
+          "entradas": [
+            100,
+            {
+              "operacion": "division",
+              "entradas": [
+                {
+                  "campo": "tiempoExposicionHoras"
+                },
+                8
+              ]
+            },
+            {
+              "operacion": "potencia",
+              "entradas": [
+                2,
+                {
+                  "operacion": "division",
+                  "entradas": [
+                    {
+                      "operacion": "resta",
+                      "entradas": [
+                        {
+                          "campo": "nivelEquivalente"
+                        },
+                        {
+                          "campo": "nivelCriterio"
+                        }
+                      ]
+                    },
+                    {
+                      "campo": "tasaCambio"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "twaRuido",
+        "version": "1.0.0",
+        "destino": "twaCalculadoDbA",
+        "unidad": "dB(A)",
+        "fuente": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95AppA",
+        "variables": {
+          "dosisPorcentaje": {
+            "unidad": "%",
+            "positivo": true
+          },
+          "nivelCriterio": {
+            "unidad": "dB(A)",
+            "minimo": 0,
+            "maximo": 200
+          },
+          "tasaCambio": {
+            "unidad": "dB",
+            "positivo": true,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "suma",
+          "entradas": [
+            {
+              "campo": "nivelCriterio"
+            },
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "operacion": "division",
+                  "entradas": [
+                    {
+                      "campo": "tasaCambio"
+                    },
+                    {
+                      "operacion": "log10",
+                      "entradas": [2]
+                    }
+                  ]
+                },
+                {
+                  "operacion": "log10",
+                  "entradas": [
+                    {
+                      "operacion": "division",
+                      "entradas": [
+                        {
+                          "campo": "dosisPorcentaje"
+                        },
+                        100
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "vibracion-mano-brazo": [
+      {
+        "id": "a8ManoBrazo",
+        "version": "1.0.0",
+        "destino": "a8Calculada",
+        "unidad": "m/s2 A(8)",
+        "fuente": "https://www.hse.gov.uk/pubns/priced/l140.pdf",
+        "variables": {
+          "aceleracionX": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "aceleracionY": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "aceleracionZ": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "tiempoExposicionHoras": {
+            "unidad": "h",
+            "minimo": 0,
+            "maximo": 24
+          }
+        },
+        "expresion": {
+          "operacion": "producto",
+          "entradas": [
+            {
+              "operacion": "raiz",
+              "entradas": [
+                {
+                  "operacion": "suma",
+                  "entradas": [
+                    {
+                      "operacion": "potencia",
+                      "entradas": [
+                        {
+                          "campo": "aceleracionX"
+                        },
+                        2
+                      ]
+                    },
+                    {
+                      "operacion": "potencia",
+                      "entradas": [
+                        {
+                          "campo": "aceleracionY"
+                        },
+                        2
+                      ]
+                    },
+                    {
+                      "operacion": "potencia",
+                      "entradas": [
+                        {
+                          "campo": "aceleracionZ"
+                        },
+                        2
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "operacion": "raiz",
+              "entradas": [
+                {
+                  "operacion": "division",
+                  "entradas": [
+                    {
+                      "campo": "tiempoExposicionHoras"
+                    },
+                    8
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "vibracion-cuerpo-completo": [
+      {
+        "id": "a8CuerpoCompleto",
+        "version": "1.0.0",
+        "destino": "a8Calculada",
+        "unidad": "m/s2 A(8)",
+        "fuente": "https://www.hse.gov.uk/pubns/priced/l141.pdf",
+        "variables": {
+          "aceleracionX": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "aceleracionY": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "aceleracionZ": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "tiempoExposicionHoras": {
+            "unidad": "h",
+            "minimo": 0,
+            "maximo": 24
+          }
+        },
+        "expresion": {
+          "operacion": "producto",
+          "entradas": [
+            {
+              "operacion": "maximo",
+              "entradas": [
+                {
+                  "operacion": "producto",
+                  "entradas": [
+                    1.4,
+                    {
+                      "campo": "aceleracionX"
+                    }
+                  ]
+                },
+                {
+                  "operacion": "producto",
+                  "entradas": [
+                    1.4,
+                    {
+                      "campo": "aceleracionY"
+                    }
+                  ]
+                },
+                {
+                  "campo": "aceleracionZ"
+                }
+              ]
+            },
+            {
+              "operacion": "raiz",
+              "entradas": [
+                {
+                  "operacion": "division",
+                  "entradas": [
+                    {
+                      "campo": "tiempoExposicionHoras"
+                    },
+                    8
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "aeqPonderadaX",
+        "version": "1.0.0",
+        "destino": "aeq8EjeX",
+        "unidad": "m/s2",
+        "fuente": "SIGMA: vibracion-pdf-extraccion.service.ts; AEQ por k, cinco decimales, sin normalizar duración.",
+        "variables": {
+          "aeqEjeX": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "coefEjeX": {
+            "unidad": "1",
+            "minimo": 0,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "redondear",
+          "entradas": [
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "campo": "aeqEjeX"
+                },
+                {
+                  "campo": "coefEjeX"
+                }
+              ]
+            },
+            5
+          ]
+        }
+      },
+      {
+        "id": "aeqPonderadaY",
+        "version": "1.0.0",
+        "destino": "aeq8EjeY",
+        "unidad": "m/s2",
+        "fuente": "SIGMA: vibracion-pdf-extraccion.service.ts; AEQ por k, cinco decimales, sin normalizar duración.",
+        "variables": {
+          "aeqEjeY": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "coefEjeY": {
+            "unidad": "1",
+            "minimo": 0,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "redondear",
+          "entradas": [
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "campo": "aeqEjeY"
+                },
+                {
+                  "campo": "coefEjeY"
+                }
+              ]
+            },
+            5
+          ]
+        }
+      },
+      {
+        "id": "aeqPonderadaZ",
+        "version": "1.0.0",
+        "destino": "aeq8EjeZ",
+        "unidad": "m/s2",
+        "fuente": "SIGMA: vibracion-pdf-extraccion.service.ts; AEQ por k, cinco decimales, sin normalizar duración.",
+        "variables": {
+          "aeqEjeZ": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "coefEjeZ": {
+            "unidad": "1",
+            "minimo": 0,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "redondear",
+          "entradas": [
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "campo": "aeqEjeZ"
+                },
+                {
+                  "campo": "coefEjeZ"
+                }
+              ]
+            },
+            5
+          ]
+        }
+      }
+    ],
+    "vibracion": [
+      {
+        "id": "a8CuerpoCompleto",
+        "version": "1.0.0",
+        "destino": "a8Calculada",
+        "unidad": "m/s2 A(8)",
+        "fuente": "https://www.hse.gov.uk/pubns/priced/l141.pdf",
+        "variables": {
+          "aceleracionX": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "aceleracionY": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "aceleracionZ": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "tiempoExposicionHoras": {
+            "unidad": "h",
+            "minimo": 0,
+            "maximo": 24
+          }
+        },
+        "expresion": {
+          "operacion": "producto",
+          "entradas": [
+            {
+              "operacion": "maximo",
+              "entradas": [
+                {
+                  "operacion": "producto",
+                  "entradas": [
+                    1.4,
+                    {
+                      "campo": "aceleracionX"
+                    }
+                  ]
+                },
+                {
+                  "operacion": "producto",
+                  "entradas": [
+                    1.4,
+                    {
+                      "campo": "aceleracionY"
+                    }
+                  ]
+                },
+                {
+                  "campo": "aceleracionZ"
+                }
+              ]
+            },
+            {
+              "operacion": "raiz",
+              "entradas": [
+                {
+                  "operacion": "division",
+                  "entradas": [
+                    {
+                      "campo": "tiempoExposicionHoras"
+                    },
+                    8
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "aeqPonderadaX",
+        "version": "1.0.0",
+        "destino": "aeq8EjeX",
+        "unidad": "m/s2",
+        "fuente": "SIGMA: vibracion-pdf-extraccion.service.ts; AEQ por k, cinco decimales, sin normalizar duración.",
+        "variables": {
+          "aeqEjeX": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "coefEjeX": {
+            "unidad": "1",
+            "minimo": 0,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "redondear",
+          "entradas": [
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "campo": "aeqEjeX"
+                },
+                {
+                  "campo": "coefEjeX"
+                }
+              ]
+            },
+            5
+          ]
+        }
+      },
+      {
+        "id": "aeqPonderadaY",
+        "version": "1.0.0",
+        "destino": "aeq8EjeY",
+        "unidad": "m/s2",
+        "fuente": "SIGMA: vibracion-pdf-extraccion.service.ts; AEQ por k, cinco decimales, sin normalizar duración.",
+        "variables": {
+          "aeqEjeY": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "coefEjeY": {
+            "unidad": "1",
+            "minimo": 0,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "redondear",
+          "entradas": [
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "campo": "aeqEjeY"
+                },
+                {
+                  "campo": "coefEjeY"
+                }
+              ]
+            },
+            5
+          ]
+        }
+      },
+      {
+        "id": "aeqPonderadaZ",
+        "version": "1.0.0",
+        "destino": "aeq8EjeZ",
+        "unidad": "m/s2",
+        "fuente": "SIGMA: vibracion-pdf-extraccion.service.ts; AEQ por k, cinco decimales, sin normalizar duración.",
+        "variables": {
+          "aeqEjeZ": {
+            "unidad": "m/s2",
+            "minimo": 0,
+            "maximo": 1000
+          },
+          "coefEjeZ": {
+            "unidad": "1",
+            "minimo": 0,
+            "maximo": 10
+          }
+        },
+        "expresion": {
+          "operacion": "redondear",
+          "entradas": [
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "campo": "aeqEjeZ"
+                },
+                {
+                  "campo": "coefEjeZ"
+                }
+              ]
+            },
+            5
+          ]
+        }
+      }
+    ],
+    "polvo": [
+      {
+        "id": "caudalPromedio",
+        "version": "1.0.0",
+        "destino": "flujoPromedioCalculado",
+        "unidad": "L/min",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "flujoPre": {
+            "unidad": "L/min",
+            "minimo": 0
+          },
+          "flujoPost": {
+            "unidad": "L/min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "promedio",
+          "entradas": [
+            {
+              "campo": "flujoPre"
+            },
+            {
+              "campo": "flujoPost"
+            }
+          ]
+        }
+      },
+      {
+        "id": "volumenLitros",
+        "version": "1.0.0",
+        "destino": "volumenLitrosCalculado",
+        "unidad": "L",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "flujoPromedioCalculado": {
+            "unidad": "L/min",
+            "minimo": 0
+          },
+          "tiempoMuestreoMin": {
+            "unidad": "min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "producto",
+          "entradas": [
+            {
+              "campo": "flujoPromedioCalculado"
+            },
+            {
+              "campo": "tiempoMuestreoMin"
+            }
+          ]
+        }
+      },
+      {
+        "id": "volumenMetrosCubicos",
+        "version": "1.0.0",
+        "destino": "volumenM3Calculado",
+        "unidad": "m3",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "volumenLitrosCalculado": {
+            "unidad": "L",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "division",
+          "entradas": [
+            {
+              "campo": "volumenLitrosCalculado"
+            },
+            1000
+          ]
+        }
+      }
+    ],
+    "particulas-inhalables": [
+      {
+        "id": "caudalPromedio",
+        "version": "1.0.0",
+        "destino": "flujoPromedioCalculado",
+        "unidad": "L/min",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "flujoPre": {
+            "unidad": "L/min",
+            "minimo": 0
+          },
+          "flujoPost": {
+            "unidad": "L/min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "promedio",
+          "entradas": [
+            {
+              "campo": "flujoPre"
+            },
+            {
+              "campo": "flujoPost"
+            }
+          ]
+        }
+      },
+      {
+        "id": "volumenLitros",
+        "version": "1.0.0",
+        "destino": "volumenLitrosCalculado",
+        "unidad": "L",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "flujoPromedioCalculado": {
+            "unidad": "L/min",
+            "minimo": 0
+          },
+          "tiempoMuestreoMin": {
+            "unidad": "min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "producto",
+          "entradas": [
+            {
+              "campo": "flujoPromedioCalculado"
+            },
+            {
+              "campo": "tiempoMuestreoMin"
+            }
+          ]
+        }
+      },
+      {
+        "id": "volumenMetrosCubicos",
+        "version": "1.0.0",
+        "destino": "volumenM3Calculado",
+        "unidad": "m3",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "volumenLitrosCalculado": {
+            "unidad": "L",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "division",
+          "entradas": [
+            {
+              "campo": "volumenLitrosCalculado"
+            },
+            1000
+          ]
+        }
+      }
+    ],
+    "particulas-respirables": [
+      {
+        "id": "caudalPromedio",
+        "version": "1.0.0",
+        "destino": "flujoPromedioCalculado",
+        "unidad": "L/min",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "flujoPre": {
+            "unidad": "L/min",
+            "minimo": 0
+          },
+          "flujoPost": {
+            "unidad": "L/min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "promedio",
+          "entradas": [
+            {
+              "campo": "flujoPre"
+            },
+            {
+              "campo": "flujoPost"
+            }
+          ]
+        }
+      },
+      {
+        "id": "volumenLitros",
+        "version": "1.0.0",
+        "destino": "volumenLitrosCalculado",
+        "unidad": "L",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "flujoPromedioCalculado": {
+            "unidad": "L/min",
+            "minimo": 0
+          },
+          "tiempoMuestreoMin": {
+            "unidad": "min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "producto",
+          "entradas": [
+            {
+              "campo": "flujoPromedioCalculado"
+            },
+            {
+              "campo": "tiempoMuestreoMin"
+            }
+          ]
+        }
+      },
+      {
+        "id": "volumenMetrosCubicos",
+        "version": "1.0.0",
+        "destino": "volumenM3Calculado",
+        "unidad": "m3",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "volumenLitrosCalculado": {
+            "unidad": "L",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "division",
+          "entradas": [
+            {
+              "campo": "volumenLitrosCalculado"
+            },
+            1000
+          ]
+        }
+      }
+    ],
+    "silice": [
+      {
+        "id": "caudalPromedio",
+        "version": "1.0.0",
+        "destino": "flujoPromedioCalculado",
+        "unidad": "L/min",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "flujoPre": {
+            "unidad": "L/min",
+            "minimo": 0
+          },
+          "flujoPost": {
+            "unidad": "L/min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "promedio",
+          "entradas": [
+            {
+              "campo": "flujoPre"
+            },
+            {
+              "campo": "flujoPost"
+            }
+          ]
+        }
+      },
+      {
+        "id": "volumenLitros",
+        "version": "1.0.0",
+        "destino": "volumenLitrosCalculado",
+        "unidad": "L",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "flujoPromedioCalculado": {
+            "unidad": "L/min",
+            "minimo": 0
+          },
+          "tiempoMuestreoMin": {
+            "unidad": "min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "producto",
+          "entradas": [
+            {
+              "campo": "flujoPromedioCalculado"
+            },
+            {
+              "campo": "tiempoMuestreoMin"
+            }
+          ]
+        }
+      },
+      {
+        "id": "volumenMetrosCubicos",
+        "version": "1.0.0",
+        "destino": "volumenM3Calculado",
+        "unidad": "m3",
+        "fuente": "SIGMA: esquemas/polvo-1.0.0.schema.json",
+        "variables": {
+          "volumenLitrosCalculado": {
+            "unidad": "L",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "division",
+          "entradas": [
+            {
+              "campo": "volumenLitrosCalculado"
+            },
+            1000
+          ]
+        }
+      }
+    ],
+    "gases": [
+      {
+        "id": "twaGasesJornada",
+        "version": "1.0.0",
+        "destino": "twaCalculado",
+        "unidad": "unidad del gas",
+        "fuente": "SIGMA: exposicion/analisis-datos-jornada-twa.ts; HT-87, reparto mínimo 8 h.",
+        "variables": {
+          "dosisConcentracionSegundos": {
+            "unidad": "concentracion*s",
+            "minimo": 0
+          },
+          "jornadaMin": {
+            "unidad": "min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "division",
+          "entradas": [
+            {
+              "campo": "dosisConcentracionSegundos"
+            },
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "operacion": "maximo",
+                  "entradas": [
+                    {
+                      "operacion": "division",
+                      "entradas": [
+                        {
+                          "campo": "jornadaMin"
+                        },
+                        60
+                      ]
+                    },
+                    8
+                  ]
+                },
+                3600
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "cov": [
+      {
+        "id": "twaGasesJornada",
+        "version": "1.0.0",
+        "destino": "twaCalculado",
+        "unidad": "unidad del gas",
+        "fuente": "SIGMA: exposicion/analisis-datos-jornada-twa.ts; HT-87, reparto mínimo 8 h.",
+        "variables": {
+          "dosisConcentracionSegundos": {
+            "unidad": "concentracion*s",
+            "minimo": 0
+          },
+          "jornadaMin": {
+            "unidad": "min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "division",
+          "entradas": [
+            {
+              "campo": "dosisConcentracionSegundos"
+            },
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "operacion": "maximo",
+                  "entradas": [
+                    {
+                      "operacion": "division",
+                      "entradas": [
+                        {
+                          "campo": "jornadaMin"
+                        },
+                        60
+                      ]
+                    },
+                    8
+                  ]
+                },
+                3600
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "gases-voc": [
+      {
+        "id": "twaGasesJornada",
+        "version": "1.0.0",
+        "destino": "twaCalculado",
+        "unidad": "unidad del gas",
+        "fuente": "SIGMA: exposicion/analisis-datos-jornada-twa.ts; HT-87, reparto mínimo 8 h.",
+        "variables": {
+          "dosisConcentracionSegundos": {
+            "unidad": "concentracion*s",
+            "minimo": 0
+          },
+          "jornadaMin": {
+            "unidad": "min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "division",
+          "entradas": [
+            {
+              "campo": "dosisConcentracionSegundos"
+            },
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "operacion": "maximo",
+                  "entradas": [
+                    {
+                      "operacion": "division",
+                      "entradas": [
+                        {
+                          "campo": "jornadaMin"
+                        },
+                        60
+                      ]
+                    },
+                    8
+                  ]
+                },
+                3600
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "gases-voc-blackline": [
+      {
+        "id": "twaGasesJornada",
+        "version": "1.0.0",
+        "destino": "twaCalculado",
+        "unidad": "unidad del gas",
+        "fuente": "SIGMA: exposicion/analisis-datos-jornada-twa.ts; HT-87, reparto mínimo 8 h.",
+        "variables": {
+          "dosisConcentracionSegundos": {
+            "unidad": "concentracion*s",
+            "minimo": 0
+          },
+          "jornadaMin": {
+            "unidad": "min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "division",
+          "entradas": [
+            {
+              "campo": "dosisConcentracionSegundos"
+            },
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "operacion": "maximo",
+                  "entradas": [
+                    {
+                      "operacion": "division",
+                      "entradas": [
+                        {
+                          "campo": "jornadaMin"
+                        },
+                        60
+                      ]
+                    },
+                    8
+                  ]
+                },
+                3600
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "gases-so2-h2s": [
+      {
+        "id": "twaGasesJornada",
+        "version": "1.0.0",
+        "destino": "twaCalculado",
+        "unidad": "unidad del gas",
+        "fuente": "SIGMA: exposicion/analisis-datos-jornada-twa.ts; HT-87, reparto mínimo 8 h.",
+        "variables": {
+          "dosisConcentracionSegundos": {
+            "unidad": "concentracion*s",
+            "minimo": 0
+          },
+          "jornadaMin": {
+            "unidad": "min",
+            "minimo": 0
+          }
+        },
+        "expresion": {
+          "operacion": "division",
+          "entradas": [
+            {
+              "campo": "dosisConcentracionSegundos"
+            },
+            {
+              "operacion": "producto",
+              "entradas": [
+                {
+                  "operacion": "maximo",
+                  "entradas": [
+                    {
+                      "operacion": "division",
+                      "entradas": [
+                        {
+                          "campo": "jornadaMin"
+                        },
+                        60
+                      ]
+                    },
+                    8
+                  ]
+                },
+                3600
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

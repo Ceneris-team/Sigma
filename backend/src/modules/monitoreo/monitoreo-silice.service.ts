@@ -1,3 +1,4 @@
+import { prepararCalculosFicha } from './calculos-ficha.util';
 import {
   BadRequestException,
   Inject,
@@ -315,10 +316,19 @@ export class MonitoreoSiliceService {
       ).codigoCadena;
     }
 
-    const datosAgente = {
+    const datosCapturados = {
       ...dto.datosAgente,
       calibradorEquipoId: dto.calibradorEquipoId ?? null,
     };
+    const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
+      this.db,
+      {
+        fichaId: dto.fichaId,
+        agenteId: dto.agenteId,
+        proyectoId: dto.proyectoId,
+        datosAgente: datosCapturados,
+      },
+    );
 
     const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['limitePermisible'];
     const limiteNum =
@@ -345,6 +355,7 @@ export class MonitoreoSiliceService {
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
       datosAgente,
+      agenteVersionId,
       equipoId: dto.equipoId,
       agenteId: dto.agenteId,
       fechaCampo: dto.fechaCampo,

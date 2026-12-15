@@ -1,3 +1,4 @@
+import { prepararCalculosFicha } from './calculos-ficha.util';
 import {
   BadRequestException,
   Inject,
@@ -217,10 +218,19 @@ export class MonitoreoSonometriaService {
       ).codigoCadena;
     }
 
-    const datosAgente = {
+    const datosCapturados = {
       ...dto.datosAgente,
       calibradorEquipoId: dto.calibradorEquipoId ?? null,
     };
+    const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
+      this.db,
+      {
+        fichaId: dto.fichaId,
+        agenteId: dto.agenteId,
+        proyectoId: dto.proyectoId,
+        datosAgente: datosCapturados,
+      },
+    );
 
     const lmpFromDatos = datosAgente['lmp'];
     const limiteNum =
@@ -247,6 +257,7 @@ export class MonitoreoSonometriaService {
       personalId: null,
       vinculacionTipo: 'punto_fisico' as const,
       datosAgente,
+      agenteVersionId,
       equipoId: dto.equipoId,
       agenteId: dto.agenteId,
       fechaCampo: dto.fechaCampo,
