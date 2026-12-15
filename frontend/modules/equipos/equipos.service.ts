@@ -48,6 +48,8 @@ export const equiposService = {
     tipoEquipoId?: string;
     ubicacion?: TipoUbicacion;
     certificado?: string;
+    page?: number;
+    limit?: number;
   }): Promise<{ data: Equipo[]; total: number; page: number; limit: number; totalPages: number }> => {
     const qs = new URLSearchParams();
     if (params?.estadoCalibracion) qs.set('estadoCalibracion', params.estadoCalibracion);
@@ -56,6 +58,8 @@ export const equiposService = {
     if (params?.tipoEquipoId) qs.set('tipoEquipoId', params.tipoEquipoId);
     if (params?.ubicacion) qs.set('ubicacion', params.ubicacion);
     if (params?.certificado) qs.set('certificado', params.certificado);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
 
     const res = await fetch(`${API}/equipos?${qs.toString()}`, { credentials: 'include' });
   if (!res.ok) {

@@ -34,6 +34,7 @@ import { PanelDetalle } from './_components/PanelDetalle';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROL_MONITORISTA, ROL_OWNER } from '@/modules/auth/monitorista-access';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
+import { getApiUrl } from '@/lib/api-url';
 
 // ── Helpers visuales ──────────────────────────────────────────────────────────
 
@@ -111,7 +112,7 @@ export function EquiposPageContent() {
   const equipoIdUrl = searchParams.get('equipoId');
   const qFromUrl = searchParams.get('q');
   const mounted = useIsMounted();
-  const { equipos, loading, refresh } = useEquipos();
+  const { equipos, total, page: paginaCargada, limit: limiteCargado, totalPages, loading, error: errorEquipos, refresh } = useEquipos();
   const [tipos, setTipos] = useState<{ id: string; nombre: string }[]>([]);
   const [filtroTipo, setFiltroTipo] = useState('');
   const [busqueda, setBusqueda] = useState('');
@@ -120,6 +121,22 @@ export function EquiposPageContent() {
   const [filtroOper, setFiltroOper]           = useState('');
   const [filtroUbicacion, setFiltroUbicacion] = useState<TipoUbicacion | ''>('');
   const [filtroCertificado, setFiltroCertificado] = useState<'' | 'con' | 'sin'>('');
+  const filtros = useMemo(() => ({
+    ...(filtroCalib && { estadoCalibracion: filtroCalib }),
+    ...(filtroOper && { estadoOperatividad: filtroOper }),
+    ...(filtroTipo && { tipoEquipoId: filtroTipo }),
+    ...(filtroUbicacion && { ubicacion: filtroUbicacion }),
+    ...(filtroCertificado && { certificado: filtroCertificado }),
+    ...(busqueda.trim() && { busqueda: busqueda.trim() }),
+  }), [filtroCalib, filtroOper, filtroTipo, filtroUbicacion, filtroCertificado, busqueda]);
+  const firmaFiltros = JSON.stringify(filtros);
+  const hayFiltros = Object.keys(filtros).length > 0;
+  const [paginacion, setPaginacion] = useState({ filtros: firmaFiltros, pagina: 1 });
+  if (paginacion.filtros !== firmaFiltros) {
+    setPaginacion({ filtros: firmaFiltros, pagina: 1 });
+  }
+  // Un filtro nuevo empieza en la primera página, sin heredar la del filtro anterior.
+  const pagina = paginacion.filtros === firmaFiltros ? paginacion.pagina : 1;
   const [equipoSeleccionado, setEquipoSelec]  = useState<Equipo | null>(null);
   const [modalTipo, setModalTipo]             = useState<'cargar' | 'historial' | null>(null);
   const [modalRegistrar, setModalRegistrar] = useState(false);
@@ -130,7 +147,7 @@ export function EquiposPageContent() {
   const [equipoFetchadoUrl, setEquipoFetchadoUrl] = useState<Equipo | null>(null);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/equipos/tipos`)
+    fetch(`${getApiUrl()}/equipos/tipos`)
       .then(r => r.ok ? r.json() : [])
       .then(data => setTipos(Array.isArray(data) ? data : []))
       .catch(console.error);
@@ -159,17 +176,10 @@ export function EquiposPageContent() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      void refresh({
-        ...(filtroCalib && { estadoCalibracion: filtroCalib }),
-        ...(filtroOper  && { estadoOperatividad: filtroOper }),
-        ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
-        ...(filtroUbicacion && { ubicacion: filtroUbicacion }),
-        ...(filtroCertificado && { certificado: filtroCertificado }),
-        ...(busqueda    && { busqueda }),
-      });
+      void refresh({ ...filtros, page: pagina, limit: 20 });
     }, 300);
     return () => clearTimeout(t);
-  }, [busqueda, filtroCalib, filtroOper, filtroTipo, filtroUbicacion, filtroCertificado, refresh]);
+  }, [filtros, pagina, refresh]);
 
   // Cargar equipo por ID para el panel si no está en la lista filtrada
   useEffect(() => {
@@ -211,24 +221,32 @@ export function EquiposPageContent() {
     void recargarResumen();
   };
 
-  const handleExportar = async () => {
-    if (equipos.length === 0) {
+  const limpiarFiltros = () => {
+    setBusqueda('');
+    setFiltroCalib('');
+    setFiltroOper('');
+    setFiltroTipo('');
+    setFiltroUbicacion('');
+    setFiltroCertificado('');
+    setPaginacion({ filtros: '{}', pagina: 1 });
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('q');
+    router.replace(equiposPath(params), { scroll: false });
+  };
+
+  const handleExportar = async (todo = true) => {
+    if (!todo && total === 0) {
       alert('No hay equipos para exportar.');
       return;
     }
     try {
-      const blob = await equiposService.exportar({
-        ...(filtroCalib && { estadoCalibracion: filtroCalib }),
-        ...(filtroOper  && { estadoOperatividad: filtroOper }),
-        ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
-        ...(filtroUbicacion && { ubicacion: filtroUbicacion }),
-        ...(filtroCertificado && { certificado: filtroCertificado }),
-        ...(busqueda    && { busqueda }),
-      });
+      // Sin filtros exporta todo el espacio actual; el backend mantiene su aislamiento.
+      // La exportación filtrada incluye todas las páginas que coinciden con los filtros.
+      const blob = await equiposService.exportar(todo ? undefined : filtros);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `equipos_calibracion_${new Date().toISOString().split('T')[0]}.xlsx`;
+      a.download = `equipos_${todo ? 'todos' : 'filtrados'}_${new Date().toISOString().split('T')[0]}.xlsx`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -239,8 +257,8 @@ export function EquiposPageContent() {
   };
 
   const handleImportarExitoso = () => {
-    setModalImportar(false);
-    void refresh();
+    limpiarFiltros();
+    void refresh({ page: 1, limit: 20 });
     void recargarResumen();
   };
 
@@ -271,7 +289,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
       <div className={`transition-all duration-200 ${modalAbierto ? 'blur-sm pointer-events-none select-none' : ''}`}>
 
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
             <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
               Equipos de monitoreo
@@ -280,13 +298,21 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
               Estado de calibración y operatividad
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            {puedeExportar && (
+          <div className="flex flex-wrap items-center gap-2">
+            {puedeExportar && hayFiltros && (
               <button
-                onClick={handleExportar}
+                onClick={() => void handleExportar(false)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
               >
-                <IconFileDownload size={13} /> Exportar
+                <IconFileDownload size={13} /> Exportar filtrados
+              </button>
+            )}
+            {puedeExportar && (
+              <button
+                onClick={() => void handleExportar(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
+              >
+                <IconFileDownload size={13} /> Exportar todo
               </button>
             )}
             {!esMonitorista && (
@@ -309,11 +335,20 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
         </div>
 
         {/* Tarjetas de resumen */}
-        <div className="grid grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
+          <button
+            onClick={limpiarFiltros}
+            aria-pressed={!hayFiltros}
+            className={`p-3 rounded-xl border text-left transition-all ${!hayFiltros ? 'border-[#185FA5] dark:border-[#5ba3d9] bg-blue-50 dark:bg-blue-950/30' : 'border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] hover:border-black/[0.12]'}`}
+          >
+            <div className="text-[22px] font-semibold text-gray-800 dark:text-[#8ab4cc]">{totales?.total ?? '-'}</div>
+            <div className="flex items-center gap-1 text-[11px] font-medium mt-1 text-[#185FA5] dark:text-[#8ab4cc]"><IconTool size={11} /> Todos los equipos</div>
+          </button>
           {(Object.entries(CALIBRACION_CONFIG) as [EstadoCalibracion, typeof CALIBRACION_CONFIG[EstadoCalibracion]][]).map(([key, cfg]) => (
             <button
               key={key}
               onClick={() => setFiltroCalib(filtroCalib === key ? '' : key)}
+              aria-pressed={filtroCalib === key}
               className={`
                 p-3 rounded-xl border text-left transition-all
                 ${filtroCalib === key
@@ -333,7 +368,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
         </div>
 
         {/* Barra de filtros */}
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex flex-wrap items-center gap-3 mb-4">
           <div className="relative flex-1">
             <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72]" />
             <input
@@ -396,26 +431,24 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
           </div>
           {(busqueda || filtroCalib || filtroOper || filtroTipo || filtroUbicacion || filtroCertificado) && (
             <button
-              onClick={() => {
-                setBusqueda('');
-                const params = new URLSearchParams(searchParams.toString());
-                params.delete('q');
-                router.replace(equiposPath(params), { scroll: false });
-                setFiltroCalib('');
-                setFiltroOper('');
-                setFiltroTipo('');
-                setFiltroUbicacion('');
-                setFiltroCertificado('');
-              }}
+              onClick={limpiarFiltros}
               className="flex items-center gap-1 px-3 py-2 rounded-lg text-[12px] text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors border border-black/[0.07] dark:border-white/[0.07]"
             >
-              <IconX size={12} /> Limpiar
+              <IconX size={12} /> Ver todos
             </button>
           )}
         </div>
 
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-gray-600 dark:text-[#7a9ab5]" aria-live="polite">
+          <p>{loading ? 'Actualizando inventario…' : errorEquipos ? 'No se pudo actualizar el inventario.' : `Mostrando ${total ? (paginaCargada - 1) * limiteCargado + 1 : 0}–${Math.min(paginaCargada * limiteCargado, total)} de ${total} equipos${hayFiltros ? ' con los filtros seleccionados' : ' del espacio'}.`}</p>
+          {filtroCalib && <p className="font-medium">Filtro de calibración: {CALIBRACION_CONFIG[filtroCalib as EstadoCalibracion]?.label}. Pulsa «Todos los equipos» para quitar los filtros.</p>}
+        </div>
+        {hayFiltros && <p className="mb-4 text-[12px] text-gray-500 dark:text-gray-400">«Exportar todo» descarga el inventario completo de este espacio. «Exportar filtrados» conserva los filtros seleccionados.</p>}
+
         {/* Lista */}
-        {loading ? (
+        {errorEquipos ? (
+          <p role="alert" className="p-4 text-sm text-red-600">{errorEquipos}</p>
+        ) : loading ? (
           <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
             <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando equipos...
           </div>
@@ -446,6 +479,15 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
               />
             ))}
           </div>
+        )}
+        {!loading && !errorEquipos && totalPages > 1 && (
+          <nav aria-label="Páginas del inventario" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px] text-gray-600 dark:text-[#7a9ab5]">
+            <span>Página {paginaCargada} de {totalPages}</span>
+            <div className="flex gap-2">
+              <button disabled={paginaCargada <= 1} onClick={() => setPaginacion({ filtros: firmaFiltros, pagina: paginaCargada - 1 })} className="px-3 py-2 rounded-lg border border-black/[0.1] dark:border-white/[0.08] disabled:opacity-40">Anterior</button>
+              <button disabled={paginaCargada >= totalPages} onClick={() => setPaginacion({ filtros: firmaFiltros, pagina: paginaCargada + 1 })} className="px-3 py-2 rounded-lg border border-black/[0.1] dark:border-white/[0.08] disabled:opacity-40">Siguiente</button>
+            </div>
+          </nav>
         )}
       </div>
 
@@ -482,14 +524,8 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
               onClose={() => setModalRegistrar(false)}
               onRegistrado={() => {
                 setModalRegistrar(false);
-                void refresh({
-                  ...(filtroCalib && { estadoCalibracion: filtroCalib }),
-                  ...(filtroOper  && { estadoOperatividad: filtroOper }),
-                  ...(filtroTipo  && { tipoEquipoId: filtroTipo }),
-                  ...(filtroUbicacion && { ubicacion: filtroUbicacion }),
-                  ...(filtroCertificado && { certificado: filtroCertificado }),
-                  ...(busqueda    && { busqueda }),
-                });
+                void refresh({ ...filtros, page: pagina, limit: 20 });
+                void recargarResumen();
               }}
             />
           </div>
@@ -562,7 +598,6 @@ export default function EquiposPage() {
 function EquipoCard({
   equipo: e,
   puedeCargarCertificado = true,
-  esMonitorista = false,
   onVerDetalle,
   onCargar,
   onHistorial,
@@ -945,7 +980,7 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
                     </p>
                   </div>
                   <a
-                    href={`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}${c.archivoPdfUrl}`}
+                    href={`${getApiUrl()}${c.archivoPdfUrl}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={e => e.stopPropagation()}
@@ -1000,9 +1035,8 @@ function ModalImportarEquipos({ onClose, onImportado }: { onClose: () => void; o
     try {
       const res = await equiposService.importar(archivo);
       setResultado(res);
-      if (res.creados > 0) {
-        onImportado();
-      }
+      // Refrescar también si todos ya existían; el resultado permanece visible.
+      onImportado();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al importar');
     } finally {
@@ -1077,6 +1111,7 @@ function ModalImportarEquipos({ onClose, onImportado }: { onClose: () => void; o
             <p className="text-green-700 dark:text-green-400 font-medium">Creados: {resultado.creados}</p>
             <p className="text-amber-700 dark:text-amber-400 font-medium">Omitidos: {resultado.omitidos}</p>
             <p className="text-gray-600 dark:text-gray-400 font-medium">Filas vacías: {resultado.vacias ?? 0}</p>
+            {resultado.omitidos > 0 && <p className="mt-2 text-gray-600 dark:text-gray-400">Las series omitidas ya están registradas; no se crean duplicados ni se actualizan sus datos. El inventario se actualizó sin filtros para mostrar también los equipos sin certificado.</p>}
             {resultado.errores.length > 0 && (
               <div className="mt-2 max-h-32 overflow-y-auto">
                 <p className="text-red-600 dark:text-red-400 font-medium mb-1">Errores:</p>
@@ -1104,6 +1139,7 @@ function ModalImportarEquipos({ onClose, onImportado }: { onClose: () => void; o
       </div>
 
       <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
+        {resultado && <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-[#185FA5] dark:text-[#8ab4cc] border border-[#185FA5]/30">Ver inventario completo</button>}
         <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
           Cerrar
         </button>

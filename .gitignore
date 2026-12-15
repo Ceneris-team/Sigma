@@ -104,3 +104,6 @@ backend/qa/**/*.html
 
 # Archivos de bloqueo de Office (Excel/Word abiertos)
 ~$*
+
+# Resultados locales de pruebas y compilaciones; no forman parte del despliegue.
+/.artifacts/
