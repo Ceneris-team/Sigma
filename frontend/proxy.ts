@@ -22,10 +22,9 @@
  *    404. Qué ruta es de qué módulo lo dice lib/modulos-rutas (la misma
  *    definición del menú); qué módulos puede abrir, el backend (los `modulos`
  *    de GET /configuracion-espacio/:codigo/navegacion, los mismos del menú),
- *    cacheado aquí por espacio y usuario. Falla ABIERTO: si el backend no contesta se
- *    sirve la página y manda la capa del API (ModuloActivoGuard). Un proxy que
- *    tumba la web entera cuando el backend parpadea es peor que una pantalla
- *    vacía.
+ *    cacheado aquí por espacio y usuario. Gases consulta el estado vigente
+ *    en cada navegación y responde 503 si no puede comprobarlo. Para los
+ *    demás módulos, si el backend no contesta, manda ModuloActivoGuard.
  *
  * 4. POST /_sigma/navegacion/invalidar?codigo=X: olvida lo cacheado de ese
  *    programa. Lo llama el panel justo después de encender o apagar módulos
@@ -92,9 +91,11 @@ function programaDeSesion(request: NextRequest, payload: PayloadSesion | null): 
  * programa Y visibles para su rol (HT-03), los mismos que pinta su menú. El
  * owner recibe todos los encendidos.
  */
-async function modulosVisibles(codigo: string, token: string, sub: string): Promise<string[] | null> {
+async function modulosVisibles(
+  codigo: string, token: string, sub: string, usarCache: boolean,
+): Promise<string[] | null> {
   const clave = `${codigo}|${sub}`;
-  const guardado = cacheVisibles.get(clave);
+  const guardado = usarCache ? cacheVisibles.get(clave) : undefined;
   if (guardado && Date.now() - guardado.en < CACHE_MS) return guardado.visibles;
   try {
     const res = await fetch(`${BACKEND}/configuracion-espacio/${encodeURIComponent(codigo)}/navegacion`, {
@@ -103,12 +104,23 @@ async function modulosVisibles(codigo: string, token: string, sub: string): Prom
       cache: 'no-store',
     });
     if (!res.ok) return null;
-    const { modulos } = (await res.json()) as { modulos?: { clave: string }[] };
+    const { codigo: codigoRespuesta, modulos, modulosActivos } = (await res.json()) as {
+      codigo?: string;
+      modulos?: { clave: string }[];
+      modulosActivos?: string[];
+    };
     if (!Array.isArray(modulos)) return null;
+    if (codigoRespuesta !== undefined && codigoRespuesta !== codigo.toUpperCase()) return null;
     const visibles = modulos.map((m) => m.clave);
-    if (cacheVisibles.size > 500) cacheVisibles.clear();
-    cacheVisibles.set(clave, { visibles, en: Date.now() });
-    return visibles;
+    if (modulosActivos !== undefined && !Array.isArray(modulosActivos)) return null;
+    const autorizados = modulosActivos === undefined
+      ? visibles
+      : visibles.filter((m) => modulosActivos.includes(m));
+    if (usarCache) {
+      if (cacheVisibles.size > 500) cacheVisibles.clear();
+      cacheVisibles.set(clave, { visibles: autorizados, en: Date.now() });
+    }
+    return autorizados;
   } catch {
     return null;
   }
@@ -238,9 +250,10 @@ export async function proxy(request: NextRequest) {
   if (!modulo || modulo === 'inicio') return NextResponse.next();
 
   const payload = decodificarJwt(token);
-  const visibles = await modulosVisibles(espacio.codigo, token, payload?.sub ?? token);
+  const esGases = modulo === 'analisis_datos';
+  const visibles = await modulosVisibles(espacio.codigo, token, payload?.sub ?? token, !esGases);
   // Gases requiere una comprobación positiva antes de abrir la página.
-  if (!visibles && modulo === 'analisis_datos') {
+  if (!visibles && esGases) {
     // OBS-53: la misma respuesta, ahora con el aspecto de SIGMA y salidas.
     const html = paginaError({
       codigo: 503,
