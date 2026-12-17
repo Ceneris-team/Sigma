@@ -6,7 +6,9 @@ export interface NavegacionGases {
 }
 
 export function puedeAbrirAnalisisDatos(navegacion: NavegacionGases, codigo: string): boolean {
-  return navegacion.codigo === codigo
-    && navegacion.modulosActivos?.includes('analisis_datos') === true
-    && navegacion.modulos?.some((m) => m.clave === 'analisis_datos') === true;
+  return navegacion?.codigo === codigo.toUpperCase()
+    && Array.isArray(navegacion.modulosActivos)
+    && navegacion.modulosActivos.includes('analisis_datos')
+    && Array.isArray(navegacion.modulos)
+    && navegacion.modulos.some((m) => m?.clave === 'analisis_datos');
 }
