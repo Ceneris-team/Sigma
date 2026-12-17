@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import type {
   EstadoGas,
   SerieDisponible,
@@ -77,6 +78,7 @@ export function BarraFiltros({
   onHasta: (v: string) => void;
   onEscala: (v: EleccionEje) => void;
 }) {
+  const idGas = useId();
   const origen = ORIGEN[serieActual?.origen ?? "blackline"];
   return (
     <div className="flex flex-col gap-3">
@@ -96,9 +98,12 @@ export function BarraFiltros({
             ))}
           </select>
         </label>
-        <label className={labelCls}>
-          Gas
+        <div>
+          <label className={labelCls} htmlFor={idGas}>
+            Gas
+          </label>
           <select
+            id={idGas}
             className={inputCls}
             value={gas}
             onChange={(e) => onGas(e.target.value)}
@@ -110,7 +115,7 @@ export function BarraFiltros({
               </option>
             ))}
           </select>
-        </label>
+        </div>
         {/* Sin filtro, los campos muestran la primera y la última lectura
             de la serie, al segundo: en una jornada de Blackline coinciden con
             el encendido y el apagado del Device Log. Vaciar uno vuelve a ese

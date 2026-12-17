@@ -14,7 +14,8 @@
     "test:ht26": "node --test lib/menu-tenant.test.mjs",
     "test:ht26:e2e": "node ../scripts/qa/ht26-e2e.mjs",
     "test:ht28": "node --test lib/menu-tenant.test.mjs lib/ss50-unificacion.test.mjs",
-    "test:ht28:e2e": "node ../scripts/qa/ss50-e2e.mjs"
+    "test:ht28:e2e": "node ../scripts/qa/ss50-e2e.mjs",
+    "test:ss16:e2e": "node ../scripts/qa/ss16-e2e.mjs"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.43.0",
