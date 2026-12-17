@@ -13,6 +13,7 @@ import {
   proyectoId,
   fichaId,
 } from "./ht26-fixtures.mjs";
+import { probarNavegacionGases } from "./ss16-casos.mjs";
 // Navegador real + Next real + API aislada con fixtures. No accede a la BD.
 const root = path.resolve(import.meta.dirname, "../..");
 const require = createRequire(path.join(root, "backend/package.json"));
@@ -197,6 +198,7 @@ try {
     ...(ejecutable ? { executablePath: ejecutable } : {}),
     headless: true,
   });
+  await probarNavegacionGases({ caso, sesion, output });
   for (const [slug] of nombres)
     await caso(`formulario ${slug}: captura y regreso al espacio`, async () => {
       const { context, page, ir, errores } = await sesion();
