@@ -26,14 +26,7 @@
       "parameters": {
         "strict_required_status_checks_policy": false,
         "required_status_checks": [
-          { "context": "Backend (lint, tipos, pruebas y build)", "integration_id": 15368 },
-          { "context": "Frontend (lint, tipos, pruebas y build)", "integration_id": 15368 },
-          { "context": "Seguridad (dependencias críticas)", "integration_id": 15368 },
-          { "context": "Seguridad (análisis estático)", "integration_id": 15368 },
-          { "context": "CI aprobado", "integration_id": 15368 },
-          { "context": "HT-22 (aislamiento entre organizaciones)", "integration_id": 15368 },
-          { "context": "gitleaks", "integration_id": 15368 },
-          { "context": "archivos-operativos", "integration_id": 15368 }
+          { "context": "CI aprobado", "integration_id": 15368 }
         ]
       }
     }
