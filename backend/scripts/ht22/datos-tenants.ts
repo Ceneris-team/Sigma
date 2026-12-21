@@ -225,6 +225,11 @@ const AJUSTES: Record<string, (t: Tenant) => Record<string, unknown>> = {
     personal_sin_programa: false,
   }),
   organizaciones: () => ({}),
+  // 0149 (SS-31): un archivo «limpio» exige una url bajo /uploads/.
+  almacenamiento_subidas: (t) => ({
+    estado: 'limpio',
+    url: `/uploads/${t.marca}-archivo.pdf`,
+  }),
   alertas_vencimiento: () => ({ tipo_entidad: 'equipo_calibracion' }),
   cadenas_custodia: () => ({ estado: 'borrador' }),
   ficha_conflictos_sync: () => ({
