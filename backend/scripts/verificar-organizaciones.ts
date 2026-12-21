@@ -129,6 +129,18 @@ export async function listarVistasTenant(sql: postgres.Sql) {
     ORDER BY c.relname`;
 }
 
+const PREDICADO_TENANT = 'sigma_tenant_permitido(tenant_id)';
+/**
+ * La misma regla escrita sin la función (0149, almacenamiento_subidas), tal
+ * como la devuelve pg_policies. Se compara completa: un «OR» añadido no pasa.
+ */
+const PREDICADO_TENANT_EN_LINEA =
+  "(tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)";
+
+const filtraPorTenant = (predicado: string | null) =>
+  !!predicado?.includes(PREDICADO_TENANT) ||
+  predicado === PREDICADO_TENANT_EN_LINEA;
+
 /**
  * HT-21 (SIG-258): toda tabla base con tenant_id, esté o no en el manifiesto,
  * debe tener RLS activo y la política tenant_aislamiento sobre tenant_id.
@@ -153,8 +165,7 @@ export async function verificarRls(sql: postgres.Sql): Promise<string[]> {
   const errores: string[] = [];
   for (const f of filas) {
     if (!f.rls) errores.push(`${f.tabla}: RLS desactivado`);
-    const predicado = 'sigma_tenant_permitido(tenant_id)';
-    if (!f.usando?.includes(predicado) || !f.check?.includes(predicado))
+    if (!filtraPorTenant(f.usando) || !filtraPorTenant(f.check))
       errores.push(
         `${f.tabla}: falta la política tenant_aislamiento (USING y WITH CHECK)`,
       );

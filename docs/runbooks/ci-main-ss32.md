@@ -1,5 +1,10 @@
 # SS-32 · HT-15 — Pipeline CI y protección de main
 
+> **Actualización 21/12/2026:** el CI pasó a un solo job, `CI aprobado`, sin Jest, lint ni
+> SAST, que QA corre en local. Lo que sigue sobre cuatro jobs y medición de duración es
+> histórico; manda [`docs/ci.md`](../ci.md). La protección de `main` sigue vigente y exige
+> solo ese check.
+
 ## Entregable y estado
 
 Se amplía el workflow existente sin suprimir los controles de lint, tipos, pruebas, build, migraciones, SCA y SAST. El check **CI aprobado** exige que los cuatro jobs previos hayan terminado correctamente y que la duración medida sea menor de 600 segundos. Se ejecuta también cuando los anteriores fallan, para que una omisión o cancelación no parezca una aprobación.

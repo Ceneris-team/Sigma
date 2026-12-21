@@ -2,12 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  evaluarEjecucion,
   evaluarProteccion,
-  JOBS_CI,
   CHECK_CI,
   repoGithub,
   esSoloDocumentacion,
+  cambiaDependencias,
 } from "./controles.mjs";
 
 test("alcance: un PR solo de documentos omite pruebas y build", () => {
@@ -37,19 +36,26 @@ test("alcance: código, JSON o configuración obligan a correr todo", () => {
   assert.equal(esSoloDocumentacion(null), false);
 });
 
-const inicio = Date.parse("2026-12-01T12:00:00Z");
-const resultados = () =>
-  Object.fromEntries(
-    Object.keys(JOBS_CI).map((id) => [id, { result: "success" }]),
-  );
-const jobs = () =>
-  Object.values(JOBS_CI).map((name) => ({
-    name,
-    status: "completed",
-    conclusion: "success",
-    started_at: new Date(inicio).toISOString(),
-    completed_at: new Date(inicio + 300000).toISOString(),
-  }));
+test("alcance: Trivy corre solo si cambia un lockfile o sus excepciones", () => {
+  for (const f of ["backend/package-lock.json", "package-lock.json", ".trivyignore"])
+    assert.equal(cambiaDependencias(["docs/ci.md", f]), true, f);
+  assert.equal(cambiaDependencias(["backend/src/main.ts", "backend/package.json"]), false);
+  assert.equal(cambiaDependencias(null), true);
+});
+test("el job del CI se llama igual que el check obligatorio de los rulesets", () => {
+  const leer = (r) => readFileSync(new URL(`../../${r}`, import.meta.url), "utf8");
+  assert.match(leer(".github/workflows/ci.yml"), new RegExp(`^    name: ${CHECK_CI}$`, "m"));
+  for (const rama of ["develop", "main"]) {
+    const regla = JSON.parse(leer(`docs/ci/ruleset-${rama}.json`)).rules.find(
+      (r) => r.type === "required_status_checks",
+    );
+    assert.deepEqual(
+      regla.parameters.required_status_checks.map((c) => c.context),
+      [CHECK_CI],
+    );
+  }
+});
+
 function proteccion() {
   return {
     required_status_checks: { strict: true, checks: [{ context: CHECK_CI }] },
@@ -63,140 +69,6 @@ function proteccion() {
     allow_deletions: { enabled: false },
   };
 }
-test("SS-32: aprueba los cuatro controles completos dentro del límite y deja evidencia temporal", () => {
-  const r = evaluarEjecucion(jobs(), resultados(), inicio + 350000);
-  assert.equal(r.estado, "PASA");
-  assert.equal(r.duracionSegundos, 350);
-  assert.equal(r.medicion, "HASTA_DECISION_CI");
-});
-for (const estado of ["failure", "cancelled", "skipped", "timed_out"]) {
-  test(`SS-32: un job ${estado} nunca permite aprobar`, () => {
-    const r = resultados();
-    r.backend.result = estado;
-    assert.throws(
-      () => evaluarEjecucion(jobs(), r, inicio + 350000),
-      /incompleto o fallido/,
-    );
-  });
-}
-test("SS-32: faltantes, duplicados o resultados parciales no aprueban", () => {
-  const lista = jobs();
-  assert.throws(() =>
-    evaluarEjecucion(lista.slice(1), resultados(), inicio + 350000),
-  );
-  assert.throws(() =>
-    evaluarEjecucion([...lista, lista[0]], resultados(), inicio + 350000),
-  );
-  assert.throws(() => evaluarEjecucion(lista, {}, inicio + 350000));
-  lista[0].conclusion = "failure";
-  assert.throws(() => evaluarEjecucion(lista, resultados(), inicio + 350000));
-});
-test("SS-32: exactamente 10 minutos ya incumple la meta menor de 10 minutos", () => {
-  assert.equal(
-    evaluarEjecucion(jobs(), resultados(), inicio + 599999).estado,
-    "PASA",
-  );
-  assert.equal(
-    evaluarEjecucion(jobs(), resultados(), inicio + 600000).estado,
-    "NO_PASA_DURACION",
-  );
-  assert.equal(
-    evaluarEjecucion(jobs(), resultados(), inicio + 601000).estado,
-    "NO_PASA_DURACION",
-  );
-});
-test("SS-32: en la ejecución manual la duración se informa pero no bloquea", () => {
-  const r = evaluarEjecucion(jobs(), resultados(), inicio + 700000, {
-    exigirDuracion: false,
-  });
-  assert.equal(r.estado, "PASA_SIN_META_DURACION");
-  assert.equal(r.metaDuracion, "INFORMATIVA");
-  assert.equal(r.duracionSegundos, 700);
-  assert.equal(
-    evaluarEjecucion(jobs(), resultados(), inicio + 350000, {
-      exigirDuracion: false,
-    }).estado,
-    "PASA",
-  );
-  assert.equal(
-    evaluarEjecucion(jobs(), resultados(), inicio + 700000).metaDuracion,
-    "EXIGIDA",
-  );
-});
-test("SS-32: sin meta de duración, un job fallido sigue sin aprobar", () => {
-  const r = resultados();
-  r.sast.result = "cancelled";
-  assert.throws(
-    () =>
-      evaluarEjecucion(jobs(), r, inicio + 700000, { exigirDuracion: false }),
-    /incompleto o fallido/,
-  );
-});
-test("SS-32: la meta de duración solo se relaja en workflow_dispatch", () => {
-  const ci = readFileSync(
-    new URL("../../.github/workflows/ci.yml", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    ci,
-    /timeout-minutes: \$\{\{ github\.event_name == 'workflow_dispatch' && 20 \|\| 8 \}\}/,
-  );
-  const verificar = readFileSync(
-    new URL("./verificar-ejecucion.mjs", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    verificar,
-    /exigirDuracion: process\.env\.GITHUB_EVENT_NAME !== "workflow_dispatch"/,
-  );
-});
-test("SS-32: después de finalizar usa la hora real de fin, no la de consultar el informe", () => {
-  const lista = [
-    ...jobs(),
-    {
-      name: CHECK_CI,
-      status: "completed",
-      conclusion: "success",
-      completed_at: new Date(inicio + 380000).toISOString(),
-    },
-  ];
-  const r = evaluarEjecucion(lista, resultados(), inicio + 3600000);
-  assert.equal(r.duracionSegundos, 380);
-  assert.equal(r.medicion, "FINAL");
-});
-test("SS-32: las colas intermedias no desaparecen de la medición", () => {
-  const lista = jobs();
-  lista[1].started_at = new Date(inicio + 400000).toISOString();
-  lista[1].completed_at = new Date(inicio + 610000).toISOString();
-  assert.equal(
-    evaluarEjecucion(lista, resultados(), inicio + 620000).estado,
-    "NO_PASA_DURACION",
-  );
-});
-
-test("SS-32: una aprobación final fallida no se convierte en verde al auditar después", () => {
-  const lista = [
-    ...jobs(),
-    {
-      name: CHECK_CI,
-      status: "completed",
-      conclusion: "failure",
-      completed_at: new Date(inicio + 380000).toISOString(),
-    },
-  ];
-  assert.throws(
-    () => evaluarEjecucion(lista, resultados(), inicio + 390000),
-    /no terminó correctamente/,
-  );
-});
-test("SS-32: rechaza tiempos inválidos, invertidos o en el futuro", () => {
-  for (const fecha of ["no-fecha", new Date(inicio + 900000).toISOString()]) {
-    const lista = jobs();
-    lista[0].started_at = fecha;
-    assert.throws(() => evaluarEjecucion(lista, resultados(), inicio + 350000));
-  }
-  assert.throws(() => evaluarEjecucion(jobs(), resultados(), inicio + 1000));
-});
 test("SS-32: protección efectiva exige CI, revisión, actualización y protección de administradores", () => {
   assert.deepEqual(evaluarProteccion(proteccion()), {
     estado: "PASA",

@@ -1,5 +1,5 @@
 # Configuración de gitleaks para SIGMA (HT-16-T03).
-# La usan el workflow .github/workflows/secretos.yml y el hook de pre-commit.
+# La usan el workflow .github/workflows/ci.yml y el hook de pre-commit.
 # Reglas por defecto de gitleaks + una propia para URLs de Postgres con clave.
 
 title = "SIGMA · escaneo de secretos"

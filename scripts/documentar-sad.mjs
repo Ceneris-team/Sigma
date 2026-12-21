@@ -44,7 +44,7 @@ const inicios = [
   'backend/src/modules/cadenas-custodia/integridad-pdf.ts', 'backend/drizzle/0143_roles_tenant.sql',
   'frontend/next.config.ts', 'frontend/proxy.ts', 'frontend/public/sw.js',
   'frontend/modules/espacios/useEspacioActivo.ts',
-  '.github/workflows/ci.yml', '.github/workflows/containers.yml',
+  '.github/workflows/ci.yml',
   'docs/README.md', 'docs/arquitectura/README.md', 'scripts/documentar-sad.mjs',
 ];
 function recopilar() {
