@@ -23,7 +23,13 @@ async function main() {
   const cantidad = Number(process.env.HT44_MUESTRAS || 40);
   if (!Number.isInteger(cantidad) || cantidad < 20 || cantidad > 200)
     throw new Error('HT44_MUESTRAS: entre 20 y 200.');
-  const muestras: { ms: number; paginas: number; bytes: number }[] = [];
+  const muestras: {
+    replicas: number;
+    ms: number;
+    paginas: number;
+    bytes: number;
+  }[] = [];
+  let replicasActivas = 1;
   const atendidos = new Map<string, number>();
   function worker(id: string): Promise<void> {
     return new Promise((resolveReady, reject) => {
@@ -111,13 +117,41 @@ async function main() {
     const ms = performance.now() - inicio;
     const pdf = await PDFDocument.load(buffer);
     if (pdf.getPageCount() < 1) throw new Error('PDF vacío');
-    muestras.push({ ms, paginas: pdf.getPageCount(), bytes: buffer.length });
+    muestras.push({
+      replicas: replicasActivas,
+      ms,
+      paginas: pdf.getPageCount(),
+      bytes: buffer.length,
+    });
   }
   try {
     await redis.ping();
-    await Promise.all([worker('replica-A'), worker('replica-B')]);
+    await worker('replica-A');
+    const fases: {
+      replicas: number;
+      muestras: number;
+      p95Ms: number;
+      cadenasPorSegundo: number;
+    }[] = [];
     // Sin calentamiento excluido: las primeras solicitudes también forman parte de la muestra.
-    for (let i = 0; i < cantidad; i += 2) await Promise.all([medir(), medir()]);
+    for (const numero of [1, 2]) {
+      if (numero === 2) await worker('replica-B');
+      replicasActivas = numero;
+      const inicio = performance.now();
+      for (let i = 0; i < cantidad; i += 2)
+        await Promise.all([medir(), ...(i + 1 < cantidad ? [medir()] : [])]);
+      const duracion = performance.now() - inicio;
+      const ms = muestras
+        .filter((m) => m.replicas === numero)
+        .map((m) => m.ms)
+        .sort((a, b) => a - b);
+      fases.push({
+        replicas: numero,
+        muestras: ms.length,
+        p95Ms: ms[Math.ceil(0.95 * ms.length) - 1],
+        cadenasPorSegundo: ms.length / (duracion / 1000),
+      });
+    }
     if (atendidos.size !== 2)
       throw new Error(
         'No se demostró procesamiento por dos procesos independientes.',
@@ -137,39 +171,50 @@ async function main() {
       throw new Error('No continuó la réplica restante.');
     const orden = muestras.map((m) => m.ms).sort((a, b) => a - b);
     const p95 = orden[Math.ceil(0.95 * orden.length) - 1];
+    const cumpleP95 = fases.every((fase) => fase.p95Ms < 10000);
     const evidencia = {
-      historia: 'HT-44',
-      subtareas: ['SIG-418', 'SIG-419', 'SIG-420', 'SIG-421'],
+      historia:
+        process.env.SS55_MEDICION === 'true' ? 'SS-55 / HT-32' : 'HT-44',
+      subtareas:
+        process.env.SS55_MEDICION === 'true'
+          ? ['SS-160', 'SS-161', 'SS-163']
+          : ['SIG-418', 'SIG-419', 'SIG-420', 'SIG-421'],
       fecha: new Date().toISOString(),
       entorno: process.platform,
       node: process.version,
       alcance:
         'Cola → worker HTML/Playwright → bytes PDF; no incluye consultas ni persistencia HTTP de la cadena.',
       procesos: 2,
+      productorPid: process.pid,
+      fases,
       apiConsumidoresPdf: 0,
       concurrenciaSolicitudes: 2,
       elementosPorCadena: 30,
       muestras: muestras.length,
       p95Ms: p95,
-      cumpleP95: p95 < 10000,
+      cumpleP95,
       porReplica: Object.fromEntries(atendidos),
       continuaConUnaReplica: true,
       mediciones: muestras,
     };
     await mkdir(resolve('docs/evidencias'), { recursive: true });
     await writeFile(
-      resolve('docs/evidencias/ht44-rendimiento.local.json'),
+      resolve(
+        process.env.SS55_MEDICION === 'true'
+          ? 'docs/evidencias/SS-55_cola.json'
+          : 'docs/evidencias/ht44-rendimiento.local.json',
+      ),
       JSON.stringify(evidencia, null, 2) + '\n',
     );
     console.info(
       JSON.stringify({
         p95Ms: p95,
         muestras: muestras.length,
-        cumple: p95 < 10000,
+        cumple: cumpleP95,
         replicas: 2,
       }),
     );
-    if (p95 >= 10000) process.exitCode = 1;
+    if (!cumpleP95) process.exitCode = 1;
   } finally {
     for (const p of workers) p.kill('SIGTERM');
     await cliente.cerrar();

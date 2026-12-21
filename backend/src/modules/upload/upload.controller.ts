@@ -15,7 +15,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from './multipart-seguro';
 import { diskStorage } from 'multer';
 import { basename, extname, join } from 'path';
 import { randomBytes } from 'crypto'; // nativo de Node — no necesita uuid

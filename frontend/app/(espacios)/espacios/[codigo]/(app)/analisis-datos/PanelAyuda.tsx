@@ -41,23 +41,30 @@ export function PanelAyuda({
   sinPuntosRojos: boolean;
 }) {
   const [seccion, setSeccion] = useState<Seccion>("preguntas");
+  const dialogoRef = useRef<HTMLDialogElement>(null);
   const cerrarRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!abierto) return;
+    const dialogo = dialogoRef.current;
+    if (!abierto || !dialogo) return;
+
+    const origen = document.activeElement;
+    dialogo.showModal();
     cerrarRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCerrar();
+
+    return () => {
+      dialogo.close();
+      if (origen instanceof HTMLElement && origen.isConnected) {
+        origen.focus({ preventScroll: true });
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [abierto, onCerrar]);
+  }, [abierto]);
 
   if (!abierto || typeof document === "undefined") return null;
 
   // Los tokens --lg-* viven en .lumina-glass / .lumina-light; como el panel se
   // porta a <body> hay que llevarle la clase del tema o queda sin fondo. Va en
-  // el panel y no en la capa de fondo: la clase pinta el fondo del tema y
+  // el panel y no en el diálogo: la clase pinta el fondo del tema y
   // taparía la pantalla en vez de oscurecerla.
   const tema = document.querySelector(".lumina-light")
     ? "lumina-light"
@@ -76,16 +83,20 @@ export function PanelAyuda({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[450]">
-      <div
-        className="absolute inset-0 bg-black/40"
-        onClick={onCerrar}
-        aria-hidden="true"
-      />
+    <dialog
+      ref={dialogoRef}
+      aria-modal="true"
+      aria-labelledby="panel-ayuda-titulo"
+      onCancel={(e) => {
+        e.preventDefault();
+        onCerrar();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCerrar();
+      }}
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent backdrop:bg-black/40"
+    >
       <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="panel-ayuda-titulo"
         className={`${tema} absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-[var(--lg-overlay-border)] bg-[var(--lg-surface)] shadow-2xl`}
       >
         <header className="flex items-center gap-2 border-b border-[var(--lg-overlay-border)] px-5 py-4">
@@ -207,7 +218,7 @@ export function PanelAyuda({
           )}
         </div>
       </aside>
-    </div>,
+    </dialog>,
     document.body,
   );
 }

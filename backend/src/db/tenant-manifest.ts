@@ -69,6 +69,7 @@ export const TABLAS_NEGOCIO = [
  * convierte. test:ht20 las elimina al simular la base anterior a HT-20.
  */
 export const TABLAS_TENANT_POSTERIORES_A_0117 = [
+  'almacenamiento_subidas', // 0149, SS-31 / HU-26
   'agente_definicion_versiones', // 0122, HU-26
   'plantillas_entregables', // 0121, HU-29
   'exportacion_columnas_agente', // 0120, HU-35

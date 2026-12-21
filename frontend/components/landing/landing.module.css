@@ -115,6 +115,7 @@
   color: var(--ink);
   margin-left: 12px;
 }
+.mobileAccess,
 .menuToggle {
   display: none;
 }
@@ -716,6 +717,18 @@
   .brand > span {
     font-size: 21px;
   }
+  .mobileAccess {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-inline: auto 8px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: #142e35;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+  }
   .menuToggle {
     display: flex;
     align-items: center;
@@ -732,6 +745,9 @@
   .nav {
     display: none;
     width: 100%;
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 18px 0 8px;
     margin-top: 12px;
     border-top: 1px solid var(--line);
@@ -747,8 +763,7 @@
     padding: 14px 8px;
   }
   .nav .navAccess {
-    margin-top: 12px;
-    padding: 14px;
+    display: none;
   }
   .hero {
     grid-template-columns: 1fr;

@@ -15,7 +15,7 @@ import { anclaNativa } from './ancla-imagen.util';
 
 /**
  * Exporta la cadena de Gases VOC de Cerro Verde en el formato oficial
- * CEN.DS-01.1 v1. La plantilla `templates/cadena-gases-voc-cv.xlsx` se derivó
+ * CEN.DS-01.1 v1. La plantilla `templates/cadena-gases-voc-plantilla.xlsx` se derivó
  * celda por celda del Excel emitido real
  * `06.08_VOC-01_Pta Confiable Area Humeda C1_Técnico Mto Mecánico - Aguas C2_71129.xlsx`
  * (compartido por el cliente el 2026-08-11), vaciando solo las celdas de dato
@@ -137,7 +137,7 @@ const IMAGENES = {
   ] as (Ancla & { leyenda: string | null })[],
 };
 
-const PLANTILLA = 'cadena-gases-voc-cv.xlsx';
+const PLANTILLA = 'cadena-gases-voc-plantilla.xlsx';
 
 @Injectable()
 export class GasesVocExportService {

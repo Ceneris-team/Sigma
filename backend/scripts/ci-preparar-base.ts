@@ -36,6 +36,8 @@ const TRIGGERS = [
   '0141_exportaciones_excel_fk_agente_tenant.sql', // SET NULL limitado a agente_id
   '0142_notificaciones_organizacion.sql',
   '0146_lmp_excedencias.sql', // HU-42: funciones y normativa inmutable en bases creadas desde schema
+  '0149_ss31_cuotas_seguridad_archivos.sql', // SS-31: protección RLS de metadatos de subidas
+  '0150_ss57_motor_calculos.sql', // HT-33: fórmulas declarativas versionadas
 ];
 
 async function main() {

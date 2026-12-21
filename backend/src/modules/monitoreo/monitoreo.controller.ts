@@ -21,7 +21,7 @@ import { IdentidadService } from '../identidad/identidad.service';
 } from '@nestjs/common';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Response } from 'express';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../upload/multipart-seguro';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { mkdirSync } from 'fs';
@@ -39,18 +39,18 @@ import { MonitoreoDosimetriaService } from './monitoreo-dosimetria.service';
 import { DosimetriaPdfService } from './dosimetria-pdf.service';
 import { SonometriaPdfService } from './sonometria-pdf.service';
 import { VibracionPdfExtraccionService } from './vibracion-pdf-extraccion.service';
-import { VibracionCvExportService } from './vibracion-cv-export.service';
-import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
+import { VibracionPlantillaExportService } from './vibracion-plantilla-export.service';
+import { VibracionPlantillaPdfExportService } from './vibracion-plantilla-pdf-export.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
 import { PolvoExportService } from './polvo-export.service';
 import { PolvoPdfExportService } from './polvo-pdf-export.service';
 import { ArsenicoExportService } from './arsenico-export.service';
 import { ArsenicoPdfExportService } from './arsenico-pdf-export.service';
-import { IluminacionCvExportService } from './iluminacion-cv-export.service';
-import { IluminacionCvPdfExportService } from './iluminacion-cv-pdf-export.service';
-import { SonometriaCvExportService } from './sonometria-cv-export.service';
-import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service';
+import { IluminacionPlantillaExportService } from './iluminacion-plantilla-export.service';
+import { IluminacionPlantillaPdfExportService } from './iluminacion-plantilla-pdf-export.service';
+import { SonometriaPlantillaExportService } from './sonometria-plantilla-export.service';
+import { SonometriaPlantillaPdfExportService } from './sonometria-plantilla-pdf-export.service';
 import { PlomoExportService } from './plomo-export.service';
 import { PlomoPdfExportService } from './plomo-pdf-export.service';
 import { NeblinaAcidaExportService } from './neblina-acida-export.service';
@@ -128,18 +128,18 @@ export class MonitoreoController {
     private readonly dosimetriaService: MonitoreoDosimetriaService,
     private readonly dosimetriaPdfService: DosimetriaPdfService,
     private readonly vibracionPdfExtraccionService: VibracionPdfExtraccionService,
-    private readonly vibracionCvExportService: VibracionCvExportService,
-    private readonly vibracionCvPdfExportService: VibracionCvPdfExportService,
+    private readonly vibracionPlantillaExportService: VibracionPlantillaExportService,
+    private readonly vibracionPlantillaPdfExportService: VibracionPlantillaPdfExportService,
     private readonly dosimetriaExportService: DosimetriaExportService,
     private readonly dosimetriaPdfExportService: DosimetriaPdfExportService,
     private readonly polvoExportService: PolvoExportService,
     private readonly polvoPdfExportService: PolvoPdfExportService,
     private readonly arsenicoExportService: ArsenicoExportService,
     private readonly arsenicoPdfExportService: ArsenicoPdfExportService,
-    private readonly iluminacionCvExportService: IluminacionCvExportService,
-    private readonly iluminacionCvPdfExportService: IluminacionCvPdfExportService,
-    private readonly sonometriaCvExportService: SonometriaCvExportService,
-    private readonly sonometriaCvPdfExportService: SonometriaCvPdfExportService,
+    private readonly iluminacionPlantillaExportService: IluminacionPlantillaExportService,
+    private readonly iluminacionPlantillaPdfExportService: IluminacionPlantillaPdfExportService,
+    private readonly sonometriaPlantillaExportService: SonometriaPlantillaExportService,
+    private readonly sonometriaPlantillaPdfExportService: SonometriaPlantillaPdfExportService,
     private readonly humosMetalicosExportService: HumosMetalicosExportService,
     private readonly humosMetalicosPdfExportService: HumosMetalicosPdfExportService,
     private readonly gasesVocExportService: GasesVocExportService,
@@ -328,15 +328,15 @@ export class MonitoreoController {
   }
 
   /** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
-  @Get('fichas/:id/export/vibracion-cv-excel')
+  @Get('fichas/:id/export/vibracion-plantilla-excel')
   @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
-  async exportarVibracionCvExcel(
+  async exportarVibracionPlantillaExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.vibracionCvExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } = await this.vibracionPlantillaExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -361,15 +361,15 @@ export class MonitoreoController {
   }
 
   /** La misma cadena CEN.VB-01, renderizada a PDF (A3 horizontal, una página). */
-  @Get('fichas/:id/export/vibracion-cv-pdf')
+  @Get('fichas/:id/export/vibracion-plantilla-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
-  async exportarVibracionCvPdf(
+  async exportarVibracionPlantillaPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.vibracionCvPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } = await this.vibracionPlantillaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
@@ -574,15 +574,15 @@ export class MonitoreoController {
   }
 
   /** Exporta la cadena de Iluminación CV en el formato oficial CEN.SN-01 (Excel). */
-  @Get('fichas/:id/export/iluminacion-cv-excel')
+  @Get('fichas/:id/export/iluminacion-plantilla-excel')
   @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
-  async exportarIluminacionCvExcel(
+  async exportarIluminacionPlantillaExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.iluminacionCvExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } = await this.iluminacionPlantillaExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -592,30 +592,30 @@ export class MonitoreoController {
   }
 
   /** La misma cadena CEN.SN-01 de Iluminación, renderizada a PDF. */
-  @Get('fichas/:id/export/iluminacion-cv-pdf')
+  @Get('fichas/:id/export/iluminacion-plantilla-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
-  async exportarIluminacionCvPdf(
+  async exportarIluminacionPlantillaPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.iluminacionCvPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } = await this.iluminacionPlantillaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
   /** Exporta la cadena de Sonometría CV en el formato oficial CEN.SN-01 (Excel). */
-  @Get('fichas/:id/export/sonometria-cv-excel')
+  @Get('fichas/:id/export/sonometria-plantilla-excel')
   @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
-  async exportarSonometriaCvExcel(
+  async exportarSonometriaPlantillaExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.sonometriaCvExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } = await this.sonometriaPlantillaExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -625,15 +625,15 @@ export class MonitoreoController {
   }
 
   /** La misma cadena CEN.SN-01 de Sonometría, renderizada a PDF. */
-  @Get('fichas/:id/export/sonometria-cv-pdf')
+  @Get('fichas/:id/export/sonometria-plantilla-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
-  async exportarSonometriaCvPdf(
+  async exportarSonometriaPlantillaPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.sonometriaCvPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } = await this.sonometriaPlantillaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
@@ -808,10 +808,10 @@ export class MonitoreoController {
     return this.sonometriaPdfService.extraer(pdf.buffer);
   }
 
-  @Post('vibracion-cv/extraer-pdf')
+  @Post('vibracion-plantilla/extraer-pdf')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(FileInterceptor('pdf'))
-  extraerPdfVibracionCv(@UploadedFile() pdf: Express.Multer.File) {
+  extraerPdfVibracionPlantilla(@UploadedFile() pdf: Express.Multer.File) {
     if (!pdf) {
       throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
     }
@@ -1267,12 +1267,12 @@ export class MonitoreoController {
   }
 
   /** Ficha de VibraciÃ³n para Cerro Verde (borrador/generar, sin equipo por FK). */
-  @Post('fichas/vibracion-cv')
+  @Post('fichas/vibracion-plantilla')
   @Idempotente()
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaVibracionCv(
+  guardarFichaVibracionPlantilla(
     @Body() dto: GuardarFichaVibracionPlantillaDto,
     @Request() req: any,
   ) {

@@ -29,7 +29,7 @@ import {
 } from '@nestjs/common';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Response as ExpressResponse } from 'express';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../upload/multipart-seguro';
 import { memoryStorage } from 'multer';
 
 import { EquiposService } from './equipos.service';

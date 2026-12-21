@@ -21,6 +21,7 @@ import {
 import { getErrorMessage } from "@/lib/api";
 import { rutaEspacio } from "@/lib/rutas-espacio";
 import { btnSecundario, inputCls } from "../ui";
+import { MODELOS_DETECTORES, modelosDeMarca } from "./modelos";
 
 const VACIO: EntradaDetector = {
   serie: "",
@@ -126,6 +127,25 @@ function CatalogoDetectores() {
   };
   const cambiar = (campo: keyof EntradaDetector, valor: string) =>
     setFormulario((f) => (f ? { ...f, [campo]: valor } : f));
+  const marcas = Object.keys(MODELOS_DETECTORES);
+  if (formulario?.marca && !marcas.includes(formulario.marca)) {
+    marcas.push(formulario.marca);
+  }
+  // Mantener disponibles los modelos del propio espacio y los valores históricos.
+  const modelos = [
+    ...new Set([
+      ...modelosDeMarca(formulario?.marca ?? ""),
+      ...(detectores ?? [])
+        .filter(
+          (d) =>
+            d.marca?.trim().toLowerCase() ===
+            formulario?.marca.trim().toLowerCase(),
+        )
+        .map((d) => d.modelo?.trim())
+        .filter((m): m is string => !!m),
+      ...(formulario?.modelo ? [formulario.modelo] : []),
+    ]),
+  ];
   const visibles = (detectores ?? []).filter((d) =>
     [d.serie, d.marca, d.modelo]
       .join(" ")
@@ -206,26 +226,63 @@ function CatalogoDetectores() {
             disabled={guardando}
             className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {(
-              [
-                ["serie", "Serie", 60],
-                ["marca", "Marca", 100],
-                ["modelo", "Modelo", 150],
-              ] as const
-            ).map(([campo, etiqueta, max]) => (
-              <label key={campo} className="text-sm">
-                {etiqueta}
-                <input
-                  required
-                  name={campo}
-                  maxLength={max}
-                  readOnly={campo === "serie" && !!id}
-                  className={inputCls}
-                  value={formulario[campo]}
-                  onChange={(e) => cambiar(campo, e.target.value)}
-                />
-              </label>
-            ))}
+            <label className="text-sm">
+              Serie
+              <input
+                required
+                name="serie"
+                maxLength={60}
+                readOnly={!!id}
+                className={inputCls}
+                value={formulario.serie}
+                onChange={(e) => cambiar("serie", e.target.value)}
+              />
+            </label>
+            <label className="text-sm">
+              Marca
+              <select
+                required
+                name="marca"
+                className={inputCls}
+                value={formulario.marca}
+                onChange={(e) =>
+                  setFormulario((f) =>
+                    f ? { ...f, marca: e.target.value, modelo: "" } : f,
+                  )
+                }
+              >
+                <option value="" disabled>
+                  Selecciona una marca
+                </option>
+                {marcas.map((marca) => (
+                  <option key={marca} value={marca}>
+                    {marca}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm">
+              Modelo
+              <select
+                required
+                name="modelo"
+                className={inputCls}
+                disabled={!formulario.marca}
+                value={formulario.modelo}
+                onChange={(e) => cambiar("modelo", e.target.value)}
+              >
+                <option value="" disabled>
+                  {formulario.marca
+                    ? "Selecciona un modelo"
+                    : "Primero selecciona una marca"}
+                </option>
+                {modelos.map((modelo) => (
+                  <option key={modelo} value={modelo}>
+                    {modelo}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="text-sm">
               Fecha de calibración
               <input

@@ -1,0 +1,73 @@
+{
+  "historia": "SS-57 / HT-33",
+  "fecha": "2026-12-15",
+  "ambiente": "local: datos sintéticos y PostgreSQL 18 efímero",
+  "rama": "feat/ht-33-motor-calculos-declarativos",
+  "commitBase": "9f2f38999a62ef557fc39eb7a4732aca735d251d",
+  "cambiosSinCommit": true,
+  "pruebas": {
+    "suites": 5,
+    "suitesAprobadas": 5,
+    "total": 118,
+    "aprobadas": 118,
+    "fallidas": 0,
+    "omitidas": 0,
+    "suitesDetalle": [
+      {
+        "archivo": "src/modules/agentes/calculos/motor-calculos.spec.ts",
+        "estado": "passed",
+        "total": 72,
+        "aprobadas": 72
+      },
+      {
+        "archivo": "src/modules/agentes/esquemas/motor-esquema.spec.ts",
+        "estado": "passed",
+        "total": 24,
+        "aprobadas": 24
+      },
+      {
+        "archivo": "src/modules/monitoreo/calculos-ficha.integration.spec.ts",
+        "estado": "passed",
+        "total": 6,
+        "aprobadas": 6
+      },
+      {
+        "archivo": "src/modules/monitoreo/calculos-ficha.util.spec.ts",
+        "estado": "passed",
+        "total": 14,
+        "aprobadas": 14
+      },
+      {
+        "archivo": "src/modules/monitoreo/version-agente-export.service.spec.ts",
+        "estado": "passed",
+        "total": 2,
+        "aprobadas": 2
+      }
+    ]
+  },
+  "typecheck": {
+    "comando": "npm run typecheck",
+    "estado": "aprobado"
+  },
+  "build": {
+    "comando": "npm run build",
+    "estado": "aprobado"
+  },
+  "migraciones": {
+    "comando": "npm run db:verificar-migraciones",
+    "estado": "aprobado",
+    "archivos": 161
+  },
+  "lint": {
+    "archivosRevisados": 16,
+    "erroresEnLineasNuevas": 0,
+    "erroresPreviosFueraDelCambio": 80,
+    "nota": "El lint completo de los archivos heredados conserva deuda previa. No se afirma lint global en verde."
+  },
+  "ciRemoto": {
+    "estado": "pendiente de PR y ejecución remota"
+  },
+  "revisionPR": "pendiente",
+  "aprobacionQA": "pendiente",
+  "produccion": "sin despliegue; no se aplicaron cambios ni pruebas en la base operativa"
+}

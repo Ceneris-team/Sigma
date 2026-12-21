@@ -1,6 +1,6 @@
 name: Protección de uploads HT-12
+# Sin push: cada cambio llega por PR.
 on:
-  push:
   pull_request:
   workflow_dispatch:
 permissions:

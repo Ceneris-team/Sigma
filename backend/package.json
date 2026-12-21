@@ -67,7 +67,9 @@
     "start:pdf-worker": "node dist/src/pdf-worker/main.js",
     "start:pdf-worker:dev": "ts-node src/pdf-worker/main.ts",
     "test:ht44": "npm run build && node dist/scripts/qa-ht44.js",
-    "test:ht42": "jest src/modules/agentes/esquemas/motor-esquema.spec.ts --runInBand --reporters=default"
+    "test:ht32": "npm run build && node dist/scripts/qa-ss55-pdf.js",
+    "test:ht42": "jest src/modules/agentes/esquemas/motor-esquema.spec.ts --runInBand --reporters=default",
+    "test:ht33": "jest --runInBand --testPathPatterns=\"motor-calculos.spec|motor-esquema.spec|calculos-ficha.*spec|version-agente-export.service.spec\" --json --outputFile=reportes/ht33-jest.json"
   },
   "dependencies": {
     "@aws-sdk/client-secrets-manager": "^3.1155.0",

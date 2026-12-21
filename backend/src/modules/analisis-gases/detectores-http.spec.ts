@@ -1,3 +1,4 @@
+import { ALMACENAMIENTO_FIXTURE } from '../../../test/almacenamiento-fixture';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -16,7 +17,7 @@ describe('HU-22 permisos del catálogo por HTTP', () => {
   const datos = { serie:'DET-1',marca:'Blackline',modelo:'G7',fechaCalibracion:'2026-01-01',fechaVencimiento:'2027-01-01' };
   beforeAll(async () => {
     const modulo = await Test.createTestingModule({
-      controllers:[AnalisisDatosController], providers:[
+      controllers:[AnalisisDatosController], providers:[ ALMACENAMIENTO_FIXTURE,
         { provide:AnalisisDatosService,useValue:{ detectores:async () => [],registrarDetector } },
         { provide:AnalisisDatosAsistenteService,useValue:{} },{ provide:AnalisisDatosReporteService,useValue:{} },
         { provide:ModulosActivosService,useValue:{ activos:async (id: string) => new Set(id === 'off' ? [] : ['analisis_datos']),ocultos:async () => new Set(),rolEfectivo:async () => 'soporte_tecnico' } },

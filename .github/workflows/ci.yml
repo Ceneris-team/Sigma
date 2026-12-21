@@ -1,9 +1,9 @@
 name: CI
 
+# Corre en todo PR (develop y main) y a mano. No corre en push: a develop y a
+# main solo se llega por PR, que ya pasó estos mismos controles.
 on:
   pull_request:
-  push:
-    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +16,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Si el PR solo cambia documentos (docs/, backend/qa/ o .md; ver
+  # scripts/ci/alcance.mjs), backend y frontend terminan en verde sin instalar,
+  # probar ni compilar. El job sigue existiendo para que «CI aprobado» y los
+  # checks obligatorios no queden esperando.
   backend:
     name: Backend (lint, tipos, pruebas y build)
     runs-on: ubuntu-latest
@@ -42,27 +46,37 @@ jobs:
       JWT_SECRET: ci-solo-pruebas
       NODE_ENV: test
       TZ: America/Lima
+      # OBS-13: qa-ht03 falla (en vez de omitir el proxy) si falta frontend/node_modules.
+      QA_EXIGIR_FRONTEND: '1'
     steps:
       - uses: actions/checkout@v5
         with:
           # El lint se compara contra la base del PR: la deuda histórica no
           # impide adoptar CI, pero ningún cambio nuevo puede añadir errores.
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - name: Pruebas de controles del pipeline
+        working-directory: .
+        run: node --test scripts/ci/pipeline.test.mjs scripts/ci/resumir-jest.test.mjs
+      - name: ¿El PR cambia código?
+        id: alcance
+        working-directory: .
+        run: node scripts/ci/alcance.mjs
+      - if: steps.alcance.outputs.codigo == 'true'
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: |
             backend/package-lock.json
             frontend/package-lock.json
-      - run: npm ci
+      - if: steps.alcance.outputs.codigo == 'true'
+        run: npm ci
       - name: Dependencias frontend usadas por pruebas de integración
+        if: steps.alcance.outputs.codigo == 'true'
         working-directory: frontend
         run: npm ci
-      - name: Pruebas de controles del pipeline
-        working-directory: .
-        run: node --test scripts/ci/pipeline.test.mjs
       - name: Lint de archivos modificados
+        if: steps.alcance.outputs.codigo == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
           HEAD_SHA: ${{ github.sha }}
@@ -74,22 +88,43 @@ jobs:
       # lista de src/db/migraciones.ts sigue su orden. Falla si se agrega un
       # número repetido.
       - name: Numeración de migraciones
+        if: steps.alcance.outputs.codigo == 'true'
         run: npm run db:verificar-migraciones
-      - run: npm run typecheck
+      # nest build compila con tsc y tsconfig.build.json, igual que
+      # `npm run typecheck`: un error de tipos hace fallar este paso. Va antes
+      # de las pruebas para fallar rápido, y así no se compila dos veces.
+      - name: Tipos y build
+        if: steps.alcance.outputs.codigo == 'true'
+        run: npm run build
       - name: Preparar PostgreSQL para las pruebas
+        if: steps.alcance.outputs.codigo == 'true'
         run: |
           npx drizzle-kit push --force
           npx ts-node scripts/ci-preparar-base.ts
-      - run: npm run test:ci
+      - if: steps.alcance.outputs.codigo == 'true'
+        run: npm run test:ci -- --json --outputFile=reportes/ci-jest.json
+      # La evidencia se guarda aunque fallen las pruebas, pero no en un PR de
+      # solo documentos: ahí Jest no corre y no hay reporte que resumir.
+      - name: Resumen sanitizado de pruebas
+        if: always() && steps.alcance.outputs.codigo == 'true'
+        run: node ../scripts/ci/resumir-jest.mjs reportes/ci-jest.json reportes/ci-evidencia.md
+      - name: Conservar evidencia de pruebas
+        if: always() && steps.alcance.outputs.codigo == 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: ci-backend-pruebas-${{ github.sha }}-${{ github.run_attempt }}
+          path: backend/reportes/ci-evidencia.md
+          retention-days: 30
+          if-no-files-found: error
       # HT-29: la cadena completa de db:migrate crea una base vacía desde 0000.
       # Va en una base aparte para no tocar la que usan las pruebas.
       - name: Migrar una base vacía desde cero
+        if: steps.alcance.outputs.codigo == 'true'
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sigma_migraciones
         run: |
           PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE sigma_migraciones'
           npm run db:migrate
-      - run: npm run build
 
   frontend:
     name: Frontend (lint, tipos, pruebas y build)
@@ -102,25 +137,37 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - name: ¿El PR cambia código?
+        id: alcance
+        working-directory: .
+        run: node scripts/ci/alcance.mjs
+      - if: steps.alcance.outputs.codigo == 'true'
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
+      - if: steps.alcance.outputs.codigo == 'true'
+        run: npm ci
       - name: Lint de archivos modificados
+        if: steps.alcance.outputs.codigo == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
           HEAD_SHA: ${{ github.sha }}
         # Igual que en backend: solo los errores nuevos (DEF-HT18-01).
         run: node ../scripts/lint-errores-nuevos.mjs '\.(js|jsx|ts|tsx|mjs)$'
-      - run: npm run typecheck
-      - run: npm run test
-      - run: npm run build
+      - if: steps.alcance.outputs.codigo == 'true'
+        run: npm run test
+      # next build revisa los tipos con tsconfig.json (next.config no lo
+      # desactiva), así que reemplaza al `npm run typecheck` separado.
+      - name: Tipos y build
+        if: steps.alcance.outputs.codigo == 'true'
+        run: npm run build
 
   # HT-31: dependencias con vulnerabilidades críticas (SCA). Trivy revisa los
   # tres package-lock.json y falla si alguna dependencia de producción tiene
-  # una vulnerabilidad CRITICAL. Las HIGH se listan en el log pero no bloquean.
+  # una vulnerabilidad CRITICAL. Las HIGH no bloquean y se listan en el
+  # reporte semanal de dependencias (reporte-dependencias.yml).
   # Se instala el binario oficial con versión fija y checksum verificado, igual
   # que gitleaks (HT-16). Excepciones aceptadas: .trivyignore, con motivo.
   dependencias:
@@ -141,8 +188,6 @@ jobs:
           tar -xzf "$archivo" trivy
           sudo mv trivy /usr/local/bin/trivy
           rm -f "$archivo" checksums.txt
-      - name: Listar vulnerabilidades HIGH y CRITICAL (informativo)
-        run: trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 0 .
       - name: Fallar ante vulnerabilidades CRITICAL
         run: trivy fs --scanners vuln --severity CRITICAL --exit-code 1 --ignorefile .trivyignore .
 
@@ -157,7 +202,10 @@ jobs:
   sast:
     name: Seguridad (análisis estático)
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # En un PR solo se revisan los archivos cambiados (~1 min). La ejecución
+    # manual revisa todo el código: ~1275 s de CPU, unos 11 min en los runners
+    # de 2 núcleos del repositorio privado (medido el 07/12/2026).
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 20 || 8 }}
     container:
       image: semgrep/semgrep:1.184.0
     steps:
@@ -168,9 +216,9 @@ jobs:
         run: semgrep --test --metrics off --config .semgrep/nestjs.yml .semgrep/nestjs.ts
       - name: Semgrep
         env:
-          # PR: su base. Push: el commit anterior de la rama (un push nuevo trae
-          # solo ceros y se escanea sin bloquear, como workflow_dispatch).
-          BASE_SHA: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
+          # PR: solo bloquea lo que introduce el PR respecto de su base.
+          # Ejecución manual: escanea todo sin bloquear.
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           set -- --config p/javascript --config p/typescript --config p/nodejsscan --config p/react \
@@ -205,3 +253,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           CI_RESULTADOS: ${{ toJSON(needs) }}
         run: node scripts/ci/verificar-ejecucion.mjs
+      - name: Conservar resultado general y duración
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ci-general-${{ github.sha }}-${{ github.run_attempt }}
+          path: reportes/ci-general.json
+          retention-days: 30
+          if-no-files-found: error

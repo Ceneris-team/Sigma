@@ -1,10 +1,10 @@
 name: Contenedores HT-30
 
+# Prueba pesada (Docker y aplicación completa): solo en los PR a main.
+# Para probarla antes en otra rama, lanzarla a mano desde Actions.
 on:
   pull_request:
-  push:
-    branches: [main, develop, Ccasani]
-    paths-ignore: ['docs/**', '**/*.md']
+    branches: [main]
   workflow_dispatch:
 
 permissions:

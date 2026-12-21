@@ -268,7 +268,9 @@ export const FIXTURES: Record<string, Fixture> = {
   'POST /monitoreo/analisis-datos/revisar-detectores': { archivo: crowcon },
   'POST /monitoreo/dosimetria/extraer-pdf': { archivo: pdf('ht22.pdf') },
   'POST /monitoreo/sonometria/extraer-pdf': { archivo: pdf('ht22.pdf') },
-  'POST /monitoreo/vibracion-cv/extraer-pdf': { archivo: pdf('ht22.pdf') },
+  'POST /monitoreo/vibracion-plantilla/extraer-pdf': {
+    archivo: pdf('ht22.pdf'),
+  },
   'POST /uploads/portada-espacio': {
     archivo: () => ({
       buffer: Buffer.from(PNG_BASE64, 'base64'),

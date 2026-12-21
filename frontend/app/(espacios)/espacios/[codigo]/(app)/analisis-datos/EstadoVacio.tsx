@@ -34,6 +34,10 @@ export function FormatosAceptados() {
         <div>
           <dd>Volver a subir el mismo archivo no duplica lecturas.</dd>
         </div>
+        <div>
+          <dt className="font-medium text-[var(--lg-on-surface)]">Hanwei (.xls o .xlsx)</dt>
+          <dd>Columnas Serial Number, Operator, Location, Channel, Gas, Unit, Alarm, Value y Date. Fechas día/mes/año y hora del detector, sin desplazarlas. Si la serie no está disponible, debes seleccionar el detector. Los canales sin gas configurado y los datos inválidos se indican en el resultado, sin inventar mediciones.</dd>
+        </div>
       </dl>
     </Colapsable>
   );

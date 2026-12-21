@@ -244,7 +244,8 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
         ['2026-10-03', 'QA-0804', 'no_conforme'],
         ['2026-10-02', 'QA-0801', 'no_conforme'],
         ['2026-10-02', 'QA-0803', 'incompleta'],
-        ['2026-10-01', 'QA-0801', 'conforme'],
+        // SS-19: dos horas sin alarmas no bastan para el TWA (360 min).
+        ['2026-10-01', 'QA-0801', 'incompleta'],
         ['2026-10-01', 'QA-0802', 'con_alarmas'],
       ]);
     });
@@ -334,7 +335,7 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       await lecturas('CASI', '2026-10-01 08:00', 'H2S', 1, 25, { 5: 9.9 });
       const r = await servicio.jornadas({});
       expect(r.jornadas.map((j) => [j.equipo, j.estado])).toEqual([
-        ['CASI', 'conforme'],
+        ['CASI', 'incompleta'],
         ['TOCA', 'con_alarmas'],
       ]);
     });
@@ -351,7 +352,7 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       ]);
     });
 
-    it('60 min medidos bastan; 55 min dejan la jornada incompleta', async () => {
+    it('60 min permiten indicadores, pero 60 y 55 min no bastan para un TWA confiable', async () => {
       await lecturas('HORA', '2026-10-01 08:00', 'H2S', 1, 13); // 08:00–09:00
       await lecturas('CORTA', '2026-10-01 08:00', 'H2S', 1, 12); // 08:00–08:55
       const r = await servicio.jornadas({});
@@ -359,7 +360,7 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
         r.jornadas.map((j) => [j.equipo, j.estado, j.gasesIncompletos]),
       ).toEqual([
         ['CORTA', 'incompleta', ['H2S']],
-        ['HORA', 'conforme', []],
+        ['HORA', 'incompleta', ['H2S']],
       ]);
     });
 
@@ -416,7 +417,11 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
         await cx`INSERT INTO gas_lecturas (programa_id, equipo, gas, unidad, fecha_local, valor)
           VALUES (${programa}, 'LENTO', 'H2S', 'ppm', ${'2026-10-01 06:00'}::timestamp + ${i * 10} * interval '1 minute', 6)`;
       const [j] = (await servicio.jornadas({})).jornadas;
-      expect(j).toMatchObject({ estado: 'conforme', gasesTwaExcedido: [] });
+      expect(j).toMatchObject({
+        estado: 'incompleta',
+        gasesTwaExcedido: [],
+        gasesIncompletos: ['H2S'],
+      });
     });
   });
 
@@ -470,7 +475,7 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
         tipoLimite: null,
         porcentaje: null,
       });
-      expect(j.estado).toBe('conforme');
+      expect(j.estado).toBe('incompleta');
     });
   });
 
@@ -680,7 +685,7 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       });
       const r = await servicio.jornadas({});
       expect(r.jornadas.map((j) => [j.fecha, j.estado, j.alarmas])).toEqual([
-        ['2026-10-02', 'conforme', 0],
+        ['2026-10-02', 'incompleta', 0],
         ['2026-10-01', 'con_alarmas', 1],
       ]);
     });
@@ -779,7 +784,7 @@ describeBase('SIG-377 · HU-08 contra PostgreSQL', () => {
       const r = await servicio.jornadas({});
       expect(
         r.jornadas.map((j) => [j.equipo, j.fecha, j.estado, j.trabajador]),
-      ).toEqual([['MIO', '2026-10-01', 'conforme', 'Mío']]);
+      ).toEqual([['MIO', '2026-10-01', 'incompleta', 'Mío']]);
       expect([r.equipos, r.trabajadores, r.hasta]).toEqual([
         ['MIO'],
         ['Mío'],

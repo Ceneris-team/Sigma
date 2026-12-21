@@ -6,6 +6,7 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { ConfiguracionEspacioService } from './configuracion-espacio.service';
 import { ModulosActivosService } from './modulos-activos.service';
+import { comoTenant } from '../../db/contexto-rls';
 
 config({ quiet: true });
 const local =
@@ -20,8 +21,8 @@ describeBase(
     const esquema = 'qa_ht25_' + randomUUID().replaceAll('-', '');
     const tenantA = randomUUID(),
       tenantB = randomUUID(),
-      programaA = randomUUID(),
-      programaB = randomUUID();
+      programaA = tenantA,
+      programaB = tenantB;
     const owner = {
       sub: randomUUID(),
       rolNombre: 'owner',
@@ -63,7 +64,11 @@ describeBase(
         'CREATE TABLE programas (id uuid PRIMARY KEY, tenant_id uuid NOT NULL)',
       );
       flags = new ModulosActivosService(db as never);
-      servicio = new ConfiguracionEspacioService(new IdentidadService(db as never), db as never, flags);
+      servicio = new ConfiguracionEspacioService(
+        new IdentidadService(db as never),
+        db as never,
+        flags,
+      );
       const interno = servicio as unknown as {
         _programa(codigo: string): Promise<unknown>;
       };
@@ -93,11 +98,11 @@ describeBase(
           tenantA,
           'Tenant A',
           'estandar',
-          { otroAjuste: true },
+          JSON.stringify({ otroAjuste: true }),
           tenantB,
           'Tenant B',
           'estandar',
-          {},
+          JSON.stringify({}),
         ],
       );
       await cx.unsafe('INSERT INTO programas VALUES ($1, $2), ($3, $4)', [
@@ -156,7 +161,9 @@ describeBase(
       expect((await flags.activos(programaA)).has('cronograma')).toBe(true);
       await servicio.guardarPoliticaModulos('A', 'estandar', ['inicio'], owner);
       expect([...(await flags.activos(programaA))]).toEqual(['inicio']);
-      const nav = await servicio.navegacion('A', owner);
+      const nav = await comoTenant(tenantA, () =>
+        servicio.navegacion('A', owner),
+      );
       expect(nav.modulosActivos).toEqual(['inicio']);
       expect(nav.modulos.map((m) => m.clave)).toEqual(['inicio']);
       await servicio.guardarPoliticaModulos(

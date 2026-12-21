@@ -14,7 +14,7 @@ import { anclaNativa } from './ancla-imagen.util';
 
 /**
  * Exporta la cadena de Iluminación de Cerro Verde en el formato oficial
- * CEN.SN-01. La plantilla `templates/cadena-iluminacion-cv.xlsx` se derivó
+ * CEN.SN-01. La plantilla `templates/cadena-iluminacion-plantilla.xlsx` se derivó
  * de un Excel real emitido por el cliente
  * (`14.05_IL-01_C1 Produccion Segura_Laboratorio Metalúrgico C1.xlsx`),
  * vaciando las celdas de dato y dejando 40 filas de resultado (13..52) —
@@ -130,11 +130,11 @@ function colorearEstado(cell: ExcelJS.Cell, estado: string) {
   cell.font = { ...(cell.font ?? {}), color: { argb: color.fuente } };
 }
 
-const PLANTILLA = 'cadena-iluminacion-cv.xlsx';
+const PLANTILLA = 'cadena-iluminacion-plantilla.xlsx';
 
 @Injectable()
-export class IluminacionCvExportService {
-  private readonly logger = new Logger(IluminacionCvExportService.name);
+export class IluminacionPlantillaExportService {
+  private readonly logger = new Logger(IluminacionPlantillaExportService.name);
 
   constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) {}
 

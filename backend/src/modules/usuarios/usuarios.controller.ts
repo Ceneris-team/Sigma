@@ -16,7 +16,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../upload/multipart-seguro';
 import type { Response } from 'express';
 import { LIMITE_EXCEL_CATALOGO } from '../catalogos/libro-catalogos';
 import { Roles } from '../auth/decorators/roles.decorator';

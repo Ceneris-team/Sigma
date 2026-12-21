@@ -21,7 +21,7 @@
  * Fabricante del detector cuyo export se importó. Cada valor tiene su parser
  * en `analisis-datos-parsers.ts`, que no compila si falta alguno.
  */
-export type OrigenLecturas = 'blackline' | 'crowcon';
+export type OrigenLecturas = 'blackline' | 'crowcon' | 'hanwei';
 
 /**
  * Cuál de los exports de la consola es el archivo. No es una etiqueta
@@ -37,6 +37,7 @@ export type TipoExport =
   | 'pivot-promedio'
   | 'pivot-twa'
   | 'crowcon'
+  | 'hanwei'
   | 'desconocido';
 
 /** Qué cubre cada tipo de export. Es lo que el checklist compara. */
@@ -1146,3 +1147,26 @@ export interface RespuestaChat {
   /** Cómo queda la IA tras esta respuesta: quién atiende la siguiente y cuánto le queda. */
   ia: EstadoIA;
 }
+
+// ── Jornadas agrupadas (HT-06) ───────────────────────────────────────────────
+
+/** Parámetros de GET /jornadas/agrupadas; los valida `validarAgrupacion`. */
+export interface ConsultaAgrupacionJornadas {
+  desde: string;
+  hasta: string;
+  agrupacion?: 'dia' | 'turno';
+  inicioTurno?: string;
+  horasTurno?: number;
+  equipo?: string;
+  gas?: string;
+}
+
+export type GrupoJornada = {
+  equipo: string;
+  inicio: string;
+  fin: string;
+  primeraLectura: string;
+  ultimaLectura: string;
+  lecturas: number;
+  gases: string[];
+};

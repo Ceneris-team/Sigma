@@ -14,7 +14,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 /**
  * Exporta la cadena de Arsénico de Cerro Verde en el formato oficial
- * CEN.DS-01.1 v1. La plantilla `templates/cadena-arsenico-cv.xlsx` se derivó
+ * CEN.DS-01.1 v1. La plantilla `templates/cadena-arsenico-plantilla.xlsx` se derivó
  * celda por celda del Excel emitido real
  * `25.06_AS-01_Desarrollo Metalurgico_Tecnico Metalurgia_68562.xlsx`, vaciando
  * solo las celdas de dato (139 fusiones y todos los rótulos intactos, fotos del
@@ -153,7 +153,7 @@ const IMAGENES = {
   ] as (Ancla & { leyenda: string | null })[],
 };
 
-const PLANTILLA = 'cadena-arsenico-cv.xlsx';
+const PLANTILLA = 'cadena-arsenico-plantilla.xlsx';
 
 @Injectable()
 export class ArsenicoExportService {

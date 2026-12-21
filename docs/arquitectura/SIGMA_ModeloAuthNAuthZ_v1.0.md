@@ -27,7 +27,7 @@ se documentan como diseño objetivo, marcados «propuesto».
 |---|---|---|
 | Almacenamiento de contraseña | `bcrypt`, solo el hash en `usuarios.password_hash` | Costo 12 |
 | Bloqueo por cuenta | `bloqueo-login.ts`: suma `intentos_fallidos`; al llegar al máximo fija `bloqueado_hasta`. No corta sesiones ya abiertas | 5 intentos → 15 min |
-| Límite por IP | `limite-login.ts` (`LOGIN_LIMITE_IP`, `LOGIN_VENTANA_SEG`; `0` lo apaga) | 30 intentos / 60 s |
+| Límite por IP | `limite-login.ts` (`LOGIN_LIMITE_IP`, `LOGIN_VENTANA_SEG`; `0` lo apaga). Con `REDIS_URL` el conteo es compartido entre instancias (`limite-login-redis.ts`, SS-274); sin ella, en memoria del proceso | 30 intentos / 60 s |
 | Recuperación | `recuperacion-contrasena.ts`: token aleatorio, se guarda su SHA-256 en `usuarios.token_reset` con caducidad; al restablecer se revocan todas las sesiones | Envío por SMTP (INT-04) |
 | Invitación | `invitaciones_organizacion`: token con hash SHA-256, 72 h, de un solo uso, revocable; al aceptar se crea la membresía con el rol invitado | |
 

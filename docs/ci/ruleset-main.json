@@ -1,0 +1,46 @@
+{
+  "name": "Proteccion main (CI completo)",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["refs/heads/main"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": false,
+        "require_last_push_approval": true,
+        "required_review_thread_resolution": true
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          { "context": "Backend (lint, tipos, pruebas y build)", "integration_id": 15368 },
+          { "context": "Frontend (lint, tipos, pruebas y build)", "integration_id": 15368 },
+          { "context": "Seguridad (dependencias críticas)", "integration_id": 15368 },
+          { "context": "Seguridad (análisis estático)", "integration_id": 15368 },
+          { "context": "CI aprobado", "integration_id": 15368 },
+          { "context": "HT-22 (aislamiento entre organizaciones)", "integration_id": 15368 },
+          { "context": "gitleaks", "integration_id": 15368 },
+          { "context": "archivos-operativos", "integration_id": 15368 },
+          { "context": "Construcción, secretos y arranque local", "integration_id": 15368 },
+          { "context": "pertenencia", "integration_id": 15368 },
+          { "context": "pdf", "integration_id": 15368 },
+          { "context": "paridad", "integration_id": 15368 }
+        ]
+      }
+    }
+  ],
+  "bypass_actors": []
+}

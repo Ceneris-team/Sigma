@@ -6,6 +6,7 @@ import type {
 import type { ParserDetector } from './analisis-datos-parser';
 import { parserBlackline } from './analisis-datos-parser-blackline';
 import { parserCrowcon } from './analisis-datos-parser-crowcon';
+import { parserHanwei } from './analisis-datos-parser-hanwei';
 
 /**
  * Registro de parsers por fabricante (HT-88). Es el único sitio del backend
@@ -31,7 +32,7 @@ import { parserCrowcon } from './analisis-datos-parser-crowcon';
  * el parser por defecto y acepta cualquier cosa, para que un archivo
  * irreconocible reciba su mensaje de "no tiene lecturas" y no un genérico.
  */
-export const PARSERS = [parserCrowcon, parserBlackline] as const;
+export const PARSERS = [parserHanwei, parserCrowcon, parserBlackline] as const;
 
 // Comprobaciones de compilación: cada origen y cada tipo de export (salvo
 // `desconocido`) tienen dueño en `PARSERS`. Si se añade uno al contrato sin

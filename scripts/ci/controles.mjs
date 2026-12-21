@@ -7,8 +7,34 @@ export const JOBS_CI = Object.freeze({
 export const CHECK_CI = "CI aprobado";
 export const LIMITE_SEGUNDOS = 600;
 
-/** Los jobs cancelados, omitidos, repetidos o sin tiempos válidos nunca aprueban. */
-export function evaluarEjecucion(jobs, resultados, ahora = Date.now()) {
+// Archivos que no se compilan, no se prueban y ningún test lee: documentos de
+// docs/ y de backend/qa/ (informes, evidencias, capturas) y cualquier .md.
+// Los .json, .ts, .mjs, etc. de esas carpetas SÍ cuentan como código: hay
+// pruebas que leen JSON de docs/ y tsc compila los .ts de backend/qa/.
+const DOCUMENTO = /\.(md|pdf|png|jpe?g|gif|webp|docx|xlsx|pptx|txt|html|csv|patch)$/i;
+
+/** true solo si TODOS los archivos son documentos; una lista vacía o rara, false. */
+export function esSoloDocumentacion(archivos) {
+  if (!Array.isArray(archivos) || archivos.length === 0) return false;
+  return archivos.every(
+    (f) =>
+      typeof f === "string" &&
+      (/\.md$/i.test(f) ||
+        (/^(docs|backend\/qa)\//.test(f) && DOCUMENTO.test(f))),
+  );
+}
+
+/**
+ * Los jobs cancelados, omitidos, repetidos o sin tiempos válidos nunca aprueban.
+ * La meta de duración se exige salvo que `exigirDuracion` sea false: en la
+ * ejecución manual Semgrep revisa todo el código y la duración solo se informa.
+ */
+export function evaluarEjecucion(
+  jobs,
+  resultados,
+  ahora = Date.now(),
+  { exigirDuracion = true } = {},
+) {
   if (
     !Array.isArray(jobs) ||
     !resultados ||
@@ -46,9 +72,15 @@ export function evaluarEjecucion(jobs, resultados, ahora = Date.now()) {
     throw new Error("Fin de ejecución inválido.");
   const duracionSegundos = (fin - Math.min(...comienzos)) / 1000;
   return {
-    estado: duracionSegundos < LIMITE_SEGUNDOS ? "PASA" : "NO_PASA_DURACION",
+    estado:
+      duracionSegundos < LIMITE_SEGUNDOS
+        ? "PASA"
+        : exigirDuracion
+          ? "NO_PASA_DURACION"
+          : "PASA_SIN_META_DURACION",
     duracionSegundos,
     limiteSegundos: LIMITE_SEGUNDOS,
+    metaDuracion: exigirDuracion ? "EXIGIDA" : "INFORMATIVA",
     medicion: puerta?.status === "completed" ? "FINAL" : "HASTA_DECISION_CI",
     controles: Object.keys(JOBS_CI),
   };

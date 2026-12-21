@@ -1,3 +1,4 @@
+import { ALMACENAMIENTO_FIXTURE } from '../../../test/almacenamiento-fixture';
 import { randomUUID } from 'node:crypto';
 import { ConflictException, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -57,7 +58,7 @@ describeSql('HU-39 · plantillas y extracción de un PDF en PostgreSQL', () => {
         );
         const testing = await Test.createTestingModule({
           controllers: [PlantillasExtraccionPdfController],
-          providers: [{ provide: PlantillasExtraccionPdfService, useValue: service }],
+          providers: [ ALMACENAMIENTO_FIXTURE,{ provide: PlantillasExtraccionPdfService, useValue: service }],
         }).compile();
         const app = testing.createNestApplication();
         app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));

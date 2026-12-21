@@ -11,7 +11,10 @@ import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import * as ExcelJS from 'exceljs';
 import { parsearExcel } from './importacion/parsers/analisis-datos-parser-blackline';
-import { REFERENCIA_SSO, NORMAS_GASES } from './umbrales/analisis-datos-umbrales';
+import {
+  REFERENCIA_SSO,
+  NORMAS_GASES,
+} from './umbrales/analisis-datos-umbrales';
 import {
   AnalisisDatosService,
   faltantesBlackline,
@@ -390,9 +393,10 @@ const rutas = Object.getOwnPropertyNames(proto).filter(
 );
 
 describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () => {
-  it('los 29 endpoints incluyen identificación, originales, catálogo, flota, configuración y veredicto por jornada', () => {
+  it('los 31 endpoints incluyen identificación, originales, catálogo, flota, configuración y veredicto por jornada', () => {
     console.log('    endpoints:', rutas.join(', '));
-    expect(rutas.length).toBe(29);
+    expect(rutas.length).toBe(31);
+    expect(rutas).toContain('desactivarDetectorDuplicado');
     // HU-08: el veredicto por jornada hereda el permiso de lectura de la clase.
     expect(rutas).toContain('jornadas');
     expect(permisoDe(proto.jornadas)).toBeUndefined();

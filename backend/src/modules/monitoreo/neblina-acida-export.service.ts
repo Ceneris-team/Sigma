@@ -14,7 +14,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 /**
  * Exporta la cadena de Ácido Sulfúrico (Neblinas Ácidas) de Cerro Verde en el
- * formato oficial del cliente. La plantilla `templates/cadena-neblina-acida-cv.xlsx`
+ * formato oficial del cliente. La plantilla `templates/cadena-neblina-acida-plantilla.xlsx`
  * se derivó celda por celda del Excel emitido real
  * `30.07_NAC-01_Laboratorio Quimico y Caracterizacion_Supervisor Mantenimiento
  * Mecánico_66798.xlsx` (compartido 2026-08-12), vaciando solo las celdas de
@@ -131,7 +131,7 @@ const IMAGENES = {
 };
 
 const MAX_FOTOS_AMBIENTE = 4;
-const PLANTILLA = 'cadena-neblina-acida-cv.xlsx';
+const PLANTILLA = 'cadena-neblina-acida-plantilla.xlsx';
 
 /**
  * Reparte un ancla en N cajas iguales a lo ancho, por PUNTOS visibles de

@@ -1,3 +1,4 @@
+import { prepararCalculosFicha } from './calculos-ficha.util';
 import {
   BadRequestException,
   Inject,
@@ -177,10 +178,24 @@ export class MonitoreoVibracionPlantillaService {
 
     // Se persiste la deducida: sin esto, una ficha sincronizada desde campo
     // saldría con SUPERINTENDENCIA en blanco en el PDF y el Excel.
-    const datosAgente = {
+    const datosCapturados = {
       ...dto.datosAgente,
       ...(superintendenciaSap ? { superintendencia: superintendenciaSap } : {}),
     };
+    const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
+      this.db,
+      {
+        fichaId: dto.fichaId,
+        agenteId: dto.agenteId,
+        proyectoId: dto.proyectoId,
+        datosAgente: datosCapturados,
+      },
+    );
+
+    const valorTwaCalculado =
+      ['X', 'Y', 'Z']
+        .map((eje) => datosAgente['aeq8Eje' + eje])
+        .find((v): v is number => typeof v === 'number') ?? dto.valorTwa;
 
     const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['nivelAccion'];
     const limiteNum =
@@ -192,7 +207,7 @@ export class MonitoreoVibracionPlantillaService {
           : undefined);
 
     let superaLimite = dto.superaLimite ?? false;
-    const valorRef = dto.valorTwa ?? dto.valorMax;
+    const valorRef = valorTwaCalculado ?? dto.valorMax;
     if (
       limiteNum != null &&
       !Number.isNaN(limiteNum) &&
@@ -216,6 +231,7 @@ export class MonitoreoVibracionPlantillaService {
       personalId: dto.personalId ?? null,
       vinculacionTipo: 'trabajador' as const,
       datosAgente,
+      agenteVersionId,
       equipoId: null,
       agenteId: dto.agenteId,
       fechaCampo: dto.fechaCampo,
@@ -228,7 +244,7 @@ export class MonitoreoVibracionPlantillaService {
       valorMin: dto.valorMin?.toString() ?? null,
       valorMax: dto.valorMax?.toString() ?? null,
       valorPico: dto.valorPico?.toString() ?? null,
-      valorTwa: dto.valorTwa?.toString() ?? null,
+      valorTwa: valorTwaCalculado?.toString() ?? null,
       unidad: 'm/s²',
       limitePermisible:
         limiteNum != null && !Number.isNaN(limiteNum)
@@ -310,7 +326,7 @@ export class MonitoreoVibracionPlantillaService {
     }
 
     // `cadenasCustodia` (con su propio PDF "ficha de campo") es exclusivo de
-    // San Martín — Cerro Verde exporta con `VibracionCvExportService`/`VibracionCvPdfExportService`
+    // San Martín — Cerro Verde exporta con `VibracionPlantillaExportService`/`VibracionPlantillaPdfExportService`
     // a partir de `codigoCadena`, sin usar esta tabla en absoluto. Generarla para CV
     // no solo era trabajo desperdiciado: `CadenasCustodiaService.generarDesdeFicha`
     // usa `pdfService.generar()` (el motor de SM) para cualquier agente que no sea

@@ -6,6 +6,7 @@ import { procesarPdf } from './procesar';
 import { renderizarHtml, documentoHtml, cerrarNavegadorPdf } from './html';
 import { basePlantilla } from '../modules/plantillas-entregables/plantilla.model';
 import type { SolicitudPdf } from './contrato';
+import { ejecutarEnWorkerPdf } from './contexto';
 const suite =
   process.env.HT44_CHROMIUM_TEST === 'true' ? describe : describe.skip;
 const sobre = (
@@ -38,16 +39,18 @@ suite(
         const address = server.address() as { port: number };
         const png =
           'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
-        const pdf = await renderizarHtml(
-          documentoHtml(
-            'Prueba',
-            '<img src="http://127.0.0.1:' +
-              address.port +
-              '/no"><img src="data:image/png;base64,' +
-              png +
-              '"><script>fetch("http://127.0.0.1:' +
-              address.port +
-              '/script")</script>',
+        const pdf = await ejecutarEnWorkerPdf(() =>
+          renderizarHtml(
+            documentoHtml(
+              'Prueba',
+              '<img src="http://127.0.0.1:' +
+                address.port +
+                '/no"><img src="data:image/png;base64,' +
+                png +
+                '"><script>fetch("http://127.0.0.1:' +
+                address.port +
+                '/script")</script>',
+            ),
           ),
         );
         expect(peticiones).toBe(0);

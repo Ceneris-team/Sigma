@@ -1,7 +1,7 @@
 # HT-18 · Respaldos con PITR y prueba de restauración
 
 Tarea: SS-34 (HT-18). Subtareas: SS-109 (T01), SS-110 (T02), SS-111 (T03), QA SS-262.
-Fecha: 2026-12-01. Estado: **archivado continuo y respaldo base ACTIVOS en producción desde el 01/12/2026 (22:02 UTC), con autorización de DevSecOps; la restauración de prueba desde el bucket se hizo el 02/12/2026 (SS-111); falta la alerta de archivado.**
+Fecha: 2026-12-01. Estado: **archivado continuo y respaldo base ACTIVOS en producción desde el 01/12/2026 (22:02 UTC), con autorización de DevSecOps; la restauración de prueba desde el bucket se hizo el 02/12/2026 (SS-111) y el simulacro de RPO/RTO el 03/12/2026: RPO 2 min 10 s y RTO 20 s; falta la alerta de archivado.**
 
 ## Metas (SAD · Q-03 y Q-04 · RNF-04)
 
@@ -131,4 +131,27 @@ Después de la prueba se eliminaron el perfil `[restauracion]` del servidor, el 
 
 Alcance de la prueba: se restauró hasta el último WAL archivado, sin elegir un instante; el punto en el tiempo se probó en el ensayo local (`ensayo-pitr.sh`). Los avisos `could not change directory to "/home/ubuntu"` y `A lone zero block` son inofensivos. La restauración se repite cada trimestre (HT-18-T03): se crea otra credencial de lectura temporal y se borra al terminar.
 
-**Pendiente:** alerta de archivado (HT-27) y medir el RPO real. Con la base sin cambios no se genera WAL, así que «5 minutos sin WAL» daría falsas alarmas: conviene alertar por `failed_count > 0` o por un WAL pendiente que no sube.
+## Simulacro de RPO y RTO (SS-111 · CP-205 · 03/12/2026)
+
+Mide las metas desde un incidente simulado. Para no tocar los datos de Sigma, la carga se simula con una tabla de marcas de tiempo en la base `postgres` del servidor (`drill_ht18`, borrada al terminar): una fila cada 10 s durante 8 minutos. En el instante del incidente se dejan de escribir filas y se restaura desde S3 en el clúster aparte (5433), como si el servidor se hubiera perdido. `restaurar-prueba-s3.sh` imprime la hora de inicio, la hora en que la copia queda disponible y, con `SQL_PUNTO`, el último dato recuperado.
+
+```bash
+sudo -u postgres psql -d postgres -c "create table if not exists drill_ht18 (id serial primary key, ts timestamptz not null default clock_timestamp())"
+sudo -u postgres env PGTZ=UTC bash -c 'cd /tmp; for i in $(seq 1 48); do psql -qAt -d postgres -c "insert into drill_ht18 default values"; sleep 10; done; echo "INCIDENTE (UTC): $(date -u +%FT%TZ)"; SQL_PUNTO="select max(ts) from drill_ht18" /opt/sigma-respaldos/restaurar-prueba-s3.sh'
+sudo -u postgres psql -d postgres -c "drop table drill_ht18"
+```
+
+| Dato | Valor (UTC) |
+|---|---|
+| Incidente simulado | 2026-12-03 21:11:50 |
+| Último dato escrito antes del incidente | 21:11:40.4 |
+| Último punto recuperado desde S3 | 21:09:39.8 |
+| Copia disponible (fuera de recuperación) | 21:12:10 |
+| **RPO** = incidente − último punto recuperado | **130 s (2 min 10 s)** frente a 900 s |
+| **RTO** = copia disponible − incidente | **20 s** frente a 14400 s |
+
+Verificación de la copia: 4 bases, 83 tablas y 22 usuarios en `sigma_db` iguales a producción, y admite escritura.
+
+Cómo leerlo: se perdieron los 2 minutos de escrituras que aún estaban en el WAL sin archivar; con `archive_timeout = 300` el peor caso es de unos 5 minutos, dentro de los 15. El RTO es el de la base: no incluye detectar el incidente ni apuntar la aplicación a la copia (cambiar `DATABASE_URL` y reiniciar), pasos manuales de minutos que caben con holgura en las 4 h. La credencial de lectura temporal se creó para el simulacro y se borró al terminar.
+
+**Pendiente:** alerta de archivado (HT-27). Con la base sin cambios no se genera WAL, así que «5 minutos sin WAL» daría falsas alarmas: conviene alertar por `failed_count > 0` o por un WAL pendiente que no sube.

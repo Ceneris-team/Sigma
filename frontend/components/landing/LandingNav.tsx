@@ -22,6 +22,11 @@ export function LandingNav() {
           boton.current?.focus();
         }
       }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setAbierto(false);
+        }
+      }}
     >
       <a
         href="#inicio"
@@ -40,6 +45,14 @@ export function LandingNav() {
           SIGMA<small>POR CENERIS</small>
         </span>
       </a>
+      <Link
+        className={styles.mobileAccess}
+        href="/login"
+        aria-label="Ingresar a SIGMA"
+        onClick={() => setAbierto(false)}
+      >
+        Ingresar
+      </Link>
       <button
         ref={boton}
         className={styles.menuToggle}
@@ -47,7 +60,7 @@ export function LandingNav() {
         aria-expanded={abierto}
         aria-controls="menu-landing"
         aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
-        onClick={() => setAbierto(!abierto)}
+        onClick={() => setAbierto((actual) => !actual)}
       >
         {abierto ? (
           <IconX size={23} aria-hidden />

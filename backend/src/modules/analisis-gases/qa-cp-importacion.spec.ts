@@ -348,7 +348,8 @@ describeBase('QA · entrada de datos de Análisis de Datos', () => {
       expect(fila).toEqual({
         minimo: 19.5,
         maximo: 23.5,
-        fuente_norma: 'SSOst0026 6.1.5.A',
+        fuente_norma:
+          'SSOst0026 §6.1.5.A: mínimo de oxígeno; fuente del límite máximo de oxígeno pendiente de validación',
         minimo_equipo: O2_LOW_EQUIPO,
       });
     });

@@ -1,6 +1,6 @@
 import { IdentidadService } from '../identidad/identidad.service';
 import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../upload/multipart-seguro';
 import type { Response } from 'express';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import { ROLES_GESTION_CATALOGOS } from '../../db/rbac-catalogo';

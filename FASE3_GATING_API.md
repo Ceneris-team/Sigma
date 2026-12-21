@@ -5,13 +5,33 @@ Un endpoint de un módulo apagado en el programa de la petición responde **403*
 Esto aplica también al owner. Con varias claves, el endpoint pasa si al menos una está encendida. El decorador de un método
 manda sobre el del controlador.
 
-Los módulos encendidos de cada programa se cachean en memoria durante 30 s (`ModulosActivosService`). El panel invalida
-la caché al encender o apagar un módulo, así que el cambio se nota en la siguiente petición.
+`ModulosActivosService` calcula los módulos efectivos de cada programa con sus flags, el plan de la organización y las dependencias. La visibilidad por rol se guarda en caché durante 30 s. El panel invalida esa caché cuando cambia la configuración.
 
 **HT-03 (permisos por rol):** el mismo guard exige además que el módulo sea visible para el rol de quien llama
 (`programa_rol_modulos`); si no, 403 con `moduloNoPermitido: [...]`. Con varias claves basta una encendida y visible.
 Solo restringe una fila con `visible = false`; el owner no se restringe; un híbrido vigente cuenta con el rol prestado.
 El proxy del frontend da 404 en la ruta de un módulo que no está en el menú del usuario.
+
+**HT-01 (SS-13) · Acceso a gases.** Todas las rutas de `/monitoreo/analisis-datos`
+requieren `analisis_datos` en el espacio de la petición. En la web, el proxy vuelve
+a comprobar el acceso en cada navegación al análisis de gases. Cuando la
+respuesta incluye `modulosActivos`, el módulo debe estar activo y visible. Una
+denegación lleva a la página 404 y, si el API no responde, el proxy devuelve 503.
+
+Para reproducir la comprobación automatizada, ejecuta lo siguiente desde
+`backend` con `DATABASE_URL` apuntando a PostgreSQL de pruebas y las dependencias
+de `frontend` instaladas. La suite crea y elimina su propio esquema.
+
+```powershell
+$env:QA_EXIGIR_FRONTEND = '1'
+npx jest --runInBand --runTestsByPath src/common/guards/modulo-activo.guard.spec.ts src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts src/modules/analisis-gases/ht03-pagina-acceso.spec.ts
+```
+
+En la revisión manual, abre **Análisis de datos** en un espacio habilitado.
+Desactiva el módulo desde administración y vuelve a abrir la ruta con la misma
+sesión. El acceso directo debe llevar a la página 404. Con una sesión autorizada,
+`GET /monitoreo/analisis-datos/resumen` debe pasar de 200 a 403 cuando se apaga
+el módulo.
 
 **Cubiertos: 337 de 393 endpoints.** Los 56 restantes no son de ningún módulo desactivable (grupo 1, abajo).
 

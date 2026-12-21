@@ -32,8 +32,8 @@ import { SonometriaPdfService } from './sonometria-pdf.service';
 import { DosimetriaExportService } from './dosimetria-export.service';
 import { DosimetriaPdfExportService } from './dosimetria-pdf-export.service';
 import { VibracionPdfExtraccionService } from './vibracion-pdf-extraccion.service';
-import { VibracionCvExportService } from './vibracion-cv-export.service';
-import { VibracionCvPdfExportService } from './vibracion-cv-pdf-export.service';
+import { VibracionPlantillaExportService } from './vibracion-plantilla-export.service';
+import { VibracionPlantillaPdfExportService } from './vibracion-plantilla-pdf-export.service';
 import { HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 import { BaseDatosService } from './base-datos.service';
@@ -51,8 +51,8 @@ import { NeblinaAcidaExportService } from './neblina-acida-export.service';
 import { NeblinaAcidaPdfExportService } from './neblina-acida-pdf-export.service';
 import { MetalesPesadosExportService } from './metales-pesados-export.service';
 import { MetalesPesadosPdfExportService } from './metales-pesados-pdf-export.service';
-import { IluminacionCvExportService } from './iluminacion-cv-export.service';
-import { IluminacionCvPdfExportService } from './iluminacion-cv-pdf-export.service';
+import { IluminacionPlantillaExportService } from './iluminacion-plantilla-export.service';
+import { IluminacionPlantillaPdfExportService } from './iluminacion-plantilla-pdf-export.service';
 import { GasesVocExportService } from './gases-voc-export.service';
 import { GasesVocPdfExportService } from './gases-voc-pdf-export.service';
 import { GasesSo2H2sExportService } from './gases-so2-h2s-export.service';
@@ -61,8 +61,8 @@ import { AcidoInorganicoVolatilExportService } from './acido-inorganico-volatil-
 import { AcidoInorganicoVolatilPdfExportService } from './acido-inorganico-volatil-pdf-export.service';
 import { GasesVocBlacklineExportService } from './gases-voc-blackline-export.service';
 import { GasesVocBlacklinePdfExportService } from './gases-voc-blackline-pdf-export.service';
-import { SonometriaCvExportService } from './sonometria-cv-export.service';
-import { SonometriaCvPdfExportService } from './sonometria-cv-pdf-export.service';
+import { SonometriaPlantillaExportService } from './sonometria-plantilla-export.service';
+import { SonometriaPlantillaPdfExportService } from './sonometria-plantilla-pdf-export.service';
 import { VersionAgenteExportService } from './version-agente-export.service';
 import { PlantillasExtraccionPdfController } from './plantillas-extraccion-pdf.controller';
 import { PlantillasExtraccionPdfService } from './plantillas-extraccion-pdf.service';
@@ -110,8 +110,8 @@ import { PlantillasExtraccionPdfService } from './plantillas-extraccion-pdf.serv
     ExportacionExcelService,
     DosimetriaPdfExportService,
     VibracionPdfExtraccionService,
-    VibracionCvExportService,
-    VibracionCvPdfExportService,
+    VibracionPlantillaExportService,
+    VibracionPlantillaPdfExportService,
     PolvoExportService,
     PolvoPdfExportService,
     ArsenicoExportService,
@@ -124,8 +124,8 @@ import { PlantillasExtraccionPdfService } from './plantillas-extraccion-pdf.serv
     NeblinaAcidaPdfExportService,
     MetalesPesadosExportService,
     MetalesPesadosPdfExportService,
-    IluminacionCvExportService,
-    IluminacionCvPdfExportService,
+    IluminacionPlantillaExportService,
+    IluminacionPlantillaPdfExportService,
     GasesVocExportService,
     GasesVocPdfExportService,
     GasesSo2H2sExportService,
@@ -134,8 +134,8 @@ import { PlantillasExtraccionPdfService } from './plantillas-extraccion-pdf.serv
     AcidoInorganicoVolatilPdfExportService,
     GasesVocBlacklineExportService,
     GasesVocBlacklinePdfExportService,
-    SonometriaCvExportService,
-    SonometriaCvPdfExportService,
+    SonometriaPlantillaExportService,
+    SonometriaPlantillaPdfExportService,
   ],
   exports: [
     MonitoreoService,

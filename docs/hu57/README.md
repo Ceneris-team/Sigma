@@ -45,3 +45,31 @@ Resultados: cinco comprobaciones HTTP aprobadas; ESLint sin errores; construcci�
 - [Tableta](evidencias/tableta.jpg).
 
 Esta entrega es local. No publica el sitio en producción ni modifica Jira. Los cambios previos de HU-56 se conservan en la misma rama.
+
+## SS-48 · Revisión de la landing para clientes
+
+La página pública conserva Inicio, Funcionalidades, Beneficios y Contacto. En
+celular, el botón **Ingresar** queda visible en la cabecera con el menú cerrado.
+El menú se puede desplazar en pantallas bajas. Al elegir una sección el menú se
+cierra y el foco pasa a esa sección. Escape cierra el menú y devuelve el foco al
+botón que lo abrió.
+
+Con el frontend en ejecución y las dependencias del backend instaladas, ejecuta
+desde la raíz del repositorio:
+
+```powershell
+$env:SS48_BROWSER_CHANNEL = 'msedge'
+node scripts/qa/ss48-landing.mjs http://127.0.0.1:3000
+node scripts/qa/hu57-smoke.mjs http://127.0.0.1:3000
+```
+
+La prueba de navegador recorre las cuatro secciones, comprueba el menú móvil con
+teclado y verifica que **Ingresar a SIGMA** abre el formulario en `/login`.
+El informe y las capturas quedan en `.artifacts/ss48/`. Si no se configura el
+canal de Edge, la prueba usa el Chromium instalado por Playwright.
+
+El 18 de diciembre de 2026 pasaron las cinco comprobaciones HTTP y los cinco
+escenarios de Edge. Se probaron escritorio (1440 × 900), tableta (768 × 1024),
+celular (390 × 844), celular estrecho (320 × 640) y celular horizontal
+(667 × 260). El alcance de la comprobación de acceso fue abrir el formulario
+de inicio de sesión.

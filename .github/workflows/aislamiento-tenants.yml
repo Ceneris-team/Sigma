@@ -1,14 +1,17 @@
 name: HT-22 Aislamiento entre organizaciones
 
+# Control crítico: corre en los PR a develop y a main (no en push, el PR ya lo cubrió).
 on:
-  push:
-    branches: [main, develop, jorge]
   pull_request:
-    branches: [main, develop, jorge]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ht22-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   aislamiento-tenants:
@@ -37,13 +40,25 @@ jobs:
       TZ: America/Lima
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+        with:
+          # alcance.mjs compara el commit de fusión del PR con su primer padre.
+          fetch-depth: 2
+      # Un PR solo de documentos (docs/, backend/qa/ o .md) termina en verde sin
+      # levantar la aplicación. Ver scripts/ci/alcance.mjs.
+      - name: ¿El PR cambia código?
+        id: alcance
+        working-directory: .
+        run: node scripts/ci/alcance.mjs
+      - if: steps.alcance.outputs.codigo == 'true'
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - run: npm ci
+      - if: steps.alcance.outputs.codigo == 'true'
+        run: npm ci
       - name: Preparar esquema y rol restringido
+        if: steps.alcance.outputs.codigo == 'true'
         run: |
           npm run db:migrate
           export SIGMA_APP_DB_PASSWORD="$(openssl rand -hex 24)"
@@ -51,11 +66,13 @@ jobs:
           npm run db:rol-app
           echo "SIGMA_APP_DB_PASSWORD=$SIGMA_APP_DB_PASSWORD" >> "$GITHUB_ENV"
       - name: Verificar aislamiento de todas las rutas registradas
+        if: steps.alcance.outputs.codigo == 'true'
         run: npm run test:ht22
       - name: Guardar inventario y resultados
-        if: always()
+        if: always() && steps.alcance.outputs.codigo == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ht22-aislamiento-tenants
           path: backend/reportes/ht22/
           if-no-files-found: warn
+          retention-days: 14

@@ -8,6 +8,13 @@ x-backend: &backend
     target: runtime
 
 services:
+  clamav:
+    image: clamav/clamav:stable
+    volumes:
+      - antivirus:/var/lib/clamav
+    # Solo la red interna de Compose; no publicar 3310 en Internet.
+    restart: unless-stopped
+
   local-secrets:
     <<: *backend
     command: ["node", "docker/create-local-secrets.cjs"]
@@ -78,11 +85,14 @@ services:
       COOKIE_SECURE: "false" # Solo loopback local HTTP. En despliegues HTTPS debe ser true.
       CORS_ORIGINS: http://localhost:${SIGMA_WEB_PORT:-3000},http://127.0.0.1:${SIGMA_WEB_PORT:-3000}
       REDIS_URL: redis://redis:6379
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: '3310'
     ports:
       - "127.0.0.1:${SIGMA_API_PORT:-3001}:3001"
     volumes:
       - secrets:/run/sigma-secrets:ro
       - uploads:/app/uploads
+      - cuarentena:/app/.sigma-quarantine
     tmpfs: [/tmp]
     depends_on:
       bootstrap:
@@ -90,6 +100,8 @@ services:
       pdf-worker:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      clamav:
         condition: service_healthy
     read_only: true
     cap_drop: [ALL]
@@ -141,6 +153,8 @@ services:
     security_opt: ["no-new-privileges:true"]
 
 volumes:
+  antivirus:
+  cuarentena:
   database:
   redis:
   uploads:

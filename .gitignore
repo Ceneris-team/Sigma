@@ -3,7 +3,7 @@
 #################################
 node_modules
 /backend/docker/generated/
-/.artifacts/ht30/
+/.artifacts/
 **/node_modules
 
 #################################
@@ -105,6 +105,8 @@ backend/qa/**/*.png
 backend/qa/**/*.html
 /.artifacts/hu29/
 /.artifacts/hu26/
+/.artifacts/ss50/
+/.artifacts/ss55/
 
 # Archivos de bloqueo de Office (Excel/Word abiertos)
 ~$*
@@ -116,4 +118,5 @@ __pycache__/
 # HT-12: datos operativos y evidencias privadas de la purga nunca se versionan.
 **/uploads/**
 !**/uploads/.gitkeep
+**/.sigma-quarantine/**
 /.artifacts/ht12/

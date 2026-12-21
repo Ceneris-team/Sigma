@@ -1,6 +1,6 @@
 # SS-26 / HT-10 — Seguimiento de ronda 1 (SS-257)
 
-Fecha: 02/12/2026. Responsable indicado por Josmer: **supervisor**. Falta identificar a la persona y confirmar con ella proveedor, permisos y evidencia operativa. Ser supervisor de SIGMA no implica administrar AWS o los proveedores.
+Actualización: 03/12/2026. Responsable indicado por Josmer: **supervisor**. Josmer indicó que EMOs está retirado y aclaró después que no existe comprobante de revocación disponible. Falta identificar a la persona y obtener evidencia operativa por ambiente. Ser supervisor de SIGMA no implica administrar AWS o los proveedores.
 
 ## Inventario actualizado y límites de la comprobación
 
@@ -54,11 +54,13 @@ El [verificador de versiones en AWS](ss-26-rotacion-secretos.md) sigue siendo ne
 
 Comprobaciones locales del 02/12/2026:
 
-- `node --test scripts/verificar-rotacion-secretos.test.mjs scripts/verificar-accesos-rotacion.test.mjs`: 29/29 aprobadas, sin omisiones, con adaptadores y datos sintéticos.
+- `node --test scripts/verificar-rotacion-secretos.test.mjs scripts/verificar-accesos-rotacion.test.mjs scripts/simular-evidencia-ss26.test.mjs`: 30/30 aprobadas, sin omisiones, con adaptadores y datos sintéticos (repetidas el 03/12/2026).
 - `npx.cmd jest --runInBand --runTestsByPath src/config/cargar-secretos.spec.ts`: 9/9 aprobadas, con simulación del gestor.
 - Sintaxis del nuevo script, lectura del YAML del workflow y `git diff --check`: correctos. Los adaptadores PostgreSQL y SMTP están disponibles en las dependencias locales.
 
-El workflow `secretos.yml` incluye las dos suites del verificador. No se ejecutó el escaneo Gitleaks ni el CI remoto en esta sesión. Estas 38 comprobaciones locales no son evidencia de acceso real, rotación, revocación o continuidad en staging/producción.
+El workflow `secretos.yml` incluye las tres suites del verificador y su simulación. No se ejecutó el escaneo Gitleaks ni el CI remoto en esta sesión. Estas comprobaciones locales no son evidencia de acceso real, rotación, revocación o continuidad en staging/producción.
+
+El archivo [ss-26-reporte-prueba.json](ss-26-reporte-prueba.json) es una **SIMULACIÓN**, generada con `node scripts/simular-evidencia-ss26.mjs`. No tiene conexiones reales ni acredita CP-391, CP-395 a CP-398, CP-402 o el cierre de SS-26. Puede adjuntarse como evidencia del verificador, nunca como comprobante de revocación del proveedor.
 
 ## Evidencia por completar
 

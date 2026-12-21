@@ -15,7 +15,7 @@ import { anclaNativa } from './ancla-imagen.util';
 
 /**
  * Exporta la cadena de Gases SO2 y H2S de Cerro Verde en el formato oficial
- * del cliente. La plantilla `templates/cadena-gases-so2-h2s-cv.xlsx` se
+ * del cliente. La plantilla `templates/cadena-gases-so2-h2s-plantilla.xlsx` se
  * derivó celda por celda del Excel emitido real
  * `06.08_SO2YH2S-01_Pta Confiable Area Humeda C1_Técnico Mto Mecánico - Moly
  * y Filtros C1_67216.xlsx` (compartido 2026-08-12), vaciando solo las celdas
@@ -110,7 +110,7 @@ const IMAGENES = {
 };
 
 const MAX_FOTOS_AMBIENTE = 4;
-const PLANTILLA = 'cadena-gases-so2-h2s-cv.xlsx';
+const PLANTILLA = 'cadena-gases-so2-h2s-plantilla.xlsx';
 
 /**
  * Reparte un ancla en N cajas iguales a lo ancho, por PUNTOS visibles de

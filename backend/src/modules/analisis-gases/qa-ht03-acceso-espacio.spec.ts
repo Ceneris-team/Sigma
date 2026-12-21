@@ -1,6 +1,7 @@
+import { ALMACENAMIENTO_FIXTURE } from '../../../test/almacenamiento-fixture';
 /**
- * SIG-205 · HT-03-T04: probar el acceso al módulo de gases en espacios
- * habilitados y no habilitados (padre SIG-34, HT-03).
+ * SS-13 · HT-01: comprobar el acceso al módulo de gases en espacios
+ * habilitados y no habilitados. Amplía las comprobaciones de SIG-205.
  *
  * Criterios del padre que se comprueban aquí:
  *   1. El API responde 403 en un espacio sin el módulo `analisis_datos`.
@@ -61,7 +62,7 @@ if (!process.env.DATABASE_URL)
 const RAIZ = join(__dirname, '../../../..');
 const FRONTEND = join(RAIZ, 'frontend');
 const hayFrontend = existsSync(join(FRONTEND, 'node_modules/next/server.js'));
-// OBS-13: el workflow analisis-datos.yml instala el frontend y define
+// OBS-13: el job Backend de ci.yml instala el frontend y define
 // QA_EXIGIR_FRONTEND; ahí, si falta, la suite falla en vez de omitir el proxy.
 if (process.env.QA_EXIGIR_FRONTEND && !hayFrontend)
   throw new Error(
@@ -285,12 +286,21 @@ describeBase(
         connection: { search_path: esquema },
       });
       await cx.unsafe(`
+      CREATE TABLE organizaciones (id uuid PRIMARY KEY, plan text NOT NULL, configuracion jsonb NOT NULL DEFAULT '{}');
+      CREATE TABLE programas (id uuid PRIMARY KEY, tenant_id uuid NOT NULL);
+      CREATE TABLE modulos (clave text PRIMARY KEY, es_core boolean NOT NULL DEFAULT false);
+      CREATE TABLE modulo_dependencias (modulo_clave text, requiere_clave text);
       CREATE TABLE programa_modulos (programa_id uuid, modulo_clave varchar(60), activo boolean NOT NULL DEFAULT false,
         PRIMARY KEY (programa_id, modulo_clave));
       CREATE TABLE roles (id uuid PRIMARY KEY, nombre varchar(60));
       CREATE TABLE programa_rol_modulos (programa_id uuid, rol_id uuid, modulo_clave varchar(60), visible boolean NOT NULL DEFAULT true,
         PRIMARY KEY (programa_id, rol_id, modulo_clave));
       CREATE TABLE usuarios (id uuid PRIMARY KEY, hibrido boolean NOT NULL DEFAULT false, hibrido_expira_en timestamptz);`);
+      for (const espacio of Object.values(espacios)) {
+        await cx`INSERT INTO organizaciones (id, plan) VALUES (${espacio.id}, 'estandar')`;
+        await cx`INSERT INTO programas (id, tenant_id) VALUES (${espacio.id}, ${espacio.id})`;
+      }
+      await cx`INSERT INTO modulos (clave) VALUES (${MODULO})`;
       await cx`INSERT INTO programa_modulos (programa_id, modulo_clave, activo)
       VALUES (${espacios.MINSUR.id}, ${MODULO}, true), (${espacios.CV.id}, ${MODULO}, false)`;
       await cx`INSERT INTO roles (id, nombre) VALUES (${rolMonitorista}, 'monitorista')`;
@@ -300,7 +310,7 @@ describeBase(
       const pasa = { canActivate: () => true };
       const ref = await Test.createTestingModule({
         controllers: [AnalisisDatosController],
-        providers: [
+        providers: [ ALMACENAMIENTO_FIXTURE,
           { provide: AnalisisDatosService, useValue: doble() },
           { provide: AnalisisDatosAsistenteService, useValue: doble() },
           { provide: AnalisisDatosReporteService, useValue: doble() },
@@ -419,6 +429,19 @@ describeBase(
       }
     });
 
+    it('el contrato de la organización puede retirar el módulo aunque el espacio lo tenga activo', async () => {
+      const tenantId = espacios.MINSUR.id;
+      try {
+        expect((await pedir('get', `${BASE}/resumen`, 'MINSUR')).status).toBe(200);
+        await cx`UPDATE organizaciones SET configuracion = '{"modulosPorPlan":{"estandar":[]}}'::jsonb WHERE id = ${tenantId}`;
+        expect((await pedir('get', `${BASE}/resumen`, 'MINSUR')).status).toBe(403);
+        await cx`UPDATE organizaciones SET configuracion = '{"modulosPorPlan":{"estandar":["analisis_datos"]}}'::jsonb WHERE id = ${tenantId}`;
+        expect((await pedir('get', `${BASE}/resumen`, 'MINSUR')).status).toBe(200);
+      } finally {
+        await cx`UPDATE organizaciones SET configuracion = '{}'::jsonb WHERE id = ${tenantId}`;
+      }
+    });
+
     it('sin espacio en la petición responde 403 antes del servicio', async () => {
       const res = await pedir('get', BASE + '/resumen', 'NINGUNO');
       expect(res.status).toBe(403);
@@ -497,11 +520,11 @@ describeFrontend(
         Buffer.from(JSON.stringify(o)).toString('base64url');
       return `${b64({ alg: 'none' })}.${b64({ sub: randomUUID(), rolNombre, programaCodigo: 'MINSUR' })}.x`;
     };
-    const abrir = (ruta: string, conSesion = true) =>
+    const abrir = (ruta: string, conSesion = true, jwt = token('administrador')) =>
       proxy(
         new NextRequest(`http://localhost:3000${ruta}`, {
           headers: conSesion
-            ? { cookie: `sigma_token=${token('administrador')}` }
+            ? { cookie: `sigma_token=${jwt}` }
             : {},
         }),
       );
@@ -531,11 +554,44 @@ describeFrontend(
       expect(res.headers.get('x-middleware-next')).toBe('1');
     });
 
+    it('aplica la desactivación al volver a navegar con la misma sesión', async () => {
+      const consultar = jest.fn()
+        .mockResolvedValueOnce(Response.json({
+          codigo: 'MINSUR', modulos: [{ clave: MODULO }], modulosActivos: [MODULO],
+        }))
+        .mockResolvedValueOnce(Response.json({
+          codigo: 'MINSUR', modulos: [{ clave: MODULO }], modulosActivos: [],
+        }));
+      global.fetch = consultar as typeof fetch;
+      const jwt = token('administrador');
+      expect((await abrir('/espacios/MINSUR/analisis-datos', true, jwt))
+        .headers.get('x-middleware-next')).toBe('1');
+      const res = await abrir('/espacios/MINSUR/analisis-datos/flota', true, jwt);
+      expect(reescritaA(res)).toMatch(/\/_modulo-no-disponible$/);
+      expect(consultar).toHaveBeenCalledTimes(2);
+    });
+
+    it('no abre gases si la respuesta de navegación corresponde a otro espacio', async () => {
+      global.fetch = jest.fn().mockResolvedValue(Response.json({
+        codigo: 'CV', modulos: [{ clave: MODULO }], modulosActivos: [MODULO],
+      })) as typeof fetch;
+      const res = await abrir('/espacios/MINSUR/analisis-datos');
+      expect(res.status).toBe(503);
+      expect(res.headers.get('x-middleware-next')).toBeNull();
+    });
+
     it.each(['red', '500', 'respuesta inválida'])(
-      'no abre gases si falla la comprobación de módulos: %s', async (fallo) => {
-        global.fetch = jest.fn(() => fallo === 'red'
-          ? Promise.reject(new Error('Sin conexión'))
-          : Promise.resolve(new Response(fallo === '500' ? '{}' : '{"modulos":null}', { status: fallo === '500' ? 500 : 200 }))) as typeof fetch;
+      'no abre gases si falla la comprobación de módulos: %s',
+      async (fallo) => {
+        global.fetch = jest.fn(() =>
+          fallo === 'red'
+            ? Promise.reject(new Error('Sin conexión'))
+            : Promise.resolve(
+                new Response(fallo === '500' ? '{}' : '{"modulos":null}', {
+                  status: fallo === '500' ? 500 : 200,
+                }),
+              ),
+        ) as typeof fetch;
         const res = await abrir('/espacios/MINSUR/analisis-datos');
         expect(res.status).toBe(503);
         expect(res.headers.get('x-middleware-next')).toBeNull();

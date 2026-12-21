@@ -1,0 +1,23 @@
+{
+  "historia": "SS-25 / HU-25",
+  "alcance": "Lectura local del archivo completo con el parser real; no conecta ni importa a ninguna base de datos.",
+  "fuente": "DATOS_HANWEI.xls",
+  "sha256": "70e205b67784000cc6b7862d80ed437123b7b9031171d6dded2d7ab65e60ba18",
+  "bytes": 9042944,
+  "filasOrigen": 60240,
+  "lecturasValidas": 50198,
+  "filasOmitidas": 10042,
+  "hashesUnicosAntesDeIdentificarDetector": 50195,
+  "requiereSeleccionDetector": true,
+  "gases": {
+    "NO2": 10040,
+    "NO": 10040,
+    "LEL": 10039,
+    "SO2": 10040,
+    "CO": 10039
+  },
+  "desde": "2025-06-16T16:55:00",
+  "hasta": "2027-07-10T08:42:34",
+  "nota": "Hanwei: 60240 filas revisadas; 50198 lecturas válidas; 10042 filas omitidas. 10040: canal sin gas configurado; 2: Alarm OL: el valor no se usa como concentración confiable. Sheet1, fila 2: canal sin gas configurado; Sheet1, fila 1463: Alarm OL: el valor no se usa como concentración confiable. Serial Number no identifica el detector: selecciona uno del catálogo o registra su serie antes de importar. No se asignó operador en 50198 lecturas porque Operator contiene caracteres de control. El original se conserva sin modificaciones.",
+  "veredictoParseo": "PASA"
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { IdentidadPanel } from '../IdentidadPanel';
+import { AlmacenamientoPanel } from '../AlmacenamientoPanel';
 import { useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '@/lib/api';
 import { useEspacioContext } from '@/modules/espacios/EspacioContext';
@@ -121,6 +122,7 @@ export function ConfiguracionTab() {
       </header>
 
       <IdentidadPanel key={espacio.id} codigo={espacio.codigo} />
+      <AlmacenamientoPanel key={`archivos-${espacio.id}`} codigo={espacio.codigo} puedeConfigurar={esOwner} />
       <GlassCard className="max-w-xl">
         <form className="space-y-6" onSubmit={handleSubmit}>
           <GlassField label="Ícono del proyecto">

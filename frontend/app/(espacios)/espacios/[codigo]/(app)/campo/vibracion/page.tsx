@@ -744,7 +744,7 @@ function VibracionPlantillaExcelContent() {
           rutaAgente: 'vibracion',
           agente,
           proyecto,
-          endpoint: '/monitoreo/fichas/vibracion-cv',
+          endpoint: '/monitoreo/fichas/vibracion-plantilla',
           dto,
           fotos: fotosDelFormulario(),
         });
@@ -761,7 +761,7 @@ function VibracionPlantillaExcelContent() {
         return;
       }
 
-      const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/vibracion-cv', {
+      const res = await apiFetch<{ fichaId: string }>('/monitoreo/fichas/vibracion-plantilla', {
         method: 'POST',
         body: dto,
       });

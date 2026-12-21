@@ -23,3 +23,4 @@ export * from './notificaciones';
 export * from './roles-tenant';
 
 export * from './lmp';
+export * from './almacenamiento';
