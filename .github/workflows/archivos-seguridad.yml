@@ -45,8 +45,8 @@ jobs:
       NODE_ENV: test
       TZ: America/Lima
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -61,7 +61,7 @@ jobs:
         run: npx jest --ci --runInBand --testPathPatterns="(ss31-sql.integration|cuotas|antivirus).spec.ts$" --json --outputFile=reportes/ss31-pruebas.json
       - name: Conservar evidencia sanitizada
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: ss31-archivos-${{ github.sha }}-${{ github.run_attempt }}
           path: |

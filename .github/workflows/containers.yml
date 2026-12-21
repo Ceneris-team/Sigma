@@ -22,13 +22,13 @@ jobs:
     env:
       HT30_REPORT_DIR: .artifacts/ht30
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - name: Construir backend multi-stage
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: backend/Dockerfile
@@ -39,7 +39,7 @@ jobs:
           cache-from: type=gha,scope=sigma-backend
           cache-to: type=gha,scope=sigma-backend,mode=max
       - name: Preparar pruebas HU-29 con las dependencias de construcción
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: backend/Dockerfile
@@ -50,7 +50,7 @@ jobs:
       - name: Probar herencia y contenido de PDF de HU-29
         run: docker run --rm sigma-hu29-tests:local npx jest --runInBand --reporters=default --testPathPatterns=plantillas-entregables
       - name: Construir frontend standalone
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: frontend/Dockerfile
@@ -75,7 +75,7 @@ jobs:
         run: node scripts/docker/record-evidence.mjs
       - name: Guardar evidencias sin valores de secretos
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: ht30-contenedores
           path: |
@@ -86,7 +86,7 @@ jobs:
           retention-days: 30
       - name: Guardar evidencias ficticias de HU-29
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: hu29-plantillas
           path: |

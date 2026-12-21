@@ -35,8 +35,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -51,7 +51,7 @@ jobs:
       - run: npx jest --runInBand --runTestsByPath src/pdf-worker/contrato.spec.ts src/pdf-worker/cliente.spec.ts src/pdf-worker/html.spec.ts src/pdf-worker/delegacion.spec.ts src/pdf-worker/medir-cadena.interceptor.spec.ts src/pdf-worker/renderizado.integration.spec.ts --json --outputFile=docs/evidencias/SS-55_jest.json
       - run: npm run test:ht32
       - run: npm run test:ht44
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ss55-worker-pdf

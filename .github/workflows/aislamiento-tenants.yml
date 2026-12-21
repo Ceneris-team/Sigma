@@ -39,7 +39,7 @@ jobs:
       NODE_ENV: test
       TZ: America/Lima
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # alcance.mjs compara el commit de fusión del PR con su primer padre.
           fetch-depth: 2
@@ -50,7 +50,7 @@ jobs:
         working-directory: .
         run: node scripts/ci/alcance.mjs
       - if: steps.alcance.outputs.codigo == 'true'
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -70,7 +70,7 @@ jobs:
         run: npm run test:ht22
       - name: Guardar inventario y resultados
         if: always() && steps.alcance.outputs.codigo == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ht22-aislamiento-tenants
           path: backend/reportes/ht22/
