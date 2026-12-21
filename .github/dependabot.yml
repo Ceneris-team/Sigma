@@ -8,9 +8,7 @@
 #
 # Mensual y con pocos PR abiertos a la vez para gastar menos minutos de
 # Actions: cada PR de Dependabot corre el CI completo de develop, y vuelve a
-# correrlo cada vez que Dependabot lo actualiza porque develop cambió. El
-# reporte semanal de dependencias (reporte-dependencias.yml) sigue avisando
-# cada lunes de lo desactualizado y de las vulnerabilidades.
+# correrlo cada vez que Dependabot lo actualiza porque develop cambió.
 #
 # Las alertas y los PR de seguridad de Dependabot son independientes de este
 # archivo y siguen activos en Security → Dependabot.

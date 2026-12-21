@@ -19,7 +19,7 @@ for (const result of [backend, frontend]) {
 }
 const files = [
   '.dockerignore', 'compose.yaml', 'backend/Dockerfile', 'frontend/Dockerfile',
-  'frontend/next.config.ts', '.github/workflows/containers.yml',
+  'frontend/next.config.ts',
   'backend/docker/bootstrap-local.ts', 'backend/docker/runtime-env.cjs',
   'backend/docker/create-local-secrets.cjs', 'backend/docker/healthcheck.cjs',
   'backend/docker/drizzle.config.ts', 'scripts/docker/smoke.mjs',
