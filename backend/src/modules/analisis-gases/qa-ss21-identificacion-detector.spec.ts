@@ -569,9 +569,9 @@ describeSql(
           expect(Object.values(pendientes)).toEqual([1, 1, 1]);
         });
       });
-      // DEF-48: en verde mientras el defecto siga (marco §6). Al corregirse pasa a rojo y se quita `.failing`.
+      // DEF-50 (DEF-48 en la ronda 1; ese número ya era de SS-18): en verde mientras el defecto siga (marco §6). Al corregirse pasa a rojo y se quita `.failing`.
       it.failing(
-        'DEF-48 · una serie Crowcon que solo difiere en espacios o guiones no crea otro detector',
+        'DEF-50 · una serie Crowcon que solo difiere en espacios o guiones no crea otro detector',
         async () => {
           await escenario(
             async ({ s, programaId, equipo, contar, lecturas }) => {
@@ -588,7 +588,7 @@ describeSql(
                   .catch(() => undefined);
               const series = (await lecturas(programaId)).map((f) => f.equipo);
               console.log(
-                'DEF-48 equipos tras registrar «QA B82» y «QAB82»:',
+                'DEF-50 equipos tras registrar «QA B82» y «QAB82»:',
                 await contar('equipos', programaId),
                 '· series de las lecturas:',
                 JSON.stringify([...new Set(series)]),

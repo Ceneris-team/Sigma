@@ -1,0 +1,173 @@
+{
+  "sufijo": "460785",
+  "fecha": "2026-12-23T14:41:04.717Z",
+  "api": "http://127.0.0.1:3001",
+  "front": "http://127.0.0.1:3100",
+  "resultados": [
+    {
+      "cp": "OBS-208",
+      "que": "API · el monitorista (actor de la HU) revisa los detectores de su lote",
+      "esperado": "puede revisar e importar (actor de la HU)",
+      "obtenido": "[403,\"No tienes permiso para realizar esta acción (campo:fichas_revisar)\"]",
+      "resultado": "Fallido"
+    },
+    {
+      "cp": "CP-380",
+      "que": "API · revisar-detectores con OK + NEW + AMB (administrador A)",
+      "esperado": "OK identificado; NEW pendiente sin motivo; AMB pendiente con motivo «ambiguo»",
+      "obtenido": "200 · [[\"SS21-460785-NEW\",\"-\"],[\"SS21-460785-AMB\",\"ambiguo\"]]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-376",
+      "que": "API · importar-lote con la ambigüedad sin resolver (con y sin alta explícita)",
+      "esperado": "409 y nada guardado; con alta explícita 409 DETECTOR_AMBIGUO",
+      "obtenido": "{\"sinElegir\":[409,\"DETECTOR_NO_REGISTRADO\"],\"conAlta\":[409,\"DETECTOR_AMBIGUO\",\"Hay varios detectores activos con la serie SS21-460785-AMB. Corrige las series duplicadas en el catálogo y vuelve a revisar los archivos.\"]} · lecturas A={}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-379",
+      "que": "API · administrador A usa el UUID del detector de B y lista su catálogo",
+      "esperado": "400 «este espacio» y el catálogo de A no trae la serie de B",
+      "obtenido": "{\"importarConEquipoDeB\":[400,\"El detector seleccionado no está disponible en el catálogo de este espacio.\"],\"catalogoA\":[\"SS21-460785-AMB\",\"ss21-460785-amb \",\"SS21-460785-CW\",\"SS21-460785-OK\"]}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-380",
+      "que": "Pantalla · Identifica los detectores (Blackline OK + NEW + AMB)",
+      "esperado": "título «Identifica los detectores»; AMB con alerta y sin casilla; NEW con casilla; OK no aparece",
+      "obtenido": "título «Identifica los detectores» · alerta AMB «Hay varios detectores activos con la misma serie. Revisa cuál corresponde y desactiva el duplicado. La importación permanece bloqueada hasta que quede uno solo activo compatible.» · casillas AMB=0 · casilla NEW=1 · OK listado=0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-380",
+      "que": "Pantalla · marcar el alta de NEW con AMB sin resolver",
+      "esperado": "«Importar lote» deshabilitado (la ambigüedad no se resuelve desde aquí)",
+      "obtenido": "habilitado=false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-376",
+      "que": "Pantalla · tras desactivar el duplicado y volver a revisar",
+      "esperado": "solo queda NEW por confirmar",
+      "obtenido": "[\"Blackline · SS21-460785-NEW\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-373",
+      "que": "Base · lecturas del lote Blackline por detector tras importar desde la pantalla",
+      "esperado": "31 lecturas para cada una: SS21-460785-OK, SS21-460785-NEW y SS21-460785-AMB (la serie activa)",
+      "obtenido": "{\"lecturas\":{\"SS21-460785-AMB\":31,\"SS21-460785-NEW\":31,\"SS21-460785-OK\":31},\"equipos\":[\"SS21-460785-AMB\",\"SS21-460785-CW\",\"SS21-460785-NEW\",\"SS21-460785-OK\",\"ss21-460785-amb  (inactivo)\"]}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-380",
+      "que": "Pantalla · Crowcon sin serie",
+      "esperado": "pide elegir; opciones de A (CW) y «Registrar…»; sin la serie de B ni de otra marca; botón deshabilitado sin elegir",
+      "obtenido": "título «Identifica los detectores» · opciones=[\"Selecciona un detector\",\"SS21-460785-CW · QA\",\"Registrar detector por su serie…\"] · deshabilitado=true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-379",
+      "que": "Pantalla · el selector de A no ofrece el detector de B",
+      "esperado": "sin SS21-460785-ISO",
+      "obtenido": "[\"Selecciona un detector\",\"SS21-460785-CW · QA\",\"Registrar detector por su serie…\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-375",
+      "que": "Base · el CSV sin serie queda asociado al detector elegido, no al nombre del archivo",
+      "esperado": "31 lecturas en SS21-460785-CW; ninguna con el nombre del CSV",
+      "obtenido": "{\"SS21-460785-AMB\":31,\"SS21-460785-CW\":31,\"SS21-460785-NEW\":31,\"SS21-460785-OK\":31}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos de la corrida",
+      "esperado": "0/0/0",
+      "obtenido": "{\"programas\":0,\"usuarios\":0,\"equipos\":0}",
+      "resultado": "Aprobado"
+    }
+  ],
+  "datosApi": {
+    "monitorista": [
+      403,
+      "No tienes permiso para realizar esta acción (campo:fichas_revisar)"
+    ],
+    "revisar_blackline": {
+      "status": 200,
+      "pendientes": [
+        {
+          "clave": "blackline:SS21-460785-NEW",
+          "origen": "blackline",
+          "numeroSerie": "SS21-460785-NEW",
+          "archivos": [
+            "QA-SS21-STEL.xlsx",
+            "QA-SS21-Device Log.xlsx",
+            "QA-SS21-Device Report.xlsx"
+          ]
+        },
+        {
+          "clave": "blackline:SS21-460785-AMB",
+          "origen": "blackline",
+          "numeroSerie": "SS21-460785-AMB",
+          "archivos": [
+            "QA-SS21-STEL.xlsx",
+            "QA-SS21-Device Log.xlsx",
+            "QA-SS21-Device Report.xlsx"
+          ],
+          "motivo": "ambiguo"
+        }
+      ],
+      "catalogo": [
+        "SS21-460785-AMB",
+        "ss21-460785-amb ",
+        "SS21-460785-CW",
+        "SS21-460785-OK"
+      ]
+    },
+    "importar_bloqueado": {
+      "sinElegir": [
+        409,
+        "DETECTOR_NO_REGISTRADO"
+      ],
+      "conAlta": [
+        409,
+        "DETECTOR_AMBIGUO",
+        "Hay varios detectores activos con la serie SS21-460785-AMB. Corrige las series duplicadas en el catálogo y vuelve a revisar los archivos."
+      ]
+    },
+    "aislamiento": {
+      "importarConEquipoDeB": [
+        400,
+        "El detector seleccionado no está disponible en el catálogo de este espacio."
+      ],
+      "catalogoA": [
+        "SS21-460785-AMB",
+        "ss21-460785-amb ",
+        "SS21-460785-CW",
+        "SS21-460785-OK"
+      ]
+    },
+    "blackline_guardado": {
+      "lecturas": {
+        "SS21-460785-AMB": 31,
+        "SS21-460785-NEW": 31,
+        "SS21-460785-OK": 31
+      },
+      "equipos": [
+        "SS21-460785-AMB",
+        "SS21-460785-CW",
+        "SS21-460785-NEW",
+        "SS21-460785-OK",
+        "ss21-460785-amb  (inactivo)"
+      ]
+    },
+    "crowcon_guardado": {
+      "SS21-460785-AMB": 31,
+      "SS21-460785-CW": 31,
+      "SS21-460785-NEW": 31,
+      "SS21-460785-OK": 31
+    }
+  }
+}

@@ -1,0 +1,4637 @@
+{
+  "numFailedTestSuites": 1,
+  "numFailedTests": 1,
+  "numPassedTestSuites": 10,
+  "numPassedTests": 229,
+  "numPendingTestSuites": 0,
+  "numPendingTests": 0,
+  "numRuntimeErrorTestSuites": 0,
+  "numTodoTests": 0,
+  "numTotalTestSuites": 11,
+  "numTotalTests": 230,
+  "openHandles": [],
+  "snapshot": {
+    "added": 0,
+    "didUpdate": false,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0
+  },
+  "startTime": 1798036087434,
+  "success": false,
+  "testResults": [
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss21-identificacion-detector.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-371 · serie conocida: se identifica por el contenido, no por el nombre, y usa la serie canónica"
+          ],
+          "duration": 921,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-371 · serie conocida: se identifica por el contenido, no por el nombre, y usa la serie canónica Blackline « qa-bl21 » en un archivo con nombre arbitrario se asocia a QA-BL21 sin pedir nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Blackline « qa-bl21 » en un archivo con nombre arbitrario se asocia a QA-BL21 sin pedir nada",
+          "startAt": 1798036094097
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-372 · renombrar el archivo conserva la identidad; elegir otro detector la distingue"
+          ],
+          "duration": 645,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-372 · renombrar el archivo conserva la identidad; elegir otro detector la distingue Blackline y Crowcon renombrados no duplican lecturas; otro detector sí genera registros propios",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Blackline y Crowcon renombrados no duplican lecturas; otro detector sí genera registros propios",
+          "startAt": 1798036095019
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-373 · los registros quedan asociados a su detector, sin mezclarse"
+          ],
+          "duration": 386,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-373 · los registros quedan asociados a su detector, sin mezclarse un Device Log con dos series y un CSV Crowcon reparten lecturas y fuentes por detector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un Device Log con dos series y un CSV Crowcon reparten lecturas y fuentes por detector",
+          "startAt": 1798036095664
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-374 · sin coincidencia: se muestra, exige confirmar y no deja cambiar la serie"
+          ],
+          "duration": 405,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-374 · sin coincidencia: se muestra, exige confirmar y no deja cambiar la serie serie nueva de Blackline: pendiente → 409 sin confirmar → 400 al reemplazarla → alta y luego automática",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 10,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "serie nueva de Blackline: pendiente → 409 sin confirmar → 400 al reemplazarla → alta y luego automática",
+          "startAt": 1798036096050
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-375 · Crowcon sin serie: se resuelve eligiendo o registrando; nunca desde el nombre"
+          ],
+          "duration": 107,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-375 · Crowcon sin serie: se resuelve eligiendo o registrando; nunca desde el nombre sin elección → 409 DETECTOR_REQUERIDO; el nombre del CSV no crea identidad; alta con serie escrita",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin elección → 409 DETECTOR_REQUERIDO; el nombre del CSV no crea identidad; alta con serie escrita",
+          "startAt": 1798036096456
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-376 · ambigüedad: se muestra, bloquea y se resuelve corrigiendo el catálogo"
+          ],
+          "duration": 299,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-376 · ambigüedad: se muestra, bloquea y se resuelve corrigiendo el catálogo dos activos con la misma serie normalizada → motivo ambiguo y 409; al desactivar uno se importa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 8,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "dos activos con la misma serie normalizada → motivo ambiguo y 409; al desactivar uno se importa",
+          "startAt": 1798036096564
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-377 · inactivo u otra marca: se rechaza; un inactivo no oculta la única activa"
+          ],
+          "duration": 385,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-377 · inactivo u otra marca: se rechaza; un inactivo no oculta la única activa solo inactivo o de otra marca → pendiente sin motivo y alta rechazada; inactivo + activo → se identifica",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 9,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "solo inactivo o de otra marca → pendiente sin motivo y alta rechazada; inactivo + activo → se identifica",
+          "startAt": 1798036096864
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-378 · lote parcial, elección ajena o cancelación: no quedan altas ni lecturas"
+          ],
+          "duration": 159,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-378 · lote parcial, elección ajena o cancelación: no quedan altas ni lecturas resolver solo una de dos series rechaza todo el lote; revisar no escribe; la clave ajena da 400",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 7,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "resolver solo una de dos series rechaza todo el lote; revisar no escribe; la clave ajena da 400",
+          "startAt": 1798036097250
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-379 · aislamiento: un detector de otro programa no se ofrece ni se acepta"
+          ],
+          "duration": 298,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-379 · aislamiento: un detector de otro programa no se ofrece ni se acepta la misma serie en otro programa no identifica, no aparece en el catálogo y su UUID se rechaza",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 8,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la misma serie en otro programa no identifica, no aparece en el catálogo y su UUID se rechaza",
+          "startAt": 1798036097409
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-382 · bordes de la serie: mayúsculas, espacios, longitud y caracteres de control"
+          ],
+          "duration": 99,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-382 · bordes de la serie: mayúsculas, espacios, longitud y caracteres de control trim y mayúsculas se unifican; serie > 60 o con control se rechaza sin escribir",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "trim y mayúsculas se unifican; serie > 60 o con control se rechaza sin escribir",
+          "startAt": 1798036097707
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-382 · bordes de la serie: mayúsculas, espacios, longitud y caracteres de control"
+          ],
+          "duration": 158,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-382 · bordes de la serie: mayúsculas, espacios, longitud y caracteres de control variantes con espacios internos o guion distinto se tratan como otra serie (comportamiento registrado)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "variantes con espacios internos o guion distinto se tratan como otra serie (comportamiento registrado)",
+          "startAt": 1798036097806
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL)",
+            "CP-382 · bordes de la serie: mayúsculas, espacios, longitud y caracteres de control"
+          ],
+          "duration": 148,
+          "failing": true,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA · identificación del detector (PostgreSQL) CP-382 · bordes de la serie: mayúsculas, espacios, longitud y caracteres de control DEF-48 · una serie Crowcon que solo difiere en espacios o guiones no crea otro detector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "DEF-48 · una serie Crowcon que solo difiere en espacios o guiones no crea otro detector",
+          "startAt": 1798036097965
+        }
+      ],
+      "numPassingTests": 12,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036088134,
+        "end": 1798036098125
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-hu22-detectores.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 213,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado guarda los campos y lo devuelve al consultar el catálogo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "guarda los campos y lo devuelve al consultar el catálogo",
+          "startAt": 1798036099415
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 29,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado vence en 31 días: vigente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vence en 31 días: vigente",
+          "startAt": 1798036099630
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 31,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado vence en 30 días: por_vencer",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vence en 30 días: por_vencer",
+          "startAt": 1798036099660
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 26,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado vence en 1 días: por_vencer",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vence en 1 días: por_vencer",
+          "startAt": 1798036099691
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 25,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado vence en 0 días: por_vencer",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vence en 0 días: por_vencer",
+          "startAt": 1798036099718
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 25,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado vence en -1 días: vencida",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vence en -1 días: vencida",
+          "startAt": 1798036099743
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 20,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado quita los espacios de los extremos y el bump vacío queda sin registro",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "quita los espacios de los extremos y el bump vacío queda sin registro",
+          "startAt": 1798036099768
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 21,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado un texto con comillas se guarda literal, sin alterar la consulta",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un texto con comillas se guarda literal, sin alterar la consulta",
+          "startAt": 1798036099788
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 21,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado acepta el límite: longitudes máximas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el límite: longitudes máximas",
+          "startAt": 1798036099810
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 19,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado acepta el límite: vencimiento igual a la calibración",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el límite: vencimiento igual a la calibración",
+          "startAt": 1798036099832
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado"
+          ],
+          "duration": 20,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-01 · CA-01: registrar deja el detector en mi programa con su estado acepta el límite: calibración y bump de hoy",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el límite: calibración y bump de hoy",
+          "startAt": 1798036099851
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-02 · aislamiento entre programas"
+          ],
+          "duration": 23,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-02 · aislamiento entre programas el detector solo aparece en su programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el detector solo aparece en su programa",
+          "startAt": 1798036099871
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-02 · aislamiento entre programas"
+          ],
+          "duration": 27,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-02 · aislamiento entre programas la misma serie puede existir en otro programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la misma serie puede existir en otro programa",
+          "startAt": 1798036099895
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-02 · aislamiento entre programas"
+          ],
+          "duration": 23,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-02 · aislamiento entre programas editar con el id de otro programa responde 404 y no cambia nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "editar con el id de otro programa responde 404 y no cambia nada",
+          "startAt": 1798036099922
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-02 · aislamiento entre programas"
+          ],
+          "duration": 18,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-02 · aislamiento entre programas un id inexistente responde 404",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un id inexistente responde 404",
+          "startAt": 1798036099945
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 18,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza serie vacía con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza serie vacía con 400 y no guarda",
+          "startAt": 1798036099963
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 17,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza serie solo con espacios con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza serie solo con espacios con 400 y no guarda",
+          "startAt": 1798036099982
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 19,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza marca vacía con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza marca vacía con 400 y no guarda",
+          "startAt": 1798036099999
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 18,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza modelo solo con espacios con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza modelo solo con espacios con 400 y no guarda",
+          "startAt": 1798036100018
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 18,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza serie de 61 caracteres con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza serie de 61 caracteres con 400 y no guarda",
+          "startAt": 1798036100036
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 19,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza marca de 101 caracteres con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza marca de 101 caracteres con 400 y no guarda",
+          "startAt": 1798036100054
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 17,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza modelo de 151 caracteres con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza modelo de 151 caracteres con 400 y no guarda",
+          "startAt": 1798036100074
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 20,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza sin fecha de calibración con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza sin fecha de calibración con 400 y no guarda",
+          "startAt": 1798036100091
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 32,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza sin fecha de vencimiento con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza sin fecha de vencimiento con 400 y no guarda",
+          "startAt": 1798036100112
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 12,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza fecha en otro formato con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fecha en otro formato con 400 y no guarda",
+          "startAt": 1798036100145
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 17,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza fecha imposible con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fecha imposible con 400 y no guarda",
+          "startAt": 1798036100157
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 16,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza vencimiento anterior a la calibración con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza vencimiento anterior a la calibración con 400 y no guarda",
+          "startAt": 1798036100174
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 15,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza calibración futura con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza calibración futura con 400 y no guarda",
+          "startAt": 1798036100190
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 15,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza bump futuro con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza bump futuro con 400 y no guarda",
+          "startAt": 1798036100205
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 15,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza bump sin hora con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza bump sin hora con 400 y no guarda",
+          "startAt": 1798036100221
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-03 · datos incompletos o inválidos"
+          ],
+          "duration": 18,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-03 · datos incompletos o inválidos rechaza bump con hora imposible con 400 y no guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza bump con hora imposible con 400 y no guarda",
+          "startAt": 1798036100237
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-04 · identificación única por serie"
+          ],
+          "duration": 26,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-04 · identificación única por serie rechaza con 409 la serie repetida igual",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza con 409 la serie repetida igual",
+          "startAt": 1798036100255
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-04 · identificación única por serie"
+          ],
+          "duration": 28,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-04 · identificación única por serie rechaza con 409 la serie repetida en minúsculas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza con 409 la serie repetida en minúsculas",
+          "startAt": 1798036100282
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-04 · identificación única por serie"
+          ],
+          "duration": 27,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-04 · identificación única por serie rechaza con 409 la serie repetida con espacios",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza con 409 la serie repetida con espacios",
+          "startAt": 1798036100310
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-04 · identificación única por serie"
+          ],
+          "duration": 23,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-04 · identificación única por serie rechaza con 409 la serie repetida mezclada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza con 409 la serie repetida mezclada",
+          "startAt": 1798036100338
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-04 · identificación única por serie"
+          ],
+          "duration": 22,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-04 · identificación única por serie el índice único también protege una escritura directa en la tabla",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el índice único también protege una escritura directa en la tabla",
+          "startAt": 1798036100361
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-05 · editar y completar"
+          ],
+          "duration": 18,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-05 · editar y completar la serie no puede cambiarse al editar",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la serie no puede cambiarse al editar",
+          "startAt": 1798036100383
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-05 · editar y completar"
+          ],
+          "duration": 26,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-05 · editar y completar renovar el certificado cambia el estado de vencido a vigente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "renovar el certificado cambia el estado de vencido a vigente",
+          "startAt": 1798036100401
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-05 · editar y completar"
+          ],
+          "duration": 267,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-05 · editar y completar un detector creado por importación queda por completar y se completa sin perder el evento",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un detector creado por importación queda por completar y se completa sin perder el evento",
+          "startAt": 1798036100428
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-05 · editar y completar"
+          ],
+          "duration": 25,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-05 · editar y completar el último bump no retrocede al editar, aunque el guardado responda bien",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el último bump no retrocede al editar, aunque el guardado responda bien",
+          "startAt": 1798036100695
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 92,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump el evento Gas bump con la cabecera real del Device Report",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Gas bump con la cabecera real del Device Report",
+          "startAt": 1798036100721
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 88,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump el evento GAS BUMP con la cabecera real del Device Report",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento GAS BUMP con la cabecera real del Device Report",
+          "startAt": 1798036100814
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 93,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump el evento Bump test con la cabecera real del Device Report",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Bump test con la cabecera real del Device Report",
+          "startAt": 1798036100902
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 93,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump el evento bump con la cabecera real del Device Report",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento bump con la cabecera real del Device Report",
+          "startAt": 1798036100995
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 136,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump el evento Cal check con la cabecera real del Device Report",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Cal check con la cabecera real del Device Report",
+          "startAt": 1798036101088
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 110,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump el evento Calibration con la cabecera real del Device Report",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Calibration con la cabecera real del Device Report",
+          "startAt": 1798036101225
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 102,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump el evento Calibración con la cabecera real del Device Report",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Calibración con la cabecera real del Device Report",
+          "startAt": 1798036101336
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 101,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump el evento Gas calibration con la cabecera real del Device Report",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Gas calibration con la cabecera real del Device Report",
+          "startAt": 1798036101438
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 91,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump asocia la serie sin distinguir mayúsculas ni duplica el detector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "asocia la serie sin distinguir mayúsculas ni duplica el detector",
+          "startAt": 1798036101539
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 94,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump toma el evento más reciente y separa los detectores de un mismo archivo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "toma el evento más reciente y separa los detectores de un mismo archivo",
+          "startAt": 1798036101631
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 139,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump reimportar un archivo antiguo no retrocede la fecha",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "reimportar un archivo antiguo no retrocede la fecha",
+          "startAt": 1798036101725
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-06 · CA-02: el evento importado actualiza el último bump"
+          ],
+          "duration": 87,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-06 · CA-02: el evento importado actualiza el último bump un bump manual más reciente que el archivo se conserva",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un bump manual más reciente que el archivo se conserva",
+          "startAt": 1798036101865
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-07 · eventos que NO son un bump realizado"
+          ],
+          "duration": 92,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-07 · eventos que NO son un bump realizado el evento Bump test failed no actualiza el último bump",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Bump test failed no actualiza el último bump",
+          "startAt": 1798036101952
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-07 · eventos que NO son un bump realizado"
+          ],
+          "duration": 90,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-07 · eventos que NO son un bump realizado el evento Gas bump failed no actualiza el último bump",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Gas bump failed no actualiza el último bump",
+          "startAt": 1798036102045
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-07 · eventos que NO son un bump realizado"
+          ],
+          "duration": 73,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-07 · eventos que NO son un bump realizado el evento High threshold no actualiza el último bump",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento High threshold no actualiza el último bump",
+          "startAt": 1798036102136
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-07 · eventos que NO son un bump realizado"
+          ],
+          "duration": 112,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-07 · eventos que NO son un bump realizado el evento Low threshold ended no actualiza el último bump",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Low threshold ended no actualiza el último bump",
+          "startAt": 1798036102210
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-07 · eventos que NO son un bump realizado"
+          ],
+          "duration": 72,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-07 · eventos que NO son un bump realizado el evento Location no actualiza el último bump",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Location no actualiza el último bump",
+          "startAt": 1798036102322
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-07 · eventos que NO son un bump realizado"
+          ],
+          "duration": 62,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-07 · eventos que NO son un bump realizado el evento Power on no actualiza el último bump",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el evento Power on no actualiza el último bump",
+          "startAt": 1798036102395
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-08 · la importación no toca los datos del certificado"
+          ],
+          "duration": 55,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-08 · la importación no toca los datos del certificado un archivo no reemplaza marca, modelo ni las fechas manuales",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un archivo no reemplaza marca, modelo ni las fechas manuales",
+          "startAt": 1798036102457
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-08 · la importación no toca los datos del certificado"
+          ],
+          "duration": 56,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-08 · la importación no toca los datos del certificado un detector vencido sigue vencido tras importar una calibración posterior",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un detector vencido sigue vencido tras importar una calibración posterior",
+          "startAt": 1798036102512
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-09 · CA-03: la serie entrega el estado del detector"
+          ],
+          "duration": 99,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-09 · CA-03: la serie entrega el estado del detector vencida: trae estado y fecha de vencimiento para el aviso",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vencida: trae estado y fecha de vencimiento para el aviso",
+          "startAt": 1798036102569
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-09 · CA-03: la serie entrega el estado del detector"
+          ],
+          "duration": 101,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-09 · CA-03: la serie entrega el estado del detector vence en 200 días: estado vigente, que no es vencida",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vence en 200 días: estado vigente, que no es vencida",
+          "startAt": 1798036102668
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-09 · CA-03: la serie entrega el estado del detector"
+          ],
+          "duration": 101,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-09 · CA-03: la serie entrega el estado del detector vence en 10 días: estado por_vencer, que no es vencida",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vence en 10 días: estado por_vencer, que no es vencida",
+          "startAt": 1798036102770
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-09 · CA-03: la serie entrega el estado del detector"
+          ],
+          "duration": 114,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-09 · CA-03: la serie entrega el estado del detector importada sin certificado: sin_certificado, no se presume apta",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "importada sin certificado: sin_certificado, no se presume apta",
+          "startAt": 1798036102871
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-09 · CA-03: la serie entrega el estado del detector"
+          ],
+          "duration": 149,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-09 · CA-03: la serie entrega el estado del detector el aviso no se cruza con el detector de otro programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el aviso no se cruza con el detector de otro programa",
+          "startAt": 1798036102985
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-09 · CA-03: la serie entrega el estado del detector"
+          ],
+          "duration": 179,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-09 · CA-03: la serie entrega el estado del detector una medición hecha cuando estaba vigente muestra el estado de hoy",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una medición hecha cuando estaba vigente muestra el estado de hoy",
+          "startAt": 1798036103135
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-22 catálogo de detectores sobre el esquema real",
+            "CP-HU22-09 · CA-03: la serie entrega el estado del detector"
+          ],
+          "duration": 161,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-22 catálogo de detectores sobre el esquema real CP-HU22-09 · CA-03: la serie entrega el estado del detector una medición hecha con el certificado vencido no avisa si ya se renovó",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una medición hecha con el certificado vencido no avisa si ya se renovó",
+          "startAt": 1798036103314
+        }
+      ],
+      "numPassingTests": 67,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036098169,
+        "end": 1798036103491
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\detectores-importacion.integration.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HU-03 · catálogo e importación en PostgreSQL (rollback)"
+          ],
+          "duration": 938,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · catálogo e importación en PostgreSQL (rollback) RG-036 · reconoce la serie del catálogo y actualiza su bump sin confirmar otro registro",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "RG-036 · reconoce la serie del catálogo y actualiza su bump sin confirmar otro registro",
+          "startAt": 1798036104886
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · catálogo e importación en PostgreSQL (rollback)"
+          ],
+          "duration": 375,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · catálogo e importación en PostgreSQL (rollback) RG-037 · importa eventos solos por ambas rutas sin crear lecturas ni completar la cobertura",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 9,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "RG-037 · importa eventos solos por ambas rutas sin crear lecturas ni completar la cobertura",
+          "startAt": 1798036105826
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · catálogo e importación en PostgreSQL (rollback)"
+          ],
+          "duration": 42,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · catálogo e importación en PostgreSQL (rollback) revisar o rechazar Crowcon sin serie no registra equipos ni lecturas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "revisar o rechazar Crowcon sin serie no registra equipos ni lecturas",
+          "startAt": 1798036106202
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · catálogo e importación en PostgreSQL (rollback)"
+          ],
+          "duration": 241,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · catálogo e importación en PostgreSQL (rollback) dos CSV con nombres distintos reúnen lecturas y procedencias bajo una serie",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 8,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "dos CSV con nombres distintos reúnen lecturas y procedencias bajo una serie",
+          "startAt": 1798036106245
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · catálogo e importación en PostgreSQL (rollback)"
+          ],
+          "duration": 159,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · catálogo e importación en PostgreSQL (rollback) varios CSV permiten seleccionar detectores distintos y no mezclan sus lecturas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "varios CSV permiten seleccionar detectores distintos y no mezclan sus lecturas",
+          "startAt": 1798036106487
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · catálogo e importación en PostgreSQL (rollback)"
+          ],
+          "duration": 497,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · catálogo e importación en PostgreSQL (rollback) Blackline nuevo ofrece el alta; después identifica los tres exports automáticamente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 7,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Blackline nuevo ofrece el alta; después identifica los tres exports automáticamente",
+          "startAt": 1798036106647
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · catálogo e importación en PostgreSQL (rollback)"
+          ],
+          "duration": 46,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · catálogo e importación en PostgreSQL (rollback) un UUID de otro espacio no permite importar ni modificar su catálogo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un UUID de otro espacio no permite importar ni modificar su catálogo",
+          "startAt": 1798036107145
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · catálogo e importación en PostgreSQL (rollback)"
+          ],
+          "duration": 66,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · catálogo e importación en PostgreSQL (rollback) el alta de un detector se deshace si falla la transacción que guarda sus lecturas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el alta de un detector se deshace si falla la transacción que guarda sus lecturas",
+          "startAt": 1798036107191
+        }
+      ],
+      "numPassingTests": 8,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036103509,
+        "end": 1798036107269
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\detectores.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia 2026-09-30: vencida",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia 2026-09-30: vencida",
+          "startAt": 1798036108292
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia 2026-10-01: por_vencer",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia 2026-10-01: por_vencer",
+          "startAt": 1798036108297
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia 2026-10-31: por_vencer",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia 2026-10-31: por_vencer",
+          "startAt": 1798036108298
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia 2026-11-01: vigente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia 2026-11-01: vigente",
+          "startAt": 1798036108298
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo vigencia null: sin_certificado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vigencia null: sin_certificado",
+          "startAt": 1798036108298
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto marca",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto marca",
+          "startAt": 1798036108299
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto modelo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto modelo",
+          "startAt": 1798036108304
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto serie",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto serie",
+          "startAt": 1798036108305
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto fechaCalibracion",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto fechaCalibracion",
+          "startAt": 1798036108306
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza el campo incompleto fechaVencimiento",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza el campo incompleto fechaVencimiento",
+          "startAt": 1798036108307
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza fechas incoherentes {\"fechaCalibracion\":\"2026-02-30\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fechas incoherentes {\"fechaCalibracion\":\"2026-02-30\"}",
+          "startAt": 1798036108309
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza fechas incoherentes {\"fechaVencimiento\":\"2025-12-31\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fechas incoherentes {\"fechaVencimiento\":\"2025-12-31\"}",
+          "startAt": 1798036108312
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza fechas incoherentes {\"fechaCalibracion\":\"2999-01-01\",\"fechaVencimiento\":\"2999-02-01\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fechas incoherentes {\"fechaCalibracion\":\"2999-01-01\",\"fechaVencimiento\":\"2999-02-01\"}",
+          "startAt": 1798036108313
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 reglas del catálogo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 reglas del catálogo rechaza fechas incoherentes {\"ultimoBump\":\"2026-01-01T25:00\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza fechas incoherentes {\"ultimoBump\":\"2026-01-01T25:00\"}",
+          "startAt": 1798036108315
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 142,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado registra el detector y rechaza duplicados normalizados solo en el mismo programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "registra el detector y rechaza duplicados normalizados solo en el mismo programa",
+          "startAt": 1798036108872
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 122,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado no cambia la serie de un detector ni pierde datos manuales al importar",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no cambia la serie de un detector ni pierde datos manuales al importar",
+          "startAt": 1798036109015
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 104,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado agrupa gases/eventos, no retrocede fechas y no considera fallos o alarmas como bump",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "agrupa gases/eventos, no retrocede fechas y no considera fallos o alarmas como bump",
+          "startAt": 1798036109138
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 114,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado la migración recupera los eventos históricos y es idempotente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la migración recupera los eventos históricos y es idempotente",
+          "startAt": 1798036109242
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 365,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado el Excel procesado actualiza el último bump mediante la transacción real de importación",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el Excel procesado actualiza el último bump mediante la transacción real de importación",
+          "startAt": 1798036109357
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 265,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado la serie identifica el detector y entrega su calibración vencida para el aviso",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la serie identifica el detector y entrega su calibración vencida para el aviso",
+          "startAt": 1798036109722
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 174,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado importa eventos sin lectura de concentración y no inventa mediciones",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "importa eventos sin lectura de concentración y no inventa mediciones",
+          "startAt": 1798036109987
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 migración, catálogo e importación en PostgreSQL aislado"
+          ],
+          "duration": 187,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 migración, catálogo e importación en PostgreSQL aislado un fallo al actualizar el catálogo revierte también las lecturas y la importación",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un fallo al actualizar el catálogo revierte también las lecturas y la importación",
+          "startAt": 1798036110161
+        }
+      ],
+      "numPassingTests": 22,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036107284,
+        "end": 1798036110477
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss21-r2-duplicados.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA ronda 2 · duplicados (PostgreSQL)"
+          ],
+          "duration": 380,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19 · QA ronda 2 · duplicados (PostgreSQL) CP-376 · Hanwei: el duplicado bloquea, se desactiva desde gases con auditoría y el lote se importa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-376 · Hanwei: el duplicado bloquea, se desactiva desde gases con auditoría y el lote se importa",
+          "startAt": 1798036111454
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19 · QA ronda 2 · duplicados (PostgreSQL)"
+          ],
+          "duration": 209,
+          "failing": false,
+          "failureDetails": [
+            {
+              "matcherResult": {
+                "actual": 4,
+                "expected": 2,
+                "message": "expect(received).toBe(expected) // Object.is equality\n\nExpected: 2\nReceived: 4",
+                "name": "toBe",
+                "pass": false
+              }
+            }
+          ],
+          "failureMessages": [
+            "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 2\nReceived: 4\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss21-r2-duplicados.spec.ts:176:65\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss21-r2-duplicados.spec.ts:105:9\n    at scope (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:260:18)\n    at sql.begin (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:243:14)\n    at escenario (C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss21-r2-duplicados.spec.ts:88:5)\n    at Object.<anonymous> (C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss21-r2-duplicados.spec.ts:166:5)"
+          ],
+          "fullName": "SS-21 / HU-19 · QA ronda 2 · duplicados (PostgreSQL) historial · tras desactivar el equipo que ya tenía lecturas, reimportar el mismo archivo no las duplica con otra serie",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "failed",
+          "title": "historial · tras desactivar el equipo que ya tenía lecturas, reimportar el mismo archivo no las duplica con otra serie",
+          "startAt": 1798036111835
+        }
+      ],
+      "numPassingTests": 1,
+      "numFailingTests": 1,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "  ● SS-21 / HU-19 · QA ronda 2 · duplicados (PostgreSQL) › historial · tras desactivar el equipo que ya tenía lecturas, reimportar el mismo archivo no las duplica con otra serie\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: 2\n    Received: 4\n\n    \u001b[0m \u001b[90m 174 |\u001b[39m       \u001b[36mconst\u001b[39m despues \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m lecturas()\u001b[33m;\u001b[39m\n     \u001b[90m 175 |\u001b[39m       console\u001b[33m.\u001b[39mlog(\u001b[32m'Historial tras reimportar:'\u001b[39m\u001b[33m,\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify(despues))\u001b[33m;\u001b[39m\n    \u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 176 |\u001b[39m       expect(\u001b[33mObject\u001b[39m\u001b[33m.\u001b[39mvalues(despues)\u001b[33m.\u001b[39mreduce((a\u001b[33m,\u001b[39m b) \u001b[33m=>\u001b[39m a \u001b[33m+\u001b[39m b\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m))\u001b[33m.\u001b[39mtoBe(\u001b[35m2\u001b[39m)\u001b[33m;\u001b[39m\n     \u001b[90m     |\u001b[39m                                                                 \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n     \u001b[90m 177 |\u001b[39m     })\u001b[33m;\u001b[39m\n     \u001b[90m 178 |\u001b[39m   })\u001b[33m;\u001b[39m\n     \u001b[90m 179 |\u001b[39m })\u001b[33m;\u001b[39m\u001b[0m\n\n      at modules/analisis-gases/qa-ss21-r2-duplicados.spec.ts:176:65\n      at modules/analisis-gases/qa-ss21-r2-duplicados.spec.ts:105:9\n      at scope (../node_modules/postgres/cjs/src/index.js:260:18)\n      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)\n      at escenario (modules/analisis-gases/qa-ss21-r2-duplicados.spec.ts:88:5)\n      at Object.<anonymous> (modules/analisis-gases/qa-ss21-r2-duplicados.spec.ts:166:5)\n",
+      "perfStats": {
+        "start": 1798036110486,
+        "end": 1798036112077
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\detectores-ss21-http.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases"
+          ],
+          "duration": 38,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases sin autenticación responde 401 y no modifica equipos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin autenticación responde 401 y no modifica equipos",
+          "startAt": 1798036116192
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases"
+          ],
+          "duration": 8,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases consultar/importar no permite desactivar: responde 403",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "consultar/importar no permite desactivar: responde 403",
+          "startAt": 1798036116231
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases"
+          ],
+          "duration": 11,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases editar equipos permite resolver con solo Análisis de gases activo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "editar equipos permite resolver con solo Análisis de gases activo",
+          "startAt": 1798036116240
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases"
+          ],
+          "duration": 9,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases sin módulo de gases responde 403",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin módulo de gases responde 403",
+          "startAt": 1798036116251
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases"
+          ],
+          "duration": 7,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / DEF-47: resolución por HTTP dentro del módulo de gases un identificador inválido responde 400 antes de modificar",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un identificador inválido responde 400 antes de modificar",
+          "startAt": 1798036116261
+        }
+      ],
+      "numPassingTests": 5,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036112087,
+        "end": 1798036116272
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\detectores-http.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HU-22 permisos del catálogo por HTTP"
+          ],
+          "duration": 37,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 permisos del catálogo por HTTP mantenimiento puede consultar con equipos:ver aunque no tenga revisión de fichas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "mantenimiento puede consultar con equipos:ver aunque no tenga revisión de fichas",
+          "startAt": 1798036117817
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 permisos del catálogo por HTTP"
+          ],
+          "duration": 49,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 permisos del catálogo por HTTP crear exige equipos:crear",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "crear exige equipos:crear",
+          "startAt": 1798036117855
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 permisos del catálogo por HTTP"
+          ],
+          "duration": 16,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 permisos del catálogo por HTTP editar exige equipos:editar",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "editar exige equipos:editar",
+          "startAt": 1798036117905
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 permisos del catálogo por HTTP"
+          ],
+          "duration": 6,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 permisos del catálogo por HTTP el catálogo también responde 403 en espacios sin el módulo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el catálogo también responde 403 en espacios sin el módulo",
+          "startAt": 1798036117922
+        },
+        {
+          "ancestorTitles": [
+            "HU-22 permisos del catálogo por HTTP"
+          ],
+          "duration": 8,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-22 permisos del catálogo por HTTP los datos incompletos se rechazan antes de guardar",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "los datos incompletos se rechazan antes de guardar",
+          "startAt": 1798036117928
+        }
+      ],
+      "numPassingTests": 5,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036116280,
+        "end": 1798036117939
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\detectores-ss21.integration.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-21 / SS-302: resolver ambigüedad sin el módulo Equipos (SQL real)"
+          ],
+          "duration": 1027,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / SS-302: resolver ambigüedad sin el módulo Equipos (SQL real) muestra los duplicados, bloquea con 409, permite desactivar uno y continúa sin tocar lecturas previas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 21,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "muestra los duplicados, bloquea con 409, permite desactivar uno y continúa sin tocar lecturas previas",
+          "startAt": 1798036119105
+        }
+      ],
+      "numPassingTests": 1,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036117949,
+        "end": 1798036120134
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\detectores-importacion.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar Crowcon pide un detector por archivo; no usa el nombre como identidad",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Crowcon pide un detector por archivo; no usa el nombre como identidad",
+          "startAt": 1798036121136
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar permite asociar varios archivos Crowcon al mismo detector del catálogo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "permite asociar varios archivos Crowcon al mismo detector del catálogo",
+          "startAt": 1798036121143
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar Blackline conocido se identifica sin selección adicional",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Blackline conocido se identifica sin selección adicional",
+          "startAt": 1798036121145
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar un Blackline desconocido se ofrece una sola vez aunque llegue en tres exports",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un Blackline desconocido se ofrece una sola vez aunque llegue en tres exports",
+          "startAt": 1798036121149
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar conserva separados varios detectores dentro de un export Blackline",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "conserva separados varios detectores dentro de un export Blackline",
+          "startAt": 1798036121152
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar reutiliza la serie canónica aunque se escriba con otra capitalización",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "reutiliza la serie canónica aunque se escriba con otra capitalización",
+          "startAt": 1798036121154
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar unifica una serie nueva repetida entre archivos sin duplicar equipos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "unifica una serie nueva repetida entre archivos sin duplicar equipos",
+          "startAt": 1798036121155
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"equipoId\":\"22222222-2222-4222-8222-222222222222\"})",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"equipoId\":\"22222222-2222-4222-8222-222222222222\"})",
+          "startAt": 1798036121156
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"equipoId\":\"equipo-de-otro-espacio\"})",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"equipoId\":\"equipo-de-otro-espacio\"})",
+          "startAt": 1798036121158
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:9\",\"equipoId\":\"11111111-1111-4111-8111-111111111111\"})",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:9\",\"equipoId\":\"11111111-1111-4111-8111-111111111111\"})",
+          "startAt": 1798036121159
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"equipoId\":\"11111111-1111-4111-8111-111111111111\"})",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"equipoId\":\"11111111-1111-4111-8111-111111111111\"})",
+          "startAt": 1798036121161
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"numeroSerie\":\" \",\"registrar\":true})",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"numeroSerie\":\" \",\"registrar\":true})",
+          "startAt": 1798036121162
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"numeroSerie\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"registrar\":true})",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"numeroSerie\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"registrar\":true})",
+          "startAt": 1798036121162
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"numeroSerie\":\"A\\nB\",\"registrar\":true})",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza selecciones incompatibles, ajenas o inválidas ({\"clave\":\"archivo:0\",\"numeroSerie\":\"A\\nB\",\"registrar\":true})",
+          "startAt": 1798036121163
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar rechaza un equipo inactivo aunque el cliente envíe directamente su UUID",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza un equipo inactivo aunque el cliente envíe directamente su UUID",
+          "startAt": 1798036121164
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar impide reemplazar el Device ID de Blackline",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "impide reemplazar el Device ID de Blackline",
+          "startAt": 1798036121165
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identificación antes de importar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identificación antes de importar exige completar todo el lote antes de permitir guardar",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exige completar todo el lote antes de permitir guardar",
+          "startAt": 1798036121166
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · contrato multipart"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · contrato multipart acepta elecciones explícitas y permite Blackline automático sin elecciones",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta elecciones explícitas y permite Blackline automático sin elecciones",
+          "startAt": 1798036121168
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · contrato multipart"
+          ],
+          "duration": 6,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · contrato multipart rechaza payload inválido: {",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza payload inválido: {",
+          "startAt": 1798036121169
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · contrato multipart"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · contrato multipart rechaza payload inválido: {}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza payload inválido: {}",
+          "startAt": 1798036121176
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · contrato multipart"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · contrato multipart rechaza payload inválido: null",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza payload inválido: null",
+          "startAt": 1798036121177
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · contrato multipart"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · contrato multipart rechaza payload inválido: [null]",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza payload inválido: [null]",
+          "startAt": 1798036121178
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · contrato multipart"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · contrato multipart rechaza payload inválido: [{\"clave\":\"archivo:0\",\"registrar\":\"true\"}]",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza payload inválido: [{\"clave\":\"archivo:0\",\"registrar\":\"true\"}]",
+          "startAt": 1798036121179
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · contrato multipart"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · contrato multipart rechaza payload inválido: [{\"clave\":\"archivo:0\",\"equipoId\":\"no-es-uuid\"}]",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza payload inválido: [{\"clave\":\"archivo:0\",\"equipoId\":\"no-es-uuid\"}]",
+          "startAt": 1798036121180
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · contrato multipart"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · contrato multipart rechaza payload inválido: [{\"clave\":\"archivo:0\",\"programaId\":\"ajeno\"}]",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza payload inválido: [{\"clave\":\"archivo:0\",\"programaId\":\"ajeno\"}]",
+          "startAt": 1798036121181
+        },
+        {
+          "ancestorTitles": [
+            "HU-03 · identidad y hash de las lecturas Crowcon"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-03 · identidad y hash de las lecturas Crowcon cambiar el nombre del CSV conserva equipo y hash, cambiar el detector los distingue",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cambiar el nombre del CSV conserva equipo y hash, cambiar el detector los distingue",
+          "startAt": 1798036121182
+        }
+      ],
+      "numPassingTests": 26,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036120144,
+        "end": 1798036121190
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\detectores-identificacion-hu19.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19: identificación sin elección arbitraria"
+          ],
+          "duration": 7,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19: identificación sin elección arbitraria reconoce una única coincidencia y conserva su serie canónica en la asociación",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "reconoce una única coincidencia y conserva su serie canónica en la asociación",
+          "startAt": 1798036122341
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19: identificación sin elección arbitraria"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19: identificación sin elección arbitraria una coincidencia ambigua se muestra y bloquea incluso un alta explícita",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una coincidencia ambigua se muestra y bloquea incluso un alta explícita",
+          "startAt": 1798036122349
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19: identificación sin elección arbitraria"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19: identificación sin elección arbitraria permite continuar tras corregir la ambigüedad en el catálogo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "permite continuar tras corregir la ambigüedad en el catálogo",
+          "startAt": 1798036122353
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19: identificación sin elección arbitraria"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19: identificación sin elección arbitraria sin coincidencia pide confirmación y solo entonces propone registrar la serie del archivo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin coincidencia pide confirmación y solo entonces propone registrar la serie del archivo",
+          "startAt": 1798036122356
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19: identificación sin elección arbitraria"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19: identificación sin elección arbitraria un candidato inactivo no oculta la única coincidencia válida",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un candidato inactivo no oculta la única coincidencia válida",
+          "startAt": 1798036122359
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19: identificación sin elección arbitraria"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19: identificación sin elección arbitraria un archivo sin serie debe resolverse explícitamente con el detector seleccionado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un archivo sin serie debe resolverse explícitamente con el detector seleccionado",
+          "startAt": 1798036122361
+        },
+        {
+          "ancestorTitles": [
+            "SS-21 / HU-19: identificación sin elección arbitraria"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-21 / HU-19: identificación sin elección arbitraria el catálogo conserva dos identidades de inventario aunque la tabla de gases repita la serie",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el catálogo conserva dos identidades de inventario aunque la tabla de gases repita la serie",
+          "startAt": 1798036122363
+        }
+      ],
+      "numPassingTests": 7,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036121201,
+        "end": 1798036122369
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss22-detectores.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 21,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos sin serie: 400 con un mensaje en español que nombra el campo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin serie: 400 con un mensaje en español que nombra el campo",
+          "startAt": 1798036123301
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 7,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos sin marca: 400 con un mensaje en español que nombra el campo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin marca: 400 con un mensaje en español que nombra el campo",
+          "startAt": 1798036123325
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos sin modelo: 400 con un mensaje en español que nombra el campo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin modelo: 400 con un mensaje en español que nombra el campo",
+          "startAt": 1798036123333
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos sin fechaCalibracion: 400 con un mensaje en español que nombra el campo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin fechaCalibracion: 400 con un mensaje en español que nombra el campo",
+          "startAt": 1798036123339
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos sin fechaVencimiento: 400 con un mensaje en español que nombra el campo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin fechaVencimiento: 400 con un mensaje en español que nombra el campo",
+          "startAt": 1798036123345
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 15,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos serie vacío o solo espacios: 400",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "serie vacío o solo espacios: 400",
+          "startAt": 1798036123350
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 18,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos marca vacío o solo espacios: 400",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "marca vacío o solo espacios: 400",
+          "startAt": 1798036123365
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 10,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos modelo vacío o solo espacios: 400",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "modelo vacío o solo espacios: 400",
+          "startAt": 1798036123384
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 10,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos fechaCalibracion vacío o solo espacios: 400",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "fechaCalibracion vacío o solo espacios: 400",
+          "startAt": 1798036123394
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 14,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos fechaVencimiento vacío o solo espacios: 400",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "fechaVencimiento vacío o solo espacios: 400",
+          "startAt": 1798036123404
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 7,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos el último bump es opcional: omitido queda en null",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el último bump es opcional: omitido queda en null",
+          "startAt": 1798036123419
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos el último bump es opcional: null queda en null",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el último bump es opcional: null queda en null",
+          "startAt": 1798036123427
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos el último bump es opcional: vacío queda en null",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el último bump es opcional: vacío queda en null",
+          "startAt": 1798036123431
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos el último bump es opcional: solo espacios queda en null",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el último bump es opcional: solo espacios queda en null",
+          "startAt": 1798036123434
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 6,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos recorta los extremos de los textos y de las fechas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "recorta los extremos de los textos y de las fechas",
+          "startAt": 1798036123437
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-321 · CA-01: campos obligatorios definidos"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-321 · CA-01: campos obligatorios definidos programaId en el cuerpo se rechaza: el programa sale del contexto",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "programaId en el cuerpo se rechaza: el programa sale del contexto",
+          "startAt": 1798036123445
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 6,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar año 0000 en la calibración: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "año 0000 en la calibración: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123450
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 6,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar año 0000 en el vencimiento: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "año 0000 en el vencimiento: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123457
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar año 0000 en el bump: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "año 0000 en el bump: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123464
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump a las 24:00: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump a las 24:00: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123468
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump a las 24:00:00: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump a las 24:00:00: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123472
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump con minuto 60: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump con minuto 60: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123477
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump con segundo 60: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump con segundo 60: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123481
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump solo fecha: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump solo fecha: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123485
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump con zona horaria: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump con zona horaria: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123488
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump con milisegundos: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump con milisegundos: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123491
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump numérico: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump numérico: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123496
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump objeto: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump objeto: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123500
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump booleano: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump booleano: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123505
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar bump futuro: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump futuro: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123509
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar serie numérica: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "serie numérica: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123514
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar marca objeto: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "marca objeto: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123517
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar modelo arreglo: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "modelo arreglo: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123522
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar fecha numérica: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "fecha numérica: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123526
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar 29 de febrero no bisiesto: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "29 de febrero no bisiesto: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123529
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar mes 13: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "mes 13: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123532
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar día 32: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "día 32: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123535
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar fecha con hora: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "fecha con hora: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123538
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar formato dd/mm/aaaa: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "formato dd/mm/aaaa: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123540
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar vencimiento antes de la calibración: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vencimiento antes de la calibración: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123543
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar calibración futura: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "calibración futura: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123546
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar serie de 61: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "serie de 61: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123550
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar marca de 101: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "marca de 101: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123553
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar modelo de 151: 400 en el DTO y en validarDetector",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "modelo de 151: 400 en el DTO y en validarDetector",
+          "startAt": 1798036123556
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar cuerpo null: validarDetector responde 400, no un 500",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cuerpo null: validarDetector responde 400, no un 500",
+          "startAt": 1798036123559
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 30,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar cuerpo arreglo: validarDetector responde 400, no un 500",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cuerpo arreglo: validarDetector responde 400, no un 500",
+          "startAt": 1798036123565
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar cuerpo texto: validarDetector responde 400, no un 500",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cuerpo texto: validarDetector responde 400, no un 500",
+          "startAt": 1798036123595
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar cuerpo número: validarDetector responde 400, no un 500",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cuerpo número: validarDetector responde 400, no un 500",
+          "startAt": 1798036123598
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar acepta el borde válido: año 0001",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el borde válido: año 0001",
+          "startAt": 1798036123599
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar acepta el borde válido: 29 de febrero bisiesto",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el borde válido: 29 de febrero bisiesto",
+          "startAt": 1798036123602
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar acepta el borde válido: bump 23:59:59 de ayer",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el borde válido: bump 23:59:59 de ayer",
+          "startAt": 1798036123605
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar acepta el borde válido: bump 00:00 de hoy",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el borde válido: bump 00:00 de hoy",
+          "startAt": 1798036123607
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar acepta el borde válido: calibración y vencimiento de hoy",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el borde válido: calibración y vencimiento de hoy",
+          "startAt": 1798036123609
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar acepta el borde válido: límites 60 / 100 / 150",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el borde válido: límites 60 / 100 / 150",
+          "startAt": 1798036123612
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (sin base)",
+            "CP-324 · CA-04: datos inválidos que SS-83 debía cerrar"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (sin base) CP-324 · CA-04: datos inválidos que SS-83 debía cerrar acepta el borde válido: serie de 60 con tildes y eñes",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta el borde válido: serie de 60 con tildes y eñes",
+          "startAt": 1798036123614
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-322 · CA-01: identificación única por serie dentro del programa"
+          ],
+          "duration": 200,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-322 · CA-01: identificación única por serie dentro del programa serie repetida idéntica: 409 y sigue habiendo 1 fila",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "serie repetida idéntica: 409 y sigue habiendo 1 fila",
+          "startAt": 1798036123617
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-322 · CA-01: identificación única por serie dentro del programa"
+          ],
+          "duration": 31,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-322 · CA-01: identificación única por serie dentro del programa serie repetida en minúsculas: 409 y sigue habiendo 1 fila",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "serie repetida en minúsculas: 409 y sigue habiendo 1 fila",
+          "startAt": 1798036123818
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-322 · CA-01: identificación única por serie dentro del programa"
+          ],
+          "duration": 36,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-322 · CA-01: identificación única por serie dentro del programa serie repetida con espacios exteriores: 409 y sigue habiendo 1 fila",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "serie repetida con espacios exteriores: 409 y sigue habiendo 1 fila",
+          "startAt": 1798036123850
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-322 · CA-01: identificación única por serie dentro del programa"
+          ],
+          "duration": 34,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-322 · CA-01: identificación única por serie dentro del programa serie repetida con tabulador: 409 y sigue habiendo 1 fila",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "serie repetida con tabulador: 409 y sigue habiendo 1 fila",
+          "startAt": 1798036123886
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-322 · CA-01: identificación única por serie dentro del programa"
+          ],
+          "duration": 34,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-322 · CA-01: identificación única por serie dentro del programa el 409 explica que la serie ya existe en el programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el 409 explica que la serie ya existe en el programa",
+          "startAt": 1798036123921
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-322 · CA-01: identificación única por serie dentro del programa"
+          ],
+          "duration": 33,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-322 · CA-01: identificación única por serie dentro del programa la misma serie en otro programa sí se registra",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la misma serie en otro programa sí se registra",
+          "startAt": 1798036123956
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-322 · CA-01: identificación única por serie dentro del programa"
+          ],
+          "duration": 32,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-322 · CA-01: identificación única por serie dentro del programa series distintas solo por un espacio interior son detectores distintos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "series distintas solo por un espacio interior son detectores distintos",
+          "startAt": 1798036123989
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-323 · CA-02: el registro válido queda almacenado"
+          ],
+          "duration": 37,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-323 · CA-02: el registro válido queda almacenado guarda en gas_detectores los valores recortados y con sus tipos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "guarda en gas_detectores los valores recortados y con sus tipos",
+          "startAt": 1798036124022
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-323 · CA-02: el registro válido queda almacenado"
+          ],
+          "duration": 29,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-323 · CA-02: el registro válido queda almacenado año 0001 llega a PostgreSQL sin error (el 0000 ya no)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "año 0001 llega a PostgreSQL sin error (el 0000 ya no)",
+          "startAt": 1798036124060
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-324 · CA-04: lo inválido no llega a la tabla"
+          ],
+          "duration": 24,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-324 · CA-04: lo inválido no llega a la tabla año 0000: 400 y 0 filas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "año 0000: 400 y 0 filas",
+          "startAt": 1798036124090
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-324 · CA-04: lo inválido no llega a la tabla"
+          ],
+          "duration": 21,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-324 · CA-04: lo inválido no llega a la tabla bump 24:00: 400 y 0 filas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump 24:00: 400 y 0 filas",
+          "startAt": 1798036124114
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-324 · CA-04: lo inválido no llega a la tabla"
+          ],
+          "duration": 17,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-324 · CA-04: lo inválido no llega a la tabla serie numérica: 400 y 0 filas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "serie numérica: 400 y 0 filas",
+          "startAt": 1798036124136
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-324 · CA-04: lo inválido no llega a la tabla"
+          ],
+          "duration": 17,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-324 · CA-04: lo inválido no llega a la tabla bump objeto: 400 y 0 filas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bump objeto: 400 y 0 filas",
+          "startAt": 1798036124153
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-324 · CA-04: lo inválido no llega a la tabla"
+          ],
+          "duration": 17,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-324 · CA-04: lo inválido no llega a la tabla marca solo espacios: 400 y 0 filas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "marca solo espacios: 400 y 0 filas",
+          "startAt": 1798036124170
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-324 · CA-04: lo inválido no llega a la tabla"
+          ],
+          "duration": 15,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-324 · CA-04: lo inválido no llega a la tabla vencimiento 2027-02-29: 400 y 0 filas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "vencimiento 2027-02-29: 400 y 0 filas",
+          "startAt": 1798036124188
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-330 · CA-02: la edición aplica las mismas reglas"
+          ],
+          "duration": 27,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-330 · CA-02: la edición aplica las mismas reglas no deja cambiar la serie, pero sí completar recortando",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no deja cambiar la serie, pero sí completar recortando",
+          "startAt": 1798036124203
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-330 · CA-02: la edición aplica las mismas reglas"
+          ],
+          "duration": 24,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-330 · CA-02: la edición aplica las mismas reglas PUT con año 0000: 400 y el detector no cambia",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "PUT con año 0000: 400 y el detector no cambia",
+          "startAt": 1798036124230
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-330 · CA-02: la edición aplica las mismas reglas"
+          ],
+          "duration": 19,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-330 · CA-02: la edición aplica las mismas reglas PUT con bump 24:00: 400 y el detector no cambia",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "PUT con bump 24:00: 400 y el detector no cambia",
+          "startAt": 1798036124255
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-330 · CA-02: la edición aplica las mismas reglas"
+          ],
+          "duration": 20,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-330 · CA-02: la edición aplica las mismas reglas PUT con modelo vacío: 400 y el detector no cambia",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "PUT con modelo vacío: 400 y el detector no cambia",
+          "startAt": 1798036124275
+        },
+        {
+          "ancestorTitles": [
+            "QA · SS-22 HU-21 registro de detectores (PostgreSQL real)",
+            "CP-326 · CA-01: altas simultáneas de la misma serie"
+          ],
+          "duration": 390,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · SS-22 HU-21 registro de detectores (PostgreSQL real) CP-326 · CA-01: altas simultáneas de la misma serie 10 rondas de 2 altas a la vez: siempre un 201 y un 409, nunca otro error",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 32,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "10 rondas de 2 altas a la vez: siempre un 201 y un 409, nunca otro error",
+          "startAt": 1798036124296
+        }
+      ],
+      "numPassingTests": 75,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798036122382,
+        "end": 1798036124704
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    }
+  ],
+  "wasInterrupted": false
+}
