@@ -1,0 +1,109 @@
+FAIL src/modules/analisis-gases/qa-cp-registro.spec.ts (30.797 s)
+  ● Console
+
+    console.log
+          CP-027 · pantalla: [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1522:15)
+
+    console.log
+          CP-027 · PDF     : [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1523:15)
+
+  ● QA · lo que la persona registra sobre la jornada › CP-024 - borrador parcial y cierre obligatorio (HU-SA86) › invalidar un espacio no reabre cierres de otro espacio
+
+    Failed query: INSERT INTO programas (nombre, codigo) VALUES ('Otro QA', $1) RETURNING id
+    params: QA-OTRO-31efe058
+
+    [0m [90m 1182 |[39m     it([32m'invalidar un espacio no reabre cierres de otro espacio'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 1183 |[39m       [36mawait[39m enJornada([33mO2_NORMA[39m[33m,[39m [33mCAIDA_O2[39m[33m,[39m [36masync[39m ({ tx[33m,[39m programaId }) [33m=>[39m {
+    [31m[1m>[22m[39m[90m 1184 |[39m         [36mconst[39m [otro] [33m=[39m [36mawait[39m tx[33m.[39mexecute(
+     [90m      |[39m                        [31m[1m^[22m[39m
+     [90m 1185 |[39m           sql[32m`INSERT INTO programas (nombre, codigo) VALUES ('Otro QA', ${'QA-OTRO-' + randomUUID().slice(0, 8)}) RETURNING id`[39m[33m,[39m
+     [90m 1186 |[39m         )[33m;[39m
+     [90m 1187 |[39m         [36mawait[39m tx[33m.[39mexecute(sql[32m`INSERT INTO gas_registro_seguridad (programa_id, equipo, fecha, estado, cerrado_en, hora_inicio, hora_fin, monitorista)[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at modules/analisis-gases/qa-cp-registro.spec.ts:1184:24
+      at modules/analisis-gases/qa-cp-registro.spec.ts:286:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at enJornadaCon (modules/analisis-gases/qa-cp-registro.spec.ts:234:5)
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1183:7)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+FAIL src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts (21.479 s)
+  ● HU-12 · configuración de gases en PostgreSQL (rollback) › el historial y la deriva solo muestran lo del espacio de la petición
+
+    Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, default, default, default, $3, default, default, default, default, default, default, default, default, default, default, default, default, default) returning "tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at"
+    params: HU12 otro espacio,QA-HU12B-18a8c4ad,true
+
+    [0m [90m 209 |[39m         usuarioId[33m,[39m
+     [90m 210 |[39m       )[33m;[39m
+    [31m[1m>[22m[39m[90m 211 |[39m       [36mconst[39m [otro] [33m=[39m ([36mawait[39m tx
+     [90m     |[39m                       [31m[1m^[22m[39m
+     [90m 212 |[39m         [33m.[39minsert(schema[33m.[39mprogramas)
+     [90m 213 |[39m         [33m.[39mvalues({
+     [90m 214 |[39m           codigo[33m:[39m [32m`QA-HU12B-${randomUUID().slice(0, 8)}`[39m[33m,[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at ../node_modules/src/postgres-js/session.ts:58:17
+      at modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:211:23
+      at modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:86:15
+      at modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:82:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at escenario (modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:68:7)
+      at Object.<anonymous> (modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:204:5)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+FAIL src/modules/analisis-gases/archivo-original.integration.spec.ts (22.221 s)
+  ● HU-05 · originales y auditoría en PostgreSQL (rollback) › otro espacio no puede descargar, borrar ni consultar el historial del original
+
+    Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, default, default, default, $3, default, default, default, default, default, default, default, default, default, default, default, default, default) returning "tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at"
+    params: Otro espacio HU05,QA-OTRO-9ba3e755,true
+
+    [0m [90m 141 |[39m       [36mconst[39m { importacion } [33m=[39m [36mawait[39m cargar(s[33m,[39m usuarioId)[33m;[39m
+     [90m 142 |[39m       [36mawait[39m s[33m.[39meliminarImportacion(importacion[33m.[39mid[33m,[39m usuarioId)[33m;[39m
+    [31m[1m>[22m[39m[90m 143 |[39m       [36mconst[39m [otro] [33m=[39m [36mawait[39m tx[33m.[39minsert(schema[33m.[39mprogramas)[33m.[39mvalues({ codigo[33m:[39m [32m`QA-OTRO-${randomUUID().slice(0, 8)}`[39m[33m,[39m
+     [90m     |[39m                      [31m[1m^[22m[39m
+     [90m 144 |[39m         nombre[33m:[39m [32m'Otro espacio HU05'[39m[33m,[39m esDemo[33m:[39m [36mtrue[39m })[33m.[39mreturning()[33m;[39m
+     [90m 145 |[39m       [36mawait[39m programaContextoStorage[33m.[39mrun({ id[33m:[39m otro[33m.[39mid[33m,[39m codigo[33m:[39m otro[33m.[39mcodigo[33m,[39m esDemo[33m:[39m [36mtrue[39m[33m,[39m plantillaCodigo[33m:[39m [36mnull[39m }[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 146 |[39m         [36mawait[39m expect(s[33m.[39mdescargarOriginal(importacion[33m.[39mid))[33m.[39mrejects[33m.[39mtoThrow([35m/No hay archivo original/[39m)[33m;[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at ../node_modules/src/postgres-js/session.ts:58:17
+      at modules/analisis-gases/archivo-original.integration.spec.ts:143:22
+      at modules/analisis-gases/archivo-original.integration.spec.ts:37:30
+      at modules/analisis-gases/archivo-original.integration.spec.ts:36:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at escenario (modules/analisis-gases/archivo-original.integration.spec.ts:29:7)
+      at Object.<anonymous> (modules/analisis-gases/archivo-original.integration.spec.ts:140:5)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+Test Suites: 3 failed, 3 total
+Tests:       3 failed, 54 passed, 57 total
+Snapshots:   0 total
+Time:        76.484 s
+Ran all test suites matching (archivo-original.integration|analisis-datos-configuracion.integration|qa-cp-registro).
+Test results written to: qa\sigma\03_Evidencias\HU-09\R1-664c90b8\ss16-r1-jest-reintento-aislamiento.json

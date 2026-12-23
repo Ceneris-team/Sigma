@@ -1,0 +1,32 @@
+# CP-438 - acceso al modulo de gases por espacio (sesion de un admin de MINSUR)
+# login: 200
+
+## espacio MINSUR
+   (panel)                  HTTP 200  bloqueado/no encontrado
+   /importar                HTTP 200  bloqueado/no encontrado
+   /jornadas                HTTP 200  bloqueado/no encontrado
+   /reportes                HTTP 200  bloqueado/no encontrado
+   /configuracion           HTTP 200  bloqueado/no encontrado
+   /detectores              HTTP 200  bloqueado/no encontrado
+   /flota                   HTTP 200  bloqueado/no encontrado
+   /configuracion/permisos  HTTP 200  bloqueado/no encontrado
+
+## espacio CV
+   (panel)                  HTTP 503  otra pantalla
+   /importar                HTTP 503  otra pantalla
+   /jornadas                HTTP 503  otra pantalla
+   /reportes                HTTP 503  otra pantalla
+   /configuracion           HTTP 503  otra pantalla
+   /detectores              HTTP 503  otra pantalla
+   /flota                   HTTP 503  otra pantalla
+   /configuracion/permisos  HTTP 503  otra pantalla
+
+## espacio SM
+   (panel)                  HTTP 503  otra pantalla
+   /importar                HTTP 503  otra pantalla
+   /jornadas                HTTP 503  otra pantalla
+   /reportes                HTTP 503  otra pantalla
+   /configuracion           HTTP 503  otra pantalla
+   /detectores              HTTP 503  otra pantalla
+   /flota                   HTTP 503  otra pantalla
+   /configuracion/permisos  HTTP 503  otra pantalla

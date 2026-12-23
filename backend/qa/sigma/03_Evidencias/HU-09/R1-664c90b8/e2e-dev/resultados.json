@@ -1,0 +1,716 @@
+{
+  "historia": "SS-16 / HU-09",
+  "preparacion": {
+    "produccion": false,
+    "reutilizarBuild": false,
+    "directorio": ".next-ss16-e2e"
+  },
+  "fecha": "2026-12-23T16:48:05.553Z",
+  "alcance": "Navegador Chromium y Next reales, API aislada con fixtures; no certifica backend ni PDF productivo.",
+  "transporte": "HTTP TCP local",
+  "estado": "correcta",
+  "casosEjecutados": 3,
+  "resultados": [
+    {
+      "nombre": "SS-16 / HU-09 · CA1 · las cinco rutas del boceto abren desde sus pestañas y por URL",
+      "correcto": true,
+      "ms": 126992
+    },
+    {
+      "nombre": "SS-16 / HU-09 · CA2 · Importar envía un CSV de Crowcon y muestra el lote",
+      "correcto": true,
+      "ms": 4744
+    },
+    {
+      "nombre": "SS-16 / HU-09 · CA3 · Ayuda y glosario funciona en las cinco rutas",
+      "correcto": true,
+      "ms": 14196
+    }
+  ],
+  "peticiones": [
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/monitoreo/agentes",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/configuracion-espacio/CV/navegacion",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    },
+    {
+      "ruta": "/auth/me",
+      "query": "",
+      "metodo": "GET",
+      "codigo": "CV"
+    }
+  ]
+}

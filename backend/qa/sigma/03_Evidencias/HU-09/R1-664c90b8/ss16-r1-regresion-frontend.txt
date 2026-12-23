@@ -1,0 +1,17 @@
+## frontend: node --test (unitarias, incluye posicion-ayuda y menu-tenant)
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ admite el registro completo y extremos abiertos (4.4962ms)
+✔ admite rangos ordenados y una sola hora exacta (0.4594ms)
+✔ rechaza un rango invertido restaurado desde URL (0.6383ms)
+✔ compara fechas completas al cruzar medianoche (0.5022ms)
+✔ rechaza fechas ilegibles y horas imposibles (0.4264ms)
+ℹ tests 130
+ℹ suites 0
+ℹ pass 130
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6143.1612
+EXIT=0

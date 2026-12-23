@@ -1,0 +1,23 @@
+### SS-16 / HU-09 · CA-02 · la importacion real queda en la base · 2026-12-23T11:34:11-05:00
+# base: sigma_local (contenedor sigma-qa-pg, puerto 5434) - la que usa el backend en marcha
+
+-- gas_importaciones
+   nombre_archivo    | origen  | filas_importadas | filas_total | filas_duplicadas | filas_omitidas 
+---------------------+---------+------------------+-------------+------------------+----------------
+ crowcon-ss16-qa.csv | crowcon |              360 |         120 |                0 |              0
+(1 row)
+
+-- lecturas por gas
+ gas | unidad |  n  |        desde        |        hasta        
+-----+--------+-----+---------------------+---------------------
+ CO  | ppm    | 120 | 2026-12-22 08:00:00 | 2026-12-22 09:59:00
+ H2S | ppm    | 120 | 2026-12-22 08:00:00 | 2026-12-22 09:59:00
+ O2  | %vol   | 120 | 2026-12-22 08:00:00 | 2026-12-22 09:59:00
+(3 rows)
+
+-- detector registrado al confirmar
+        serie        | marca 
+---------------------+-------
+ QA-SS16-CROWCON-001 | 
+(1 row)
+

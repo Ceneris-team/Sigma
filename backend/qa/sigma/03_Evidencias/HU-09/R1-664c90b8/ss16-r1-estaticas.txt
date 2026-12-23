@@ -1,0 +1,5 @@
+## frontend typecheck
+EXIT_TSC=0
+
+## frontend lint (solo los archivos del ticket)
+EXIT_LINT=0

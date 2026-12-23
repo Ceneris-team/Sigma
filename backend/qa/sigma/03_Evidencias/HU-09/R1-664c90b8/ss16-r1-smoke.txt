@@ -1,0 +1,26 @@
+# Smoke rapido SS-16 / HU-09 - rama qa-matias - commit 664c90b8 (f04e23c2 solo agrega evidencias QA de HU-34)
+# fecha: 2026-12-23T11:27:04-05:00
+
+## 1. Lockfiles en el diff bd9b77af..664c90b8
+   backend/package-lock.json
+   backend/package.json
+   frontend/package.json
+   package.json
+
+## 2. Migraciones nuevas en el diff del ticket (51dac28d)
+   (ninguna)
+
+## 3. Web 2xx
+   GET http://localhost:3000/login -> 200
+## 4. API 2xx
+   GET http://localhost:3001/api/health -> 404
+   GET http://localhost:3001/api -> 404
+   ERROR fetch failed
+   POST /auth/login -> 200
+   cookie de sesion: si
+   GET /monitoreo/analisis-datos/resumen -> 200
+   GET web /espacios/MINSUR/analisis-datos  (panel) -> 200
+   GET web /espacios/MINSUR/analisis-datos/importar -> 200
+   GET web /espacios/MINSUR/analisis-datos/jornadas -> 200
+   GET web /espacios/MINSUR/analisis-datos/reportes -> 200
+   GET web /espacios/MINSUR/analisis-datos/configuracion -> 200

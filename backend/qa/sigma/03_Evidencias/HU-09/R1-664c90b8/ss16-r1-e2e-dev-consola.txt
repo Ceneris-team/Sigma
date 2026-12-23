@@ -1,0 +1,9 @@
+
+> frontend@0.1.0 test:ss16:e2e
+> node ../scripts/qa/ss16-e2e.mjs
+
+E2E: SS-16 / HU-09 · CA1 · las cinco rutas del boceto abren desde sus pestañas y por URL
+E2E: SS-16 / HU-09 · CA2 · Importar envía un CSV de Crowcon y muestra el lote
+E2E: SS-16 / HU-09 · CA3 · Ayuda y glosario funciona en las cinco rutas
+E2E: 3/3 correctas.
+EXIT=0

@@ -1,0 +1,39 @@
+▲ Next.js 16.4.6 (webpack)
+- Local:         http://127.0.0.1:3100
+- Network:       http://127.0.0.1:3100
+✓ Ready in 5.5s
+✓ Running next.config.ts took 406ms
+
+  We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+
+  	- include was updated to add '.next-ss16-e2e/types/**/*.ts'
+  	- include was updated to add '.next-ss16-e2e/dev/types/**/*.ts'
+
+- Experiments (use with caution):
+  · optimizePackageImports
+  · proxyTimeout: 90000
+
+○ Compiling /login/page ...
+ GET /login 200 in 1202ms (next.js: 736ms, application-code: 465ms)
+ GET /login 200 in 231ms (next.js: 4ms, application-code: 227ms)
+○ Compiling proxy ...
+○ Compiling /(espacios)/espacios/[codigo]/(app)/analisis-datos/page ...
+ GET /espacios/CV/analisis-datos 200 in 46s (next.js: 44s, proxy.ts: 995ms, application-code: 1358ms)
+ GET /espacios/CV/analisis-datos 200 in 181ms (next.js: 62ms, proxy.ts: 81ms, application-code: 38ms)
+ GET /espacios/CV/analisis-datos 200 in 328ms (next.js: 70ms, proxy.ts: 62ms, application-code: 196ms)
+ GET /espacios/CV/analisis-datos/importar 200 in 9.9s (next.js: 9.7s, proxy.ts: 35ms, application-code: 207ms)
+ GET /espacios/CV/analisis-datos/importar 200 in 1537ms (next.js: 45ms, proxy.ts: 49ms, application-code: 1443ms)
+○ Compiling /(espacios)/espacios/[codigo]/(app)/analisis-datos/jornadas/page ...
+ GET /espacios/CV/analisis-datos/jornadas 200 in 18.2s (next.js: 17.9s, proxy.ts: 41ms, application-code: 179ms)
+ GET /espacios/CV/analisis-datos/jornadas 200 in 1182ms (next.js: 64ms, proxy.ts: 36ms, application-code: 1081ms)
+ GET /espacios/CV/analisis-datos/reportes 200 in 4.7s (next.js: 4.6s, proxy.ts: 35ms, application-code: 69ms)
+ GET /espacios/CV/analisis-datos/reportes 200 in 533ms (next.js: 24ms, proxy.ts: 21ms, application-code: 489ms)
+ GET /espacios/CV/analisis-datos/configuracion 200 in 4.0s (next.js: 3.9s, proxy.ts: 33ms, application-code: 65ms)
+ GET /espacios/CV/analisis-datos/configuracion 200 in 1068ms (next.js: 31ms, proxy.ts: 22ms, application-code: 1016ms)
+ GET /espacios/CV/analisis-datos/importar 200 in 623ms (next.js: 62ms, proxy.ts: 19ms, application-code: 541ms)
+ GET /espacios/CV/analisis-datos 200 in 345ms (next.js: 124ms, proxy.ts: 24ms, application-code: 197ms)
+ GET /espacios/CV/analisis-datos/importar 200 in 272ms (next.js: 25ms, proxy.ts: 22ms, application-code: 225ms)
+ GET /espacios/CV/analisis-datos/jornadas 200 in 250ms (next.js: 44ms, proxy.ts: 21ms, application-code: 185ms)
+ GET /espacios/CV/analisis-datos/reportes 200 in 190ms (next.js: 59ms, proxy.ts: 26ms, application-code: 105ms)
+ GET /espacios/CV/analisis-datos/configuracion 200 in 147ms (next.js: 33ms, proxy.ts: 24ms, application-code: 90ms)
