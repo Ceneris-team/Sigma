@@ -1,0 +1,11 @@
+{
+  "sinHora": [
+    "Indica la hora de inicio (HH:mm) y turnos de 8 o 12 horas."
+  ],
+  "vacio": "No hay registros para estas jornadas.",
+  "invertido": [
+    "La agrupación admite de 1 a 93 días de inicio de jornada.",
+    ""
+  ],
+  "focoTrasTab": "Hora de inicio de un turno"
+}

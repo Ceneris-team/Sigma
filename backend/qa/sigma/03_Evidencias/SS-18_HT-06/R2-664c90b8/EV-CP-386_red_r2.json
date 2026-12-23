@@ -1,0 +1,38 @@
+{
+  "dia": {
+    "status": 200,
+    "q": {
+      "desde": "2026-01-01",
+      "hasta": "2026-01-31",
+      "equipo": "QA-A",
+      "gas": "CO",
+      "agrupacion": "dia",
+      "inicioTurno": "06:00",
+      "horasTurno": "12"
+    }
+  },
+  "turno12": {
+    "status": 200,
+    "q": {
+      "desde": "2026-01-01",
+      "hasta": "2026-01-31",
+      "equipo": "QA-A",
+      "gas": "CO",
+      "agrupacion": "turno",
+      "inicioTurno": "06:00",
+      "horasTurno": "12"
+    }
+  },
+  "turno8": {
+    "status": 200,
+    "q": {
+      "desde": "2026-01-01",
+      "hasta": "2026-01-31",
+      "equipo": "QA-A",
+      "gas": "CO",
+      "agrupacion": "turno",
+      "inicioTurno": "06:00",
+      "horasTurno": "8"
+    }
+  }
+}

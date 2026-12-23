@@ -1,0 +1,791 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Elliot\\AppData\\Local\\SIGMA-local\\node-v24.22.3-win-x64\\node.exe",
+      "C:\\Proyectos\\SIGMA\\backend\\node_modules\\playwright\\cli.js",
+      "test",
+      "-c",
+      "qa/sigma/scripts_ss18/playwright.config.cjs",
+      "--repeat-each=3"
+    ],
+    "configFile": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\playwright.config.cjs",
+    "rootDir": "C:/Proyectos/SIGMA/backend/qa/sigma/scripts_ss18",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 3
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Proyectos/SIGMA/backend/qa/sigma/03_Evidencias/SS-18_HT-06/R2-664c90b8/_tmp_resultados",
+        "repeatEach": 3,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 3
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Proyectos/SIGMA/backend/qa/sigma/scripts_ss18",
+        "testIgnore": [],
+        "testMatch": [
+          "/qa-ss18-r2\\.pw\\.cjs$/"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R2-664c90b8\\_tmp_resultados",
+        "repeatEach": 3,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 3
+        },
+        "name": "",
+        "testDir": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18",
+        "snapshotDir": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 60000,
+        "use": {
+          "channel": "msedge",
+          "baseURL": "http://127.0.0.1:3110",
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "timezoneId": "America/Lima",
+          "locale": "es-PE"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R2-664c90b8\\playwright",
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R2-664c90b8\\EV-CP-386_playwright_r2.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 3,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "qa-ss18-r2.pw.cjs",
+      "file": "qa-ss18-r2.pw.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Sanity · rango válido 200 y fecha imposible 400",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 562,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:00:41.926Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 519,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:00:41.908Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 542,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:00:41.924Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "25695646cfa8c6e87e19-0caae44946b8c9fc176a",
+          "file": "qa-ss18-r2.pw.cjs",
+          "line": 57,
+          "column": 1
+        },
+        {
+          "title": "CP-386 · DEF-48: Hasta con fecha y hora muestra las jornadas por día y por turno",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8063,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:00:53.547Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 7545,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:00:53.626Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 7065,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:00:53.532Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "25695646cfa8c6e87e19-493c53e425a8e8704d68",
+          "file": "qa-ss18-r2.pw.cjs",
+          "line": 64,
+          "column": 1
+        },
+        {
+          "title": "CP-409 · cambiar rango, detector y gas y quitar fechas actualiza la tabla sin mezclar",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11320,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:01.651Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 11025,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:01.205Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 10790,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:00.641Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "25695646cfa8c6e87e19-ac04179809241d861f77",
+          "file": "qa-ss18-r2.pw.cjs",
+          "line": 90,
+          "column": 1
+        },
+        {
+          "title": "CP-411 · los límites de turno caen en un solo turno y el último se conserva completo",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4122,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:13.073Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 3620,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:12.274Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 1407,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:11.492Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "25695646cfa8c6e87e19-47f9dcdda2178baec7e3",
+          "file": "qa-ss18-r2.pw.cjs",
+          "line": 112,
+          "column": 1
+        },
+        {
+          "title": "CP-388 · sin sesión 401 y cada espacio ve solo sus lecturas",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12917,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:17.291Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 12146,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:15.929Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 10218,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:12.927Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "25695646cfa8c6e87e19-659d16aadc2fea52be89",
+          "file": "qa-ss18-r2.pw.cjs",
+          "line": 121,
+          "column": 1
+        },
+        {
+          "title": "CP-410 · detector con más de 93 días: Jornadas abre mostrando jornadas",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5053,
+                  "error": {
+                    "message": "Error: al abrir, sin tocar filtros\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"alerta\": Array [],\u001b[39m\n\u001b[32m-   \"filas\": true,\u001b[39m\n\u001b[31m+   \"alerta\": Array [\u001b[39m\n\u001b[31m+     \"La agrupación admite de 1 a 93 días de inicio de jornada.\",\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   \"filas\": false,\u001b[39m\n\u001b[2m  }\u001b[22m",
+                    "stack": "Error: al abrir, sin tocar filtros\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"alerta\": Array [],\u001b[39m\n\u001b[32m-   \"filas\": true,\u001b[39m\n\u001b[31m+   \"alerta\": Array [\u001b[39m\n\u001b[31m+     \"La agrupación admite de 1 a 93 días de inicio de jornada.\",\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   \"filas\": false,\u001b[39m\n\u001b[2m  }\u001b[22m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs:148:67",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs",
+                      "column": 67,
+                      "line": 148
+                    },
+                    "snippet": " \u001b[90m 146 |\u001b[39m   fs\u001b[33m.\u001b[39mwriteFileSync(path\u001b[33m.\u001b[39mjoin(\u001b[33mOUT\u001b[39m\u001b[33m,\u001b[39m (test\u001b[33m.\u001b[39minfo()\u001b[33m.\u001b[39mrepeatEachIndex \u001b[33m?\u001b[39m \u001b[32m'_tmp_'\u001b[39m \u001b[33m:\u001b[39m \u001b[32m''\u001b[39m) \u001b[33m+\u001b[39m \u001b[32m'EV-CP-410_observado_r2.json'\u001b[39m)\u001b[33m,\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify({ diasImportados\u001b[33m:\u001b[39m \u001b[35m121\u001b[39m\u001b[33m,\u001b[39m alertaAlAbrir\u001b[33m:\u001b[39m alerta\u001b[33m,\u001b[39m filasAlAbrir\u001b[33m:\u001b[39m n\u001b[33m,\u001b[39m filasTrasAcortarA93\u001b[33m:\u001b[39m trasAcortar }\u001b[33m,\u001b[39m \u001b[36mnull\u001b[39m\u001b[33m,\u001b[39m \u001b[35m2\u001b[39m))\u001b[33m;\u001b[39m\n \u001b[90m 147 |\u001b[39m   expect(trasAcortar\u001b[33m,\u001b[39m \u001b[32m'al acortar a 93 días sí hay filas'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m93\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 148 |\u001b[39m   expect({ alerta\u001b[33m,\u001b[39m filas\u001b[33m:\u001b[39m n \u001b[33m>\u001b[39m \u001b[35m0\u001b[39m }\u001b[33m,\u001b[39m \u001b[32m'al abrir, sin tocar filtros'\u001b[39m)\u001b[33m.\u001b[39mtoEqual({ alerta\u001b[33m:\u001b[39m []\u001b[33m,\u001b[39m filas\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                   \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 149 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 150 |\u001b[39m\n \u001b[90m 151 |\u001b[39m test(\u001b[32m'Usabilidad · textos de error, vacío, teclado y móvil'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs",
+                        "column": 67,
+                        "line": 148
+                      },
+                      "message": "Error: al abrir, sin tocar filtros\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"alerta\": Array [],\u001b[39m\n\u001b[32m-   \"filas\": true,\u001b[39m\n\u001b[31m+   \"alerta\": Array [\u001b[39m\n\u001b[31m+     \"La agrupación admite de 1 a 93 días de inicio de jornada.\",\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   \"filas\": false,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n  146 |   fs.writeFileSync(path.join(OUT, (test.info().repeatEachIndex ? '_tmp_' : '') + 'EV-CP-410_observado_r2.json'), JSON.stringify({ diasImportados: 121, alertaAlAbrir: alerta, filasAlAbrir: n, filasTrasAcortarA93: trasAcortar }, null, 2));\n  147 |   expect(trasAcortar, 'al acortar a 93 días sí hay filas').toBe(93);\n> 148 |   expect({ alerta, filas: n > 0 }, 'al abrir, sin tocar filtros').toEqual({ alerta: [], filas: true });\n      |                                                                   ^\n  149 | });\n  150 |\n  151 | test('Usabilidad · textos de error, vacío, teclado y móvil', async () => {\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs:148:67"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:30.269Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R2-664c90b8\\_tmp_resultados\\qa-ss18-r2.pw.cjs-CP-410-·-979aa-das-abre-mostrando-jornadas\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R2-664c90b8\\_tmp_resultados\\qa-ss18-r2.pw.cjs-CP-410-·-979aa-das-abre-mostrando-jornadas\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs",
+                    "column": 67,
+                    "line": 148
+                  }
+                }
+              ],
+              "status": "unexpected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 6420,
+                  "error": {
+                    "message": "Error: al abrir, sin tocar filtros\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"alerta\": Array [],\u001b[39m\n\u001b[32m-   \"filas\": true,\u001b[39m\n\u001b[31m+   \"alerta\": Array [\u001b[39m\n\u001b[31m+     \"La agrupación admite de 1 a 93 días de inicio de jornada.\",\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   \"filas\": false,\u001b[39m\n\u001b[2m  }\u001b[22m",
+                    "stack": "Error: al abrir, sin tocar filtros\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"alerta\": Array [],\u001b[39m\n\u001b[32m-   \"filas\": true,\u001b[39m\n\u001b[31m+   \"alerta\": Array [\u001b[39m\n\u001b[31m+     \"La agrupación admite de 1 a 93 días de inicio de jornada.\",\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   \"filas\": false,\u001b[39m\n\u001b[2m  }\u001b[22m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs:148:67",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs",
+                      "column": 67,
+                      "line": 148
+                    },
+                    "snippet": " \u001b[90m 146 |\u001b[39m   fs\u001b[33m.\u001b[39mwriteFileSync(path\u001b[33m.\u001b[39mjoin(\u001b[33mOUT\u001b[39m\u001b[33m,\u001b[39m (test\u001b[33m.\u001b[39minfo()\u001b[33m.\u001b[39mrepeatEachIndex \u001b[33m?\u001b[39m \u001b[32m'_tmp_'\u001b[39m \u001b[33m:\u001b[39m \u001b[32m''\u001b[39m) \u001b[33m+\u001b[39m \u001b[32m'EV-CP-410_observado_r2.json'\u001b[39m)\u001b[33m,\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify({ diasImportados\u001b[33m:\u001b[39m \u001b[35m121\u001b[39m\u001b[33m,\u001b[39m alertaAlAbrir\u001b[33m:\u001b[39m alerta\u001b[33m,\u001b[39m filasAlAbrir\u001b[33m:\u001b[39m n\u001b[33m,\u001b[39m filasTrasAcortarA93\u001b[33m:\u001b[39m trasAcortar }\u001b[33m,\u001b[39m \u001b[36mnull\u001b[39m\u001b[33m,\u001b[39m \u001b[35m2\u001b[39m))\u001b[33m;\u001b[39m\n \u001b[90m 147 |\u001b[39m   expect(trasAcortar\u001b[33m,\u001b[39m \u001b[32m'al acortar a 93 días sí hay filas'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m93\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 148 |\u001b[39m   expect({ alerta\u001b[33m,\u001b[39m filas\u001b[33m:\u001b[39m n \u001b[33m>\u001b[39m \u001b[35m0\u001b[39m }\u001b[33m,\u001b[39m \u001b[32m'al abrir, sin tocar filtros'\u001b[39m)\u001b[33m.\u001b[39mtoEqual({ alerta\u001b[33m:\u001b[39m []\u001b[33m,\u001b[39m filas\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                   \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 149 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 150 |\u001b[39m\n \u001b[90m 151 |\u001b[39m test(\u001b[32m'Usabilidad · textos de error, vacío, teclado y móvil'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs",
+                        "column": 67,
+                        "line": 148
+                      },
+                      "message": "Error: al abrir, sin tocar filtros\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"alerta\": Array [],\u001b[39m\n\u001b[32m-   \"filas\": true,\u001b[39m\n\u001b[31m+   \"alerta\": Array [\u001b[39m\n\u001b[31m+     \"La agrupación admite de 1 a 93 días de inicio de jornada.\",\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   \"filas\": false,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n  146 |   fs.writeFileSync(path.join(OUT, (test.info().repeatEachIndex ? '_tmp_' : '') + 'EV-CP-410_observado_r2.json'), JSON.stringify({ diasImportados: 121, alertaAlAbrir: alerta, filasAlAbrir: n, filasTrasAcortarA93: trasAcortar }, null, 2));\n  147 |   expect(trasAcortar, 'al acortar a 93 días sí hay filas').toBe(93);\n> 148 |   expect({ alerta, filas: n > 0 }, 'al abrir, sin tocar filtros').toEqual({ alerta: [], filas: true });\n      |                                                                   ^\n  149 | });\n  150 |\n  151 | test('Usabilidad · textos de error, vacío, teclado y móvil', async () => {\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs:148:67"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:28.122Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R2-664c90b8\\_tmp_resultados\\qa-ss18-r2.pw.cjs-CP-410-·-979aa-das-abre-mostrando-jornadas-repeat1\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R2-664c90b8\\_tmp_resultados\\qa-ss18-r2.pw.cjs-CP-410-·-979aa-das-abre-mostrando-jornadas-repeat1\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs",
+                    "column": 67,
+                    "line": 148
+                  }
+                }
+              ],
+              "status": "unexpected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "failed",
+                  "duration": 5052,
+                  "error": {
+                    "message": "Error: al abrir, sin tocar filtros\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"alerta\": Array [],\u001b[39m\n\u001b[32m-   \"filas\": true,\u001b[39m\n\u001b[31m+   \"alerta\": Array [\u001b[39m\n\u001b[31m+     \"La agrupación admite de 1 a 93 días de inicio de jornada.\",\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   \"filas\": false,\u001b[39m\n\u001b[2m  }\u001b[22m",
+                    "stack": "Error: al abrir, sin tocar filtros\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"alerta\": Array [],\u001b[39m\n\u001b[32m-   \"filas\": true,\u001b[39m\n\u001b[31m+   \"alerta\": Array [\u001b[39m\n\u001b[31m+     \"La agrupación admite de 1 a 93 días de inicio de jornada.\",\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   \"filas\": false,\u001b[39m\n\u001b[2m  }\u001b[22m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs:148:67",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs",
+                      "column": 67,
+                      "line": 148
+                    },
+                    "snippet": " \u001b[90m 146 |\u001b[39m   fs\u001b[33m.\u001b[39mwriteFileSync(path\u001b[33m.\u001b[39mjoin(\u001b[33mOUT\u001b[39m\u001b[33m,\u001b[39m (test\u001b[33m.\u001b[39minfo()\u001b[33m.\u001b[39mrepeatEachIndex \u001b[33m?\u001b[39m \u001b[32m'_tmp_'\u001b[39m \u001b[33m:\u001b[39m \u001b[32m''\u001b[39m) \u001b[33m+\u001b[39m \u001b[32m'EV-CP-410_observado_r2.json'\u001b[39m)\u001b[33m,\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify({ diasImportados\u001b[33m:\u001b[39m \u001b[35m121\u001b[39m\u001b[33m,\u001b[39m alertaAlAbrir\u001b[33m:\u001b[39m alerta\u001b[33m,\u001b[39m filasAlAbrir\u001b[33m:\u001b[39m n\u001b[33m,\u001b[39m filasTrasAcortarA93\u001b[33m:\u001b[39m trasAcortar }\u001b[33m,\u001b[39m \u001b[36mnull\u001b[39m\u001b[33m,\u001b[39m \u001b[35m2\u001b[39m))\u001b[33m;\u001b[39m\n \u001b[90m 147 |\u001b[39m   expect(trasAcortar\u001b[33m,\u001b[39m \u001b[32m'al acortar a 93 días sí hay filas'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m93\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 148 |\u001b[39m   expect({ alerta\u001b[33m,\u001b[39m filas\u001b[33m:\u001b[39m n \u001b[33m>\u001b[39m \u001b[35m0\u001b[39m }\u001b[33m,\u001b[39m \u001b[32m'al abrir, sin tocar filtros'\u001b[39m)\u001b[33m.\u001b[39mtoEqual({ alerta\u001b[33m:\u001b[39m []\u001b[33m,\u001b[39m filas\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                   \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 149 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 150 |\u001b[39m\n \u001b[90m 151 |\u001b[39m test(\u001b[32m'Usabilidad · textos de error, vacío, teclado y móvil'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs",
+                        "column": 67,
+                        "line": 148
+                      },
+                      "message": "Error: al abrir, sin tocar filtros\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"alerta\": Array [],\u001b[39m\n\u001b[32m-   \"filas\": true,\u001b[39m\n\u001b[31m+   \"alerta\": Array [\u001b[39m\n\u001b[31m+     \"La agrupación admite de 1 a 93 días de inicio de jornada.\",\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   \"filas\": false,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n  146 |   fs.writeFileSync(path.join(OUT, (test.info().repeatEachIndex ? '_tmp_' : '') + 'EV-CP-410_observado_r2.json'), JSON.stringify({ diasImportados: 121, alertaAlAbrir: alerta, filasAlAbrir: n, filasTrasAcortarA93: trasAcortar }, null, 2));\n  147 |   expect(trasAcortar, 'al acortar a 93 días sí hay filas').toBe(93);\n> 148 |   expect({ alerta, filas: n > 0 }, 'al abrir, sin tocar filtros').toEqual({ alerta: [], filas: true });\n      |                                                                   ^\n  149 | });\n  150 |\n  151 | test('Usabilidad · textos de error, vacío, teclado y móvil', async () => {\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs:148:67"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:23.226Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R2-664c90b8\\_tmp_resultados\\qa-ss18-r2.pw.cjs-CP-410-·-979aa-das-abre-mostrando-jornadas-repeat2\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R2-664c90b8\\_tmp_resultados\\qa-ss18-r2.pw.cjs-CP-410-·-979aa-das-abre-mostrando-jornadas-repeat2\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r2.pw.cjs",
+                    "column": 67,
+                    "line": 148
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "25695646cfa8c6e87e19-bab921a2eeec833d6dc0",
+          "file": "qa-ss18-r2.pw.cjs",
+          "line": 136,
+          "column": 1
+        },
+        {
+          "title": "Usabilidad · textos de error, vacío, teclado y móvil",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14747,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:53.301Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 14394,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:53.014Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 12865,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T16:01:52.609Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "25695646cfa8c6e87e19-3659543fc74e8a2b7ef0",
+          "file": "qa-ss18-r2.pw.cjs",
+          "line": 151,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-23T16:00:41.030Z",
+    "duration": 99292.796,
+    "expected": 18,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}
