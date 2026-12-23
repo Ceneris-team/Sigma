@@ -45,3 +45,9 @@ e860e69dcfadc6f1462d4e00adc9926c1c600310:docs/seguridad/inventario-secretos.md:g
 # Revisado al integrar develop el 2026-11-17. No es una credencial operativa.
 # Solo esta coincidencia histórica; se mantiene activo el escaneo del resto.
 6fb1c664b6bcb8735144835b97ac47f8c795bfe3:backend/scripts/qa-ht22-aislamiento.ts:generic-api-key:101
+
+# SS-26 / DEF-54. Cuatro URLs sintéticas de example.invalid en tres líneas.
+# Solo estas huellas históricas. Ver docs/seguridad/inventario-secretos.md.
+08dc59cc0df5c7274a07aed85c3e2b7e468b1e04:backend/scripts/verificar-accesos-rotacion.test.mjs:postgres-url-con-clave:8
+08dc59cc0df5c7274a07aed85c3e2b7e468b1e04:backend/scripts/verificar-accesos-rotacion.test.mjs:postgres-url-con-clave:26
+08dc59cc0df5c7274a07aed85c3e2b7e468b1e04:backend/scripts/verificar-accesos-rotacion.test.mjs:postgres-url-con-clave:55

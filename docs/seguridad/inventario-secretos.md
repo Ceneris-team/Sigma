@@ -140,7 +140,11 @@ Se revisaron los objetos Git después de actualizar las referencias remotas.
 | d5fead2f11fa4c7674d4c4f56ebda4f028e358cc · qa-ss42-concurrencia.ts:35 | Valor de respaldo identificado como «solo pruebas» para el harness de concurrencia SS-42; prepara NODE_ENV=test y usa la base desechable de HT-22. | Fingerprint exacto en .gitleaksignore |
 
 No se copian los valores en este inventario. No se excluyen archivos, carpetas,
-reglas ni commits completos. El workflow sigue escaneando todo el historial,
+reglas ni commits completos. El workflow revisa los commits de cada PR fuera de borrador y el historial en ejecución manual,
 con redacción y código de salida 1 ante otros hallazgos. Estas excepciones no
 certifican rotaciones de producción ni se deben usar para credenciales reales.
 La ejecución de gitleaks en GitHub tras publicar confirmará si existen más hallazgos.
+
+## SS-26 · DEF-54 · Pruebas de acceso y rotación
+
+El commit `08dc59cc0df5c7274a07aed85c3e2b7e468b1e04` introdujo cuatro URL sintéticas de PostgreSQL en `backend/scripts/verificar-accesos-rotacion.test.mjs`. La línea 8 compara dos accesos, la 26 cambia la base y la 55 simula la integración retirada de EMOs. Las cuatro usan `example.invalid` y adaptadores de prueba. Se registran únicamente las tres huellas históricas de la regla `postgres-url-con-clave` en `.gitleaksignore`. Las futuras modificaciones del archivo siguen sujetas al escaneo.
