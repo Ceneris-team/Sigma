@@ -7,8 +7,10 @@ import type { Detector } from "./analisis-datos.api";
 
 export function AvisoDetector({
   detector,
+  mostrarCatalogo = true,
 }: {
   detector: Detector | null | undefined;
+  mostrarCatalogo?: boolean;
 }) {
   const { codigo } = useParams<{ codigo: string }>();
   if (!detector) return null;
@@ -33,12 +35,14 @@ export function AvisoDetector({
             : "El detector no tiene una vigencia de calibración registrada."}{" "}
           El estado corresponde a la fecha actual; no modifica las mediciones
           históricas.{" "}
-          <Link
-            className="underline underline-offset-2"
-            href={rutaEspacio(codigo, "/analisis-datos/detectores")}
-          >
-            Revisar catálogo
-          </Link>
+          {mostrarCatalogo && (
+            <Link
+              className="underline underline-offset-2"
+              href={rutaEspacio(codigo, "/analisis-datos/detectores")}
+            >
+              Revisar catálogo
+            </Link>
+          )}
         </div>
       )}
     </section>

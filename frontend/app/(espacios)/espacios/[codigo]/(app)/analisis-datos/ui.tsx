@@ -172,7 +172,7 @@ export function Aviso({
     return (
       <p className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-[13px] text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
         <IconInfoCircle size={16} className="mt-0.5 shrink-0" />
-        <span>{children}</span>
+        <span className="min-w-0 wrap-anywhere">{children}</span>
       </p>
     );
   // La alarma que disparó el detector compite con el gráfico que tiene al
@@ -184,7 +184,7 @@ export function Aviso({
         className="flex items-start gap-2.5 rounded-lg border border-red-400 bg-red-50 px-3 py-2.5 text-[13px] font-medium text-red-900 shadow-[0_0_0_3px_rgba(239,68,68,0.12)] dark:border-red-700 dark:bg-red-950 dark:text-red-100"
       >
         <IconAlertTriangle size={17} className="mt-px shrink-0" />
-        <div>{children}</div>
+        <div className="min-w-0 wrap-anywhere">{children}</div>
       </div>
     );
   const cls =
@@ -196,7 +196,7 @@ export function Aviso({
       className={`flex items-start gap-2 rounded-xl border p-3 text-[13px] ${cls}`}
     >
       <IconAlertTriangle size={16} className="mt-0.5 shrink-0" />
-      <div>{children}</div>
+      <div className="min-w-0 wrap-anywhere">{children}</div>
     </div>
   );
 }

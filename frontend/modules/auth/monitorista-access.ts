@@ -14,6 +14,8 @@ const RUTAS_PERMITIDAS_MONITORISTA: ReglaRuta[] = [
   // la suya para que se estampe sola en las fichas que llene.
   { tipo: 'exacta', ruta: '/mi-firma' },
   { tipo: 'exacta', ruta: '/preferencias-notificaciones' },
+  { tipo: 'exacta', ruta: '/analisis-datos' },
+  { tipo: 'exacta', ruta: '/analisis-datos/jornadas' },
   { tipo: 'prefijo', ruta: '/equipos' },
   // Informes técnicos: consulta de agentes/fichas. Programar evaluaciones,
   // aprobar informes y eliminar fichas se ocultan a nivel de componente.

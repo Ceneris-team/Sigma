@@ -24,6 +24,7 @@ import {
   IconRefresh,
 } from "@tabler/icons-react";
 import { rutaEspacio } from "@/lib/rutas-espacio";
+import { useSoloConsultaGases } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import { PlantillaError } from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { useModuloGases } from "./ModuloGases";
 import { BarraFiltros } from "./BarraFiltros";
@@ -71,6 +72,7 @@ export function MarcoGases({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const activa = pantallaDeRuta(pathname);
   const m = useModuloGases();
+  const soloConsulta = useSoloConsultaGases();
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   const [asistenteAbierto, setAsistenteAbierto] = useState(false);
 
@@ -88,7 +90,10 @@ export function MarcoGases({ children }: { children: ReactNode }) {
   const expo = m.serie?.exposicion ?? null;
   // El panel lateral del asistente ocupa la derecha en pantallas anchas: el
   // contenido le deja sitio solo cuando está abierto y se ve (en el Panel).
-  const asistenteVisible = hayDatos && activa === "panel";
+  const asistenteVisible = !soloConsulta && hayDatos && activa === "panel";
+  const pantallas = soloConsulta
+    ? PANTALLAS_GASES.filter((p) => p.id === "panel" || p.id === "jornadas")
+    : PANTALLAS_GASES;
 
   return (
     <div
@@ -137,7 +142,7 @@ export function MarcoGases({ children }: { children: ReactNode }) {
 
       <nav aria-label="Pantallas del módulo de gases">
         <ul className="flex flex-wrap gap-1 border-b border-[var(--lg-overlay-border)] pb-2">
-          {PANTALLAS_GASES.map((p) => (
+          {pantallas.map((p) => (
             <li key={p.id}>
               <Link
                 href={hrefDe(p.ruta)}
@@ -181,7 +186,7 @@ export function MarcoGases({ children }: { children: ReactNode }) {
 
       {/* Punto 3 del boceto: el asistente se queda en el Panel. Montado aquí
           para no perder la conversación al cambiar de pestaña. */}
-      {hayDatos && (
+      {hayDatos && !soloConsulta && (
         <div hidden={!asistenteVisible}>
           <AsistenteLateral
             key={codigo}
