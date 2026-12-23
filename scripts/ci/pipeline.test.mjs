@@ -9,6 +9,30 @@ import {
   cambiaDependencias,
 } from "./controles.mjs";
 
+test("SS-32: el PR comprueba ambos proyectos dentro de 600 segundos", () => {
+  const ci = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+  for (const proyecto of ["backend", "frontend"]) {
+    const pasos = ci.split(/^      - /m).filter(p => p.includes("working-directory: " + proyecto));
+    for (const orden of ["npm run typecheck", "npm run build", proyecto === "backend" ? "npm run test:ci" : "npm test"]) {
+      assert(pasos.some(p => p.includes("run: " + orden) && !p.includes("continue-on-error")), proyecto + " " + orden);
+    }
+  }
+  assert.match(ci, /run: node scripts\/ci\/lint-pr.mjs/);
+  assert.match(ci, /timeout-minutes: 10\s/);
+});
+
+test("SS-32: reglas sin excepciones, con aprobación y un único check vigente", () => {
+  for (const rama of ["main", "develop"]) {
+    const r = JSON.parse(readFileSync(new URL(`../../docs/ci/ruleset-${rama}.json`, import.meta.url)));
+    assert.equal(r.enforcement, "active");
+    assert.deepEqual(r.bypass_actors, []);
+    assert.deepEqual(r.conditions.ref_name, {include: ["refs/heads/" + rama], exclude: []});
+    const reglas = Object.fromEntries(r.rules.map(v => [v.type, v.parameters]));
+    assert(reglas.pull_request.required_approving_review_count >= 1);
+    assert.deepEqual(reglas.required_status_checks.required_status_checks, [{context: CHECK_CI, integration_id: 15368}]);
+  }
+});
+
 test("alcance: un PR solo de documentos omite pruebas y build", () => {
   assert.equal(
     esSoloDocumentacion([

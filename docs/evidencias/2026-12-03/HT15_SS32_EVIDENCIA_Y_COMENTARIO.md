@@ -1,5 +1,7 @@
 # HT-15 / SS-32 — Evidencia del pipeline y entrega a QA
 
+> Registro histórico. Los scripts, resultados y comandos de esta entrega no describen el pipeline vigente. Ver [revisión SS-260](../SS-32-pre-qa.md).
+
 **Fecha de verificación:** 03/12/2026, Lima. **Desarrollo:** Josmer Jauregui. **Rama:** develop.
 
 **Base del checkout:** `08dc59cc0df5c7274a07aed85c3e2b7e468b1e04`. Las correcciones adicionales de workflows y evidencia están pendientes de commit/publicación. El antecedente de HT-15 es `eb49e132`.
