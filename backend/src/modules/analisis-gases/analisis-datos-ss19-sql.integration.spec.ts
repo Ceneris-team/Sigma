@@ -42,7 +42,7 @@ conBase('SS-19: importación CSV y consultas reales de Panel y Jornadas', () => 
   class Revertir extends Error {}
   async function comprobar(
     filas: string[],
-    prueba: (s: AnalisisDatosService, programaId: string) => Promise<void>,
+    prueba: (s: AnalisisDatosService, programaId: string, actorId: string) => Promise<void>,
   ) {
     const cx = postgres(url!, { max: 1, onnotice: () => {} });
     const db = drizzle(cx);
@@ -54,6 +54,11 @@ conBase('SS-19: importación CSV y consultas reales de Panel y Jornadas', () => 
           VALUES ('Prueba SS-19', ${`SS19-${randomUUID().slice(0, 8)}`}, 'SSOst0026 6.1.5.A') RETURNING id
         `);
         const programaId = p.id as string;
+        const [actor] = await tx.execute(sql`
+          INSERT INTO usuarios (programa_id, rol_id, nombres, apellidos, email, password_hash)
+          SELECT ${programaId}, id, 'Actor', 'QA', ${`${randomUUID()}@sigma.test`}, 'inutilizable-prueba'
+          FROM roles WHERE nombre = 'monitorista' RETURNING id
+        `);
         const svc = new AnalisisDatosService(tx as never);
         await programaContextoStorage.run(
           {
@@ -74,7 +79,7 @@ conBase('SS-19: importación CSV y consultas reales de Panel y Jornadas', () => 
               false,
               [{ clave: 'archivo:0', numeroSerie: 'SS19', registrar: true }],
             );
-            await prueba(svc, programaId);
+            await prueba(svc, programaId, actor.id as string);
           },
         );
         throw revertir;
@@ -132,7 +137,7 @@ conBase('SS-19: importación CSV y consultas reales de Panel y Jornadas', () => 
   });
 
   it('SS-307: Panel y Jornadas devuelven los mismos avisos al monitorista y al supervisor', async () => {
-    await comprobar(csv('2026-11-25', 120), async (servicio, programaId) => {
+    await comprobar(csv('2026-11-25', 120), async (servicio, programaId, actorId) => {
       const propio = { id: programaId, codigo: 'SS19', esDemo: false, plantillaCodigo: null };
       const porCodigoPrograma = jest.fn();
       const config = new ConfigService({ JWT_SECRET: 'clave-local-ss307-para-prueba' });
@@ -166,7 +171,7 @@ conBase('SS-19: importación CSV y consultas reales de Panel y Jornadas', () => 
       const api = request(app.getHttpServer());
       const base = '/monitoreo/analisis-datos';
       const token = (rolNombre: string, permisos: string[]) => `Bearer ${jwt.sign({
-        sub: randomUUID(), programaId, rolNombre, permisos, permisosTenant: true,
+        sub: actorId, programaId, rolNombre, permisos, permisosTenant: true,
       })}`;
       const monitorista = token('monitorista', ['campo:gases_consultar']);
       const supervisor = token('supervisor', ['campo:fichas_revisar']);
@@ -183,7 +188,22 @@ conBase('SS-19: importación CSV y consultas reales de Panel y Jornadas', () => 
         for (const ruta of ['umbrales/PID', 'seguridad', 'justificaciones', 'alarmas/justificaciones']) {
           await api.put(`${base}/${ruta}`).set('Authorization', monitorista).send({}).expect(403);
         }
-        await api.post(`${base}/importar`).set('Authorization', monitorista).expect(403);
+        const importador = token('monitorista', ['campo:gases_consultar', 'campo:gases_importar']);
+        const csv = Buffer.from('Time,SO2 (ppm)\n23/10/2026 06:00:00,1\n23/10/2026 06:01:00,2');
+        for (const ruta of ['revisar-detectores', 'importar-lote']) {
+          await api.post(`${base}/${ruta}`).set('Authorization', monitorista).expect(403);
+        }
+        await api.post(`${base}/revisar-detectores`).set('Authorization', importador)
+          .set('X-Programa', 'AJENO').attach('archivos', csv, 'turno.csv').expect(200);
+        const resultado = await api.post(`${base}/importar-lote`).set('Authorization', importador)
+          .set('X-Programa', 'AJENO')
+          .field('detectores', JSON.stringify([{ clave: 'archivo:0', numeroSerie: 'SS21-CROWCON', registrar: true }]))
+          .attach('archivos', csv, 'turno.csv').expect(201);
+        expect(resultado.body.archivos[0]).toMatchObject({ error: null, importacion: { filasImportadas: 2 } });
+        expect(porCodigoPrograma).not.toHaveBeenCalled();
+        await api.put(`${base}/umbrales/PID`).set('Authorization', importador).send({}).expect(403);
+        await api.delete(`${base}/importaciones`).set('Authorization', importador).expect(403);
+        await api.post(`${base}/importar`).set('Authorization', importador).expect(403);
         await api.get(`${base}/configuracion/historial`).set('Authorization', monitorista).expect(403);
         await api.get(`${base}/resumen`).set('Authorization', token('solo_lectura', ['campo:fichas_ver'])).expect(403);
       } finally {

@@ -78,6 +78,7 @@ export const ROLES_BASE: RolBase[] = [
 ];
 
 export const PERMISOS_BASE: PermisoBase[] = [
+  { modulo: 'campo', accion: 'gases_importar', descripcion: 'Identificar detectores e importar lotes de gases' },
   { modulo: 'campo', accion: 'gases_consultar', descripcion: 'Consultar el panel y las jornadas de análisis de gases' },
   { modulo: 'campo', accion: 'gases_configurar', descripcion: 'Configurar umbrales y justificaciones de gases' },
   // Usuarios
@@ -136,6 +137,7 @@ const PERMISOS_EXPLICITOS: Record<string, PermisoRef[]> = {
   ],
   monitorista: [
     p('campo','gases_consultar'),
+    p('campo','gases_importar'),
     p('proyectos','ver'), p('equipos','ver'),
     p('campo','fichas_completar'), p('campo','fichas_ver'),
     p('campo','fotos_adjuntar'), p('campo','firmas_capturar'), p('campo','data_cargar'),

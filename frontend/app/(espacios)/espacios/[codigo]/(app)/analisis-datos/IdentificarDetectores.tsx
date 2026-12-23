@@ -7,6 +7,11 @@ import type {
   RevisionDetectores,
 } from "@/modules/monitoreo/analisis-datos.api";
 
+const claveDeSerie = (serie: string) => {
+  const normalizada = serie.trim().toLowerCase();
+  return normalizada.replace(/[\s-]+/g, "") || normalizada;
+};
+
 export function IdentificarDetectores({
   revision,
   elecciones,
@@ -44,12 +49,12 @@ export function IdentificarDetectores({
             p.numeroSerie &&
             revision.catalogo.find(
               (d) =>
-                d.numeroSerie.trim().toLowerCase() ===
-                p.numeroSerie!.trim().toLowerCase(),
+                claveDeSerie(d.numeroSerie) ===
+                claveDeSerie(p.numeroSerie!),
             );
           const serie = p.numeroSerie ?? revision.catalogo.find(d => d.id === e?.equipoId)?.numeroSerie;
           const duplicados = serie ? revision.catalogo.filter(d =>
-            d.numeroSerie.trim().toLowerCase() === serie.trim().toLowerCase() &&
+            claveDeSerie(d.numeroSerie) === claveDeSerie(serie) &&
             (!d.marca?.trim() || d.marca.toLowerCase().includes(p.origen))) : [];
           const ambiguo = p.motivo === "ambiguo" || duplicados.filter(d => d.activo).length > 1;
           return (

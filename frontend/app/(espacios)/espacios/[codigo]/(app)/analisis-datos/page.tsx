@@ -51,7 +51,7 @@ import {
   type Ventana,
 } from "./grafico";
 import { useModuloGases } from "./ModuloGases";
-import { useSoloConsultaGases } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { usePuedeImportarGases, useSoloConsultaGases } from "@/modules/monitoreo/AccesoAnalisisDatos";
 
 /**
  * "Análisis de gases" · Panel (HU-06): cómo salió cada jornada (HU-08) y el
@@ -91,6 +91,7 @@ export default function PanelGasesPage() {
   const { theme } = useTheme();
   const m = useModuloGases();
   const soloConsulta = useSoloConsultaGases();
+  const puedeImportar = usePuedeImportarGases();
   const { serie, serieGrafico, serieVigente, equipo, gas, desde, hasta, escala } =
     m;
 
@@ -188,7 +189,7 @@ export default function PanelGasesPage() {
       <PlantillaVacio>
         <span className="flex flex-col items-center gap-3">
           Aún no hay lecturas importadas en este espacio.
-          {!soloConsulta && <Link
+          {(!soloConsulta || puedeImportar) && <Link
             className={btnPrimario}
             href={rutaEspacio(codigo, "/analisis-datos/importar")}
           >

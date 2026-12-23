@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { IconCheck } from "@tabler/icons-react";
 import { getErrorMessage } from "@/lib/api";
+import { useSoloConsultaGases } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import { rutaEspacio } from "@/lib/rutas-espacio";
 import {
   eliminarImportacion,
@@ -41,6 +42,7 @@ export default function ImportarGasesPage() {
   const { codigo } = useParams<{ codigo: string }>();
   const router = useRouter();
   const m = useModuloGases();
+  const soloConsulta = useSoloConsultaGases();
 
   const [importando, setImportando] = useState(false);
   const [resultado, setResultado] = useState<Mensaje | null>(null);
@@ -229,7 +231,7 @@ export default function ImportarGasesPage() {
         )}
       </Tarjeta>
 
-      {importaciones.length > 0 ? (
+      {!soloConsulta && importaciones.length > 0 ? (
         <Tarjeta titulo="Archivos importados">
           <ListaImportaciones
             importaciones={importaciones}
@@ -250,7 +252,7 @@ export default function ImportarGasesPage() {
         <FormatosAceptados />
       )}
 
-      {m.resumen && (
+      {!soloConsulta && m.resumen && (
         <HistorialImportaciones
           revision={importaciones.map((i) => i.id).join("|")}
         />

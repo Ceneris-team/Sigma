@@ -16,6 +16,7 @@ const RUTAS_PERMITIDAS_MONITORISTA: ReglaRuta[] = [
   { tipo: 'exacta', ruta: '/preferencias-notificaciones' },
   { tipo: 'exacta', ruta: '/analisis-datos' },
   { tipo: 'exacta', ruta: '/analisis-datos/jornadas' },
+  { tipo: 'exacta', ruta: '/analisis-datos/importar' },
   { tipo: 'prefijo', ruta: '/equipos' },
   // Informes técnicos: consulta de agentes/fichas. Programar evaluaciones,
   // aprobar informes y eliminar fichas se ocultan a nivel de componente.
