@@ -42,6 +42,8 @@ terraform "-chdir=$dir" plan -detailed-exitcode -lock-timeout=60s
 
 ## Evidencia local de desarrollo
 
+Al actualizar AWS, ejecutar `terraform -chdir=infra/bootstrap providers lock -platform=linux_amd64 -platform=windows_amd64`. Verificar la firma, sincronizar los cinco archivos de bloqueo mientras compartan las mismas dependencias y revisar las huellas de ambas plataformas en `infra/ht19.test.mjs`. CI mantiene `-lockfile=readonly`.
+
 | Criterio | Prueba | Resultado |
 |---|---|---|
 | SS-112 | terraform fmt -check -recursive infra y validate tras init -backend=false | Formato correcto y cinco configuraciones válidas, incluidas las tres raíces |
