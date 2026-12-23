@@ -1,0 +1,7 @@
+# Solo la landing, sin navegar al login · Edge · commit 664c90b8
+{
+  "estado": 200,
+  "consola": [],
+  "fallos": [],
+  "url": "http://127.0.0.1:3048/"
+}

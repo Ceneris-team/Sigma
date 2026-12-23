@@ -1,0 +1,15 @@
+# node backend/qa/sigma/scripts_hu34/qa-ss48-landing.mjs http://127.0.0.1:3048 · Edge
+OK   CP-404 · La raíz responde y muestra el encabezado principal · HTTP 200; h1 = «Del campo al informe. Todo conectado.»
+OK   CP-405 · Metadatos y avisos de alcance · title=«Monitoreo ocupacional del campo al informe»; description=presente; avisos=4
+OK   CP-406 · Las cuatro secciones con su encabezado, 3 funcionalidades y 4 beneficios · 4/4 secciones; funcionalidades=3; beneficios=4
+OK   CP-408a · Hay accesos a SIGMA en la página · 4 enlaces a /login: Ingresar | Ingresar a SIGMA | Ingresar a SIGMA | Ingresar a SIGMA →
+OK   CP-409 · Correo de contacto y enlace externo seguro · mailto=mailto:desarrollo@ceneris.com; externo=https://ceneris.com/; rel=noopener noreferrer; aviso de pestaña nueva=true
+FALLA CP-413a · El documento declara el idioma del contenido · <html lang="en"> con la landing íntegramente en español
+OK   CP-413b · El primer tabulado es «Saltar al contenido» · foco en «Saltar al contenido» (#contenido)
+OK   CP-413c · Contraste AA de los textos visibles · 51 textos medidos, todos por encima del mínimo
+OK   CP-411 · Sin desbordamiento horizontal en seis anchos · escritorio 1440→1440; laptop 1024→1024; tableta 768→768; celular 390→390; celular-estrecho 320→320; celular-apaisado 667→667
+OK   CP-408b · El acceso abre la pantalla de inicio de sesión · URL /login; campos de contraseña: 1
+FALLA CP-404b · Sin errores de consola ni recursos rotos en la landing · errores de consola: 1 (Failed to load resource: the server responded with a status of 500 (Internal Server Error)); respuestas ≥400: 1 (500 http://127.0.0.1:3048/api/auth/me)
+
+Aprobados 9 · Fallidos 2
+EXIT=0

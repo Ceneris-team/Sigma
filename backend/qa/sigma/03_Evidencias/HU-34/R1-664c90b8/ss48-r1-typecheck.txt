@@ -1,0 +1,6 @@
+# typecheck (tsc --noEmit) · frontend · qa-matias 664c90b8
+
+> frontend@0.1.0 typecheck
+> tsc --noEmit
+
+EXIT=0

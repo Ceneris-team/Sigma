@@ -1,0 +1,36 @@
+{
+  "historia": "SS-48",
+  "aprobados": 5,
+  "pantallas": [
+    {
+      "pantalla": "escritorio",
+      "ancho": 1440,
+      "alto": 900,
+      "resultado": "aprobado"
+    },
+    {
+      "pantalla": "tableta",
+      "ancho": 768,
+      "alto": 1024,
+      "resultado": "aprobado"
+    },
+    {
+      "pantalla": "celular",
+      "ancho": 390,
+      "alto": 844,
+      "resultado": "aprobado"
+    },
+    {
+      "pantalla": "celular-estrecho",
+      "ancho": 320,
+      "alto": 640,
+      "resultado": "aprobado"
+    },
+    {
+      "pantalla": "celular-horizontal",
+      "ancho": 667,
+      "alto": 260,
+      "resultado": "aprobado"
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+# next build · frontend · qa-matias 664c90b8
+
+> frontend@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 180ms
+- Experiments (use with caution):
+  · optimizePackageImports
+  · proxyTimeout: 90000
+  ⨯ turbopackFileSystemCacheForDev
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 20.4s
+  Running TypeScript ...
+  Finished TypeScript in 34.1s ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/10) ...
+  Generating static pages using 15 workers (2/10) 
+  Generating static pages using 15 workers (4/10) 
+  Generating static pages using 15 workers (7/10) 
+✓ Generating static pages using 15 workers (10/10) in 2.2s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /espacios/[codigo]
+├ ƒ /espacios/[codigo]/admin
+├ ƒ /espacios/[codigo]/admin/configuracion
+├ ƒ /espacios/[codigo]/admin/detalles
+├ ƒ /espacios/[codigo]/admin/monitoristas-lideres
+├ ƒ /espacios/[codigo]/admin/notificaciones
+├ ƒ /espacios/[codigo]/admin/subproyectos
+├ ƒ /espacios/[codigo]/admin/usuarios
+├ ƒ /espacios/[codigo]/analisis-datos
+├ ƒ /espacios/[codigo]/analisis-datos/configuracion
+├ ƒ /espacios/[codigo]/analisis-datos/configuracion/permisos
+├ ƒ /espacios/[codigo]/analisis-datos/detectores
+├ ƒ /espacios/[codigo]/analisis-datos/flota
+├ ƒ /espacios/[codigo]/analisis-datos/importar
+├ ƒ /espacios/[codigo]/analisis-datos/jornadas
+├ ƒ /espacios/[codigo]/analisis-datos/reportes
+├ ƒ /espacios/[codigo]/base-datos
+├ ƒ /espacios/[codigo]/cadena-multiple
+├ ƒ /espacios/[codigo]/cadenas
+├ ƒ /espacios/[codigo]/campo
+├ ƒ /espacios/[codigo]/campo/acido-inorganico-volatil
+├ ƒ /espacios/[codigo]/campo/arsenico
+├ ƒ /espacios/[codigo]/campo/biologicos
+├ ƒ /espacios/[codigo]/campo/borradores
+├ ƒ /espacios/[codigo]/campo/cadenas-custodia
+├ ƒ /espacios/[codigo]/campo/carga-data
+├ ƒ /espacios/[codigo]/campo/conflictos
+├ ƒ /espacios/[codigo]/campo/dosimetria
+├ ƒ /espacios/[codigo]/campo/estres-termico-calor
+├ ƒ /espacios/[codigo]/campo/estres-termico-frio
+├ ƒ /espacios/[codigo]/campo/excedencias
+├ ƒ /espacios/[codigo]/campo/factores-disergonomicos
+├ ƒ /espacios/[codigo]/campo/factores-psicosociales
+├ ƒ /espacios/[codigo]/campo/ficha
+├ ƒ /espacios/[codigo]/campo/firmas/[id]
+├ ƒ /espacios/[codigo]/campo/gases
+├ ƒ /espacios/[codigo]/campo/gases-so2-h2s
+├ ƒ /espacios/[codigo]/campo/gases-voc
+├ ƒ /espacios/[codigo]/campo/gases-voc-blackline
+├ ƒ /espacios/[codigo]/campo/humos-metalicos
+├ ƒ /espacios/[codigo]/campo/iluminacion
+├ ƒ /espacios/[codigo]/campo/metales-pesados
+├ ƒ /espacios/[codigo]/campo/neblina-acida
+├ ƒ /espacios/[codigo]/campo/observadas
+├ ƒ /espacios/[codigo]/campo/particulas-inhalables
+├ ƒ /espacios/[codigo]/campo/particulas-respirables
+├ ƒ /espacios/[codigo]/campo/plantillas-pdf
+├ ƒ /espacios/[codigo]/campo/plomo
+├ ƒ /espacios/[codigo]/campo/polvo
+├ ƒ /espacios/[codigo]/campo/radiacion-uv
+├ ƒ /espacios/[codigo]/campo/seguimiento
+├ ƒ /espacios/[codigo]/campo/silice
+├ ƒ /espacios/[codigo]/campo/sincronizacion
+├ ƒ /espacios/[codigo]/campo/sonometria
+├ ƒ /espacios/[codigo]/campo/uso-pantallas
+├ ƒ /espacios/[codigo]/campo/vibracion
+├ ƒ /espacios/[codigo]/campo/vibracion-cuerpo-completo
+├ ƒ /espacios/[codigo]/campo/vibracion-mano-brazo
+├ ƒ /espacios/[codigo]/catalogos
+├ ƒ /espacios/[codigo]/cronograma
+├ ƒ /espacios/[codigo]/cronograma/[id]
+├ ƒ /espacios/[codigo]/cronograma/[id]/activar
+├ ƒ /espacios/[codigo]/cronograma/[id]/headcounts
+├ ƒ /espacios/[codigo]/cronograma/[id]/historial
+├ ƒ /espacios/[codigo]/cronograma/sedes
+├ ƒ /espacios/[codigo]/cronograma/sedes/[id]
+├ ƒ /espacios/[codigo]/cronograma/vista-general
+├ ƒ /espacios/[codigo]/equipo
+├ ƒ /espacios/[codigo]/equipos
+├ ƒ /espacios/[codigo]/equipos/alertas
+├ ƒ /espacios/[codigo]/firmar-cadenas
+├ ƒ /espacios/[codigo]/informes
+├ ƒ /espacios/[codigo]/inicio
+├ ƒ /espacios/[codigo]/metas-monitoreo
+├ ƒ /espacios/[codigo]/mi-firma
+├ ƒ /espacios/[codigo]/monitoristas
+├ ƒ /espacios/[codigo]/personal
+├ ƒ /espacios/[codigo]/personal/[id]
+├ ƒ /espacios/[codigo]/personal/disponibilidad
+├ ƒ /espacios/[codigo]/preferencias-notificaciones
+├ ○ /icon.png
+├ ○ /login
+├ ○ /login/aceptar-invitacion
+├ ○ /login/recuperar
+├ ○ /login/restablecer
+├ ○ /organizaciones
+├ ○ /seleccionar-espacio
+└ ƒ /verificar-documento/[token]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+EXIT=0

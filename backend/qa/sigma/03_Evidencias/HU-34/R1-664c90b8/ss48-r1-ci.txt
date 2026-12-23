@@ -1,0 +1,34 @@
+# CI del SHA probado y del commit del ticket · 2026-12-23T16:10:15Z
+== 664c90b8 ==
+  SIN EJECUCIONES DE CI PARA ESTE COMMIT
+== 55e34b9b ==
+  success    github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, docker/setup-buildx-action, docker/build-push-action - Update #1807678371 dynamic       2026-12-21T13:09:28Z
+  success    npm_and_yarn in / for chart.js, tailwindcss, lint-staged, prettier - Update #1807678376 dynamic       2026-12-21T13:09:28Z
+  success    npm_and_yarn in /backend for @aws-sdk/client-secrets-manager, @nestjs/throttler, chart.js, date-fns, drizzle-orm, nodemailer, pdfkit, pg, @types/pg, playwright, sharp, @eslint/eslintrc, @types/multer, @types/passport-jwt, @types/pg, eslint-config-prettier, eslint-plugin-prettier, globals, prettier, supertest, @types/supertest, ts-jest, ts-loader, typescript-eslint - Update #1807678366 dynamic       2026-12-21T13:09:28Z
+  success    npm_and_yarn in /frontend for @tabler/icons-react, next, pdfjs-dist, react, @types/react, react-dom, @types/react-dom, recharts, @tailwindcss/postcss, @types/react, @types/react-dom, autoprefixer, eslint-config-next, eslint-config-prettier, postcss, prettier, tailwindcss - Update #1807678369 dynamic       2026-12-21T13:09:28Z
+  success    npm_and_yarn in /. - Update #1807678255 dynamic       2026-12-21T13:09:27Z
+  success    github_actions in /. - Update #1807678253 dynamic       2026-12-21T13:09:27Z
+  failure    Frontend unificado HT-26            push          2026-12-18T18:20:44Z
+  failure    Worker PDF (HT-44)                  push          2026-12-18T18:20:44Z
+  failure    Archivos seguros SS-31              push          2026-12-18T18:20:44Z
+== cde261fb ==
+  failure    Protección de uploads HT-12        pull_request  2026-12-18T18:20:35Z
+  failure    Worker PDF (HT-44)                  pull_request  2026-12-18T18:20:35Z
+  failure    Frontend unificado HT-26            pull_request  2026-12-18T18:20:35Z
+  failure    Archivos seguros SS-31              pull_request  2026-12-18T18:20:35Z
+  failure    HT-22 Aislamiento entre organizaciones pull_request  2026-12-18T18:20:35Z
+  failure    Escaneo de secretos                 pull_request  2026-12-18T18:20:35Z
+  failure    CI                                  pull_request  2026-12-18T18:20:35Z
+== PR 192 ==
+ revisiones: 0 � decision: 
+   FAILURE Cuotas, aislamiento y ClamAV real
+   FAILURE Backend (lint, tipos, pruebas y build)
+   FAILURE gitleaks
+   FAILURE paridad
+   FAILURE HT-22 (aislamiento entre organizaciones)
+   FAILURE archivos-operativos
+   FAILURE pdf
+   FAILURE Frontend (lint, tipos, pruebas y build)
+   FAILURE Seguridad (dependencias críticas)
+   FAILURE Seguridad (análisis estático)
+   FAILURE CI aprobado

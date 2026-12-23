@@ -1,0 +1,9 @@
+# CP-414 · acceso publico y rutas protegidas sin sesion · 2026-12-23T16:11:55Z
+-- raiz sin cookies --
+  / -> HTTP 200
+-- ruta protegida sin cookies --
+  /seleccionar-espacio -> HTTP 307 redirect=http://127.0.0.1:3048/login?next=%2Fseleccionar-espacio
+  /espacios/SM/inicio -> HTTP 307 redirect=http://127.0.0.1:3048/login?next=%2Fespacios%2FSM%2Finicio
+-- la landing no expone rutas internas --
+  enlaces internos distintos de /login o anclas: href="/_next/static/chunks/1gy1g01x44t2v.css" href="/_next/static/chunks/361w87mea3yxc.css" href="/_next/static/chunks/44b8cqxrowxsx.css" href="/_next/static/chunks/45b211cqd4dwk.js" href="/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2" href="/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2" href="/images/sigma-logo.png" 
+  menciones a /api o /espacios en el HTML: 0

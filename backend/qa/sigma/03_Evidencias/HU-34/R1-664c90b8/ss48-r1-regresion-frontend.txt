@@ -1,0 +1,210 @@
+# npm test (node --test) · frontend · regresion base · qa-matias 664c90b8
+
+> frontend@0.1.0 test
+> node --test
+
+(node:28640) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/app/(espacios)/espacios/%5Bcodigo%5D/(app)/analisis-datos/avisos-calidad.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ muestra como máximo dos avisos (2.5419ms)
+✔ los más graves quedan a la vista y el resto agrupado, sin perder ninguno (2.245ms)
+✔ a igual gravedad conserva el orden de llegada (0.5026ms)
+✔ con dos o menos no agrupa nada (0.5857ms)
+✔ el grupo se titula «N observaciones de calidad del dato» (0.5802ms)
+✔ Hanwei está habilitado en el selector y solicita el formato real .xls/.xlsx (113.3384ms)
+✔ una serie ausente se puede resolver seleccionando un Hanwei activo del mismo catálogo (123.4108ms)
+✔ los avisos de filas omitidas se muestran también cuando sí hubo lecturas nuevas (209.9221ms)
+(node:15376) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/app/(espacios)/espacios/%5Bcodigo%5D/(app)/campo/envio-offline.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ una ficha nueva (lista) se sube sola, con o sin error pasajero (2.1047ms)
+✔ una ficha que quedó "en revisión" con la opción B (sin error) también se sube sola (0.3342ms)
+✔ una ficha sin estado (guardada por versiones anteriores) se sube sola (0.2538ms)
+✔ una ficha rechazada por el servidor queda retenida hasta corregirla (0.2814ms)
+(node:18776) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/lib/menu-tenant.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ menú por módulos encendidos y visibles, sin depender del código de cliente (10.8865ms)
+✔ orden del tenant, duplicados, módulo desconocido y motor descriptor (0.6992ms)
+✔ se retira la redirección de cliente y se conservan rutas genéricas y 14 agentes (2.2166ms)
+✔ no quedan rutas o componentes con nombre de cliente ni sus imports antiguos (2857.4188ms)
+✔ conserva contratos del inventario con las rutas canónicas de SS-50 (335.9505ms)
+✔ conserva claves persistidas y colección cifrada de fichas pendientes (1.5382ms)
+(node:27644) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/lib/navegacion-offline.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ guarda y recupera el menú por usuario y espacio (6.3549ms)
+✔ otro usuario del mismo dispositivo no ve el menú del anterior (0.8189ms)
+✔ cerrar sesión borra todas las copias; invalidar un espacio borra solo las suyas (6.0933ms)
+✔ solo cuenta como falta de conexión el fallo de red o el servidor caído (0.8197ms)
+✔ un valor dañado no rompe: se trata como sin copia (2.068ms)
+(node:37760) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/lib/offline/cifrado.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ lo cifrado no contiene el texto original y se recupera igual (74.6916ms)
+✔ la llave no se puede exportar (3.1216ms)
+✔ un registro no descifra con el id de otro (no se pueden intercambiar fichas) (2.4442ms)
+✔ otra llave (otro dispositivo) no puede descifrar (2.8747ms)
+✔ cada guardado usa un IV distinto (3.2943ms)
+(node:22872) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/lib/posicion-ayuda.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ abre arriba cerca del borde inferior (3.0376ms)
+✔ abre abajo si cabe y conserva margen a la derecha (0.4873ms)
+✔ en móvil reduce ancho y permite scroll de textos largos (0.5168ms)
+✔ respeta el área visible cuando aparece el teclado o hay zoom (0.5788ms)
+✔ HT-11: el service worker no intercepta ni precarga /uploads/firmas/a.png (120.3632ms)
+✔ HT-11: el service worker no intercepta ni precarga /uploads/sustentos/a.pdf (2.3321ms)
+✔ HT-11: el service worker no intercepta ni precarga /uploads/firmas-usuarios/a.png (2.2323ms)
+✔ HT-11: el service worker no intercepta ni precarga /%75ploads/firmas/a.png (2.779ms)
+✔ HT-11: el service worker no intercepta ni precarga /api/uploads/firmas/a.png (2.2789ms)
+✔ HT-11: al activar la actualización elimina las copias antiguas de firmas (4.4334ms)
+✔ HT-11: los recursos públicos estáticos conservan su caché (6.6221ms)
+(node:13332) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/app/(espacios)/espacios/%5Bcodigo%5D/(app)/analisis-datos/seleccion-serie.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13332) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/backend/src/modules/analisis-gases/calidad-medicion.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\backend\package.json.
+✔ DEF-41: ?gas=PID sin equipo conserva PID pese a tener O2 más lecturas (3.9819ms)
+✔ DEF-41: cambiar solo el gas cambia la serie, su equipo y la fuente que se consultará (0.6272ms)
+✔ DEF-41: un equipo explícito tiene prioridad; sin gas compatible usa el disponible en él (0.4649ms)
+✔ DEF-41: cambiar de gas conserva el detector predeterminado aunque otro tenga más lecturas de ese gas (0.396ms)
+✔ DEF-41: con igual número de lecturas cambia O2 por PID sin exigir equipo en la URL (0.4742ms)
+✔ DEF-41: un enlace a un gas ausente del detector predeterminado encuentra un detector compatible (0.3029ms)
+✔ DEF-41: selección predeterminada, gases desconocidos y lista vacía sin mutar entradas (0.508ms)
+✔ DEF-41: no muestra datos/fuente/avisos del gas anterior durante la carga ni tras un error (0.7926ms)
+✔ DEF-40: 94/250 min y cadencia deficiente producen dos motivos distintos, sin tercer aviso duplicado (2.0175ms)
+✔ DEF-40: cobertura muy corta/no disponible tampoco se repite; la cadencia se conserva (1.3045ms)
+✔ DEF-40: conserva el respaldo de cobertura cuando no llega ese diagnóstico del backend (0.3871ms)
+✔ DEF-40: el redondeo de 49,5 a 50 % no elimina ni duplica el motivo del backend (0.5313ms)
+✔ DEF-42: todas las siglas reportadas tienen nombre y definición accesibles al glosario (0.3275ms)
+✔ DEF-42: el glosario explica las fórmulas de todos los gases del selector y sus alias de archivo (0.7226ms)
+✔ OBS-205: el promedio medido se distingue del límite STEL (0.2673ms)
+✔ DEF-44: la pregunta frecuente real dirige a Configuración y no ofrece alternar bajo indicadores (1315.0978ms)
+(node:8324) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/app/(espacios)/espacios/%5Bcodigo%5D/(app)/analisis-datos/siglas.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8324) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/backend/src/modules/analisis-gases/calidad-medicion.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\backend\package.json.
+✔ DEF-40: el bloque real renderiza dos avisos y solo una advertencia de cobertura (398.3477ms)
+✔ DEF-42: el glosario sin lecturas muestra las siglas, todas las fórmulas del selector y ACGIH completo (946.6417ms)
+(node:6352) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/modules/monitoreo/rango-agrupacion.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ DEF-48: fechas de calendario no cambian y el objeto original se conserva (5.09ms)
+✔ DEF-48: extrae el día local en ambos extremos sin convertir huso horario (0.5927ms)
+✔ DEF-48: no inventa fechas para entradas vacías o mal formadas (0.4866ms)
+✔ DEF-48: el componente real envía fechas de calendario mediante el cliente real en día y turno (1028.15ms)
+(node:7708) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/app/(espacios)/espacios/%5Bcodigo%5D/(app)/analisis-datos/cobertura-jornadas.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ DEF-46: 8 h y 40 min se comparan con sus jornadas, sin 16 h nocturnas (4.5604ms)
+✔ DEF-46: la interrupción dentro de una jornada sí reduce su cobertura (0.6889ms)
+✔ DEF-46: sin jornadas conserva el respaldo y sin registros no inventa cobertura (2.0197ms)
+✔ DEF-40/DEF-46: los motivos con fecha y el aviso TWA no generan cobertura duplicada (3.9626ms)
+✔ SS-302: la alerta real muestra los dos equipos del inventario y su estado (32.6999ms)
+✔ SS-302: quien no puede editar ve los duplicados y cómo solicitar su resolución (3.2641ms)
+✔ SS-302: desactivar envía el identificador correcto y revisar es una acción separada (1.4762ms)
+✔ SS-302: durante una operación las acciones quedan deshabilitadas (2.2451ms)
+✔ SS-31: muestra organización, consumo, disponibles, límites y unidad de medida (117.3601ms)
+✔ SS-31: avisa cerca del límite y al agotarlo sin desbordar la barra (8.5377ms)
+✔ SS-31: cuarentena informa aislamiento y no ofrece descargar el archivo peligroso (22.1559ms)
+✔ SS-31: explica referencias ausentes y conserva unidades legibles en cero y GiB (6.5855ms)
+(node:15928) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/modules/fichas-plantilla/endpoints-pendientes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ SS-50: las quince plantillas auditadas conservan exactamente sus bytes (86.541ms)
+✔ SS-50: los servicios y las ocho rutas de exportación/importación son por formato (20.4613ms)
+✔ SS-50: un borrador antiguo conserva su destino al retirar la ruta anterior (0.6312ms)
+✔ SS-50: sincroniza una ficha antigua y reintenta fotos sin duplicar la ficha ni perder datos (593.391ms)
+(node:28784) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/modules/campo/ficha-dinamica.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ valoresIniciales deja todos los campos vacíos (4.9261ms)
+✔ aDatosAgente convierte números (también con coma) y omite vacíos (0.743ms)
+✔ aDatosAgente no descarta un número mal escrito: lo deja para que la validación lo marque (0.4829ms)
+✔ aDatosAgente ignora claves que no son del formulario (0.4236ms)
+✔ desdeDatosAgente rehidrata un borrador (booleans de si_no incluidos) (0.7828ms)
+✔ ida y vuelta conserva los datos (0.6527ms)
+✔ formularioDeFicha lee la definición congelada y rechaza la de código (3.5358ms)
+✔ rutaFichaDinamica arma la ruta de la ficha única (0.7263ms)
+✔ validarArchivoFoto acepta JPG/PNG hasta 15 MB y explica el rechazo (0.9911ms)
+✔ otra cadena conserva la jornada y vacía a quién/qué se evalúa (1.1104ms)
+✔ registrarCadena agrega y, si se vuelve a guardar la misma ficha, la actualiza al final (1.3522ms)
+(node:35780) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/modules/campo/validar-datos-ficha.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ compartido: borrador vacío es válido (5.3281ms)
+✔ compartido: envío vacío exige los obligatorios en orden del formulario (0.8738ms)
+✔ compartido: texto de solo espacios cuenta como vacío (1.6768ms)
+✔ compartido: envío completo y normalizado (38.7709ms)
+✔ compartido: un borrador también rechaza valores mal formados (0.5671ms)
+✔ compartido: rango, decimales y enteros del número (0.4178ms)
+✔ compartido: mínimo del número (0.4048ms)
+✔ compartido: decimales de más dentro del rango (0.4142ms)
+✔ compartido: longitud máxima del texto (1.8617ms)
+✔ compartido: opción fuera de la lista y si/no inválido (0.8193ms)
+✔ compartido: un texto no puede llegar como número (0.6406ms)
+✔ compartido: claves que no son del formulario se rechazan (0.6774ms)
+✔ compartido: los datos deben ser un objeto (0.2899ms)
+✔ lo que escribe el usuario, convertido, pasa la misma validación (38.8006ms)
+✔ un número mal escrito llega como error al campo, no se pierde (2.1223ms)
+✔ erroresDeRespuesta lee el 422 del servidor y descarta basura (0.6594ms)
+✔ erroresCabecera pide lo que corresponde al tipo de referencia (1.1085ms)
+✔ el servicio envía página y límite para acceder a más de los primeros 20 equipos (367.3133ms)
+✔ exportar todo no envía filtros y exportar filtrados conserva la selección sin paginar (76.6084ms)
+✔ el store conserva los totales de la API y refresca la misma página y filtros tras editar (152.7338ms)
+✔ una respuesta antigua filtrada no sustituye el inventario completo solicitado después (57.0608ms)
+✔ la pantalla distingue los 155 equipos del total de 82 vigentes y permite exportar ambos alcances (292.5637ms)
+✔ Siguiente solicita la página dos y cambiar el filtro vuelve a la primera (142.558ms)
+✔ reimportar 112 existentes sin crear equipos quita los filtros y refresca el inventario (129.3424ms)
+(node:3644) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/modules/espacios/editor-agentes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ mover reordena sin mutar (16.8402ms)
+✔ moverCampo dentro de una sección (soltar ANTES del índice) (38.0609ms)
+✔ moverCampo entre secciones (2.8304ms)
+✔ insertar y quitar campos (1.5668ms)
+✔ crearCampo no repite claves y da opciones a una lista (0.7911ms)
+✔ cambiar de tipo quita propiedades que ya no aplican (4.0758ms)
+✔ claves de campo (0.6439ms)
+✔ errores agrupados por elemento (0.9659ms)
+✔ mismoFormulario ignora el orden de claves pero no el de campos (1.3222ms)
+✔ guardar un flag actualiza el menú montado sin recargar la página (15.4314ms)
+✔ una respuesta anterior al cambio no repone módulos desactivados (5.1697ms)
+✔ otra sesión se refleja al recuperar foco y por revisión periódica (9.614ms)
+✔ un 403 deja de mostrar un menú guardado cuando se agotan los reintentos (25.1359ms)
+(node:33800) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/modules/monitoreo/rango-analisis.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ admite el registro completo y extremos abiertos (4.595ms)
+✔ admite rangos ordenados y una sola hora exacta (0.4473ms)
+✔ rechaza un rango invertido restaurado desde URL (0.5924ms)
+✔ compara fechas completas al cruzar medianoche (0.4054ms)
+✔ rechaza fechas ilegibles y horas imposibles (0.3912ms)
+ℹ tests 130
+ℹ suites 0
+ℹ pass 130
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4812.9282
+EXIT=0

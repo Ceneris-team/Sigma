@@ -1,0 +1,167 @@
+# npm run lint · frontend · qa-matias 664c90b8
+
+> frontend@0.1.0 lint
+> eslint .
+
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\base-datos\page.tsx
+  117:25  warning  'setConfirmandoId' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  135:9   warning  'cargar' is assigned a value but never used            @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\arsenico\page.tsx
+  6:43  warning  'useRef' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\components\AgentesQuimicosCampoForm.tsx
+  332:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\components\BiologicosCampoForm.tsx
+  175:6   warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  293:20  warning  '_accion' is defined but never used                                                                              @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\components\EppDinamico.tsx
+  31:3  warning  'itemValor' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\components\EstresTermicoCalorCampoForm.tsx
+  332:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\components\FactoresDisergonomicosCampoForm.tsx
+  461:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\components\FactoresPsicosocialesCampoForm.tsx
+  421:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\components\GasesCampoForm.tsx
+  316:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\components\IluminacionCampoForm.tsx
+  206:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\components\RadiacionUvCampoForm.tsx
+  251:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\dosimetria\FormularioDescriptor.tsx
+  481:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\dosimetria\FormularioExcel.tsx
+  6:43  warning  'useRef' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\estres-termico-frio\page.tsx
+  268:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\gases-voc-blackline\page.tsx
+  6:43  warning  'useRef' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\gases-voc\page.tsx
+    6:43  warning  'useRef' is defined but never used                      @typescript-eslint/no-unused-vars
+   40:7   warning  'BTN_PRIMARY_HOVER' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   43:7   warning  'BORDER_COLOR' is assigned a value but never used       @typescript-eslint/no-unused-vars
+   69:7   warning  'CLIMA_OPTS' is assigned a value but never used         @typescript-eslint/no-unused-vars
+  287:9   warning  'agenteInfo' is assigned a value but never used         @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\humos-metalicos\FormularioExcel.tsx
+  6:43  warning  'useRef' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\metales-pesados\page.tsx
+  6:43  warning  'useRef' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\neblina-acida\page.tsx
+    6:43  warning  'useRef' is defined but never used                        @typescript-eslint/no-unused-vars
+   40:7   warning  'BTN_PRIMARY_HOVER' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   43:7   warning  'BORDER_COLOR' is assigned a value but never used         @typescript-eslint/no-unused-vars
+   59:7   warning  'CLIMA_OPTS' is assigned a value but never used           @typescript-eslint/no-unused-vars
+  114:7   warning  'MEDIO_MUESTREO_OPTS' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  286:9   warning  'agenteInfo' is assigned a value but never used           @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\page.tsx
+   10:3   warning  'horaFinEsPosteriorAInicio' is defined but never used       @typescript-eslint/no-unused-vars
+   11:3   warning  'MSJ_HORAS_CAMPO_INVALIDAS' is defined but never used       @typescript-eslint/no-unused-vars
+  158:10  warning  'guardando' is assigned a value but never used              @typescript-eslint/no-unused-vars
+  159:10  warning  'exito' is assigned a value but never used                  @typescript-eslint/no-unused-vars
+  164:10  warning  'equipoId' is assigned a value but never used               @typescript-eslint/no-unused-vars
+  168:10  warning  'nombreEvaluado' is assigned a value but never used         @typescript-eslint/no-unused-vars
+  169:10  warning  'puestoEvaluado' is assigned a value but never used         @typescript-eslint/no-unused-vars
+  170:10  warning  'areaEvaluado' is assigned a value but never used           @typescript-eslint/no-unused-vars
+  172:10  warning  'buscandoPersonal' is assigned a value but never used       @typescript-eslint/no-unused-vars
+  173:10  warning  'errorDni' is assigned a value but never used               @typescript-eslint/no-unused-vars
+  175:10  warning  'horaInicio' is assigned a value but never used             @typescript-eslint/no-unused-vars
+  176:10  warning  'horaFin' is assigned a value but never used                @typescript-eslint/no-unused-vars
+  177:10  warning  'valorMin' is assigned a value but never used               @typescript-eslint/no-unused-vars
+  178:10  warning  'valorMax' is assigned a value but never used               @typescript-eslint/no-unused-vars
+  179:10  warning  'valorPico' is assigned a value but never used              @typescript-eslint/no-unused-vars
+  180:10  warning  'valorTwa' is assigned a value but never used               @typescript-eslint/no-unused-vars
+  181:10  warning  'puntoMonitoreo' is assigned a value but never used         @typescript-eslint/no-unused-vars
+  183:10  warning  'buscandoSerie' is assigned a value but never used          @typescript-eslint/no-unused-vars
+  184:10  warning  'errorSerie' is assigned a value but never used             @typescript-eslint/no-unused-vars
+  185:10  warning  'errorHoras' is assigned a value but never used             @typescript-eslint/no-unused-vars
+  186:10  warning  'lmp' is assigned a value but never used                    @typescript-eslint/no-unused-vars
+  187:10  warning  'descripcionTarea' is assigned a value but never used       @typescript-eslint/no-unused-vars
+  188:10  warning  'ubicacion' is assigned a value but never used              @typescript-eslint/no-unused-vars
+  189:10  warning  'fuenteRuido' is assigned a value but never used            @typescript-eslint/no-unused-vars
+  190:10  warning  'fuenteMaquina' is assigned a value but never used          @typescript-eslint/no-unused-vars
+  191:10  warning  'precalibracion' is assigned a value but never used         @typescript-eslint/no-unused-vars
+  192:10  warning  'subAreaEvaluado' is assigned a value but never used        @typescript-eslint/no-unused-vars
+  193:10  warning  'proyectoHeadcount' is assigned a value but never used      @typescript-eslint/no-unused-vars
+  201:9   warning  'esArea' is assigned a value but never used                 @typescript-eslint/no-unused-vars
+  202:9   warning  'esFuente' is assigned a value but never used               @typescript-eslint/no-unused-vars
+  203:9   warning  'esSinHeadcount' is assigned a value but never used         @typescript-eslint/no-unused-vars
+  204:9   warning  'configMedicion' is assigned a value but never used         @typescript-eslint/no-unused-vars
+  208:10  warning  'notasCampo' is assigned a value but never used             @typescript-eslint/no-unused-vars
+  226:9   warning  'tipoEquipoLabel' is assigned a value but never used        @typescript-eslint/no-unused-vars
+  231:9   warning  'puedeGuardar' is assigned a value but never used           @typescript-eslint/no-unused-vars
+  555:9   warning  'limpiarEquipoPorSerie' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  561:9   warning  'buscarEquipoPorSerie' is assigned a value but never used   @typescript-eslint/no-unused-vars
+  608:9   warning  'handleDniChange' is assigned a value but never used        @typescript-eslint/no-unused-vars
+  688:9   warning  'handleSubmit' is assigned a value but never used           @typescript-eslint/no-unused-vars
+  764:9   warning  'calibracion' is assigned a value but never used            @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\sonometria-xlsx.parser.ts
+  136:11  warning  'val2' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\sonometria\FormularioDescriptor.tsx
+   15:3  warning  'AreaChart' is defined but never used                                                                            @typescript-eslint/no-unused-vars
+  227:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\useCargarBorrador.ts
+  98:6  warning  React Hook useEffect has a missing dependency: 'version'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\vibracion-cuerpo-completo\page.tsx
+  661:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\campo\vibracion-mano-brazo\page.tsx
+  490:6  warning  React Hook useEffect has a missing dependency: 'mostrarError'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\app\(espacios)\espacios\[codigo]\(app)\cronograma\[id]\activar\page.tsx
+    3:31  warning  'useCallback' is defined but never used        @typescript-eslint/no-unused-vars
+   62:11  warning  'PreviewResponse' is defined but never used    @typescript-eslint/no-unused-vars
+  611:10  warning  'CalendarioBloques' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\components\espacios\panel\IdentidadPanel.tsx
+  105:26  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Proyectos\Plataforma_San_Martin\frontend\components\espacios\panel\tabs\ConfiguracionTab.tsx
+  136:19  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Proyectos\Plataforma_San_Martin\frontend\components\espacios\selector\ProjectCard.tsx
+  73:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Proyectos\Plataforma_San_Martin\frontend\components\fichas-plantilla\ImagePasteInput.tsx
+  87:5  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Proyectos\Plataforma_San_Martin\frontend\components\fichas-plantilla\PlantillaRevisionFichaModal.tsx
+  223:18  warning  '_onActualizado' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Proyectos\Plataforma_San_Martin\frontend\components\shell\AppShell.tsx
+  103:46  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Proyectos\Plataforma_San_Martin\frontend\modules\fichas-plantilla\useCargarBorradorPlantilla.ts
+  84:6  warning  React Hook useEffect has a missing dependency: 'version'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Proyectos\Plataforma_San_Martin\frontend\next.config.ts
+  87:1  warning  Assign arrow function to a variable before exporting as module default  import/no-anonymous-default-export
+
+C:\Proyectos\Plataforma_San_Martin\frontend\tmp\gases-data.parser.js
+  113:1  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+
+✖ 88 problems (0 errors, 88 warnings)
+
+EXIT=0

@@ -1,0 +1,165 @@
+{
+  "historia": "SS-48",
+  "hu": "HU-34",
+  "ronda": 1,
+  "commit": "664c90b8",
+  "base": "http://127.0.0.1:3048/",
+  "fecha": "2026-12-23T16:08:58.133Z",
+  "aprobados": 9,
+  "fallidos": 2,
+  "casos": [
+    {
+      "cp": "CP-404",
+      "titulo": "La raíz responde y muestra el encabezado principal",
+      "resultado": "Aprobado",
+      "detalle": "HTTP 200; h1 = «Del campo al informe. Todo conectado.»"
+    },
+    {
+      "cp": "CP-405",
+      "titulo": "Metadatos y avisos de alcance",
+      "resultado": "Aprobado",
+      "detalle": "title=«Monitoreo ocupacional del campo al informe»; description=presente; avisos=4"
+    },
+    {
+      "cp": "CP-406",
+      "titulo": "Las cuatro secciones con su encabezado, 3 funcionalidades y 4 beneficios",
+      "resultado": "Aprobado",
+      "detalle": "4/4 secciones; funcionalidades=3; beneficios=4"
+    },
+    {
+      "cp": "CP-408a",
+      "titulo": "Hay accesos a SIGMA en la página",
+      "resultado": "Aprobado",
+      "detalle": "4 enlaces a /login: Ingresar | Ingresar a SIGMA | Ingresar a SIGMA | Ingresar a SIGMA →"
+    },
+    {
+      "cp": "CP-409",
+      "titulo": "Correo de contacto y enlace externo seguro",
+      "resultado": "Aprobado",
+      "detalle": "mailto=mailto:desarrollo@ceneris.com; externo=https://ceneris.com/; rel=noopener noreferrer; aviso de pestaña nueva=true"
+    },
+    {
+      "cp": "CP-413a",
+      "titulo": "El documento declara el idioma del contenido",
+      "resultado": "Fallido",
+      "detalle": "<html lang=\"en\"> con la landing íntegramente en español"
+    },
+    {
+      "cp": "CP-413b",
+      "titulo": "El primer tabulado es «Saltar al contenido»",
+      "resultado": "Aprobado",
+      "detalle": "foco en «Saltar al contenido» (#contenido)"
+    },
+    {
+      "cp": "CP-413c",
+      "titulo": "Contraste AA de los textos visibles",
+      "resultado": "Aprobado",
+      "detalle": "51 textos medidos, todos por encima del mínimo"
+    },
+    {
+      "cp": "CP-411",
+      "titulo": "Sin desbordamiento horizontal en seis anchos",
+      "resultado": "Aprobado",
+      "detalle": "escritorio 1440→1440; laptop 1024→1024; tableta 768→768; celular 390→390; celular-estrecho 320→320; celular-apaisado 667→667"
+    },
+    {
+      "cp": "CP-408b",
+      "titulo": "El acceso abre la pantalla de inicio de sesión",
+      "resultado": "Aprobado",
+      "detalle": "URL /login; campos de contraseña: 1"
+    },
+    {
+      "cp": "CP-404b",
+      "titulo": "Sin errores de consola ni recursos rotos en la landing",
+      "resultado": "Fallido",
+      "detalle": "errores de consola: 1 (Failed to load resource: the server responded with a status of 500 (Internal Server Error)); respuestas ≥400: 1 (500 http://127.0.0.1:3048/api/auth/me)"
+    }
+  ],
+  "contraste_fallido": [],
+  "anchos": [
+    {
+      "nombre": "escritorio",
+      "width": 1440,
+      "scroll": 1440,
+      "cliente": 1440,
+      "ok": true
+    },
+    {
+      "nombre": "laptop",
+      "width": 1024,
+      "scroll": 1024,
+      "cliente": 1024,
+      "ok": true
+    },
+    {
+      "nombre": "tableta",
+      "width": 768,
+      "scroll": 768,
+      "cliente": 768,
+      "ok": true
+    },
+    {
+      "nombre": "celular",
+      "width": 390,
+      "scroll": 390,
+      "cliente": 390,
+      "ok": true
+    },
+    {
+      "nombre": "celular-estrecho",
+      "width": 320,
+      "scroll": 320,
+      "cliente": 320,
+      "ok": true
+    },
+    {
+      "nombre": "celular-apaisado",
+      "width": 667,
+      "scroll": 667,
+      "cliente": 667,
+      "ok": true
+    }
+  ],
+  "consola": [
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+  ],
+  "respuestas_fallidas": [
+    "500 http://127.0.0.1:3048/api/auth/me"
+  ],
+  "encabezados": [
+    "H1:Del campo al informe. Todo conectado.",
+    "H2:Una jornada, más claridad.",
+    "H2:Cada etapa, en su lugar.",
+    "H3:Registra en campo",
+    "H3:Convierte lecturas en información",
+    "H3:Prepara tus entregables",
+    "H2:Menos dispersión. Más trazabilidad.",
+    "H3:Menos digitación repetida",
+    "H3:Información centralizada",
+    "H3:Más trazabilidad",
+    "H3:Entregables con contexto",
+    "H2:Tu próximo paso empieza con una conversación."
+  ],
+  "secciones": [
+    {
+      "id": "inicio",
+      "existe": true,
+      "encabezado": "Del campo al informe. Todo conectado."
+    },
+    {
+      "id": "funcionalidades",
+      "existe": true,
+      "encabezado": "Cada etapa, en su lugar."
+    },
+    {
+      "id": "beneficios",
+      "existe": true,
+      "encabezado": "Menos dispersión. Más trazabilidad."
+    },
+    {
+      "id": "contacto",
+      "existe": true,
+      "encabezado": "Tu próximo paso empieza con una conversación."
+    }
+  ]
+}
