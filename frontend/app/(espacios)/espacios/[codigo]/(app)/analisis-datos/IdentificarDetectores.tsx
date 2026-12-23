@@ -1,4 +1,5 @@
 "use client";
+import { useId } from "react";
 import { DetectoresDuplicados } from "./DetectoresDuplicados";
 import { ORIGEN } from "./formato";
 
@@ -29,6 +30,7 @@ export function IdentificarDetectores({
   onDesactivarDuplicado?: (id: string) => void;
   onRevisarDuplicados?: () => void;
 }) {
+  const idLote = useId();
   return (
     <div className="mt-4 min-h-0 overflow-y-auto text-[13px]">
       <p className="text-[var(--lg-on-surface-variant)]">
@@ -37,7 +39,9 @@ export function IdentificarDetectores({
         al confirmar la importación.
       </p>
       <div className="mt-3 grid gap-3">
-        {revision.pendientes.map((p) => {
+        {revision.pendientes.map((p, indice) => {
+          const idDetector = `${idLote}-detector-${indice}`;
+          const idArchivos = `${idDetector}-archivos`;
           const e = elecciones[p.clave];
           const opciones = revision.catalogo.filter(
             (d) =>
@@ -68,7 +72,7 @@ export function IdentificarDetectores({
                   ? `${ORIGEN[p.origen].nombre}: identifica el detector`
                   : `${ORIGEN[p.origen].nombre} · ${p.numeroSerie}`}
               </legend>
-              <p className="break-words text-[12px] text-[var(--lg-on-surface-variant)]">
+              <p id={idArchivos} className="break-words text-[12px] text-[var(--lg-on-surface-variant)]">
                 {p.archivos.join(", ")}
               </p>
               {ambiguo ? (
@@ -77,10 +81,11 @@ export function IdentificarDetectores({
                   onRevisar={() => onRevisarDuplicados?.()} />
               ) : p.numeroSerie === null ? (
                 <>
-                  <label className="grid gap-1">
-                    Detector del catálogo
+                  <div className="grid gap-1">
+                    <label htmlFor={idDetector}>Detector del catálogo</label>
                     <select
-                      aria-label={`Detector de ${p.archivos.join(", ")}`}
+                      id={idDetector}
+                      aria-describedby={idArchivos}
                       className="rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] p-2"
                       value={e?.equipoId ?? (e?.registrar ? "nuevo" : "")}
                       onChange={(event) =>
@@ -109,7 +114,7 @@ export function IdentificarDetectores({
                         Registrar detector por su serie…
                       </option>
                     </select>
-                  </label>
+                  </div>
                   {e?.registrar && (
                     <label className="grid gap-1">
                       Número de serie del detector {ORIGEN[p.origen].nombre}

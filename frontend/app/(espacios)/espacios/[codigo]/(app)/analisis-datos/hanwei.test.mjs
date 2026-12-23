@@ -41,7 +41,7 @@ test('Hanwei está habilitado en el selector y solicita el formato real .xls/.xl
 });
 
 test('una serie ausente se puede resolver seleccionando un Hanwei activo del mismo catálogo', () => {
-  const { IdentificarDetectores } = cargar('./IdentificarDetectores.tsx', { './formato': formato, './DetectoresDuplicados': { DetectoresDuplicados: 'Duplicados' } });
+  const { IdentificarDetectores } = cargar('./IdentificarDetectores.tsx', { react: { useId: () => 'hanwei' }, './formato': formato, './DetectoresDuplicados': { DetectoresDuplicados: 'Duplicados' } });
   const cambios = [];
   const arbol = IdentificarDetectores({ revision: {
     pendientes: [{ clave: 'archivo:0', origen: 'hanwei', numeroSerie: null, archivos: ['DATOS_HANWEI.xls'] }],
