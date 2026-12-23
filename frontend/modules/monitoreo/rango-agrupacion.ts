@@ -7,3 +7,25 @@ export function fechasCalendarioDeJornadas<T extends { desde: string; hasta: str
   };
   return { ...params, desde: fechaLocal(params.desde), hasta: fechaLocal(params.hasta) };
 }
+
+const DIAS_POR_PAGINA = 93;
+const DIA_MS = 86_400_000;
+
+/** Página cero = fechas más recientes. UTC solo sirve para contar días de calendario. */
+export function paginaDeJornadas(inicio: string, fin: string, indice = 0) {
+  const { desde, hasta } = fechasCalendarioDeJornadas({ desde: inicio, hasta: fin });
+  const fecha = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const primerDia = Date.parse(desde + 'T00:00:00Z');
+  const ultimoDia = Date.parse(hasta + 'T00:00:00Z');
+  if (!Number.isFinite(primerDia) || !Number.isFinite(ultimoDia) ||
+      fecha(primerDia) !== desde || fecha(ultimoDia) !== hasta ||
+      desde.startsWith('0000-') || hasta.startsWith('0000-') || primerDia > ultimoDia) {
+    return { desde, hasta, paginas: 1 };
+  }
+  const dias = (ultimoDia - primerDia) / DIA_MS + 1;
+  const paginas = Math.ceil(dias / DIAS_POR_PAGINA);
+  const pagina = Math.max(0, Math.min(indice, paginas - 1));
+  const final = ultimoDia - pagina * DIAS_POR_PAGINA * DIA_MS;
+  const inicial = Math.max(primerDia, final - (DIAS_POR_PAGINA - 1) * DIA_MS);
+  return { desde: fecha(inicial), hasta: fecha(final), paginas };
+}

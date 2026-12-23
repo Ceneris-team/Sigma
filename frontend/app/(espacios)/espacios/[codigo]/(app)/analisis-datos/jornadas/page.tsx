@@ -17,6 +17,7 @@ import { JornadasAgrupadas } from "../JornadasAgrupadas";
 import { Aviso } from "../ui";
 import { useModuloGases } from "../ModuloGases";
 import { useSoloConsultaGases } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { errorRangoAnalisis } from "@/modules/monitoreo/rango-analisis";
 
 /**
  * "Análisis de gases" · Jornadas (HU-06): el detalle de la jornada elegida
@@ -94,6 +95,9 @@ export default function JornadasGasesPage() {
       </PlantillaVacio>
     );
   }
+
+  const errorRango = errorRangoAnalisis(desde, hasta);
+  if (errorRango) return <PlantillaError>{errorRango}</PlantillaError>;
 
   return (
     <div className="flex flex-col gap-6">
