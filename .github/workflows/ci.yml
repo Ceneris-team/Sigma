@@ -54,6 +54,29 @@ jobs:
       - name: ¿Qué cambia el PR?
         id: alcance
         run: node scripts/ci/alcance.mjs
+      - name: Detectar cambios de infraestructura
+        id: infra
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- infra .github/workflows/ci.yml; then
+            echo "validar=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.infra.outputs.validar == 'true'
+        with:
+          terraform_version: 1.11.4
+          terraform_wrapper: false
+      - name: HT-19 · validar sin credenciales ni despliegue
+        if: steps.infra.outputs.validar == 'true'
+        run: |
+          export TF_PLUGIN_CACHE_DIR="$RUNNER_TEMP/terraform-plugins"
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          node --test infra/ht19.test.mjs
+          terraform fmt -check -recursive infra
+          for dir in bootstrap dev staging prod modules/ambiente; do
+            terraform -chdir="infra/$dir" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="infra/$dir" validate
+          done
+          terraform -chdir=infra/modules/ambiente test
 
       # Siempre, también en PR de solo documentos. Binario oficial con versión
       # fija y checksum verificado.
