@@ -1,0 +1,18 @@
+{
+  "periodo": "Fechas anteriores\n2025-09-01 al 2025-09-28 · Periodo 1 de 2 · Hasta 93 días por periodo\nFechas posteriores",
+  "foco": "BODY",
+  "caja": {
+    "x": 29,
+    "y": 351.5,
+    "width": 332,
+    "height": 140
+  },
+  "ancho": [
+    390,
+    390
+  ],
+  "invertido": [
+    "La fecha Desde no puede ser posterior a Hasta. Corrige el rango para continuar."
+  ],
+  "mencionaLimite": false
+}

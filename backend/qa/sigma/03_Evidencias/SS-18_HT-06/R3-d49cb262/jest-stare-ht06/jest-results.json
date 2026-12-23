@@ -1,0 +1,2237 @@
+{
+  "numFailedTestSuites": 0,
+  "numFailedTests": 0,
+  "numPassedTestSuites": 5,
+  "numPassedTests": 113,
+  "numPendingTestSuites": 0,
+  "numPendingTests": 0,
+  "numRuntimeErrorTestSuites": 0,
+  "numTodoTests": 0,
+  "numTotalTestSuites": 5,
+  "numTotalTests": 113,
+  "openHandles": [],
+  "snapshot": {
+    "added": 0,
+    "didUpdate": false,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0
+  },
+  "startTime": 1798062011292,
+  "success": true,
+  "testResults": [
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-hu19-jornada.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-01 · criterio 1: una jornada por día con lecturas, con lo que le falta"
+          ],
+          "duration": 561,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-01 · criterio 1: una jornada por día con lecturas, con lo que le falta cada día con lecturas sale una sola vez, del más reciente al más antiguo; el día sin lecturas no sale",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cada día con lecturas sale una sola vez, del más reciente al más antiguo; el día sin lecturas no sale",
+          "startAt": 1798062018489
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-01 · criterio 1: una jornada por día con lecturas, con lo que le falta"
+          ],
+          "duration": 317,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-01 · criterio 1: una jornada por día con lecturas, con lo que le falta cada jornada trae lo que la tarjeta necesita: horas del detector, lecturas, gases y alarmas del día",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cada jornada trae lo que la tarjeta necesita: horas del detector, lecturas, gases y alarmas del día",
+          "startAt": 1798062019052
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-01 · criterio 1: una jornada por día con lecturas, con lo que le falta"
+          ],
+          "duration": 267,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-01 · criterio 1: una jornada por día con lecturas, con lo que le falta sin nada declarado la jornada llega sin registro: la pantalla la marca pendiente (hora, trabajador y evacuación)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin nada declarado la jornada llega sin registro: la pantalla la marca pendiente (hora, trabajador y evacuación)",
+          "startAt": 1798062019370
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-01 · criterio 1: una jornada por día con lecturas, con lo que le falta"
+          ],
+          "duration": 252,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-01 · criterio 1: una jornada por día con lecturas, con lo que le falta cada equipo ve solo sus días",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cada equipo ve solo sus días",
+          "startAt": 1798062019637
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-02 · criterio 2: lo declarado queda asociado al equipo y la fecha"
+          ],
+          "duration": 308,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-02 · criterio 2: lo declarado queda asociado al equipo y la fecha los seis datos vuelven tal cual con la jornada de ese equipo y ese día",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "los seis datos vuelven tal cual con la jornada de ese equipo y ese día",
+          "startAt": 1798062019890
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-02 · criterio 2: lo declarado queda asociado al equipo y la fecha"
+          ],
+          "duration": 515,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-02 · criterio 2: lo declarado queda asociado al equipo y la fecha no se pega a otro día, a otro equipo ni a otro programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no se pega a otro día, a otro equipo ni a otro programa",
+          "startAt": 1798062020198
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-02 · criterio 2: lo declarado queda asociado al equipo y la fecha"
+          ],
+          "duration": 1172,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-02 · criterio 2: lo declarado queda asociado al equipo y la fecha volver a guardar el mismo día lo reemplaza: una sola fila, con lo último",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "volver a guardar el mismo día lo reemplaza: una sola fila, con lo último",
+          "startAt": 1798062020714
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-02 · criterio 2: lo declarado queda asociado al equipo y la fecha"
+          ],
+          "duration": 801,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-02 · criterio 2: lo declarado queda asociado al equipo y la fecha el acompañante y las observaciones son opcionales; los textos se guardan sin espacios sobrantes",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el acompañante y las observaciones son opcionales; los textos se guardan sin espacios sobrantes",
+          "startAt": 1798062021887
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda"
+          ],
+          "duration": 634,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda inicio 07:15 y fin 06:00 se rechaza con 400 y un mensaje, sin guardar nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "inicio 07:15 y fin 06:00 se rechaza con 400 y un mensaje, sin guardar nada",
+          "startAt": 1798062022689
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda"
+          ],
+          "duration": 537,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda inicio 06:01 y fin 06:00 se rechaza con 400 y un mensaje, sin guardar nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "inicio 06:01 y fin 06:00 se rechaza con 400 y un mensaje, sin guardar nada",
+          "startAt": 1798062023324
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda"
+          ],
+          "duration": 512,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda inicio 23:59 y fin 00:00 se rechaza con 400 y un mensaje, sin guardar nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "inicio 23:59 y fin 00:00 se rechaza con 400 y un mensaje, sin guardar nada",
+          "startAt": 1798062023861
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda"
+          ],
+          "duration": 598,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda un registro ya guardado no se pisa con uno que pone el inicio después del fin",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un registro ya guardado no se pisa con uno que pone el inicio después del fin",
+          "startAt": 1798062024373
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda"
+          ],
+          "duration": 809,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-03 · criterio 3: el inicio posterior al fin no se guarda inicio antes del fin, en el mismo minuto, o con una de las dos vacía, se guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "inicio antes del fin, en el mismo minuto, o con una de las dos vacía, se guarda",
+          "startAt": 1798062024972
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas"
+          ],
+          "duration": 486,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas la precondición se cumple: el 24/08 cruzó el nivel de evacuación del H₂S",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la precondición se cumple: el 24/08 cruzó el nivel de evacuación del H₂S",
+          "startAt": 1798062025782
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas"
+          ],
+          "duration": 425,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas sin hora de evacuación se rechaza con 400 pidiendo las dos horas, y no queda nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin hora de evacuación se rechaza con 400 pidiendo las dos horas, y no queda nada",
+          "startAt": 1798062026269
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas"
+          ],
+          "duration": 586,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas sin hora de comunicación se rechaza con 400 pidiendo las dos horas, y no queda nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin hora de comunicación se rechaza con 400 pidiendo las dos horas, y no queda nada",
+          "startAt": 1798062026694
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas"
+          ],
+          "duration": 540,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas sin ninguna de las dos se rechaza con 400 pidiendo las dos horas, y no queda nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin ninguna de las dos se rechaza con 400 pidiendo las dos horas, y no queda nada",
+          "startAt": 1798062027281
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas"
+          ],
+          "duration": 478,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas sin a quién se comunicó también se rechaza",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin a quién se comunicó también se rechaza",
+          "startAt": 1798062027822
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas"
+          ],
+          "duration": 512,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas con las dos horas y el destinatario se guarda",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "con las dos horas y el destinatario se guarda",
+          "startAt": 1798062028301
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas"
+          ],
+          "duration": 516,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-04 · criterio 4: con alarma alta y evacuación marcada se piden sus horas sin evacuación marcada se guarda aunque hubo alarma alta: queda pendiente en la pantalla, no bloqueado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin evacuación marcada se guarda aunque hubo alarma alta: queda pendiente en la pantalla, no bloqueado",
+          "startAt": 1798062028814
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-05 · criterio 5: «Copiar estas horas» completa inicio y fin"
+          ],
+          "duration": 625,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-05 · criterio 5: «Copiar estas horas» completa inicio y fin las horas del detector llegan en HH:MM, el formato que el formulario y el API aceptan",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "las horas del detector llegan en HH:MM, el formato que el formulario y el API aceptan",
+          "startAt": 1798062029331
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-05 · criterio 5: «Copiar estas horas» completa inicio y fin"
+          ],
+          "duration": 671,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-05 · criterio 5: «Copiar estas horas» completa inicio y fin guardar las horas copiadas las deja como inicio y fin de la jornada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "guardar las horas copiadas las deja como inicio y fin de la jornada",
+          "startAt": 1798062029956
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-05 · criterio 5: «Copiar estas horas» completa inicio y fin"
+          ],
+          "duration": 543,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-05 · criterio 5: «Copiar estas horas» completa inicio y fin declarar otras horas no cambia las del detector ni las lecturas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "declarar otras horas no cambia las del detector ni las lecturas",
+          "startAt": 1798062030627
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 9,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar el API rechaza horas y fechas con otro formato (400 del DTO)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el API rechaza horas y fechas con otro formato (400 del DTO)",
+          "startAt": 1798062031170
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 409,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar una fecha que no existe (2026-02-30) se rechaza con un 400 que lo dice",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una fecha que no existe (2026-02-30) se rechaza con un 400 que lo dice",
+          "startAt": 1798062031180
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 267,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar una fecha que no existe (2026-13-01) se rechaza con un 400 que lo dice",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una fecha que no existe (2026-13-01) se rechaza con un 400 que lo dice",
+          "startAt": 1798062031590
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 218,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar una fecha que no existe (2026-04-31) se rechaza con un 400 que lo dice",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una fecha que no existe (2026-04-31) se rechaza con un 400 que lo dice",
+          "startAt": 1798062031857
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 198,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar un día sin lecturas del equipo no se puede declarar, y no queda nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un día sin lecturas del equipo no se puede declarar, y no queda nada",
+          "startAt": 1798062032075
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 231,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar evacuación antes del inicio (05:00) se rechaza con 400, y no queda nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "evacuación antes del inicio (05:00) se rechaza con 400, y no queda nada",
+          "startAt": 1798062032273
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 413,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar comunicación después del fin (07:30) se rechaza con 400, y no queda nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "comunicación después del fin (07:30) se rechaza con 400, y no queda nada",
+          "startAt": 1798062032504
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 510,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar evacuación antes de la alarma alta (06:20) se rechaza con 400, y no queda nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "evacuación antes de la alarma alta (06:20) se rechaza con 400, y no queda nada",
+          "startAt": 1798062032918
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 786,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar comunicación antes de la evacuación se rechaza con 400, y no queda nada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "comunicación antes de la evacuación se rechaza con 400, y no queda nada",
+          "startAt": 1798062033428
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 790,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar en el borde se acepta: evacuación en el minuto de la alarma y comunicación en el mismo minuto",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "en el borde se acepta: evacuación en el minuto de la alarma y comunicación en el mismo minuto",
+          "startAt": 1798062034215
+        },
+        {
+          "ancestorTitles": [
+            "QA · HU-19 registrar la jornada (SSOst0026)",
+            "CP-HU19-06 · errores: lo que el API no debe aceptar"
+          ],
+          "duration": 553,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "QA · HU-19 registrar la jornada (SSOst0026) CP-HU19-06 · errores: lo que el API no debe aceptar sin alarma alta en el día, la evacuación declarada solo tiene que caer dentro de la jornada y en orden",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin alarma alta en el día, la evacuación declarada solo tiene que caer dentro de la jornada y en orden",
+          "startAt": 1798062035005
+        }
+      ],
+      "numPassingTests": 34,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798062011885,
+        "end": 1798062035578
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-cp-jornada.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HT-91 · serie con varias jornadas"
+          ],
+          "duration": 695,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · serie con varias jornadas devuelve tres TWA y elige la referencia con su límite diario, sin sumar la duración del rango",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 8,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve tres TWA y elige la referencia con su límite diario, sin sumar la duración del rango",
+          "startAt": 1798062036744
+        },
+        {
+          "ancestorTitles": [
+            "HT-91 · serie con varias jornadas"
+          ],
+          "duration": 257,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · serie con varias jornadas conserva la jornada insuficiente y no oculta el TWA ni las curvas del día completo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "conserva la jornada insuficiente y no oculta el TWA ni las curvas del día completo",
+          "startAt": 1798062037440
+        },
+        {
+          "ancestorTitles": [
+            "HU-14 · calidad en la serie y registro de la jornada"
+          ],
+          "duration": 114,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-14 · calidad en la serie y registro de la jornada oculta STEL, TWA y sus curvas con menos de una hora y explica el motivo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 8,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "oculta STEL, TWA y sus curvas con menos de una hora y explica el motivo",
+          "startAt": 1798062037698
+        },
+        {
+          "ancestorTitles": [
+            "HU-14 · calidad en la serie y registro de la jornada"
+          ],
+          "duration": 131,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-14 · calidad en la serie y registro de la jornada marca como no confiable el TWA de dos horas y refleja la calidad por gas en la jornada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "marca como no confiable el TWA de dos horas y refleja la calidad por gas en la jornada",
+          "startAt": 1798062037813
+        },
+        {
+          "ancestorTitles": [
+            "HU-14 · calidad en la serie y registro de la jornada"
+          ],
+          "duration": 87,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-14 · calidad en la serie y registro de la jornada una cadencia lenta confirmada sigue marcando STEL/TWA como no confiables",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una cadencia lenta confirmada sigue marcando STEL/TWA como no confiables",
+          "startAt": 1798062037945
+        },
+        {
+          "ancestorTitles": [
+            "CP-015 · el mínimo es el de la lectura cruda, y la alarma existe"
+          ],
+          "duration": 41,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-015 · el mínimo es el de la lectura cruda, y la alarma existe el mínimo de la jornada es 19.5, no el promedio del bloque que lo contiene",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el mínimo de la jornada es 19.5, no el promedio del bloque que lo contiene",
+          "startAt": 1798062038033
+        },
+        {
+          "ancestorTitles": [
+            "CP-015 · el mínimo es el de la lectura cruda, y la alarma existe"
+          ],
+          "duration": 50,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-015 · el mínimo es el de la lectura cruda, y la alarma existe la alarma aparece, dura 14 segundos y su pico es 19.5",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la alarma aparece, dura 14 segundos y su pico es 19.5",
+          "startAt": 1798062038074
+        },
+        {
+          "ancestorTitles": [
+            "CP-015 · el mínimo es el de la lectura cruda, y la alarma existe"
+          ],
+          "duration": 56,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-015 · el mínimo es el de la lectura cruda, y la alarma existe tocar el límite ya es cruzarlo: 19.5 contra 19.5 alarma",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "tocar el límite ya es cruzarlo: 19.5 contra 19.5 alarma",
+          "startAt": 1798062038125
+        },
+        {
+          "ancestorTitles": [
+            "CP-015 · el mínimo es el de la lectura cruda, y la alarma existe"
+          ],
+          "duration": 54,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-015 · el mínimo es el de la lectura cruda, y la alarma existe el fin es la lectura de vuelta, no la última fuera de límite",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el fin es la lectura de vuelta, no la última fuera de límite",
+          "startAt": 1798062038182
+        },
+        {
+          "ancestorTitles": [
+            "CP-016 · dos cruces cercanos con vuelta a rango son dos episodios"
+          ],
+          "duration": 60,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-016 · dos cruces cercanos con vuelta a rango son dos episodios a 6 minutos de distancia, con el gas de vuelta entre ellos, se reportan por separado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "a 6 minutos de distancia, con el gas de vuelta entre ellos, se reportan por separado",
+          "startAt": 1798062038237
+        },
+        {
+          "ancestorTitles": [
+            "CP-016 · dos cruces cercanos con vuelta a rango son dos episodios"
+          ],
+          "duration": 31,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-016 · dos cruces cercanos con vuelta a rango son dos episodios sin ninguna lectura entre los dos cruces, a 6 minutos, sigue siendo uno",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin ninguna lectura entre los dos cruces, a 6 minutos, sigue siendo uno",
+          "startAt": 1798062038298
+        },
+        {
+          "ancestorTitles": [
+            "CP-016 · dos cruces cercanos con vuelta a rango son dos episodios"
+          ],
+          "duration": 25,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-016 · dos cruces cercanos con vuelta a rango son dos episodios una sola lectura dentro de límite entre los cruces ya los parte",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una sola lectura dentro de límite entre los cruces ya los parte",
+          "startAt": 1798062038330
+        },
+        {
+          "ancestorTitles": [
+            "CP-017 · dos cruces lejanos son dos episodios"
+          ],
+          "duration": 43,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-017 · dos cruces lejanos son dos episodios a 12 minutos de distancia se reportan por separado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "a 12 minutos de distancia se reportan por separado",
+          "startAt": 1798062038356
+        },
+        {
+          "ancestorTitles": [
+            "CP-017 · dos cruces lejanos son dos episodios"
+          ],
+          "duration": 44,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-017 · dos cruces lejanos son dos episodios un minuto por encima del corte ya los parte",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un minuto por encima del corte ya los parte",
+          "startAt": 1798062038399
+        },
+        {
+          "ancestorTitles": [
+            "CP-032 · el episodio conserva su duración al segundo"
+          ],
+          "duration": 39,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-032 · el episodio conserva su duración al segundo inicio y fin van al segundo, no encajados en la malla de 5 min",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "inicio y fin van al segundo, no encajados en la malla de 5 min",
+          "startAt": 1798062038444
+        },
+        {
+          "ancestorTitles": [
+            "CP-032 · el episodio conserva su duración al segundo"
+          ],
+          "duration": 36,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-032 · el episodio conserva su duración al segundo la duración es menor que un tramo de la malla y no se redondea a él",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la duración es menor que un tramo de la malla y no se redondea a él",
+          "startAt": 1798062038483
+        },
+        {
+          "ancestorTitles": [
+            "CP-032 · el episodio conserva su duración al segundo"
+          ],
+          "duration": 42,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-032 · el episodio conserva su duración al segundo el instante del pico también es el real, no el del bloque",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el instante del pico también es el real, no el del bloque",
+          "startAt": 1798062038519
+        },
+        {
+          "ancestorTitles": [
+            "CP-019 · un umbral editado deja de citar la norma"
+          ],
+          "duration": 41,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-019 · un umbral editado deja de citar la norma la alarma baja de CO a 30 ppm borra la cita del SSOst0026",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la alarma baja de CO a 30 ppm borra la cita del SSOst0026",
+          "startAt": 1798062038562
+        },
+        {
+          "ancestorTitles": [
+            "CP-019 · un umbral editado deja de citar la norma"
+          ],
+          "duration": 33,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-019 · un umbral editado deja de citar la norma guardar los mismos valores del estándar conserva la cita",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "guardar los mismos valores del estándar conserva la cita",
+          "startAt": 1798062038603
+        },
+        {
+          "ancestorTitles": [
+            "CP-019 · un umbral editado deja de citar la norma"
+          ],
+          "duration": 32,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-019 · un umbral editado deja de citar la norma la holgura y el umbral de cambio no invalidan la cita",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la holgura y el umbral de cambio no invalidan la cita",
+          "startAt": 1798062038637
+        },
+        {
+          "ancestorTitles": [
+            "CP-019 · un umbral editado deja de citar la norma"
+          ],
+          "duration": 31,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-019 · un umbral editado deja de citar la norma al cambiar el límite no presenta una referencia sin validar para el programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "al cambiar el límite no presenta una referencia sin validar para el programa",
+          "startAt": 1798062038670
+        },
+        {
+          "ancestorTitles": [
+            "HU-16 · límites coherentes al configurar un gas"
+          ],
+          "duration": 19,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-16 · límites coherentes al configurar un gas rechaza un mínimo igual al máximo y conserva los valores previos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza un mínimo igual al máximo y conserva los valores previos",
+          "startAt": 1798062038702
+        },
+        {
+          "ancestorTitles": [
+            "HU-16 · límites coherentes al configurar un gas"
+          ],
+          "duration": 20,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-16 · límites coherentes al configurar un gas rechaza un mínimo mayor que el máximo y conserva los valores previos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza un mínimo mayor que el máximo y conserva los valores previos",
+          "startAt": 1798062038721
+        },
+        {
+          "ancestorTitles": [
+            "HU-16 · límites coherentes al configurar un gas"
+          ],
+          "duration": 18,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-16 · límites coherentes al configurar un gas rechaza evacuación igual a la acción",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza evacuación igual a la acción",
+          "startAt": 1798062038741
+        },
+        {
+          "ancestorTitles": [
+            "HU-16 · límites coherentes al configurar un gas"
+          ],
+          "duration": 18,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-16 · límites coherentes al configurar un gas rechaza evacuación menor que la acción",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza evacuación menor que la acción",
+          "startAt": 1798062038760
+        },
+        {
+          "ancestorTitles": [
+            "HU-16 · límites coherentes al configurar un gas"
+          ],
+          "duration": 31,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-16 · límites coherentes al configurar un gas permite una evacuación sin alarma de acción cuando esta es opcional",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "permite una evacuación sin alarma de acción cuando esta es opcional",
+          "startAt": 1798062038778
+        },
+        {
+          "ancestorTitles": [
+            "HU-16 · límites coherentes al configurar un gas"
+          ],
+          "duration": 74,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-16 · límites coherentes al configurar un gas al guardar una jornada larga conserva el TWA configurado y su fuente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "al guardar una jornada larga conserva el TWA configurado y su fuente",
+          "startAt": 1798062038809
+        },
+        {
+          "ancestorTitles": [
+            "HU-16 · límites coherentes al configurar un gas"
+          ],
+          "duration": 36,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-16 · límites coherentes al configurar un gas guarda los siete campos válidos para el gas del programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "guarda los siete campos válidos para el gas del programa",
+          "startAt": 1798062038884
+        },
+        {
+          "ancestorTitles": [
+            "HU-16 · límites coherentes al configurar un gas"
+          ],
+          "duration": 48,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-16 · límites coherentes al configurar un gas registra la fuente aprobada y su cambio en el historial del programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "registra la fuente aprobada y su cambio en el historial del programa",
+          "startAt": 1798062038920
+        },
+        {
+          "ancestorTitles": [
+            "HU-16 · límites coherentes al configurar un gas"
+          ],
+          "duration": 83,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-16 · límites coherentes al configurar un gas en MINSUR conserva una fuente propia al editar ajustes y la retira si cambian límites",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "en MINSUR conserva una fuente propia al editar ajustes y la retira si cambian límites",
+          "startAt": 1798062038969
+        },
+        {
+          "ancestorTitles": [
+            "CP-037 · la malla del gráfico es continua y marca el hueco"
+          ],
+          "duration": 65,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-037 · la malla del gráfico es continua y marca el hueco hay un bloque por cada intervalo, también donde no se midió",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "hay un bloque por cada intervalo, también donde no se midió",
+          "startAt": 1798062039052
+        },
+        {
+          "ancestorTitles": [
+            "CP-037 · la malla del gráfico es continua y marca el hueco"
+          ],
+          "duration": 61,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-037 · la malla del gráfico es continua y marca el hueco dos bloques vecinos están siempre a 5 minutos, sin excepción",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "dos bloques vecinos están siempre a 5 minutos, sin excepción",
+          "startAt": 1798062039118
+        },
+        {
+          "ancestorTitles": [
+            "CP-037 · la malla del gráfico es continua y marca el hueco"
+          ],
+          "duration": 64,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-037 · la malla del gráfico es continua y marca el hueco el intervalo sin lectura es un hueco, no un cero",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 35,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el intervalo sin lectura es un hueco, no un cero",
+          "startAt": 1798062039180
+        },
+        {
+          "ancestorTitles": [
+            "CP-038 · el resumen por gas y el estado de la jornada"
+          ],
+          "duration": 58,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-038 · el resumen por gas y el estado de la jornada una fila por gas, cada una con su propia unidad",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una fila por gas, cada una con su propia unidad",
+          "startAt": 1798062039245
+        },
+        {
+          "ancestorTitles": [
+            "CP-038 · el resumen por gas y el estado de la jornada"
+          ],
+          "duration": 64,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-038 · el resumen por gas y el estado de la jornada el estado distingue el gas que cruzó del que no",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el estado distingue el gas que cruzó del que no",
+          "startAt": 1798062039303
+        },
+        {
+          "ancestorTitles": [
+            "CP-038 · el resumen por gas y el estado de la jornada"
+          ],
+          "duration": 74,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-038 · el resumen por gas y el estado de la jornada el pico y el mínimo llevan la hora exacta de su lectura",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el pico y el mínimo llevan la hora exacta de su lectura",
+          "startAt": 1798062039368
+        },
+        {
+          "ancestorTitles": [
+            "CP-038 · el resumen por gas y el estado de la jornada"
+          ],
+          "duration": 71,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CP-038 · el resumen por gas y el estado de la jornada el gas patrón del bump test no entra en el resumen",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el gas patrón del bump test no entra en el resumen",
+          "startAt": 1798062039442
+        }
+      ],
+      "numPassingTests": 37,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798062035614,
+        "end": 1798062039523
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\analisis-datos-ss18-http.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL"
+          ],
+          "duration": 328,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL CP-410: 121 jornadas en dos páginas (dia)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 124,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-410: 121 jornadas en dos páginas (dia)",
+          "startAt": 1798062045902
+        },
+        {
+          "ancestorTitles": [
+            "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL"
+          ],
+          "duration": 59,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL CP-410: 121 jornadas en dos páginas (turno12)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 124,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-410: 121 jornadas en dos páginas (turno12)",
+          "startAt": 1798062046230
+        },
+        {
+          "ancestorTitles": [
+            "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL"
+          ],
+          "duration": 83,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL CP-410: 121 jornadas en dos páginas (turno8)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 124,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-410: 121 jornadas en dos páginas (turno8)",
+          "startAt": 1798062046290
+        },
+        {
+          "ancestorTitles": [
+            "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL"
+          ],
+          "duration": 37,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL dia / 12 h: fecha y hora del filtro no producen 400 ni excluyen el último turno",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "dia / 12 h: fecha y hora del filtro no producen 400 ni excluyen el último turno",
+          "startAt": 1798062046374
+        },
+        {
+          "ancestorTitles": [
+            "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL"
+          ],
+          "duration": 17,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL turno / 12 h: fecha y hora del filtro no producen 400 ni excluyen el último turno",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "turno / 12 h: fecha y hora del filtro no producen 400 ni excluyen el último turno",
+          "startAt": 1798062046412
+        },
+        {
+          "ancestorTitles": [
+            "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL"
+          ],
+          "duration": 17,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL turno / 8 h: fecha y hora del filtro no producen 400 ni excluyen el último turno",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "turno / 8 h: fecha y hora del filtro no producen 400 ni excluyen el último turno",
+          "startAt": 1798062046429
+        },
+        {
+          "ancestorTitles": [
+            "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL"
+          ],
+          "duration": 13,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL conserva la validación estricta de la API: un datetime sin convertir sigue siendo 400",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "conserva la validación estricta de la API: un datetime sin convertir sigue siendo 400",
+          "startAt": 1798062046446
+        },
+        {
+          "ancestorTitles": [
+            "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL"
+          ],
+          "duration": 34,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-18 / DEF-48: rango del cliente contra controller y PostgreSQL las fechas imposibles siguen siendo rechazadas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "las fechas imposibles siguen siendo rechazadas",
+          "startAt": 1798062046459
+        }
+      ],
+      "numPassingTests": 8,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798062039563,
+        "end": 1798062046518
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\exposicion-jornadas.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HT-91 · TWA y ajuste por día calendario del detector"
+          ],
+          "duration": 504,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · TWA y ajuste por día calendario del detector un rango de tres días produce tres TWA con duración, divisor y ajuste propios",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 13,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un rango de tres días produce tres TWA con duración, divisor y ajuste propios",
+          "startAt": 1798062048481
+        },
+        {
+          "ancestorTitles": [
+            "HT-91 · TWA y ajuste por día calendario del detector"
+          ],
+          "duration": 167,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · TWA y ajuste por día calendario del detector consultar el día solo o dentro del rango da exactamente el mismo resultado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "consultar el día solo o dentro del rango da exactamente el mismo resultado",
+          "startAt": 1798062048986
+        },
+        {
+          "ancestorTitles": [
+            "HT-91 · TWA y ajuste por día calendario del detector"
+          ],
+          "duration": 32,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · TWA y ajuste por día calendario del detector el último TWA de cada curva coincide con su fila y con su propio límite",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el último TWA de cada curva coincide con su fila y con su propio límite",
+          "startAt": 1798062049153
+        },
+        {
+          "ancestorTitles": [
+            "HT-91 · TWA y ajuste por día calendario del detector"
+          ],
+          "duration": 14,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · TWA y ajuste por día calendario del detector no topa una jornada real de 20 h en 16 ni suma las de otros días",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no topa una jornada real de 20 h en 16 ni suma las de otros días",
+          "startAt": 1798062049186
+        },
+        {
+          "ancestorTitles": [
+            "HT-91 · TWA y ajuste por día calendario del detector"
+          ],
+          "duration": 10,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · TWA y ajuste por día calendario del detector cruzar medianoche separa el registro sin trasladar dosis al día siguiente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cruzar medianoche separa el registro sin trasladar dosis al día siguiente",
+          "startAt": 1798062049201
+        },
+        {
+          "ancestorTitles": [
+            "HT-91 · TWA y ajuste por día calendario del detector"
+          ],
+          "duration": 11,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · TWA y ajuste por día calendario del detector dos tramos del mismo día no inventan turnos: conserva jornada y distingue cobertura",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "dos tramos del mismo día no inventan turnos: conserva jornada y distingue cobertura",
+          "startAt": 1798062049212
+        },
+        {
+          "ancestorTitles": [
+            "HT-91 · TWA y ajuste por día calendario del detector"
+          ],
+          "duration": 14,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · TWA y ajuste por día calendario del detector una jornada insuficiente permanece en la lista con TWA no disponible",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una jornada insuficiente permanece en la lista con TWA no disponible",
+          "startAt": 1798062049224
+        },
+        {
+          "ancestorTitles": [
+            "HT-91 · TWA y ajuste por día calendario del detector"
+          ],
+          "duration": 20,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-91 · TWA y ajuste por día calendario del detector los gases instantáneos conservan sus días sin inventar TWA",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "los gases instantáneos conservan sus días sin inventar TWA",
+          "startAt": 1798062049238
+        }
+      ],
+      "numPassingTests": 8,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798062046534,
+        "end": 1798062049262
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\analisis-datos-agrupacion-jornadas.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas usa día calendario cuando no se elige turno",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "usa día calendario cuando no se elige turno",
+          "startAt": 1798062051284
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 14,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas rechaza parámetros inválidos: {\"desde\":\"2026-02-30\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza parámetros inválidos: {\"desde\":\"2026-02-30\"}",
+          "startAt": 1798062051287
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas rechaza parámetros inválidos: {\"desde\":\"0000-01-01\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza parámetros inválidos: {\"desde\":\"0000-01-01\"}",
+          "startAt": 1798062051302
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas rechaza parámetros inválidos: {}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza parámetros inválidos: {}",
+          "startAt": 1798062051304
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas rechaza parámetros inválidos: {\"desde\":\"2026-01-03\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza parámetros inválidos: {\"desde\":\"2026-01-03\"}",
+          "startAt": 1798062051306
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas rechaza parámetros inválidos: {\"hasta\":\"2026-04-04\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza parámetros inválidos: {\"hasta\":\"2026-04-04\"}",
+          "startAt": 1798062051308
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas rechaza parámetros inválidos: {\"agrupacion\":\"semana\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza parámetros inválidos: {\"agrupacion\":\"semana\"}",
+          "startAt": 1798062051311
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas rechaza parámetros inválidos: {\"equipo\":[\"otro\"]}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza parámetros inválidos: {\"equipo\":[\"otro\"]}",
+          "startAt": 1798062051314
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas rechaza parámetros inválidos: {\"gas\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza parámetros inválidos: {\"gas\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+          "startAt": 1798062051316
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas admite un trimestre de 93 fechas y un único día",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "admite un trimestre de 93 fechas y un único día",
+          "startAt": 1798062051318
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas exige inicio válido y duración de 8 o 12 horas: {}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exige inicio válido y duración de 8 o 12 horas: {}",
+          "startAt": 1798062051320
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas exige inicio válido y duración de 8 o 12 horas: {\"inicioTurno\":\"24:00\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exige inicio válido y duración de 8 o 12 horas: {\"inicioTurno\":\"24:00\"}",
+          "startAt": 1798062051322
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas exige inicio válido y duración de 8 o 12 horas: {\"inicioTurno\":\"06:60\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exige inicio válido y duración de 8 o 12 horas: {\"inicioTurno\":\"06:60\"}",
+          "startAt": 1798062051326
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas exige inicio válido y duración de 8 o 12 horas: {\"inicioTurno\":\"6:00\"}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exige inicio válido y duración de 8 o 12 horas: {\"inicioTurno\":\"6:00\"}",
+          "startAt": 1798062051328
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas exige inicio válido y duración de 8 o 12 horas: {\"horasTurno\":0}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exige inicio válido y duración de 8 o 12 horas: {\"horasTurno\":0}",
+          "startAt": 1798062051330
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas exige inicio válido y duración de 8 o 12 horas: {\"horasTurno\":24}",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exige inicio válido y duración de 8 o 12 horas: {\"horasTurno\":24}",
+          "startAt": 1798062051332
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas admite turnos de 8 horas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "admite turnos de 8 horas",
+          "startAt": 1798062051335
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas admite turnos de 12 horas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "admite turnos de 12 horas",
+          "startAt": 1798062051337
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: reglas y consulta de jornadas"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: reglas y consulta de jornadas exige resolver el espacio antes de consultar registros",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exige resolver el espacio antes de consultar registros",
+          "startAt": 1798062051339
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: agrupación SQL real de varios días y medianoche"
+          ],
+          "duration": 161,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: agrupación SQL real de varios días y medianoche separa días a medianoche y mantiene aislados equipos, espacios y pruebas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "separa días a medianoche y mantiene aislados equipos, espacios y pruebas",
+          "startAt": 1798062051349
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: agrupación SQL real de varios días y medianoche"
+          ],
+          "duration": 7,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: agrupación SQL real de varios días y medianoche un turno nocturno conserva cuatro lecturas antes y después de medianoche",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un turno nocturno conserva cuatro lecturas antes y después de medianoche",
+          "startAt": 1798062051510
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: agrupación SQL real de varios días y medianoche"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: agrupación SQL real de varios días y medianoche incluye el final nocturno del último día y excluye el turno anterior al rango",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "incluye el final nocturno del último día y excluye el turno anterior al rango",
+          "startAt": 1798062051517
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: agrupación SQL real de varios días y medianoche"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: agrupación SQL real de varios días y medianoche cambia a tres turnos de 8 horas sin duplicar los límites",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cambia a tres turnos de 8 horas sin duplicar los límites",
+          "startAt": 1798062051522
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: agrupación SQL real de varios días y medianoche"
+          ],
+          "duration": 7,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: agrupación SQL real de varios días y medianoche aplica el filtro de gas y devuelve vacío sin coincidencias",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "aplica el filtro de gas y devuelve vacío sin coincidencias",
+          "startAt": 1798062051527
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: agrupación SQL real de varios días y medianoche"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: agrupación SQL real de varios días y medianoche un mes conserva las jornadas separadas sin fabricar días vacíos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un mes conserva las jornadas separadas sin fabricar días vacíos",
+          "startAt": 1798062051534
+        },
+        {
+          "ancestorTitles": [
+            "HT-06: agrupación SQL real de varios días y medianoche"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-06: agrupación SQL real de varios días y medianoche respeta una hora de inicio con minutos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "respeta una hora de inicio con minutos",
+          "startAt": 1798062051539
+        }
+      ],
+      "numPassingTests": 26,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798062049278,
+        "end": 1798062051555
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    }
+  ],
+  "wasInterrupted": false
+}

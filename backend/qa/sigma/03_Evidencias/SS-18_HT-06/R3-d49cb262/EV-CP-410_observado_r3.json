@@ -1,0 +1,20 @@
+{
+  "diasImportados": 121,
+  "alertaAlAbrir": [],
+  "filasAlAbrir": 93,
+  "periodo": "Fechas anteriores\n2025-09-29 al 2025-12-30 · Periodo 2 de 2 · Hasta 93 días por periodo\nFechas posteriores",
+  "segundaConsulta": {
+    "status": 200,
+    "q": {
+      "desde": "2025-09-01",
+      "hasta": "2025-09-28",
+      "equipo": "QA-C",
+      "gas": "CO",
+      "agrupacion": "dia",
+      "inicioTurno": "06:00",
+      "horasTurno": "12"
+    }
+  },
+  "filasFechasAnteriores": 28,
+  "filasTrasAcortarA93": 93
+}

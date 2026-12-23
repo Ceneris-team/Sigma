@@ -1,0 +1,134 @@
+[
+  {
+    "equipo": "QA-P93",
+    "horas": 24,
+    "periodos": 1,
+    "filas": [
+      93
+    ],
+    "lecturas": 371,
+    "sembradas": 371
+  },
+  {
+    "equipo": "QA-P93",
+    "horas": 12,
+    "periodos": 1,
+    "filas": [
+      186
+    ],
+    "lecturas": 371,
+    "sembradas": 371
+  },
+  {
+    "equipo": "QA-P93",
+    "horas": 8,
+    "periodos": 1,
+    "filas": [
+      279
+    ],
+    "lecturas": 371,
+    "sembradas": 371
+  },
+  {
+    "equipo": "QA-P94",
+    "horas": 24,
+    "periodos": 2,
+    "filas": [
+      93,
+      1
+    ],
+    "lecturas": 375,
+    "sembradas": 375
+  },
+  {
+    "equipo": "QA-P94",
+    "horas": 12,
+    "periodos": 2,
+    "filas": [
+      186,
+      2
+    ],
+    "lecturas": 375,
+    "sembradas": 375
+  },
+  {
+    "equipo": "QA-P94",
+    "horas": 8,
+    "periodos": 2,
+    "filas": [
+      279,
+      3
+    ],
+    "lecturas": 375,
+    "sembradas": 375
+  },
+  {
+    "equipo": "QA-P186",
+    "horas": 24,
+    "periodos": 2,
+    "filas": [
+      93,
+      93
+    ],
+    "lecturas": 743,
+    "sembradas": 743
+  },
+  {
+    "equipo": "QA-P186",
+    "horas": 12,
+    "periodos": 2,
+    "filas": [
+      186,
+      186
+    ],
+    "lecturas": 743,
+    "sembradas": 743
+  },
+  {
+    "equipo": "QA-P186",
+    "horas": 8,
+    "periodos": 2,
+    "filas": [
+      279,
+      279
+    ],
+    "lecturas": 743,
+    "sembradas": 743
+  },
+  {
+    "equipo": "QA-P187",
+    "horas": 24,
+    "periodos": 3,
+    "filas": [
+      93,
+      93,
+      1
+    ],
+    "lecturas": 747,
+    "sembradas": 747
+  },
+  {
+    "equipo": "QA-P187",
+    "horas": 12,
+    "periodos": 3,
+    "filas": [
+      186,
+      186,
+      2
+    ],
+    "lecturas": 747,
+    "sembradas": 747
+  },
+  {
+    "equipo": "QA-P187",
+    "horas": 8,
+    "periodos": 3,
+    "filas": [
+      279,
+      279,
+      3
+    ],
+    "lecturas": 747,
+    "sembradas": 747
+  }
+]

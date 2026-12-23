@@ -1,0 +1,1111 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Elliot\\AppData\\Local\\SIGMA-local\\node-v24.22.3-win-x64\\node.exe",
+      "C:\\Proyectos\\SIGMA\\backend\\node_modules\\playwright\\cli.js",
+      "test",
+      "-c",
+      "qa/sigma/scripts_ss18/playwright-r3.config.cjs",
+      "--repeat-each=3"
+    ],
+    "configFile": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\playwright-r3.config.cjs",
+    "rootDir": "C:/Proyectos/SIGMA/backend/qa/sigma/scripts_ss18",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 2
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Proyectos/SIGMA/backend/qa/sigma/03_Evidencias/SS-18_HT-06/R3-d49cb262/_tmp_resultados",
+        "repeatEach": 3,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Proyectos/SIGMA/backend/qa/sigma/scripts_ss18",
+        "testIgnore": [],
+        "testMatch": [
+          "/qa-ss18-r3\\.pw\\.cjs$/"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R3-d49cb262\\_tmp_resultados",
+        "repeatEach": 3,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "",
+        "testDir": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18",
+        "snapshotDir": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 60000,
+        "use": {
+          "channel": "msedge",
+          "baseURL": "http://127.0.0.1:3110",
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "timezoneId": "America/Lima",
+          "locale": "es-PE"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R3-d49cb262\\playwright",
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R3-d49cb262\\EV-HT06_playwright_r3.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 2,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "qa-ss18-r3.pw.cjs",
+      "file": "qa-ss18-r3.pw.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Sanity · rango válido 200 y fecha imposible 400",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 341,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:49:40.814Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1417,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:49:40.987Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 75,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:51:50.696Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-d60cf61bee3e0ee30e87",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 57,
+          "column": 1
+        },
+        {
+          "title": "CP-386 · DEF-48: Hasta con fecha y hora muestra las jornadas por día y por turno",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6115,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:49:52.943Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 5522,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:49:52.092Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1957,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:51:56.714Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-140bc6bb822b322cf485",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 64,
+          "column": 1
+        },
+        {
+          "title": "CP-409 · cambiar rango, detector y gas y quitar fechas actualiza la tabla sin mezclar",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8252,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:49:59.117Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 9004,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:49:57.646Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 4016,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:51:58.685Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-74d5b0fdd2ad8149bf3c",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 90,
+          "column": 1
+        },
+        {
+          "title": "CP-411 · los límites de turno caen en un solo turno y el último se conserva completo",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1704,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:07.444Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2176,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:06.694Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 570,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:52:02.712Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-64a8bbfac2fa35956999",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 112,
+          "column": 1
+        },
+        {
+          "title": "CP-388 · sin sesión 401 y cada espacio ve solo sus lecturas",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9710,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:09.238Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 10044,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:08.902Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 5896,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:52:03.292Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-20123d90f925d1778402",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 121,
+          "column": 1
+        },
+        {
+          "title": "CP-410 · DEF-53: detector con 121 días, Jornadas abre mostrando jornadas",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4059,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:19.052Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 3865,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:19.022Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1583,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:52:09.199Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-1f8f251551aaa6ff5392",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 165,
+          "column": 1
+        },
+        {
+          "title": "CP-469 · 93, 94, 186 y 187 días: ninguna lectura se pierde ni se repite entre periodos",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 150000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23220,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:23.229Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 150000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 22429,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:23.044Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 150000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 8426,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:52:10.805Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-71d4c7ff870373c241c0",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 181,
+          "column": 1
+        },
+        {
+          "title": "CP-470 · sin fechas elegidas, toda lectura del historial aparece en algún turno",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 2416,
+                  "error": {
+                    "message": "Error: lecturas visibles por turno\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"t12\": 4,\u001b[39m\n\u001b[32m-   \"t8\": 4,\u001b[39m\n\u001b[31m+   \"t12\": 2,\u001b[39m\n\u001b[31m+   \"t8\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m",
+                    "stack": "Error: lecturas visibles por turno\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"t12\": 4,\u001b[39m\n\u001b[32m-   \"t8\": 4,\u001b[39m\n\u001b[31m+   \"t12\": 2,\u001b[39m\n\u001b[31m+   \"t8\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs:214:75",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs",
+                      "column": 75,
+                      "line": 214
+                    },
+                    "snippet": " \u001b[90m 212 |\u001b[39m   anota(\u001b[32m'EV-CP-470_madrugada_r3.json'\u001b[39m\u001b[33m,\u001b[39m { sembradas\u001b[33m:\u001b[39m \u001b[33mQA_M\u001b[39m\u001b[33m,\u001b[39m porDia\u001b[33m:\u001b[39m dia\u001b[33m,\u001b[39m turno12\u001b[33m:\u001b[39m t12\u001b[33m,\u001b[39m turno8\u001b[33m:\u001b[39m t8\u001b[33m,\u001b[39m esperado12\u001b[33m:\u001b[39m esperado(\u001b[33mQA_M\u001b[39m\u001b[33m,\u001b[39m \u001b[35m12\u001b[39m)\u001b[33m,\u001b[39m esperado8\u001b[33m:\u001b[39m esperado(\u001b[33mQA_M\u001b[39m\u001b[33m,\u001b[39m \u001b[35m8\u001b[39m) })\u001b[33m;\u001b[39m\n \u001b[90m 213 |\u001b[39m   expect(dia\u001b[33m.\u001b[39mreduce((a\u001b[33m,\u001b[39m b) \u001b[33m=>\u001b[39m a \u001b[33m+\u001b[39m b\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m))\u001b[33m.\u001b[39mtoBe(\u001b[33mQA_M\u001b[39m\u001b[33m.\u001b[39mlength)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 214 |\u001b[39m   expect({ t12\u001b[33m:\u001b[39m suma(t12)\u001b[33m,\u001b[39m t8\u001b[33m:\u001b[39m suma(t8) }\u001b[33m,\u001b[39m \u001b[32m'lecturas visibles por turno'\u001b[39m)\u001b[33m.\u001b[39mtoEqual({ t12\u001b[33m:\u001b[39m \u001b[33mQA_M\u001b[39m\u001b[33m.\u001b[39mlength\u001b[33m,\u001b[39m t8\u001b[33m:\u001b[39m \u001b[33mQA_M\u001b[39m\u001b[33m.\u001b[39mlength })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 215 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 216 |\u001b[39m\n \u001b[90m 217 |\u001b[39m test(\u001b[32m'CP-471 · navegar periodos y cambiar filtros no mezcla ni deja un periodo viejo'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs",
+                        "column": 75,
+                        "line": 214
+                      },
+                      "message": "Error: lecturas visibles por turno\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"t12\": 4,\u001b[39m\n\u001b[32m-   \"t8\": 4,\u001b[39m\n\u001b[31m+   \"t12\": 2,\u001b[39m\n\u001b[31m+   \"t8\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n  212 |   anota('EV-CP-470_madrugada_r3.json', { sembradas: QA_M, porDia: dia, turno12: t12, turno8: t8, esperado12: esperado(QA_M, 12), esperado8: esperado(QA_M, 8) });\n  213 |   expect(dia.reduce((a, b) => a + b, 0)).toBe(QA_M.length);\n> 214 |   expect({ t12: suma(t12), t8: suma(t8) }, 'lecturas visibles por turno').toEqual({ t12: QA_M.length, t8: QA_M.length });\n      |                                                                           ^\n  215 | });\n  216 |\n  217 | test('CP-471 · navegar periodos y cambiar filtros no mezcla ni deja un periodo viejo', async () => {\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs:214:75"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:46.475Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R3-d49cb262\\_tmp_resultados\\qa-ss18-r3.pw.cjs-CP-470-·-935b8-rial-aparece-en-algún-turno\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R3-d49cb262\\_tmp_resultados\\qa-ss18-r3.pw.cjs-CP-470-·-935b8-rial-aparece-en-algún-turno\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs",
+                    "column": 75,
+                    "line": 214
+                  }
+                }
+              ],
+              "status": "unexpected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 2754,
+                  "error": {
+                    "message": "Error: lecturas visibles por turno\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"t12\": 4,\u001b[39m\n\u001b[32m-   \"t8\": 4,\u001b[39m\n\u001b[31m+   \"t12\": 2,\u001b[39m\n\u001b[31m+   \"t8\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m",
+                    "stack": "Error: lecturas visibles por turno\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"t12\": 4,\u001b[39m\n\u001b[32m-   \"t8\": 4,\u001b[39m\n\u001b[31m+   \"t12\": 2,\u001b[39m\n\u001b[31m+   \"t8\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs:214:75",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs",
+                      "column": 75,
+                      "line": 214
+                    },
+                    "snippet": " \u001b[90m 212 |\u001b[39m   anota(\u001b[32m'EV-CP-470_madrugada_r3.json'\u001b[39m\u001b[33m,\u001b[39m { sembradas\u001b[33m:\u001b[39m \u001b[33mQA_M\u001b[39m\u001b[33m,\u001b[39m porDia\u001b[33m:\u001b[39m dia\u001b[33m,\u001b[39m turno12\u001b[33m:\u001b[39m t12\u001b[33m,\u001b[39m turno8\u001b[33m:\u001b[39m t8\u001b[33m,\u001b[39m esperado12\u001b[33m:\u001b[39m esperado(\u001b[33mQA_M\u001b[39m\u001b[33m,\u001b[39m \u001b[35m12\u001b[39m)\u001b[33m,\u001b[39m esperado8\u001b[33m:\u001b[39m esperado(\u001b[33mQA_M\u001b[39m\u001b[33m,\u001b[39m \u001b[35m8\u001b[39m) })\u001b[33m;\u001b[39m\n \u001b[90m 213 |\u001b[39m   expect(dia\u001b[33m.\u001b[39mreduce((a\u001b[33m,\u001b[39m b) \u001b[33m=>\u001b[39m a \u001b[33m+\u001b[39m b\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m))\u001b[33m.\u001b[39mtoBe(\u001b[33mQA_M\u001b[39m\u001b[33m.\u001b[39mlength)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 214 |\u001b[39m   expect({ t12\u001b[33m:\u001b[39m suma(t12)\u001b[33m,\u001b[39m t8\u001b[33m:\u001b[39m suma(t8) }\u001b[33m,\u001b[39m \u001b[32m'lecturas visibles por turno'\u001b[39m)\u001b[33m.\u001b[39mtoEqual({ t12\u001b[33m:\u001b[39m \u001b[33mQA_M\u001b[39m\u001b[33m.\u001b[39mlength\u001b[33m,\u001b[39m t8\u001b[33m:\u001b[39m \u001b[33mQA_M\u001b[39m\u001b[33m.\u001b[39mlength })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 215 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 216 |\u001b[39m\n \u001b[90m 217 |\u001b[39m test(\u001b[32m'CP-471 · navegar periodos y cambiar filtros no mezcla ni deja un periodo viejo'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs",
+                        "column": 75,
+                        "line": 214
+                      },
+                      "message": "Error: lecturas visibles por turno\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"t12\": 4,\u001b[39m\n\u001b[32m-   \"t8\": 4,\u001b[39m\n\u001b[31m+   \"t12\": 2,\u001b[39m\n\u001b[31m+   \"t8\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n  212 |   anota('EV-CP-470_madrugada_r3.json', { sembradas: QA_M, porDia: dia, turno12: t12, turno8: t8, esperado12: esperado(QA_M, 12), esperado8: esperado(QA_M, 8) });\n  213 |   expect(dia.reduce((a, b) => a + b, 0)).toBe(QA_M.length);\n> 214 |   expect({ t12: suma(t12), t8: suma(t8) }, 'lecturas visibles por turno').toEqual({ t12: QA_M.length, t8: QA_M.length });\n      |                                                                           ^\n  215 | });\n  216 |\n  217 | test('CP-471 · navegar periodos y cambiar filtros no mezcla ni deja un periodo viejo', async () => {\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs:214:75"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:50:45.496Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R3-d49cb262\\_tmp_resultados\\qa-ss18-r3.pw.cjs-CP-470-·-935b8-rial-aparece-en-algún-turno-repeat1\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R3-d49cb262\\_tmp_resultados\\qa-ss18-r3.pw.cjs-CP-470-·-935b8-rial-aparece-en-algún-turno-repeat1\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs",
+                    "column": 75,
+                    "line": 214
+                  }
+                }
+              ],
+              "status": "unexpected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 1676,
+                  "error": {
+                    "message": "Error: lecturas visibles por turno\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"t12\": 4,\u001b[39m\n\u001b[32m-   \"t8\": 4,\u001b[39m\n\u001b[31m+   \"t12\": 2,\u001b[39m\n\u001b[31m+   \"t8\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m",
+                    "stack": "Error: lecturas visibles por turno\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"t12\": 4,\u001b[39m\n\u001b[32m-   \"t8\": 4,\u001b[39m\n\u001b[31m+   \"t12\": 2,\u001b[39m\n\u001b[31m+   \"t8\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs:214:75",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs",
+                      "column": 75,
+                      "line": 214
+                    },
+                    "snippet": " \u001b[90m 212 |\u001b[39m   anota(\u001b[32m'EV-CP-470_madrugada_r3.json'\u001b[39m\u001b[33m,\u001b[39m { sembradas\u001b[33m:\u001b[39m \u001b[33mQA_M\u001b[39m\u001b[33m,\u001b[39m porDia\u001b[33m:\u001b[39m dia\u001b[33m,\u001b[39m turno12\u001b[33m:\u001b[39m t12\u001b[33m,\u001b[39m turno8\u001b[33m:\u001b[39m t8\u001b[33m,\u001b[39m esperado12\u001b[33m:\u001b[39m esperado(\u001b[33mQA_M\u001b[39m\u001b[33m,\u001b[39m \u001b[35m12\u001b[39m)\u001b[33m,\u001b[39m esperado8\u001b[33m:\u001b[39m esperado(\u001b[33mQA_M\u001b[39m\u001b[33m,\u001b[39m \u001b[35m8\u001b[39m) })\u001b[33m;\u001b[39m\n \u001b[90m 213 |\u001b[39m   expect(dia\u001b[33m.\u001b[39mreduce((a\u001b[33m,\u001b[39m b) \u001b[33m=>\u001b[39m a \u001b[33m+\u001b[39m b\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m))\u001b[33m.\u001b[39mtoBe(\u001b[33mQA_M\u001b[39m\u001b[33m.\u001b[39mlength)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 214 |\u001b[39m   expect({ t12\u001b[33m:\u001b[39m suma(t12)\u001b[33m,\u001b[39m t8\u001b[33m:\u001b[39m suma(t8) }\u001b[33m,\u001b[39m \u001b[32m'lecturas visibles por turno'\u001b[39m)\u001b[33m.\u001b[39mtoEqual({ t12\u001b[33m:\u001b[39m \u001b[33mQA_M\u001b[39m\u001b[33m.\u001b[39mlength\u001b[33m,\u001b[39m t8\u001b[33m:\u001b[39m \u001b[33mQA_M\u001b[39m\u001b[33m.\u001b[39mlength })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 215 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 216 |\u001b[39m\n \u001b[90m 217 |\u001b[39m test(\u001b[32m'CP-471 · navegar periodos y cambiar filtros no mezcla ni deja un periodo viejo'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs",
+                        "column": 75,
+                        "line": 214
+                      },
+                      "message": "Error: lecturas visibles por turno\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"t12\": 4,\u001b[39m\n\u001b[32m-   \"t8\": 4,\u001b[39m\n\u001b[31m+   \"t12\": 2,\u001b[39m\n\u001b[31m+   \"t8\": 2,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n  212 |   anota('EV-CP-470_madrugada_r3.json', { sembradas: QA_M, porDia: dia, turno12: t12, turno8: t8, esperado12: esperado(QA_M, 12), esperado8: esperado(QA_M, 8) });\n  213 |   expect(dia.reduce((a, b) => a + b, 0)).toBe(QA_M.length);\n> 214 |   expect({ t12: suma(t12), t8: suma(t8) }, 'lecturas visibles por turno').toEqual({ t12: QA_M.length, t8: QA_M.length });\n      |                                                                           ^\n  215 | });\n  216 |\n  217 | test('CP-471 · navegar periodos y cambiar filtros no mezcla ni deja un periodo viejo', async () => {\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs:214:75"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:52:19.245Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R3-d49cb262\\_tmp_resultados\\qa-ss18-r3.pw.cjs-CP-470-·-935b8-rial-aparece-en-algún-turno-repeat2\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-18_HT-06\\R3-d49cb262\\_tmp_resultados\\qa-ss18-r3.pw.cjs-CP-470-·-935b8-rial-aparece-en-algún-turno-repeat2\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss18\\qa-ss18-r3.pw.cjs",
+                    "column": 75,
+                    "line": 214
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-9539efa1ea62fdab1232",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 200,
+          "column": 1
+        },
+        {
+          "title": "CP-471 · navegar periodos y cambiar filtros no mezcla ni deja un periodo viejo",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12833,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:51:08.524Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 10543,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:51:02.164Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10197,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:52:22.076Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-fda4d9f59278a0f9aae4",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 217,
+          "column": 1
+        },
+        {
+          "title": "CP-388 · roles: el monitorista consulta Jornadas y solo lectura recibe 403",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7173,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:51:28.986Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 9937,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:51:19.567Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4726,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:52:38.574Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-e97bc92bade9ad762f29",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 258,
+          "column": 1
+        },
+        {
+          "title": "Usabilidad · OBS-224, corrección del rango, teclado y móvil",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5850,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:51:36.218Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 7842,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:51:29.578Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5172,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T21:52:43.322Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a75cf4f33166b4ce61b-e129346708eed02aad30",
+          "file": "qa-ss18-r3.pw.cjs",
+          "line": 276,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-23T21:49:37.736Z",
+    "duration": 191848.435,
+    "expected": 30,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}
