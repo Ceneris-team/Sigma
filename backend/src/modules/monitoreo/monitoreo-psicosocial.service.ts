@@ -21,6 +21,10 @@ import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.u
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import {
+  filtroPersonalCompartidoCampo,
+  filtroProyectoCompartidoCampo,
+} from './personal-compartido-campo.util';
+import {
   APARTADO_1,
   APARTADO_2,
   APARTADO_4,
@@ -69,7 +73,7 @@ export class MonitoreoPsicosocialService {
       })
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroProyectoCompartidoCampo()))
       .limit(1);
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 
@@ -93,7 +97,9 @@ export class MonitoreoPsicosocialService {
           area: personal.areaNombre,
         })
         .from(personal)
-        .where(eq(personal.dni, dni.trim()))
+        .where(
+          and(eq(personal.dni, dni.trim()), filtroPersonalCompartidoCampo()),
+        )
         .limit(1);
       if (p) {
         const [asig] = await this.db

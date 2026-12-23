@@ -54,6 +54,10 @@ const equiposStore = (() => {
     try {
       const resultado = await equiposService.listar(ultimosParams);
       if (peticion !== ultimaPeticion) return;
+      if (resultado.totalPages > 0 && resultado.page > resultado.totalPages) {
+        await refresh({ ...ultimosParams, page: resultado.totalPages });
+        return;
+      }
       setState({ equipos: Array.isArray(resultado.data) ? resultado.data : [], total: resultado.total,
         page: resultado.page, limit: resultado.limit, totalPages: resultado.totalPages, loading: false });
     } catch (e) {

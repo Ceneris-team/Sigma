@@ -120,3 +120,6 @@ __pycache__/
 !**/uploads/.gitkeep
 **/.sigma-quarantine/**
 /.artifacts/ht12/
+
+# Resultados locales de pruebas y compilaciones; no forman parte del despliegue.
+/.artifacts/

@@ -132,6 +132,9 @@ export function EquiposPageContent() {
   const firmaFiltros = JSON.stringify(filtros);
   const hayFiltros = Object.keys(filtros).length > 0;
   const [paginacion, setPaginacion] = useState({ filtros: firmaFiltros, pagina: 1 });
+  if (paginacion.filtros !== firmaFiltros) {
+    setPaginacion({ filtros: firmaFiltros, pagina: 1 });
+  }
   // Un filtro nuevo empieza en la primera página, sin heredar la del filtro anterior.
   const pagina = paginacion.filtros === firmaFiltros ? paginacion.pagina : 1;
   const [equipoSeleccionado, setEquipoSelec]  = useState<Equipo | null>(null);

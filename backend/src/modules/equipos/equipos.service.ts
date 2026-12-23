@@ -633,8 +633,8 @@ export class EquiposService {
   //
   // Un equipo está disponible si cumple SIMULTÁNEAMENTE:
   //   1. estado_operatividad = 'operativo'
-  //   2. estado_calibracion  = 'vigente'
-  //   3. Sin asignación activa en otro proyecto con fechas solapadas
+  //   2. Sin asignación activa en este proyecto o en otro con fechas solapadas
+  // La calibración se informa, pero no bloquea la asignación ni las fichas.
   //
   // Los bloqueados se incluyen con disponible=false para que el frontend
   // los muestre deshabilitados con el motivo visible.
@@ -713,23 +713,13 @@ export class EquiposService {
           'Pendiente de revisión';
       }
 
-      // Regla 2: calibración
-      // 'por_vencer' sigue siendo asignable — la calibración aún está activa.
-      // Solo 'vencida' y 'sin_certificado' bloquean la asignación.
-      if (disponible && (e.estadoCalibracion === 'vencida' || e.estadoCalibracion === 'sin_certificado')) {
-        disponible    = false;
-        motivoBloqueo = e.estadoCalibracion === 'vencida'
-          ? 'Calibración vencida'
-          : 'Sin certificado de calibración';
-      }
-
-      // Regla 3: ya asignado a este proyecto
+      // Regla 2: ya asignado a este proyecto
       if (disponible && yaAsignadosSet.has(e.equipoId)) {
         disponible    = false;
         motivoBloqueo = 'Ya asignado a este proyecto';
       }
 
-      // Regla 4: solapamiento de fechas en otro proyecto
+      // Regla 3: solapamiento de fechas en otro proyecto
       if (disponible && mapaConflictos.has(e.equipoId)) {
         disponible        = false;
         proyectoConflicto = mapaConflictos.get(e.equipoId)!;
@@ -762,7 +752,7 @@ export class EquiposService {
 
   // ─── HU-13: Asignar equipos a un proyecto ────────────────────────────────
   //
-  // Valida las 3 reglas en el servidor aunque el frontend ya deshabilite
+  // Valida operatividad y asignación en el servidor aunque el frontend ya deshabilite
   // visualmente los equipos bloqueados. Rechaza la operación completa si
   // cualquier equipo no pasa — devuelve todos los errores juntos.
   // Actualiza ubicacion física del equipo al asignarlo al proyecto.
@@ -800,7 +790,7 @@ export class EquiposService {
       );
     }
 
-    // 2. Validar reglas 1 y 2 por equipo
+    // 2. Validar actividad y operatividad por equipo (sin bloquear por calibración)
     const errores: string[] = [];
 
     for (const equipo of equiposEncontrados) {
@@ -815,9 +805,6 @@ export class EquiposService {
           'Pendiente de revisión';
         errores.push(`Equipo ${equipo.numeroSerie}: ${motivo}.`);
         continue;
-      }
-      if (equipo.estadoCalibracion === 'vencida' || equipo.estadoCalibracion === 'sin_certificado') {
-        errores.push(`Equipo ${equipo.numeroSerie}: ${equipo.estadoCalibracion === 'vencida' ? 'Calibración vencida' : 'Sin certificado de calibración'}.`);
       }
     }
 

@@ -22,6 +22,10 @@ import {
 } from '../../db/schema/equipos';
 import { personal, usuarios } from '../../db/schema/auth';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import {
+  filtroPersonalCompartidoCampo,
+  filtroProyectoCompartidoCampo,
+} from './personal-compartido-campo.util';
 import { DB } from '../../db/tokens';
 import { GuardarFichaRadiacionUvDto } from './dto/guardar-ficha-radiacion-uv.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
@@ -36,6 +40,8 @@ import {
   type MedicionesUva,
 } from './radiacion-uv.constants';
 import { CodigosFichaService } from './codigos-ficha.service';
+import { filtroPrograma } from '../../common/programa-contexto';
+import { usarInventarioDelEspacioEnCampo } from '../../common/equipos-campo';
 
 const AGENTE_RADIACION_UV = 'Radiación UV';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
@@ -52,11 +58,17 @@ export class MonitoreoRadiacionUvService {
   }
 
   async buscarEquiposProyecto(proyectoId: string, query?: string) {
+    const inventarioDelEspacio = usarInventarioDelEspacioEnCampo();
     const conditions = [
       eq(equipos.activo, true),
-      eq(proyectoEquipos.proyectoId, proyectoId),
-      isNull(proyectoEquipos.fechaDevolucion),
+      filtroPrograma(equipos.programaId),
     ];
+    if (!inventarioDelEspacio) {
+      conditions.push(
+        eq(proyectoEquipos.proyectoId, proyectoId),
+        isNull(proyectoEquipos.fechaDevolucion),
+      );
+    }
     if (query?.trim()) {
       const termino = `%${query.trim()}%`;
       conditions.push(
@@ -69,17 +81,29 @@ export class MonitoreoRadiacionUvService {
       );
     }
 
+    const columnas = {
+      id: equipos.id,
+      numeroSerie: equipos.numeroSerie,
+      marca: equipos.marca,
+      modelo: equipos.nombreModelo,
+      tipoEquipoId: equipos.tipoEquipoId,
+      tipoNombre: tiposEquipo.nombre,
+      estadoCalibracion: equipos.estadoCalibracion,
+      estadoOperatividad: equipos.estadoOperatividad,
+      fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+    };
+    if (inventarioDelEspacio) {
+      const rows = await this.db
+        .select(columnas)
+        .from(equipos)
+        .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+        .where(and(...conditions))
+        .orderBy(equipos.numeroSerie);
+      return rows.filter((r) => esMedidorUvTipoNombre(r.tipoNombre));
+    }
+
     const rows = await this.db
-      .select({
-        id: equipos.id,
-        numeroSerie: equipos.numeroSerie,
-        marca: equipos.marca,
-        modelo: equipos.nombreModelo,
-        tipoEquipoId: equipos.tipoEquipoId,
-        tipoNombre: tiposEquipo.nombre,
-        estadoCalibracion: equipos.estadoCalibracion,
-        fechaProximaCalibracion: equipos.fechaProximaCalibracion,
-      })
+      .select(columnas)
       .from(proyectoEquipos)
       .innerJoin(equipos, eq(proyectoEquipos.equipoId, equipos.id))
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
@@ -117,7 +141,7 @@ export class MonitoreoRadiacionUvService {
       })
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroProyectoCompartidoCampo()))
       .limit(1);
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 
@@ -151,7 +175,9 @@ export class MonitoreoRadiacionUvService {
           area: personal.areaNombre,
         })
         .from(personal)
-        .where(eq(personal.dni, dni.trim()))
+        .where(
+          and(eq(personal.dni, dni.trim()), filtroPersonalCompartidoCampo()),
+        )
         .limit(1);
       if (p) {
         const [asig] = await this.db

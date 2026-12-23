@@ -21,6 +21,10 @@ import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomico
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import {
+  filtroPersonalCompartidoCampo,
+  filtroProyectoCompartidoCampo,
+} from './personal-compartido-campo.util';
+import {
   FACTORES_DISERGONOMICOS,
   respuestasFactoresVacias,
 } from './disergonomicos-factores.constants';
@@ -66,7 +70,7 @@ export class MonitoreoDisergonomicosService {
       })
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroProyectoCompartidoCampo()))
       .limit(1);
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 
@@ -90,7 +94,9 @@ export class MonitoreoDisergonomicosService {
           area: personal.areaNombre,
         })
         .from(personal)
-        .where(eq(personal.dni, dni.trim()))
+        .where(
+          and(eq(personal.dni, dni.trim()), filtroPersonalCompartidoCampo()),
+        )
         .limit(1);
       if (p) {
         const [asig] = await this.db

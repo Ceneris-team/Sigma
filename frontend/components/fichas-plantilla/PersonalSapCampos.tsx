@@ -62,10 +62,10 @@ export function normalizarBusqueda(v: string): string {
  * ROSENDO" aunque el apellido no sea la primera palabra del texto buscado.
  */
 export function coincidePorPrefijo(texto: string, consulta: string): boolean {
-  if (!consulta) return true;
-  return normalizarBusqueda(texto)
-    .split(/[\s,./-]+/)
-    .some((palabra) => palabra.startsWith(consulta));
+  const buscadas = normalizarBusqueda(consulta).split(/[\s,./-]+/).filter(Boolean);
+  const palabras = normalizarBusqueda(texto).split(/[\s,./-]+/).filter(Boolean);
+  // Cada término debe coincidir por prefijo, sin exigir apellidos antes del nombre.
+  return buscadas.every(termino => palabras.some(palabra => palabra.startsWith(termino)));
 }
 
 /**

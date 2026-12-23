@@ -78,6 +78,21 @@ test('una respuesta antigua filtrada no sustituye el inventario completo solicit
   assert.equal(api.useEquipos().equipos[0].id, 'P368967');
 });
 
+test('al borrar el último equipo de una página se consulta la última página disponible', async () => {
+  const peticiones = [];
+  let total = 21;
+  const api = prepararStore(async params => {
+    peticiones.push(plano(params));
+    return { data: params.page === 1 ? [{ id: 'equipo-importado' }] : [], total, page: params.page, limit: 20, totalPages: Math.ceil(total / 20) };
+  });
+  await api.useEquipos().refresh({ page: 2, limit: 20 });
+  total = 20;
+  await api.useEquipos().refresh();
+  assert.deepEqual(peticiones.map(p => p.page), [2, 2, 1]);
+  assert.equal(api.useEquipos().page, 1);
+  assert.equal(api.useEquipos().equipos[0].id, 'equipo-importado');
+});
+
 function texto(nodo) {
   if (nodo == null || typeof nodo === 'boolean') return '';
   if (typeof nodo !== 'object') return String(nodo);
@@ -167,6 +182,23 @@ test('Siguiente solicita la página dos y cambiar el filtro vuelve a la primera'
   assert.deepEqual(h.refrescos.at(-1), { page: 2, limit: 20 });
   h.boton(arbol, 'Sin certificado').props.onClick(); h.render(); h.ejecutarEfectos();
   assert.deepEqual(h.refrescos.at(-1), { estadoCalibracion: 'sin_certificado', page: 1, limit: 20 });
+});
+
+test('quitar el filtro desde su tarjeta tampoco recupera la página anterior', () => {
+  const h = prepararPantalla();
+  let arbol = h.render();
+  h.boton(arbol, 'Siguiente').props.onClick();
+  arbol = h.render();
+  h.ejecutarEfectos();
+  assert.equal(h.refrescos.at(-1).page, 2);
+  h.boton(arbol, 'Vigente').props.onClick();
+  arbol = h.render();
+  h.ejecutarEfectos();
+  assert.equal(h.refrescos.at(-1).page, 1);
+  h.boton(arbol, 'Vigente').props.onClick();
+  h.render();
+  h.ejecutarEfectos();
+  assert.deepEqual(h.refrescos.at(-1), { page: 1, limit: 20 });
 });
 
 test('reimportar 112 existentes sin crear equipos quita los filtros y refresca el inventario', async () => {

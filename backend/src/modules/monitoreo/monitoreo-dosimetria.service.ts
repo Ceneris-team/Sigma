@@ -29,10 +29,16 @@ import { GuardarFichaDosimetriaDto } from './dto/guardar-ficha-dosimetria.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import {
+  filtroPersonalCompartidoCampo,
+  filtroProyectoCompartidoCampo,
+} from './personal-compartido-campo.util';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { resolverSuperintendencia } from './superintendencia-sap.util';
 import { construirSnapshotVersion } from './snapshot-version.util';
 import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
+import { filtroPrograma } from '../../common/programa-contexto';
+import { usarInventarioDelEspacioEnCampo } from '../../common/equipos-campo';
 
 const AGENTE_DOSIMETRIA = 'Dosimetría';
 
@@ -102,7 +108,7 @@ export class MonitoreoDosimetriaService {
       })
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroProyectoCompartidoCampo()))
       .limit(1);
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 
@@ -136,7 +142,9 @@ export class MonitoreoDosimetriaService {
           area: personal.areaNombre,
         })
         .from(personal)
-        .where(eq(personal.dni, dni.trim()))
+        .where(
+          and(eq(personal.dni, dni.trim()), filtroPersonalCompartidoCampo()),
+        )
         .limit(1);
       if (p) {
         const [asig] = await this.db
@@ -200,7 +208,13 @@ export class MonitoreoDosimetriaService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
+      .where(
+        and(
+          eq(equipos.id, equipoId),
+          eq(equipos.activo, true),
+          filtroPrograma(equipos.programaId),
+        ),
+      )
       .limit(1);
 
     if (!row) {
@@ -222,16 +236,8 @@ export class MonitoreoDosimetriaService {
     }
 
     const errores: string[] = [];
-    if (estricto) {
-      if (row.estadoCalibracion === 'vencida') {
-        errores.push(`Calibración vencida del equipo ${row.numeroSerie}.`);
-      }
-      if (row.estadoCalibracion === 'sin_certificado') {
-        errores.push(
-          `El equipo ${row.numeroSerie} no tiene certificado de calibración vigente.`,
-        );
-      }
-
+    if (estricto && !usarInventarioDelEspacioEnCampo()) {
+      // La calibración se devuelve con su estado real; no impide generar la ficha.
       const [asig] = await this.db
         .select({ id: proyectoEquipos.id })
         .from(proyectoEquipos)
