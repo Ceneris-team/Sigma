@@ -1,3 +1,4 @@
+import { imagenDeFicha } from '../upload/propiedad-upload';
 import { rutaPortable } from '../../pdf-worker/rutas-recursos';
 import { generarPdfRemoto } from '../../pdf-worker/cliente';
 import { enWorkerPdf } from '../../pdf-worker/contexto';
@@ -176,7 +177,7 @@ export class MonitoreoFichaDinamicaExportService {
       firmas: firmasRows.map((r) => ({
         rol: ROL_FIRMA[r.rol] ?? r.rol,
         nombre: r.nombre?.trim() || '—',
-        imagen: r.imagen ? optionalUploadPath(r.imagen) || null : null,
+        imagen: optionalUploadPath(imagenDeFicha(r.imagen, fichaId, 'firma') ?? '') || null,
       })),
       esBorrador: f.ficha.estado === 'borrador',
     };

@@ -1,6 +1,25 @@
 # HT-11 — Acceso a uploads y recursos de PDF
 
-Implementación local del 01/12/2026 para revisión. No constituye aprobación de QA, PR revisado ni despliegue del proxy de staging/producción.
+## SS-27 · Corrección para la segunda ronda de SS-258
+
+| Caso | Comprobación esperada |
+|---|---|
+| CP-421 y CP-422 | Copiar una URL en notas, en el gráfico o en un sustento no autoriza su descarga. El programa ajeno recibe 404, incluso con rol owner. |
+| CP-425 y CP-426 | El PDF utiliza firmas y gráficos de su ficha. Se rechaza un gráfico ajeno al guardar y se omite si ya estaba guardado. Las firmas predefinidas requieren una membresía activa en el programa. |
+| CP-429 | Activar el cronograma, listar sustentos o sustituirlos exige `cronograma:registrar_dias`. Sin el permiso se obtiene 403 antes de modificar el proyecto. |
+| CP-430 | La ficha de campo, las exportaciones de ficha, la descarga de cadena y los PDF de informes requieren `campo:fichas_ver` o `campo:fichas_revisar`. Sin ambos permisos se obtiene 403. |
+
+Cada categoría de archivo se comprueba contra su entidad específica. Las notas y los campos JSON arbitrarios no son evidencia de propiedad. Para asociar un sustento se exige una subida limpia del programa en `almacenamiento_subidas` (migración 0149). La descarga exige además su vínculo al proyecto o al historial. Los sustentos históricos sin registro de origen quedan bloqueados. Antes de desplegar, revisar esos casos y volver a cargar los documentos verificados. No deducir el propietario de la URL de un proyecto.
+
+Las pruebas de integración crean tablas temporales para dos programas en una conexión PostgreSQL local. Desde `backend`, con `DATABASE_URL` local en `.env`, ejecutar
+
+```powershell
+node -r dotenv/config node_modules/jest/bin/jest.js --runInBand "ss27-|upload-path|upload-ht11|upload-download|pdf-storage|cronograma.controller" --silent
+```
+
+Evidencia local en `fix/ht-11` del 23/12/2026. Pasaron 86 pruebas de siete suites de backend, incluidas las dos de PostgreSQL y la comprobación de enlaces fuera de uploads. Pasaron las siete pruebas del service worker y la comprobación de tipos de `tsconfig.build.json`.
+
+Sin una base local se omite la suite SQL. Para el retest de QA, repetir los casos en navegador con sesiones de los dos programas y revisar el PDF descargado. DevSecOps debe verificar que el proxy y el CDN no sirvan el directorio de forma directa.
 
 ## Acceso a archivos
 

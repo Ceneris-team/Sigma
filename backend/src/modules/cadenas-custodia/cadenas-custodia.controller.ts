@@ -1,3 +1,4 @@
+import { LecturaFicha } from '../upload/lectura-ficha.decorator';
 import { UseInterceptors } from '@nestjs/common';
 import { MedirCadenaPdfInterceptor } from '../../pdf-worker/medir-cadena.interceptor';
 import {
@@ -69,6 +70,7 @@ export class CadenasCustodiaController {
   }
 
   @Get(':id/descargar')
+  @LecturaFicha()
   @RequiereModulo('cadenas', 'campo')
   async descargar(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
     const { buffer, fileName } = await this.service.descargarPdf(id);
