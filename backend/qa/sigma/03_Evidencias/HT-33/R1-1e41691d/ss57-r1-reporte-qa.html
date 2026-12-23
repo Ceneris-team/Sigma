@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reporte de ejecucion de pruebas</title>
+<style>
+  :root { --tinta:#1b2430; --suave:#5b6b7c; --linea:#dde3ea; --ok:#1a7f4b; --mal:#b3261e; --obs:#8a6100; }
+  * { box-sizing:border-box; }
+  body { font:14px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--tinta); margin:0; padding:32px; background:#f6f8fa; }
+  main { max-width:1100px; margin:0 auto; background:#fff; padding:36px 40px; border:1px solid var(--linea); }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:32px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  h3 { font-size:14px; margin:22px 0 8px; }
+  h3 small { font-weight:400; color:var(--suave); font-size:12px; }
+  .meta { color:var(--suave); font-size:12px; margin-bottom:24px; }
+  .tarjetas { display:flex; gap:12px; flex-wrap:wrap; }
+  .tarjeta { flex:1 1 130px; border:1px solid var(--linea); padding:12px 14px; }
+  .tarjeta b { display:block; font-size:26px; line-height:1.2; }
+  .tarjeta span { color:var(--suave); font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+  table { width:100%; border-collapse:collapse; margin-bottom:6px; }
+  th,td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.num, th.num { text-align:right; width:60px; }
+  td.id { font-weight:600; white-space:nowrap; }
+  td.grupo { color:var(--suave); width:32%; }
+  tr.failed { background:#fdf3f2; }
+  .chip { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .chip.passed { background:#e6f4ec; color:var(--ok); }
+  .chip.failed { background:#fbe9e7; color:var(--mal); }
+  .chip.pending,.chip.todo { background:#eef1f4; color:var(--suave); }
+  .chip.abierto { background:#fdf3d9; color:var(--obs); }
+  pre { white-space:pre-wrap; font:12px/1.45 Consolas,monospace; background:#fbfbfc; border-left:3px solid var(--mal);
+        padding:8px 10px; margin:8px 0 0; color:#40301f; overflow-x:auto; }
+  footer { margin-top:32px; padding-top:12px; border-top:1px solid var(--linea); color:var(--suave); font-size:11px; }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Reporte de ejecucion de pruebas automaticas</h1>
+  <p class="meta">
+    Plataforma San Martin - Modulo Analisis de datos - Cerro Verde<br>
+    Ejecutado por Jorge Luis Sacayco Rojas (QA) - 23/12/2026 16:52 -
+    Jest, 4 suites en 6.4 s
+  </p>
+
+  <div class="tarjetas">
+    <div class="tarjeta"><b>94</b><span>Pruebas</span></div>
+    <div class="tarjeta"><b style="color:var(--ok)">88</b><span>Aprobadas</span></div>
+    <div class="tarjeta"><b style="color:var(--mal)">0</b><span>Fallidas</span></div>
+    <div class="tarjeta"><b style="color:var(--obs)">0</b><span>Defectos abiertos</span></div>
+    <div class="tarjeta"><b>6</b><span>Omitidas</span></div>
+  </div>
+
+  
+
+  <h2>Detalle por archivo de pruebas</h2>
+  <section class="suite">
+      <h3>motor-calculos.spec.ts <small>src/modules/agentes/calculos/motor-calculos.spec.ts - 982 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>dosimetria tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">12</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>sonometria tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>vibracion-mano-brazo tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>vibracion-cuerpo-completo tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>vibracion tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>polvo tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>particulas-inhalables tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>particulas-respirables tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>silice tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>gases tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>cov tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>gases-voc tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>gases-voc-blackline tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>gases-so2-h2s tiene fórmulas válidas y versionadas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>NRR 0: conserva corrección A y no la aplica en C</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>NRR 7: conserva corrección A y no la aplica en C</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>NRR 25: conserva corrección A y no la aplica en C</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>NRR 33: conserva corrección A y no la aplica en C</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>dosis para 85 dB y 8 h coincide con ecuación de referencia</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>dosis para 88 dB y 4 h coincide con ecuación de referencia</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>dosis para 90 dB y 8 h coincide con ecuación de referencia</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>dosis para 95 dB y 2 h coincide con ecuación de referencia</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>dosis para 82 dB y 12 h coincide con ecuación de referencia</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de ruido para dosis 25</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de ruido para dosis 50</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de ruido para dosis 100</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de ruido para dosis 200</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de ruido para dosis 400</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>no asume nivel criterio ni tasa de cambio cuando faltan</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>A(8) para exposición de 0 h: mano y cuerpo se distinguen</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>A(8) para exposición de 1 h: mano y cuerpo se distinguen</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>A(8) para exposición de 4 h: mano y cuerpo se distinguen</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>A(8) para exposición de 8 h: mano y cuerpo se distinguen</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>A(8) para exposición de 12 h: mano y cuerpo se distinguen</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>AEQ del formato actual: 0.2368 por 1.4, cinco decimales</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>AEQ del formato actual: 0.1757 por 1.4, cinco decimales</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>AEQ del formato actual: 0.3778 por 1, cinco decimales</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>AEQ del formato actual: 0 por 1.4, cinco decimales</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>caudal y volumen conservan el motor HT-42</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">83</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>caudal y volumen conservan el motor HT-42</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">19</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>caudal y volumen conservan el motor HT-42</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">14</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de gases conserva el reparto vigente de 0 minutos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de gases conserva el reparto vigente de 120 minutos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de gases conserva el reparto vigente de 480 minutos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de gases conserva el reparto vigente de 720 minutos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>TWA de gases conserva el reparto vigente de 1440 minutos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>cada resultado identifica fórmula, versión, huella, entradas y unidad</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>la fórmula compilada no cambia al mutar el documento ni la respuesta anterior</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>borra resultados falsificados o antiguos cuando faltan entradas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza texto ejecutable o rutas: process.exit()</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">31</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza texto ejecutable o rutas: require("fs")</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza texto ejecutable o rutas: constructor.constructor</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza texto ejecutable o rutas: x.y</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza texto ejecutable o rutas: __proto__</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza texto ejecutable o rutas: prototype</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza entrada no numérica finita: NaN</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza entrada no numérica finita: Infinity</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza entrada no numérica finita: -Infinity</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza entrada no numérica finita: "5"</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza entrada no numérica finita: {}</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza entrada no numérica finita: []</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza entrada no numérica finita: true</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "division"}</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "raiz"}</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "log10"}</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "potencia"}</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "redondear"}</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>bloquea operaciones, propiedades, versiones, ciclos y aridad no permitidos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>limita tamaño y profundidad y rechaza getters sin ejecutarlos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>las fuentes del motor no ejecutan código dinámico</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>rechaza claves reservadas en los datos sin contaminar prototipos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57 / HT-33: motor declarativo seguro y equivalencia</td>
+              <td>la migración publica exactamente el catálogo comprobado por TypeScript</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">7</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+<section class="suite">
+      <h3>calculos-ficha.util.spec.ts <small>src/modules/monitoreo/calculos-ficha.util.spec.ts - 1544 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>calcula los ejes anidados del formulario de vibración y actualiza el dato que exporta la cadena</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">10</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>recalcula el caudal de las tres lecturas originales y no confía en su promedio enviado</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>adapta números decimales antiguos, calcula y reemplaza resultados enviados por el navegador</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>omite entradas faltantes y elimina derivados anteriores del cliente</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>una edición conserva exactamente las fórmulas del snapshot, aunque exista una nueva publicación</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>no atribuye fórmulas nuevas a fichas históricas sin cálculos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>un espacio ajeno no devuelve ficha ni definición y no puede calcular con ellas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>falla cerrado sin contexto del espacio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">29</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>no convierte ni calcula valores inválidos: "NaN"</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>no convierte ni calcula valores inválidos: "12 ppm"</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>no convierte ni calcula valores inválidos: "1.4;process.exit()"</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>no convierte ni calcula valores inválidos: Infinity</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>no convierte ni calcula valores inválidos: -1</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">SS-57: cálculo antes del guardado y versión congelada</td>
+              <td>una definición dañada se rechaza antes de guardar</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+<section class="suite">
+      <h3>calculos-ficha.integration.spec.ts <small>src/modules/monitoreo/calculos-ficha.integration.spec.ts - 0 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="pending">
+              <td class="grupo">SS-57: persistencia y publicación con PostgreSQL</td>
+              <td>publica una nueva versión y conserva intacta la definición de la ficha histórica</td>
+              <td><span class="chip pending">Omitido</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="pending">
+              <td class="grupo">SS-57: persistencia y publicación con PostgreSQL</td>
+              <td>guarda resultados y versión en la misma escritura de la nueva ficha</td>
+              <td><span class="chip pending">Omitido</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="pending">
+              <td class="grupo">SS-57: persistencia y publicación con PostgreSQL</td>
+              <td>reaplicar la migración no publica versiones duplicadas</td>
+              <td><span class="chip pending">Omitido</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="pending">
+              <td class="grupo">SS-57: persistencia y publicación con PostgreSQL</td>
+              <td>una publicación entre cálculo e INSERT rechaza la versión obsoleta</td>
+              <td><span class="chip pending">Omitido</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="pending">
+              <td class="grupo">SS-57: persistencia y publicación con PostgreSQL</td>
+              <td>otro espacio no puede obtener la definición ni recalcular fichas ajenas</td>
+              <td><span class="chip pending">Omitido</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="pending">
+              <td class="grupo">SS-57: persistencia y publicación con PostgreSQL</td>
+              <td>publicaciones anteriores son inmutables</td>
+              <td><span class="chip pending">Omitido</span></td>
+              <td class="num">0</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+<section class="suite">
+      <h3>version-agente-export.service.spec.ts <small>src/modules/monitoreo/version-agente-export.service.spec.ts - 3830 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="passed">
+              <td class="grupo">HU-26 · definición de agente en el archivo exportado</td>
+              <td>adjunta la definición original al PDF sin cambiar sus páginas</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">47</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">HU-26 · definición de agente en el archivo exportado</td>
+              <td>conserva celdas, fórmulas y estilos del Excel y añade evidencia fuera de la impresión</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">91</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+
+  <footer>Generado desde la salida JSON de Jest con backend/scripts/reporte-qa.mjs. Documento de trabajo interno.</footer>
+</main>
+</body>
+</html>

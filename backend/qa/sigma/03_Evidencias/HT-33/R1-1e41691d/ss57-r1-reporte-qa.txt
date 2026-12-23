@@ -1,0 +1,127 @@
+REPORTE DE EJECUCION DE PRUEBAS AUTOMATICAS
+Plataforma San Martin - Modulo Analisis de datos
+Ejecutado por Jorge Luis Sacayco Rojas (QA)  23/12/2026 16:52
+Filtro: motor-calculos.spec|calculos-ficha.*spec|version-agente-export.service.spec
+------------------------------------------------------------------------------
+94 pruebas | 88 aprobadas | 0 fallidas | 0 defectos abiertos | 6 omitidas
+4 archivos de prueba en 6.4 s
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+motor-calculos.spec.ts   (src/modules/agentes/calculos/motor-calculos.spec.ts, 982 ms)
+
+  SS-57 / HT-33: motor declarativo seguro y equivalencia
+    [OK]      dosimetria tiene fórmulas válidas y versionadas  (12 ms)
+    [OK]      sonometria tiene fórmulas válidas y versionadas  (3 ms)
+    [OK]      vibracion-mano-brazo tiene fórmulas válidas y versionadas  (2 ms)
+    [OK]      vibracion-cuerpo-completo tiene fórmulas válidas y versionadas  (2 ms)
+    [OK]      vibracion tiene fórmulas válidas y versionadas  (1 ms)
+    [OK]      polvo tiene fórmulas válidas y versionadas  (1 ms)
+    [OK]      particulas-inhalables tiene fórmulas válidas y versionadas  (1 ms)
+    [OK]      particulas-respirables tiene fórmulas válidas y versionadas  (1 ms)
+    [OK]      silice tiene fórmulas válidas y versionadas  (3 ms)
+    [OK]      gases tiene fórmulas válidas y versionadas  (1 ms)
+    [OK]      cov tiene fórmulas válidas y versionadas  (0 ms)
+    [OK]      gases-voc tiene fórmulas válidas y versionadas  (1 ms)
+    [OK]      gases-voc-blackline tiene fórmulas válidas y versionadas  (1 ms)
+    [OK]      gases-so2-h2s tiene fórmulas válidas y versionadas  (0 ms)
+    [OK]      NRR 0: conserva corrección A y no la aplica en C  (3 ms)
+    [OK]      NRR 7: conserva corrección A y no la aplica en C  (1 ms)
+    [OK]      NRR 25: conserva corrección A y no la aplica en C  (1 ms)
+    [OK]      NRR 33: conserva corrección A y no la aplica en C  (2 ms)
+    [OK]      dosis para 85 dB y 8 h coincide con ecuación de referencia  (1 ms)
+    [OK]      dosis para 88 dB y 4 h coincide con ecuación de referencia  (1 ms)
+    [OK]      dosis para 90 dB y 8 h coincide con ecuación de referencia  (2 ms)
+    [OK]      dosis para 95 dB y 2 h coincide con ecuación de referencia  (1 ms)
+    [OK]      dosis para 82 dB y 12 h coincide con ecuación de referencia  (1 ms)
+    [OK]      TWA de ruido para dosis 25  (2 ms)
+    [OK]      TWA de ruido para dosis 50  (1 ms)
+    [OK]      TWA de ruido para dosis 100  (1 ms)
+    [OK]      TWA de ruido para dosis 200  (1 ms)
+    [OK]      TWA de ruido para dosis 400  (1 ms)
+    [OK]      no asume nivel criterio ni tasa de cambio cuando faltan  (1 ms)
+    [OK]      A(8) para exposición de 0 h: mano y cuerpo se distinguen  (2 ms)
+    [OK]      A(8) para exposición de 1 h: mano y cuerpo se distinguen  (1 ms)
+    [OK]      A(8) para exposición de 4 h: mano y cuerpo se distinguen  (3 ms)
+    [OK]      A(8) para exposición de 8 h: mano y cuerpo se distinguen  (1 ms)
+    [OK]      A(8) para exposición de 12 h: mano y cuerpo se distinguen  (4 ms)
+    [OK]      AEQ del formato actual: 0.2368 por 1.4, cinco decimales  (2 ms)
+    [OK]      AEQ del formato actual: 0.1757 por 1.4, cinco decimales  (1 ms)
+    [OK]      AEQ del formato actual: 0.3778 por 1, cinco decimales  (2 ms)
+    [OK]      AEQ del formato actual: 0 por 1.4, cinco decimales  (1 ms)
+    [OK]      caudal y volumen conservan el motor HT-42  (83 ms)
+    [OK]      caudal y volumen conservan el motor HT-42  (19 ms)
+    [OK]      caudal y volumen conservan el motor HT-42  (14 ms)
+    [OK]      TWA de gases conserva el reparto vigente de 0 minutos  (0 ms)
+    [OK]      TWA de gases conserva el reparto vigente de 120 minutos  (0 ms)
+    [OK]      TWA de gases conserva el reparto vigente de 480 minutos  (1 ms)
+    [OK]      TWA de gases conserva el reparto vigente de 720 minutos  (0 ms)
+    [OK]      TWA de gases conserva el reparto vigente de 1440 minutos  (1 ms)
+    [OK]      cada resultado identifica fórmula, versión, huella, entradas y unidad  (0 ms)
+    [OK]      la fórmula compilada no cambia al mutar el documento ni la respuesta anterior  (1 ms)
+    [OK]      borra resultados falsificados o antiguos cuando faltan entradas  (0 ms)
+    [OK]      rechaza texto ejecutable o rutas: process.exit()  (31 ms)
+    [OK]      rechaza texto ejecutable o rutas: require("fs")  (2 ms)
+    [OK]      rechaza texto ejecutable o rutas: constructor.constructor  (1 ms)
+    [OK]      rechaza texto ejecutable o rutas: x.y  (1 ms)
+    [OK]      rechaza texto ejecutable o rutas: __proto__  (2 ms)
+    [OK]      rechaza texto ejecutable o rutas: prototype  (1 ms)
+    [OK]      rechaza entrada no numérica finita: NaN  (2 ms)
+    [OK]      rechaza entrada no numérica finita: Infinity  (1 ms)
+    [OK]      rechaza entrada no numérica finita: -Infinity  (1 ms)
+    [OK]      rechaza entrada no numérica finita: "5"  (0 ms)
+    [OK]      rechaza entrada no numérica finita: {}  (1 ms)
+    [OK]      rechaza entrada no numérica finita: []  (1 ms)
+    [OK]      rechaza entrada no numérica finita: true  (1 ms)
+    [OK]      rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "division"}  (1 ms)
+    [OK]      rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "raiz"}  (3 ms)
+    [OK]      rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "log10"}  (1 ms)
+    [OK]      rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "potencia"}  (1 ms)
+    [OK]      rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "redondear"}  (1 ms)
+    [OK]      bloquea operaciones, propiedades, versiones, ciclos y aridad no permitidos  (3 ms)
+    [OK]      limita tamaño y profundidad y rechaza getters sin ejecutarlos  (3 ms)
+    [OK]      las fuentes del motor no ejecutan código dinámico  (1 ms)
+    [OK]      rechaza claves reservadas en los datos sin contaminar prototipos  (2 ms)
+    [OK]      la migración publica exactamente el catálogo comprobado por TypeScript  (7 ms)
+
+------------------------------------------------------------------------------
+calculos-ficha.util.spec.ts   (src/modules/monitoreo/calculos-ficha.util.spec.ts, 1544 ms)
+
+  SS-57: cálculo antes del guardado y versión congelada
+    [OK]      calcula los ejes anidados del formulario de vibración y actualiza el dato que exporta la cadena  (10 ms)
+    [OK]      recalcula el caudal de las tres lecturas originales y no confía en su promedio enviado  (3 ms)
+    [OK]      adapta números decimales antiguos, calcula y reemplaza resultados enviados por el navegador  (3 ms)
+    [OK]      omite entradas faltantes y elimina derivados anteriores del cliente  (2 ms)
+    [OK]      una edición conserva exactamente las fórmulas del snapshot, aunque exista una nueva publicación  (2 ms)
+    [OK]      no atribuye fórmulas nuevas a fichas históricas sin cálculos  (1 ms)
+    [OK]      un espacio ajeno no devuelve ficha ni definición y no puede calcular con ellas  (1 ms)
+    [OK]      falla cerrado sin contexto del espacio  (29 ms)
+    [OK]      no convierte ni calcula valores inválidos: "NaN"  (4 ms)
+    [OK]      no convierte ni calcula valores inválidos: "12 ppm"  (3 ms)
+    [OK]      no convierte ni calcula valores inválidos: "1.4;process.exit()"  (2 ms)
+    [OK]      no convierte ni calcula valores inválidos: Infinity  (1 ms)
+    [OK]      no convierte ni calcula valores inválidos: -1  (1 ms)
+    [OK]      una definición dañada se rechaza antes de guardar  (0 ms)
+
+------------------------------------------------------------------------------
+calculos-ficha.integration.spec.ts   (src/modules/monitoreo/calculos-ficha.integration.spec.ts, 0 ms)
+
+  SS-57: persistencia y publicación con PostgreSQL
+    [OMITIDO] publica una nueva versión y conserva intacta la definición de la ficha histórica  (0 ms)
+    [OMITIDO] guarda resultados y versión en la misma escritura de la nueva ficha  (0 ms)
+    [OMITIDO] reaplicar la migración no publica versiones duplicadas  (0 ms)
+    [OMITIDO] una publicación entre cálculo e INSERT rechaza la versión obsoleta  (0 ms)
+    [OMITIDO] otro espacio no puede obtener la definición ni recalcular fichas ajenas  (0 ms)
+    [OMITIDO] publicaciones anteriores son inmutables  (0 ms)
+
+------------------------------------------------------------------------------
+version-agente-export.service.spec.ts   (src/modules/monitoreo/version-agente-export.service.spec.ts, 3830 ms)
+
+  HU-26 · definición de agente en el archivo exportado
+    [OK]      adjunta la definición original al PDF sin cambiar sus páginas  (47 ms)
+    [OK]      conserva celdas, fórmulas y estilos del Excel y añade evidencia fuera de la impresión  (91 ms)
+
+------------------------------------------------------------------------------
+Un [DEFECTO ABIERTO] es una prueba marcada it.failing: hoy pasa porque el
+defecto sigue ahi, y se pondra en rojo el dia que se corrija.
+Generado con backend/scripts/reporte-qa.mjs desde la salida JSON de Jest.

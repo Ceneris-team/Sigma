@@ -1,0 +1,277 @@
+<html><head><meta charset="utf-8"/><title>Reporte de ejecución de pruebas - Plataforma San Martín</title><style type="text/css">:root {
+  --text-primary: #111;
+  --text-secondary: #4f4f4f;
+  --success: #006633;
+  --success-bright: #80ffbf;
+  --danger: #cc071e;
+  --danger-bright: #fbdfe0;
+  --warning: #995c00;
+  --warning-bright: #ffeea8;
+  --panel: #eee;
+  --border: #949494;
+  --disabled: #6b6b6b;
+}
+
+html,
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+}
+body {
+  padding: 2rem 1rem;
+}
+.jesthtml-content {
+  margin: 0 auto;
+  max-width: 70rem;
+}
+header {
+  display: flex;
+  align-items: center;
+}
+#title {
+  margin: 0;
+  flex-grow: 1;
+}
+#logo {
+  height: 4rem;
+}
+#timestamp {
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+#metadata-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.additional-information-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+
+/** SUMMARY */
+#summary {
+  color: var(--text-primary);
+  display: flex;
+  font-family: monospace;
+  font-size: 1rem;
+}
+#summary > div {
+  margin-right: 0.5rem;
+  background: var(--panel);
+  padding: 1rem;
+  min-width: 15rem;
+}
+#summary > div:last-child {
+  margin-right: 0;
+}
+@media only screen and (max-width: 720px) {
+  #summary {
+    flex-direction: column;
+  }
+  #summary > div {
+    margin-right: 0;
+    margin-top: 1rem;
+  }
+  #summary > div:first-child {
+    margin-top: 0;
+  }
+}
+
+.summary-total {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+.summary-passed {
+  color: var(--success);
+  border-left: 0.4rem solid var(--success);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-failed,
+.summary-obsolete-snapshots {
+  color: var(--danger);
+  border-left: 0.4rem solid var(--danger);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-pending {
+  color: var(--warning);
+  border-left: 0.4rem solid var(--warning);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-empty {
+  color: var(--disabled);
+  border-left: 0.4rem solid var(--disabled);
+  margin-bottom: 0.15rem;
+}
+
+.test-result {
+  padding: 1rem;
+  margin-bottom: 0.25rem;
+}
+.test-result:last-child {
+  border: 0;
+}
+.test-result.passed {
+  background-color: var(--success-bright);
+  color: var(--success);
+}
+.test-result.failed {
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.test-result.pending {
+  background-color: var(--warning-bright);
+  color: var(--warning);
+}
+
+.test-info {
+  display: flex;
+  justify-content: space-between;
+}
+.test-suitename {
+  width: 20%;
+  text-align: left;
+  font-weight: bold;
+  word-break: break-word;
+}
+.test-title {
+  width: 40%;
+  text-align: left;
+  font-style: italic;
+}
+.test-status {
+  width: 20%;
+  text-align: right;
+}
+.test-duration {
+  width: 10%;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.failureMessages {
+  padding: 0 1rem;
+  margin-top: 1rem;
+  border-top: 1px dashed var(--danger);
+}
+.failureMessages.suiteFailure {
+  border-top: none;
+}
+.failureMsg {
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+
+.suite-container {
+  margin-bottom: 1rem;
+}
+.suite-info {
+  padding: 1rem;
+  background-color: var(--panel);
+  color: var(--text-secondary);
+  border: 0.15rem solid;
+  border-color: var(--panel);
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+.suite-info:hover {
+  border-color: var(--border);
+  cursor: pointer;
+}
+.suite-info .suite-path {
+  word-break: break-all;
+  flex-grow: 1;
+  font-family: monospace;
+  font-size: 1rem;
+}
+.suite-info .suite-time {
+  margin-left: 1rem;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.85rem;
+}
+.suite-info .suite-time.warn {
+  background-color: var(--danger);
+  color: #fff;
+}
+.suite-info:before {
+  content: "\2303";
+  display: inline-block;
+  margin-right: 1rem;
+  transform: rotate(180deg) translateY(0.15rem);
+}
+.suite-container[open] .suite-info:before {
+  transform: rotate(0deg) translateY(0.15rem);
+}
+
+/* CONSOLE LOGS */
+.suite-consolelog {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--panel);
+}
+.suite-consolelog-header {
+  font-weight: bold;
+}
+.suite-consolelog-item {
+  padding: 0.5rem;
+}
+.suite-consolelog-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-consolelog-item-origin {
+  color: var(--text-secondary);
+  font-weight: bold;
+}
+.suite-consolelog-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+
+/* OBSOLETE SNAPSHOTS */
+.suite-obsolete-snapshots {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.suite-obsolete-snapshots-header {
+  font-weight: bold;
+}
+.suite-obsolete-snapshots-item {
+  padding: 0.5rem;
+}
+.suite-obsolete-snapshots-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-obsolete-snapshots-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+</style></head><body><main class="jesthtml-content"><header><h1 id="title">Reporte de ejecución de pruebas - Plataforma San Martín</h1></header><section id="metadata-container"><div id="timestamp">Started: 23/12/2026 16:52</div><div id="summary"><div id="suite-summary"><div class="summary-total">Suites (4)</div><div class="summary-passed ">3 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending ">1 pending</div></div><div id="test-summary"><div class="summary-total">Tests (94)</div><div class="summary-passed ">88 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending ">6 pending</div></div></div></section><details id="suite-1" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\modules\monitoreo\calculos-ficha.integration.spec.ts</div><div class="suite-time">1.574s</div></summary><div class="suite-tests"><div class="test-result pending"><div class="test-info"><div class="test-suitename">SS-57: persistencia y publicación con PostgreSQL</div><div class="test-title">publica una nueva versión y conserva intacta la definición de la ficha histórica</div><div class="test-status">pending</div><div class="test-duration"> </div></div></div><div class="test-result pending"><div class="test-info"><div class="test-suitename">SS-57: persistencia y publicación con PostgreSQL</div><div class="test-title">guarda resultados y versión en la misma escritura de la nueva ficha</div><div class="test-status">pending</div><div class="test-duration"> </div></div></div><div class="test-result pending"><div class="test-info"><div class="test-suitename">SS-57: persistencia y publicación con PostgreSQL</div><div class="test-title">reaplicar la migración no publica versiones duplicadas</div><div class="test-status">pending</div><div class="test-duration"> </div></div></div><div class="test-result pending"><div class="test-info"><div class="test-suitename">SS-57: persistencia y publicación con PostgreSQL</div><div class="test-title">una publicación entre cálculo e INSERT rechaza la versión obsoleta</div><div class="test-status">pending</div><div class="test-duration"> </div></div></div><div class="test-result pending"><div class="test-info"><div class="test-suitename">SS-57: persistencia y publicación con PostgreSQL</div><div class="test-title">otro espacio no puede obtener la definición ni recalcular fichas ajenas</div><div class="test-status">pending</div><div class="test-duration"> </div></div></div><div class="test-result pending"><div class="test-info"><div class="test-suitename">SS-57: persistencia y publicación con PostgreSQL</div><div class="test-title">publicaciones anteriores son inmutables</div><div class="test-status">pending</div><div class="test-duration"> </div></div></div></div></details><details id="suite-2" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\modules\agentes\calculos\motor-calculos.spec.ts</div><div class="suite-time">0.982s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">dosimetria tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.012s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">sonometria tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">vibracion-mano-brazo tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">vibracion-cuerpo-completo tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">vibracion tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">polvo tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">particulas-inhalables tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">particulas-respirables tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">silice tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">gases tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">cov tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">gases-voc tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">gases-voc-blackline tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">gases-so2-h2s tiene fórmulas válidas y versionadas</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">NRR 0: conserva corrección A y no la aplica en C</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">NRR 7: conserva corrección A y no la aplica en C</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">NRR 25: conserva corrección A y no la aplica en C</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">NRR 33: conserva corrección A y no la aplica en C</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">dosis para 85 dB y 8 h coincide con ecuación de referencia</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">dosis para 88 dB y 4 h coincide con ecuación de referencia</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">dosis para 90 dB y 8 h coincide con ecuación de referencia</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">dosis para 95 dB y 2 h coincide con ecuación de referencia</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">dosis para 82 dB y 12 h coincide con ecuación de referencia</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de ruido para dosis 25</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de ruido para dosis 50</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de ruido para dosis 100</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de ruido para dosis 200</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de ruido para dosis 400</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">no asume nivel criterio ni tasa de cambio cuando faltan</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">A(8) para exposición de 0 h: mano y cuerpo se distinguen</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">A(8) para exposición de 1 h: mano y cuerpo se distinguen</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">A(8) para exposición de 4 h: mano y cuerpo se distinguen</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">A(8) para exposición de 8 h: mano y cuerpo se distinguen</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">A(8) para exposición de 12 h: mano y cuerpo se distinguen</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">AEQ del formato actual: 0.2368 por 1.4, cinco decimales</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">AEQ del formato actual: 0.1757 por 1.4, cinco decimales</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">AEQ del formato actual: 0.3778 por 1, cinco decimales</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">AEQ del formato actual: 0 por 1.4, cinco decimales</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">caudal y volumen conservan el motor HT-42</div><div class="test-status">passed</div><div class="test-duration">0.083s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">caudal y volumen conservan el motor HT-42</div><div class="test-status">passed</div><div class="test-duration">0.019s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">caudal y volumen conservan el motor HT-42</div><div class="test-status">passed</div><div class="test-duration">0.014s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de gases conserva el reparto vigente de 0 minutos</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de gases conserva el reparto vigente de 120 minutos</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de gases conserva el reparto vigente de 480 minutos</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de gases conserva el reparto vigente de 720 minutos</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">TWA de gases conserva el reparto vigente de 1440 minutos</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">cada resultado identifica fórmula, versión, huella, entradas y unidad</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">la fórmula compilada no cambia al mutar el documento ni la respuesta anterior</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">borra resultados falsificados o antiguos cuando faltan entradas</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza texto ejecutable o rutas: process.exit()</div><div class="test-status">passed</div><div class="test-duration">0.031s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza texto ejecutable o rutas: require("fs")</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza texto ejecutable o rutas: constructor.constructor</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza texto ejecutable o rutas: x.y</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza texto ejecutable o rutas: __proto__</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza texto ejecutable o rutas: prototype</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza entrada no numérica finita: NaN</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza entrada no numérica finita: Infinity</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza entrada no numérica finita: -Infinity</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza entrada no numérica finita: "5"</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza entrada no numérica finita: {}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza entrada no numérica finita: []</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza entrada no numérica finita: true</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "division"}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "raiz"}</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "log10"}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "potencia"}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza dominio matemático inválido: {"entradas": [Array], "operacion": "redondear"}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">bloquea operaciones, propiedades, versiones, ciclos y aridad no permitidos</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">limita tamaño y profundidad y rechaza getters sin ejecutarlos</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">las fuentes del motor no ejecutan código dinámico</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">rechaza claves reservadas en los datos sin contaminar prototipos</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57 / HT-33: motor declarativo seguro y equivalencia</div><div class="test-title">la migración publica exactamente el catálogo comprobado por TypeScript</div><div class="test-status">passed</div><div class="test-duration">0.007s</div></div></div></div></details><details id="suite-3" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\modules\monitoreo\calculos-ficha.util.spec.ts</div><div class="suite-time">1.544s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">calcula los ejes anidados del formulario de vibración y actualiza el dato que exporta la cadena</div><div class="test-status">passed</div><div class="test-duration">0.01s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">recalcula el caudal de las tres lecturas originales y no confía en su promedio enviado</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">adapta números decimales antiguos, calcula y reemplaza resultados enviados por el navegador</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">omite entradas faltantes y elimina derivados anteriores del cliente</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">una edición conserva exactamente las fórmulas del snapshot, aunque exista una nueva publicación</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">no atribuye fórmulas nuevas a fichas históricas sin cálculos</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">un espacio ajeno no devuelve ficha ni definición y no puede calcular con ellas</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">falla cerrado sin contexto del espacio</div><div class="test-status">passed</div><div class="test-duration">0.029s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">no convierte ni calcula valores inválidos: "NaN"</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">no convierte ni calcula valores inválidos: "12 ppm"</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">no convierte ni calcula valores inválidos: "1.4;process.exit()"</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">no convierte ni calcula valores inválidos: Infinity</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">no convierte ni calcula valores inválidos: -1</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-57: cálculo antes del guardado y versión congelada</div><div class="test-title">una definición dañada se rechaza antes de guardar</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div></div></details><details id="suite-4" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\modules\monitoreo\version-agente-export.service.spec.ts</div><div class="suite-time">3.83s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">HU-26 · definición de agente en el archivo exportado</div><div class="test-title">adjunta la definición original al PDF sin cambiar sus páginas</div><div class="test-status">passed</div><div class="test-duration">0.047s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HU-26 · definición de agente en el archivo exportado</div><div class="test-title">conserva celdas, fórmulas y estilos del Excel y añade evidencia fuera de la impresión</div><div class="test-status">passed</div><div class="test-duration">0.091s</div></div></div></div></details></main></body></html>

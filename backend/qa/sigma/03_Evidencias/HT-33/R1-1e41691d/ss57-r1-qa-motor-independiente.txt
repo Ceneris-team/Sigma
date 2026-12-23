@@ -1,0 +1,85 @@
+# SS-57 HT-33 R1 · verificacion independiente QA (CP-463 a CP-487) · commit 1e41691d · 2026-12-23T16:52:03-05:00
+=== SS-57 / HT-33 · verificación independiente QA ===
+contrato 1 · revisión 1.0.0
+fecha 2026-12-23T21:52:03.924Z
+
+PASA  CP-463 · NRR corregido A = NRR - 7, orejeras y tapones no se suman
+       esperado: orejeras 18 dB y tapones 24 dB, en resultados distintos
+       obtenido: orejeras 18 · tapones 24
+PASA  CP-464 · con ponderacion distinta de A no se calcula el NRR corregido
+       esperado: sin resultado nrrOrejerasCorregidoA
+       obtenido: sin resultado
+PASA  CP-465 · dosis de ruido con 5 combinaciones de referencia
+       esperado: 100 · 200 · 50 · 50 · 158,74010519682 %
+       obtenido: L90/Lc90/q5/t8=100 | L95/Lc90/q5/t8=200 | L85/Lc90/q5/t8=50 | L90/Lc90/q5/t4=50 | L92/Lc90/q3/t8=158.74010519681994
+PASA  CP-466 · TWA de ruido con 4 combinaciones de referencia
+       esperado: 90 · 95 · 85 · 79 dB(A)
+       obtenido: D100/Lc90/q5=90 | D200/Lc90/q5=95 | D50/Lc90/q5=85 | D25/Lc85/q3=79
+PASA  CP-467 · A(8) mano-brazo con 4 ternas de referencia
+       esperado: 5 · 2,5 · 7 · 0 m/s²
+       obtenido: (3,4,0)t8=5 | (3,4,0)t2=2.5 | (2,3,6)t8=7 | (0,0,0)t8=0
+PASA  CP-468 · A(8) cuerpo completo: domina 1,4·ax, 1,4·ay o az según el caso
+       esperado: 1,4 · 2 · 0,7 m/s²
+       obtenido: (1,0.5,1)t8=1.4 | (0.5,0.5,2)t8=2 | (1,1,0)t2=0.7
+PASA  CP-469 · AEQ por eje coincide con el redondeo a 5 decimales del cálculo vigente
+       esperado: 0.33152 / 0.24598 / 0.3778
+       obtenido: 0.33152 / 0.24598 / 0.3778
+PASA  CP-470 · caudal promedio y cadena de volumen (L y m³)
+       esperado: 2 L/min · 960 L · 0,96 m³
+       obtenido: 2 L/min · 960 L · 0.96 m³
+PASA  CP-471 · el resultado encadenado registra la huella de su dependencia
+       esperado: dependencias.flujoPromedioCalculado = huella del caudal
+       obtenido: {"flujoPromedioCalculado":"4912a0508eb8d6af04030c7280aae27077e58a8e0b794f01a9616abcbf2337d7"}
+PASA  CP-472 · TWA de gases: jornada menor a 8 h no aumenta el TWA (piso de 8 h)
+       esperado: 10 · 10 · 8 (ppm·equivalente)
+       obtenido: dosis288000/min480=10 | dosis288000/min240=10 | dosis288000/min600=8
+PASA  CP-473 · CA-01: NRR, dosis, A(8) y TWA están en la definición del agente
+       esperado: las 7 fórmulas exigidas por el CA, en 14 agentes
+       obtenido: presentes (13 fórmulas distintas, 14 agentes)
+PASA  CP-474 · CA-02: el motor no usa eval, Function, vm, shell ni import dinámico
+       esperado: ninguna coincidencia en los 3 archivos del motor
+       obtenido: sin coincidencias
+PASA  CP-475 · CA-02: la gramática rechaza 10 cargas de ataque distintas
+       esperado: las 10 rechazadas con error de validación
+       obtenido: cadena de código como expresión: rechazada | llamada a función en la expresión: rechazada | ruta de propiedad en el campo: rechazada | clave __proto__ como destino: rechazada | variable reservada constructor: rechazada | versión no semántica: rechazada | aridad incorrecta en resta: rechazada | propiedad fuera del contrato: rechazada | campo no declarado: rechazada | sin fuente documentada: rechazada
+PASA  CP-476 · CA-02: un accesor en la definición se rechaza sin ejecutarse
+       esperado: rechazada y getter nunca invocado
+       obtenido: rechazada · getter no ejecutado · Fórmula inválida: no se admiten accesores
+PASA  CP-477 · CA-02: datos con __proto__ no contaminan Object.prototype
+       esperado: Object.prototype intacto
+       obtenido: entrada rechazada · prototipo intacto
+PASA  CP-478 · CA-02: se rechazan profundidad 30, 600 operandos y 101 fórmulas
+       esperado: los 3 rechazados
+       obtenido: profundidad ok · operandos ok · cantidad ok
+PASA  CP-479 · CA-02: división por cero, raíz y log fuera de dominio y desbordamiento se rechazan sin filtrar interno
+       esperado: los 4 rechazados, con mensaje entendible y sin traza ni SQL
+       obtenido: No se pudo calcular x: División por cero | No se pudo calcular x: Resultado no finito o fuera del dominio matemático | No se pudo calcular x: Resultado no finito o fuera del dominio matemático | No se pudo calcular x: Resultado no finito o fuera del dominio matemático
+PASA  CP-480 · rangos y tipos por variable: fuera de máximo, no positivo y texto numérico se rechazan
+       esperado: los 3 rechazados antes de calcular
+       obtenido: 48 h ok · dosis -5 ok · "90" ok
+PASA  CP-481 · CA-03: el resultado registra formulaId, formulaVersion, huella SHA-256, unidad y entradas
+       esperado: los 5 campos presentes y la huella de 64 hex
+       obtenido: {"formulaId":"dosisRuido","formulaVersion":"1.0.0","huella":"52b722592ea55dfb…","unidad":"%","entradas":{"nivelEquivalente":95,"tiempoExposicionHoras":8,"nivelCriterio":90,"tasaCambio":5}}
+PASA  CP-482 · CA-03: la huella no cambia con el orden de las claves y sí con la versión
+       esperado: misma huella reordenada, distinta al cambiar la versión
+       obtenido: reordenada igual · versión cambia
+PASA  CP-483 · faltan entradas: no se calcula, se borra el derivado enviado y se enumera lo que falta
+       esperado: sin resultado, dato 999 descartado y 2 faltantes listados
+       obtenido: resultado ausente · dato descartado · faltantes ["tiempoExposicionHoras","tasaCambio"]
+PASA  CP-484 · mutar la definición devuelta no altera el catálogo publicado
+       esperado: la segunda lectura devuelve la versión 1.0.0
+       obtenido: segunda lectura: 1.0.0
+PASA  CP-485 · CA-04: la migración 0150 publica las mismas fórmulas y agentes del catálogo
+       esperado: cada id de fórmula y cada agente del JSON aparece en el SQL
+       obtenido: 13 fórmulas y 14 agentes presentes
+PASA  CP-486 · determinismo: dos evaluaciones de la misma entrada dan igual valor y huella
+       esperado: mismo valor y misma huella
+       obtenido: 676.4489188641858 === 676.4489188641858 · huellas iguales
+FALLA CP-487 · la plantilla de vibración compara contra el LMP el eje dominante, no el eje X
+       esperado: el mayor de los tres ejes (0.3778, eje Z)
+       obtenido: el servicio toma 0.33152 (eje X) · ejes {"X":0.33152,"Y":0.24598,"Z":0.3778} · con LMP 0.35: superaLimite=false cuando lo correcto es true
+
+=== Resumen ===
+25 casos · 24 aprobados · 1 fallidos
+  FALLA CP-487 · la plantilla de vibración compara contra el LMP el eje dominante, no el eje X
+exit=1

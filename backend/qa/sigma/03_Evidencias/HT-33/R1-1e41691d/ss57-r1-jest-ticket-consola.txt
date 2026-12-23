@@ -1,0 +1,18 @@
+# SS-57 HT-33 R1 · suite del ticket (test:ht33) con PostgreSQL · 2026-12-23T15:16:26-05:00
+
+> backend@0.0.1 test:ht33
+> jest --runInBand --testPathPatterns="motor-calculos.spec|motor-esquema.spec|calculos-ficha.*spec|version-agente-export.service.spec" --json --outputFile=reportes/ht33-jest.json
+
+PASS src/modules/agentes/calculos/motor-calculos.spec.ts
+PASS src/modules/agentes/esquemas/motor-esquema.spec.ts
+PASS src/modules/monitoreo/calculos-ficha.integration.spec.ts
+PASS src/modules/monitoreo/calculos-ficha.util.spec.ts
+PASS src/modules/monitoreo/version-agente-export.service.spec.ts
+
+Test Suites: 5 passed, 5 total
+Tests:       118 passed, 118 total
+Snapshots:   0 total
+Time:        7.721 s
+Ran all test suites matching motor-calculos.spec|motor-esquema.spec|calculos-ficha.*spec|version-agente-export.service.spec.
+Test results written to: reportes\ht33-jest.json
+exit=0

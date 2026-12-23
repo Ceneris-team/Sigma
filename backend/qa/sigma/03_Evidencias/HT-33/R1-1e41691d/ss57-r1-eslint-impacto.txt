@@ -1,0 +1,2 @@
+# SS-57 HT-33 R1 · estaticas · eslint sobre los archivos del commit · 2026-12-23T15:19:36-05:00
+exit=0

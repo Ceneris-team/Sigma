@@ -1,0 +1,44 @@
+# SS-57 HT-33 R1 · aislamiento entre programas (test:ht22, con RLS) · base sigma_ht33_test · 2026-12-23T16:17:35-05:00
+Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+SIG-270: 463 endpoints registrados (0 fuera de controladores); 84/84 tablas con tenant sembradas para A y B.
+{"evento":"cadena_pdf_generada","ms":211.7052000000258,"exito":false}
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 creado
+[SIGMA:importarEquipos] Resumen: filas=2, creados=1, omitidos=0, vacias=0, errores=0
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 omitido_bd
+[SIGMA:importarEquipos] Resumen: filas=2, creados=0, omitidos=1, vacias=0, errores=0
+[SIGMA:importarEquipos] Header detectado en fila 1: {"numeroSerie":0,"tipo":1} headers raw: ["Numero de serie","Tipo de equipo"]
+[SIGMA:importarEquipos] Fila 2 serie=HT22X-IMPORTADO-1 omitido_bd
+[SIGMA:importarEquipos] Resumen: filas=2, creados=0, omitidos=1, vacias=0, errores=0
+!! [303/463] POST /monitoreo/dosimetria/extraer-pdf (B, administrador) B=200 ctrl=400 A=200 FUGA_LECTURA B responde 200 y algo inexistente 400
+!! [337/463] POST /monitoreo/vibracion-plantilla/extraer-pdf (B, administrador) B=200 ctrl=400 A=200 FUGA_LECTURA B responde 200 y algo inexistente 400
+[Nest] 39140  - 23/12/2026, 4:24:00 p. m.   ERROR [ExceptionsHandler] Error: No se encontraron filas válidas. La hoja debe tener columnas DNI/SAP y Apellidos y Nombres (p. ej. hoja «Activos»).
+    at parsearExcelHeadcounts (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\headcounts\headcounts-excel.parser.ts:215:11)
+    at async HeadcountsService.importarExcel (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\headcounts\headcounts.service.ts:81:19)
+[Nest] 39140  - 23/12/2026, 4:24:03 p. m.   ERROR [ExceptionsHandler] Error: No se encontraron datos. Usa hojas nombradas YYYY-MM o columnas: Mes, Headcount, Días de inducción, Días de traslado.
+    at parsearExcelSedeIndividual (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\sedes-mineras\sedes-excel.parser.ts:235:11)
+    at async SedesMinérasService.importarExcelSede (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\sedes-mineras\sedes-mineras.service.ts:328:19)
+[Nest] 39140  - 23/12/2026, 4:24:23 p. m.   ERROR [ExceptionsHandler] Error: No values to set
+    at mapUpdateSet (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\src\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\src\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarArchivoEquipo (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\monitoreo\monitoreo.service.ts:2306:8)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[Nest] 39140  - 23/12/2026, 4:24:27 p. m.   ERROR [ExceptionsHandler] Error: No values to set
+    at mapUpdateSet (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\src\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\src\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarFotoFicha (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\monitoreo\monitoreo.service.ts:4568:8)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+  · A se quedó sin filas en cronograma_dias: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en exportacion_columnas_agente: se resiembra
+  · A se quedó sin filas en jornadas_campo: se resiembra
+  · A se quedó sin filas en proyecto_headcounts: se resiembra
+  · A se quedó sin filas en roles_tenant_asignaciones: se resiembra
+
+SIG-271 (rls): 463/463 endpoints, 495 intentos (255 lecturas, 240 escrituras); 434 endpoints pasaron validación y permisos. Fugas: 2.
+Evidencias en C:\Proyectos\Plataforma_San_Martin\backend\reportes\ht22

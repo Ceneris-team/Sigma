@@ -1,0 +1,38 @@
+# SS-57 HT-33 R1 · CP-192 · reaplicar migraciones (2a corrida) · 2026-12-23T15:16:11-05:00
+○ 0139_integridad_cadenas_custodia.sql (ya aplicada)
+
+○ 0140_plantillas_extraccion_pdf.sql (ya aplicada)
+
+○ 0141_exportaciones_excel_fk_agente_tenant.sql (ya aplicada)
+
+○ 0142_notificaciones_organizacion.sql (ya aplicada)
+
+○ 0143_roles_tenant.sql (ya aplicada)
+
+○ 0144_hu03_fuente_o2.sql (ya aplicada)
+
+○ 0145_visibilidad_catalogos_maestros.sql (ya aplicada)
+
+○ 0146_lmp_excedencias.sql (ya aplicada)
+
+○ 0147_ss12_retirar_permiso_umbrales_editar.sql (ya aplicada)
+
+○ 0148_ss17_fuente_o2_lenguaje_claro.sql (ya aplicada)
+
+○ 0149_ss31_cuotas_seguridad_archivos.sql (ya aplicada)
+
+○ 0150_ss57_motor_calculos.sql (ya aplicada)
+
+○ 0151_ss307_consulta_gases.sql (ya aplicada)
+
+○ 0152_ss21_importar_gases.sql (ya aplicada)
+
+Migraciones completadas.
+RBAC base: 0 roles, 0 permisos y 0 asignaciones nuevas.
+---- verificar-migraciones ----
+
+> backend@0.0.1 db:verificar-migraciones
+> ts-node scripts/verificar-migraciones.ts
+
+Migraciones OK: 163 archivos, prefijos únicos y en orden.
+exit=0

@@ -1,0 +1,6 @@
+# SS-57 HT-33 R1 · typecheck · 2026-12-23T15:15:09-05:00
+
+> backend@0.0.1 typecheck
+> tsc --project tsconfig.build.json --noEmit
+
+exit=0

@@ -1,0 +1,7 @@
+# SS-57 HT-33 R1 · CONTROL aislamiento (test:ht22) en el commit ANTERIOR a HT-33 (9f2f3899) · 2026-12-23T16:29:26-05:00
+Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+SIG-270: 463 endpoints registrados (0 fuera de controladores); 83/84 tablas con tenant sembradas para A y B.
+  sin datos: almacenamiento_subidas — HT22A: new row for relation "almacenamiento_subidas" violates check constraint "almacenamiento_estado_check"
+SIEMBRA INCOMPLETA: 1 tablas con tenant sin filas de A y de B (almacenamiento_subidas). Corrige scripts/ht22/datos-tenants.ts (valores que cumplan los CHECK, tablas globales de las FK) o justifícalo en SIEMBRA_JUSTIFICADA.
