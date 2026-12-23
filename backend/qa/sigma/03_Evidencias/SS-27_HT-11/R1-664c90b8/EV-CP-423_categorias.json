@@ -1,0 +1,258 @@
+{
+  "certificado · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "certificado · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "certificado · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "certificado · monitorista": {
+    "esperado": 200,
+    "status": 200
+  },
+  "certificado · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "certificado · aprobador_firmante": {
+    "esperado": 404,
+    "status": 404
+  },
+  "certificado · soporte_tecnico": {
+    "esperado": 200,
+    "status": 200
+  },
+  "certificado · solo_lectura": {
+    "esperado": 200,
+    "status": 200
+  },
+  "headcount · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "headcount · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "headcount · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "headcount · monitorista": {
+    "esperado": 200,
+    "status": 200
+  },
+  "headcount · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "headcount · aprobador_firmante": {
+    "esperado": 404,
+    "status": 404
+  },
+  "headcount · soporte_tecnico": {
+    "esperado": 200,
+    "status": 200
+  },
+  "headcount · solo_lectura": {
+    "esperado": 200,
+    "status": 200
+  },
+  "ausencia · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "ausencia · lider_proyecto": {
+    "esperado": 404,
+    "status": 404
+  },
+  "ausencia · supervisor": {
+    "esperado": 404,
+    "status": 404
+  },
+  "ausencia · monitorista": {
+    "esperado": 404,
+    "status": 404
+  },
+  "ausencia · gabinete": {
+    "esperado": 404,
+    "status": 404
+  },
+  "ausencia · aprobador_firmante": {
+    "esperado": 404,
+    "status": 404
+  },
+  "ausencia · soporte_tecnico": {
+    "esperado": 404,
+    "status": 404
+  },
+  "ausencia · solo_lectura": {
+    "esperado": 404,
+    "status": 404
+  },
+  "habilitacion · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "habilitacion · lider_proyecto": {
+    "esperado": 404,
+    "status": 404
+  },
+  "habilitacion · supervisor": {
+    "esperado": 404,
+    "status": 404
+  },
+  "habilitacion · monitorista": {
+    "esperado": 404,
+    "status": 404
+  },
+  "habilitacion · gabinete": {
+    "esperado": 404,
+    "status": 404
+  },
+  "habilitacion · aprobador_firmante": {
+    "esperado": 404,
+    "status": 404
+  },
+  "habilitacion · soporte_tecnico": {
+    "esperado": 404,
+    "status": 404
+  },
+  "habilitacion · solo_lectura": {
+    "esperado": 404,
+    "status": 404
+  },
+  "portada · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "portada · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "portada · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "portada · monitorista": {
+    "esperado": 200,
+    "status": 200
+  },
+  "portada · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "portada · aprobador_firmante": {
+    "esperado": 200,
+    "status": 200
+  },
+  "portada · soporte_tecnico": {
+    "esperado": 200,
+    "status": 200
+  },
+  "portada · solo_lectura": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe · monitorista": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe · aprobador_firmante": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe · soporte_tecnico": {
+    "esperado": 404,
+    "status": 404
+  },
+  "informe · solo_lectura": {
+    "esperado": 404,
+    "status": 404
+  },
+  "foto · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "foto · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "foto · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "foto · monitorista": {
+    "esperado": 200,
+    "status": 200
+  },
+  "foto · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "foto · aprobador_firmante": {
+    "esperado": 200,
+    "status": 200
+  },
+  "foto · soporte_tecnico": {
+    "esperado": 404,
+    "status": 404
+  },
+  "foto · solo_lectura": {
+    "esperado": 404,
+    "status": 404
+  },
+  "datosEquipo · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "datosEquipo · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "datosEquipo · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "datosEquipo · monitorista": {
+    "esperado": 200,
+    "status": 200
+  },
+  "datosEquipo · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "datosEquipo · aprobador_firmante": {
+    "esperado": 200,
+    "status": 200
+  },
+  "datosEquipo · soporte_tecnico": {
+    "esperado": 404,
+    "status": 404
+  },
+  "datosEquipo · solo_lectura": {
+    "esperado": 404,
+    "status": 404
+  }
+}

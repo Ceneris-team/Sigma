@@ -1,0 +1,66 @@
+{
+  "administrador · firma": {
+    "esperado": 200,
+    "status": 200
+  },
+  "administrador · firmaUsuario": {
+    "esperado": 200,
+    "status": 200
+  },
+  "lider_proyecto · firma": {
+    "esperado": 200,
+    "status": 200
+  },
+  "lider_proyecto · firmaUsuario": {
+    "esperado": 200,
+    "status": 200
+  },
+  "supervisor · firma": {
+    "esperado": 200,
+    "status": 200
+  },
+  "supervisor · firmaUsuario": {
+    "esperado": 200,
+    "status": 200
+  },
+  "monitorista · firma": {
+    "esperado": 200,
+    "status": 200
+  },
+  "monitorista · firmaUsuario": {
+    "esperado": 200,
+    "status": 200
+  },
+  "gabinete · firma": {
+    "esperado": 200,
+    "status": 200
+  },
+  "gabinete · firmaUsuario": {
+    "esperado": 200,
+    "status": 200
+  },
+  "aprobador_firmante · firma": {
+    "esperado": 200,
+    "status": 200
+  },
+  "aprobador_firmante · firmaUsuario": {
+    "esperado": 200,
+    "status": 200
+  },
+  "soporte_tecnico · firma": {
+    "esperado": 404,
+    "status": 404
+  },
+  "soporte_tecnico · firmaUsuario": {
+    "esperado": 404,
+    "status": 404
+  },
+  "solo_lectura · firma": {
+    "esperado": 404,
+    "status": 404
+  },
+  "solo_lectura · firmaUsuario": {
+    "esperado": 404,
+    "status": 404
+  }
+}

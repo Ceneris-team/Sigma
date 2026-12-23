@@ -1,0 +1,12 @@
+{
+  "soporte_tecnico": {
+    "firmaDirecta": 404,
+    "pdf": 200,
+    "pixelesDeLaFirma": 2969
+  },
+  "solo_lectura": {
+    "firmaDirecta": 404,
+    "pdf": 200,
+    "pixelesDeLaFirma": 2969
+  }
+}

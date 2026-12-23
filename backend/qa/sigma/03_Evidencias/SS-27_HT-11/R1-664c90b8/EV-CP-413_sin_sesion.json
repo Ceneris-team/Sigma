@@ -1,0 +1,218 @@
+[
+  {
+    "tipo": "firma",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firma",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firma",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firmaUsuario",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firmaUsuario",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firmaUsuario",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "sustento",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "sustento",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "sustento",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "certificado",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "certificado",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "certificado",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "headcount",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "headcount",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "headcount",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "ausencia",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "ausencia",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "ausencia",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "habilitacion",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "habilitacion",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "habilitacion",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "informe",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "informe",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "informe",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "foto",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "foto",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "foto",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "portada",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "portada",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "portada",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "datosEquipo",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "datosEquipo",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "datosEquipo",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "huerfano",
+    "origen": ":3001",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "huerfano",
+    "origen": ":3002/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "huerfano",
+    "origen": ":3002",
+    "status": 404,
+    "entregaArchivo": false
+  }
+]

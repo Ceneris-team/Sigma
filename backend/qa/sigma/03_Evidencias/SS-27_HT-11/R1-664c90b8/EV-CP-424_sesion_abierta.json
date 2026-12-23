@@ -1,0 +1,9 @@
+{
+  "inicial": 200,
+  "cambioRol": 200,
+  "rolCambiado_sesionAbierta": 401,
+  "rolCambiado_sesionNueva": 404,
+  "rolDevuelto": 200,
+  "desactivar": 200,
+  "desactivado_sesionAbierta": 401
+}

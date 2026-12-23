@@ -1,0 +1,1076 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Elliot\\AppData\\Local\\SIGMA-local\\node-v24.22.3-win-x64\\node.exe",
+      "C:\\Proyectos\\SIGMA\\backend\\node_modules\\playwright\\cli.js",
+      "test",
+      "-c",
+      "qa/sigma/scripts_ss27/playwright.ss27.cjs"
+    ],
+    "configFile": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\playwright.ss27.cjs",
+    "rootDir": "C:/Proyectos/SIGMA/backend/qa/sigma/scripts_ss27",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Elliot/AppData/Local/Temp/claude/s/102409621821/scratchpad/pwtmp",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Proyectos/SIGMA/backend/qa/sigma/scripts_ss27",
+        "testIgnore": [],
+        "testMatch": [
+          "qa-ss27.pw.cjs"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27",
+        "snapshotDir": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27",
+        "testIgnore": [],
+        "testMatch": "qa-ss27.pw.cjs",
+        "timeout": 60000,
+        "use": {
+          "channel": "msedge",
+          "headless": true,
+          "locale": "es-PE",
+          "timezoneId": "America/Lima"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never",
+          "outputFolder": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-27_HT-11\\R1-664c90b8\\playwright"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-27_HT-11\\R1-664c90b8\\EV-PW_resultados.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "qa-ss27.pw.cjs",
+      "file": "qa-ss27.pw.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "CP-413 · sin sesión: 401 o 404 y ningún byte, por la API y por la web",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 219,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:04.823Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-8fc9fb03f1e424e7685d",
+          "file": "qa-ss27.pw.cjs",
+          "line": 93,
+          "column": 1
+        },
+        {
+          "title": "CP-414 · token inválido, vencido, alterado o firmado con otra clave: 401",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 137,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:05.120Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-69dc928db9bcbb16df2e",
+          "file": "qa-ss27.pw.cjs",
+          "line": 104,
+          "column": 1
+        },
+        {
+          "title": "CP-415 · con permiso: 200, mismos bytes, sin caché compartida y documentos como adjunto",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 71,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:05.269Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-fb866aec62b8373d05e2",
+          "file": "qa-ss27.pw.cjs",
+          "line": 127,
+          "column": 1
+        },
+        {
+          "title": "CP-416 · archivo en disco sin entidad: 404 para todos",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 209,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:05.350Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-97cf6fd4eede7698a4bd",
+          "file": "qa-ss27.pw.cjs",
+          "line": 143,
+          "column": 1
+        },
+        {
+          "title": "CP-417 · rutas que intentan salir de uploads, carpetas, HEAD y nombres con tildes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 193,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:05.572Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-fe0b5ba2670bc382b922",
+          "file": "qa-ss27.pw.cjs",
+          "line": 147,
+          "column": 1
+        },
+        {
+          "title": "CP-418 · firmas: solo roles que ven o revisan fichas",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 594,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:05.777Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-c4a53ef62273cf2355d2",
+          "file": "qa-ss27.pw.cjs",
+          "line": 169,
+          "column": 1
+        },
+        {
+          "title": "CP-419 · sustentos: solo roles con cronograma:registrar_dias",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 74,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:06.386Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-318677504097a2f5773c",
+          "file": "qa-ss27.pw.cjs",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "CP-420 · otro programa: 404 en todos los tipos; el owner solo descarga del programa en que está",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 497,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:06.467Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-5b937b095321d1aec62e",
+          "file": "qa-ss27.pw.cjs",
+          "line": 176,
+          "column": 1
+        },
+        {
+          "title": "CP-421 · registrar como sustento propio la ruta de un sustento de otro programa no da acceso (liderA)",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 176,
+                  "error": {
+                    "message": "Error: ENOENT: no such file or directory, open 'C:\\Proyectos\\SIGMA\\backend\\uploads\\sustentos\\qa-ss27-B-18dba6aebb99.pdf'",
+                    "stack": "Error: ENOENT: no such file or directory, open 'C:\\Proyectos\\SIGMA\\backend\\uploads\\sustentos\\qa-ss27-B-18dba6aebb99.pdf'\n    at disco (C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:22:27)\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:197:37",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                      "column": 27,
+                      "line": 22
+                    },
+                    "snippet": " \u001b[90m 20 |\u001b[39m \u001b[36mconst\u001b[39m \u001b[33mD\u001b[39m \u001b[33m=\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mparse(fs\u001b[33m.\u001b[39mreadFileSync(process\u001b[33m.\u001b[39menv\u001b[33m.\u001b[39m\u001b[33mSS27_DATOS\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'utf8'\u001b[39m))\u001b[33m;\u001b[39m\n \u001b[90m 21 |\u001b[39m \u001b[36mconst\u001b[39m { \u001b[33mA\u001b[39m\u001b[33m,\u001b[39m \u001b[33mB\u001b[39m } \u001b[33m=\u001b[39m \u001b[33mD\u001b[39m\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m \u001b[36mconst\u001b[39m disco \u001b[33m=\u001b[39m (url) \u001b[33m=>\u001b[39m fs\u001b[33m.\u001b[39mreadFileSync(path\u001b[33m.\u001b[39mjoin(process\u001b[33m.\u001b[39mcwd()\u001b[33m,\u001b[39m url))\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 23 |\u001b[39m \u001b[36mconst\u001b[39m sesiones \u001b[33m=\u001b[39m {}\u001b[33m;\u001b[39m\n \u001b[90m 24 |\u001b[39m \u001b[36mlet\u001b[39m sql\u001b[33m;\u001b[39m\n \u001b[90m 25 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                        "column": 27,
+                        "line": 22
+                      },
+                      "message": "Error: ENOENT: no such file or directory, open 'C:\\Proyectos\\SIGMA\\backend\\uploads\\sustentos\\qa-ss27-B-18dba6aebb99.pdf'\n\n  20 | const D = JSON.parse(fs.readFileSync(process.env.SS27_DATOS, 'utf8'));\n  21 | const { A, B } = D;\n> 22 | const disco = (url) => fs.readFileSync(path.join(process.cwd(), url));\n     |                           ^\n  23 | const sesiones = {};\n  24 | let sql;\n  25 |\n    at disco (C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:22:27)\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:197:37"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:06.971Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-421-·-re-52898-ograma-no-da-acceso-liderA-\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-421-·-re-52898-ograma-no-da-acceso-liderA-\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                    "column": 27,
+                    "line": 22
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-2404c8e8b669a665298f",
+          "file": "qa-ss27.pw.cjs",
+          "line": 191,
+          "column": 3
+        },
+        {
+          "title": "CP-421 · registrar como sustento propio la ruta de un firma de otro programa no da acceso (supervisorA)",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 251,
+                  "error": {
+                    "message": "Error: ENOENT: no such file or directory, open 'C:\\Proyectos\\SIGMA\\backend\\uploads\\firmas\\qa-ss27-B-18dba6aebb99.png'",
+                    "stack": "Error: ENOENT: no such file or directory, open 'C:\\Proyectos\\SIGMA\\backend\\uploads\\firmas\\qa-ss27-B-18dba6aebb99.png'\n    at disco (C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:22:27)\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:197:37",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                      "column": 27,
+                      "line": 22
+                    },
+                    "snippet": " \u001b[90m 20 |\u001b[39m \u001b[36mconst\u001b[39m \u001b[33mD\u001b[39m \u001b[33m=\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mparse(fs\u001b[33m.\u001b[39mreadFileSync(process\u001b[33m.\u001b[39menv\u001b[33m.\u001b[39m\u001b[33mSS27_DATOS\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'utf8'\u001b[39m))\u001b[33m;\u001b[39m\n \u001b[90m 21 |\u001b[39m \u001b[36mconst\u001b[39m { \u001b[33mA\u001b[39m\u001b[33m,\u001b[39m \u001b[33mB\u001b[39m } \u001b[33m=\u001b[39m \u001b[33mD\u001b[39m\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 22 |\u001b[39m \u001b[36mconst\u001b[39m disco \u001b[33m=\u001b[39m (url) \u001b[33m=>\u001b[39m fs\u001b[33m.\u001b[39mreadFileSync(path\u001b[33m.\u001b[39mjoin(process\u001b[33m.\u001b[39mcwd()\u001b[33m,\u001b[39m url))\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 23 |\u001b[39m \u001b[36mconst\u001b[39m sesiones \u001b[33m=\u001b[39m {}\u001b[33m;\u001b[39m\n \u001b[90m 24 |\u001b[39m \u001b[36mlet\u001b[39m sql\u001b[33m;\u001b[39m\n \u001b[90m 25 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                        "column": 27,
+                        "line": 22
+                      },
+                      "message": "Error: ENOENT: no such file or directory, open 'C:\\Proyectos\\SIGMA\\backend\\uploads\\firmas\\qa-ss27-B-18dba6aebb99.png'\n\n  20 | const D = JSON.parse(fs.readFileSync(process.env.SS27_DATOS, 'utf8'));\n  21 | const { A, B } = D;\n> 22 | const disco = (url) => fs.readFileSync(path.join(process.cwd(), url));\n     |                           ^\n  23 | const sesiones = {};\n  24 | let sql;\n  25 |\n    at disco (C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:22:27)\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:197:37"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:07.708Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-421-·-re-021f8-a-no-da-acceso-supervisorA-\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-421-·-re-021f8-a-no-da-acceso-supervisorA-\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                    "column": 27,
+                    "line": 22
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-8e03e28ddb88542a7d32",
+          "file": "qa-ss27.pw.cjs",
+          "line": 191,
+          "column": 3
+        },
+        {
+          "title": "CP-422 · escribir en una ficha (gráfico) la ruta de una firma de otro programa no da acceso",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 348,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"fuga\": false,\u001b[39m\n\u001b[32m-   \"status\": 404,\u001b[39m\n\u001b[31m+   \"fuga\": true,\u001b[39m\n\u001b[31m+   \"status\": 200,\u001b[39m\n\u001b[2m  }\u001b[22m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"fuga\": false,\u001b[39m\n\u001b[32m-   \"status\": 404,\u001b[39m\n\u001b[31m+   \"fuga\": true,\u001b[39m\n\u001b[31m+   \"status\": 200,\u001b[39m\n\u001b[2m  }\u001b[22m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:212:40",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                      "column": 40,
+                      "line": 212
+                    },
+                    "snippet": " \u001b[90m 210 |\u001b[39m     \u001b[36mconst\u001b[39m fuga \u001b[33m=\u001b[39m r\u001b[33m.\u001b[39mb\u001b[33m.\u001b[39mequals(disco(\u001b[33mB\u001b[39m\u001b[33m.\u001b[39marchivos\u001b[33m.\u001b[39mfirmaUsuario))\u001b[33m;\u001b[39m\n \u001b[90m 211 |\u001b[39m     guardar(\u001b[32m`EV-CP-422_${campo.split(' ')[0]}.json`\u001b[39m\u001b[33m,\u001b[39m { actor\u001b[33m:\u001b[39m \u001b[32m`monitorista de ${A.codigo}`\u001b[39m\u001b[33m,\u001b[39m archivoDe\u001b[33m:\u001b[39m \u001b[33mB\u001b[39m\u001b[33m.\u001b[39mcodigo\u001b[33m,\u001b[39m antes\u001b[33m:\u001b[39m \u001b[35m404\u001b[39m\u001b[33m,\u001b[39m guardarFicha\u001b[33m:\u001b[39m f\u001b[33m.\u001b[39mstatus\u001b[33m,\u001b[39m respuesta\u001b[33m:\u001b[39m f\u001b[33m.\u001b[39mtexto\u001b[33m,\u001b[39m despues\u001b[33m:\u001b[39m r\u001b[33m.\u001b[39mstatus\u001b[33m,\u001b[39m bytesDelOtroPrograma\u001b[33m:\u001b[39m fuga })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 212 |\u001b[39m     expect({ status\u001b[33m:\u001b[39m r\u001b[33m.\u001b[39mstatus\u001b[33m,\u001b[39m fuga })\u001b[33m.\u001b[39mtoEqual({ status\u001b[33m:\u001b[39m \u001b[35m404\u001b[39m\u001b[33m,\u001b[39m fuga\u001b[33m:\u001b[39m \u001b[36mfalse\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 213 |\u001b[39m   } \u001b[36mfinally\u001b[39m { \u001b[36mif\u001b[39m (f\u001b[33m.\u001b[39mid) \u001b[36mawait\u001b[39m sql\u001b[32m`DELETE FROM fichas_monitoreo WHERE id = ${f.id}`\u001b[39m\u001b[33m;\u001b[39m }\n \u001b[90m 214 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 215 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                        "column": 40,
+                        "line": 212
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"fuga\": false,\u001b[39m\n\u001b[32m-   \"status\": 404,\u001b[39m\n\u001b[31m+   \"fuga\": true,\u001b[39m\n\u001b[31m+   \"status\": 200,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n  210 |     const fuga = r.b.equals(disco(B.archivos.firmaUsuario));\n  211 |     guardar(`EV-CP-422_${campo.split(' ')[0]}.json`, { actor: `monitorista de ${A.codigo}`, archivoDe: B.codigo, antes: 404, guardarFicha: f.status, respuesta: f.texto, despues: r.status, bytesDelOtroPrograma: fuga });\n> 212 |     expect({ status: r.status, fuga }).toEqual({ status: 404, fuga: false });\n      |                                        ^\n  213 |   } finally { if (f.id) await sql`DELETE FROM fichas_monitoreo WHERE id = ${f.id}`; }\n  214 | });\n  215 |\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:212:40"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:08.550Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-422-·-es-c6f5c--otro-programa-no-da-acceso\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-422-·-es-c6f5c--otro-programa-no-da-acceso\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                    "column": 40,
+                    "line": 212
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-7462d31d6da80dd211cd",
+          "file": "qa-ss27.pw.cjs",
+          "line": 204,
+          "column": 1
+        },
+        {
+          "title": "CP-422 · escribir en una ficha (notas de campo) la ruta de una firma de otro programa no da acceso",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 353,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"fuga\": false,\u001b[39m\n\u001b[32m-   \"status\": 404,\u001b[39m\n\u001b[31m+   \"fuga\": true,\u001b[39m\n\u001b[31m+   \"status\": 200,\u001b[39m\n\u001b[2m  }\u001b[22m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"fuga\": false,\u001b[39m\n\u001b[32m-   \"status\": 404,\u001b[39m\n\u001b[31m+   \"fuga\": true,\u001b[39m\n\u001b[31m+   \"status\": 200,\u001b[39m\n\u001b[2m  }\u001b[22m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:212:40",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                      "column": 40,
+                      "line": 212
+                    },
+                    "snippet": " \u001b[90m 210 |\u001b[39m     \u001b[36mconst\u001b[39m fuga \u001b[33m=\u001b[39m r\u001b[33m.\u001b[39mb\u001b[33m.\u001b[39mequals(disco(\u001b[33mB\u001b[39m\u001b[33m.\u001b[39marchivos\u001b[33m.\u001b[39mfirmaUsuario))\u001b[33m;\u001b[39m\n \u001b[90m 211 |\u001b[39m     guardar(\u001b[32m`EV-CP-422_${campo.split(' ')[0]}.json`\u001b[39m\u001b[33m,\u001b[39m { actor\u001b[33m:\u001b[39m \u001b[32m`monitorista de ${A.codigo}`\u001b[39m\u001b[33m,\u001b[39m archivoDe\u001b[33m:\u001b[39m \u001b[33mB\u001b[39m\u001b[33m.\u001b[39mcodigo\u001b[33m,\u001b[39m antes\u001b[33m:\u001b[39m \u001b[35m404\u001b[39m\u001b[33m,\u001b[39m guardarFicha\u001b[33m:\u001b[39m f\u001b[33m.\u001b[39mstatus\u001b[33m,\u001b[39m respuesta\u001b[33m:\u001b[39m f\u001b[33m.\u001b[39mtexto\u001b[33m,\u001b[39m despues\u001b[33m:\u001b[39m r\u001b[33m.\u001b[39mstatus\u001b[33m,\u001b[39m bytesDelOtroPrograma\u001b[33m:\u001b[39m fuga })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 212 |\u001b[39m     expect({ status\u001b[33m:\u001b[39m r\u001b[33m.\u001b[39mstatus\u001b[33m,\u001b[39m fuga })\u001b[33m.\u001b[39mtoEqual({ status\u001b[33m:\u001b[39m \u001b[35m404\u001b[39m\u001b[33m,\u001b[39m fuga\u001b[33m:\u001b[39m \u001b[36mfalse\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 213 |\u001b[39m   } \u001b[36mfinally\u001b[39m { \u001b[36mif\u001b[39m (f\u001b[33m.\u001b[39mid) \u001b[36mawait\u001b[39m sql\u001b[32m`DELETE FROM fichas_monitoreo WHERE id = ${f.id}`\u001b[39m\u001b[33m;\u001b[39m }\n \u001b[90m 214 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 215 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                        "column": 40,
+                        "line": 212
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 2\u001b[39m\n\u001b[31m+ Received  + 2\u001b[39m\n\n\u001b[2m  Object {\u001b[22m\n\u001b[32m-   \"fuga\": false,\u001b[39m\n\u001b[32m-   \"status\": 404,\u001b[39m\n\u001b[31m+   \"fuga\": true,\u001b[39m\n\u001b[31m+   \"status\": 200,\u001b[39m\n\u001b[2m  }\u001b[22m\n\n  210 |     const fuga = r.b.equals(disco(B.archivos.firmaUsuario));\n  211 |     guardar(`EV-CP-422_${campo.split(' ')[0]}.json`, { actor: `monitorista de ${A.codigo}`, archivoDe: B.codigo, antes: 404, guardarFicha: f.status, respuesta: f.texto, despues: r.status, bytesDelOtroPrograma: fuga });\n> 212 |     expect({ status: r.status, fuga }).toEqual({ status: 404, fuga: false });\n      |                                        ^\n  213 |   } finally { if (f.id) await sql`DELETE FROM fichas_monitoreo WHERE id = ${f.id}`; }\n  214 | });\n  215 |\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:212:40"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:09.492Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-422-·-es-2afe2--otro-programa-no-da-acceso\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-422-·-es-2afe2--otro-programa-no-da-acceso\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                    "column": 40,
+                    "line": 212
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-15d63098339f5449996d",
+          "file": "qa-ss27.pw.cjs",
+          "line": 204,
+          "column": 1
+        },
+        {
+          "title": "CP-423 · resto de categorías por rol",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1327,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:10.477Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-5b5eca50c8fc9fe650d1",
+          "file": "qa-ss27.pw.cjs",
+          "line": 216,
+          "column": 1
+        },
+        {
+          "title": "CP-424 · permiso retirado o usuario desactivado con la sesión abierta",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 345,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:11.851Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-5d2e02c436557b461267",
+          "file": "qa-ss27.pw.cjs",
+          "line": 229,
+          "column": 1
+        },
+        {
+          "title": "CP-425 · el PDF de la ficha incorpora la firma y el gráfico guardados",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "pdf",
+                  "description": "{\"azul\":2969,\"verde\":70742,\"magenta\":0,\"paginas\":1}"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 254,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:12.205Z",
+                  "annotations": [
+                    {
+                      "type": "pdf",
+                      "description": "{\"azul\":2969,\"verde\":70742,\"magenta\":0,\"paginas\":1}"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-41a23bc174af9d043152",
+          "file": "qa-ss27.pw.cjs",
+          "line": 253,
+          "column": 1
+        },
+        {
+          "title": "CP-426 · el PDF omite rutas externas o fuera de uploads y no se cae",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 262,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:12.472Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-d6e2331eb8b5c00baaa2",
+          "file": "qa-ss27.pw.cjs",
+          "line": 264,
+          "column": 1
+        },
+        {
+          "title": "CP-426 · el PDF no incorpora un archivo de otro programa",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "pdf",
+                  "description": "{\"azul\":0,\"verde\":0,\"magenta\":70742,\"paginas\":1}"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 284,
+                  "error": {
+                    "message": "Error: píxeles del archivo del programa B\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m70742\u001b[39m",
+                    "stack": "Error: píxeles del archivo del programa B\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m70742\u001b[39m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:284:61",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                      "column": 61,
+                      "line": 284
+                    },
+                    "snippet": " \u001b[90m 282 |\u001b[39m     \u001b[36mconst\u001b[39m c \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m colores(r\u001b[33m.\u001b[39mb\u001b[33m,\u001b[39m \u001b[32m'EV-CP-426_pdf_ajeno'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 283 |\u001b[39m     test\u001b[33m.\u001b[39minfo()\u001b[33m.\u001b[39mannotations\u001b[33m.\u001b[39mpush({ type\u001b[33m:\u001b[39m \u001b[32m'pdf'\u001b[39m\u001b[33m,\u001b[39m description\u001b[33m:\u001b[39m \u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify(c) })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 284 |\u001b[39m     expect(c\u001b[33m.\u001b[39mmagenta\u001b[33m,\u001b[39m \u001b[32m'píxeles del archivo del programa B'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 285 |\u001b[39m   } \u001b[36mfinally\u001b[39m { \u001b[36mif\u001b[39m (f\u001b[33m.\u001b[39mid) \u001b[36mawait\u001b[39m sql\u001b[32m`DELETE FROM fichas_monitoreo WHERE id = ${f.id}`\u001b[39m\u001b[33m;\u001b[39m }\n \u001b[90m 286 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 287 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                        "column": 61,
+                        "line": 284
+                      },
+                      "message": "Error: píxeles del archivo del programa B\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m0\u001b[39m\nReceived: \u001b[31m70742\u001b[39m\n\n  282 |     const c = await colores(r.b, 'EV-CP-426_pdf_ajeno');\n  283 |     test.info().annotations.push({ type: 'pdf', description: JSON.stringify(c) });\n> 284 |     expect(c.magenta, 'píxeles del archivo del programa B').toBe(0);\n      |                                                             ^\n  285 |   } finally { if (f.id) await sql`DELETE FROM fichas_monitoreo WHERE id = ${f.id}`; }\n  286 | });\n  287 |\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:284:61"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:12.742Z",
+                  "annotations": [
+                    {
+                      "type": "pdf",
+                      "description": "{\"azul\":0,\"verde\":0,\"magenta\":70742,\"paginas\":1}"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-426-·-el-5e66c-un-archivo-de-otro-programa\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-426-·-el-5e66c-un-archivo-de-otro-programa\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                    "column": 61,
+                    "line": 284
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-1a78764d31aeb042a3e9",
+          "file": "qa-ss27.pw.cjs",
+          "line": 276,
+          "column": 1
+        },
+        {
+          "title": "CP-427 · navegador: la firma se ve con sesión y no reaparece al cerrarla",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "service worker",
+                  "description": "activated"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7039,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:13.597Z",
+                  "annotations": [
+                    {
+                      "type": "service worker",
+                      "description": "activated"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-12c03e0a4643c5c9521c",
+          "file": "qa-ss27.pw.cjs",
+          "line": 288,
+          "column": 1
+        },
+        {
+          "title": "CP-429 · registrar o cambiar el sustento exige el permiso de cronograma",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 627,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 23\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"supervisor\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"status\": 200,\u001b[39m\n\u001b[31m+       \"sustentoReemplazado\": true,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"soporte_tecnico\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"status\": 200,\u001b[39m\n\u001b[31m+       \"sustentoReemplazado\": true,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"solo_lectura\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"status\": 200,\u001b[39m\n\u001b[31m+       \"sustentoReemplazado\": true,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 23\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"supervisor\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"status\": 200,\u001b[39m\n\u001b[31m+       \"sustentoReemplazado\": true,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"soporte_tecnico\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"status\": 200,\u001b[39m\n\u001b[31m+       \"sustentoReemplazado\": true,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"solo_lectura\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"status\": 200,\u001b[39m\n\u001b[31m+       \"sustentoReemplazado\": true,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:325:106",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                      "column": 106,
+                      "line": 325
+                    },
+                    "snippet": " \u001b[90m 323 |\u001b[39m     }\n \u001b[90m 324 |\u001b[39m   } \u001b[36mfinally\u001b[39m { \u001b[36mawait\u001b[39m restaurar()\u001b[33m;\u001b[39m guardar(\u001b[32m'EV-CP-429_cambiar_sustento.json'\u001b[39m\u001b[33m,\u001b[39m res)\u001b[33m;\u001b[39m }\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 325 |\u001b[39m   expect(\u001b[33mObject\u001b[39m\u001b[33m.\u001b[39mentries(res)\u001b[33m.\u001b[39mfilter(([\u001b[33m,\u001b[39m r]) \u001b[33m=>\u001b[39m \u001b[33m!\u001b[39m[\u001b[35m403\u001b[39m\u001b[33m,\u001b[39m \u001b[35m404\u001b[39m]\u001b[33m.\u001b[39mincludes(r\u001b[33m.\u001b[39mstatus) \u001b[33m||\u001b[39m r\u001b[33m.\u001b[39msustentoReemplazado))\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 326 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 327 |\u001b[39m\n \u001b[90m 328 |\u001b[39m test(\u001b[32m'CP-430 · quien no puede ver firmas tampoco las obtiene en el PDF de la ficha'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                        "column": 106,
+                        "line": 325
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 23\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"supervisor\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"status\": 200,\u001b[39m\n\u001b[31m+       \"sustentoReemplazado\": true,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"soporte_tecnico\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"status\": 200,\u001b[39m\n\u001b[31m+       \"sustentoReemplazado\": true,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"solo_lectura\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"status\": 200,\u001b[39m\n\u001b[31m+       \"sustentoReemplazado\": true,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  323 |     }\n  324 |   } finally { await restaurar(); guardar('EV-CP-429_cambiar_sustento.json', res); }\n> 325 |   expect(Object.entries(res).filter(([, r]) => ![403, 404].includes(r.status) || r.sustentoReemplazado)).toEqual([]);\n      |                                                                                                          ^\n  326 | });\n  327 |\n  328 | test('CP-430 · quien no puede ver firmas tampoco las obtiene en el PDF de la ficha', async () => {\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:325:106"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:21.369Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-429-·-re-b32af-ge-el-permiso-de-cronograma\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-429-·-re-b32af-ge-el-permiso-de-cronograma\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                    "column": 106,
+                    "line": 325
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-83288ad3376189e98951",
+          "file": "qa-ss27.pw.cjs",
+          "line": 315,
+          "column": 1
+        },
+        {
+          "title": "CP-430 · quien no puede ver firmas tampoco las obtiene en el PDF de la ficha",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 785,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 18\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"soporte_tecnico\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"firmaDirecta\": 404,\u001b[39m\n\u001b[31m+       \"pdf\": 200,\u001b[39m\n\u001b[31m+       \"pixelesDeLaFirma\": 2969,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"solo_lectura\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"firmaDirecta\": 404,\u001b[39m\n\u001b[31m+       \"pdf\": 200,\u001b[39m\n\u001b[31m+       \"pixelesDeLaFirma\": 2969,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 18\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"soporte_tecnico\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"firmaDirecta\": 404,\u001b[39m\n\u001b[31m+       \"pdf\": 200,\u001b[39m\n\u001b[31m+       \"pixelesDeLaFirma\": 2969,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"solo_lectura\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"firmaDirecta\": 404,\u001b[39m\n\u001b[31m+       \"pdf\": 200,\u001b[39m\n\u001b[31m+       \"pixelesDeLaFirma\": 2969,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:337:73",
+                    "location": {
+                      "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                      "column": 73,
+                      "line": 337
+                    },
+                    "snippet": " \u001b[90m 335 |\u001b[39m   }\n \u001b[90m 336 |\u001b[39m   guardar(\u001b[32m'EV-CP-430_pdf_sin_permiso.json'\u001b[39m\u001b[33m,\u001b[39m res)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 337 |\u001b[39m   expect(\u001b[33mObject\u001b[39m\u001b[33m.\u001b[39mentries(res)\u001b[33m.\u001b[39mfilter(([\u001b[33m,\u001b[39m r]) \u001b[33m=>\u001b[39m r\u001b[33m.\u001b[39mpixelesDeLaFirma \u001b[33m>\u001b[39m \u001b[35m0\u001b[39m))\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 338 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 339 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                        "column": 73,
+                        "line": 337
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 18\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"soporte_tecnico\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"firmaDirecta\": 404,\u001b[39m\n\u001b[31m+       \"pdf\": 200,\u001b[39m\n\u001b[31m+       \"pixelesDeLaFirma\": 2969,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+   Array [\u001b[39m\n\u001b[31m+     \"solo_lectura\",\u001b[39m\n\u001b[31m+     Object {\u001b[39m\n\u001b[31m+       \"firmaDirecta\": 404,\u001b[39m\n\u001b[31m+       \"pdf\": 200,\u001b[39m\n\u001b[31m+       \"pixelesDeLaFirma\": 2969,\u001b[39m\n\u001b[31m+     },\u001b[39m\n\u001b[31m+   ],\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  335 |   }\n  336 |   guardar('EV-CP-430_pdf_sin_permiso.json', res);\n> 337 |   expect(Object.entries(res).filter(([, r]) => r.pixelesDeLaFirma > 0)).toEqual([]);\n      |                                                                         ^\n  338 | });\n  339 |\n    at C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs:337:73"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-23T17:01:23.106Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-430-·-qu-ee7c4-tiene-en-el-PDF-de-la-ficha\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Elliot\\AppData\\Local\\Temp\\claude\\s\\102409621821\\scratchpad\\pwtmp\\qa-ss27.pw.cjs-CP-430-·-qu-ee7c4-tiene-en-el-PDF-de-la-ficha\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\scripts_ss27\\qa-ss27.pw.cjs",
+                    "column": 73,
+                    "line": 337
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ba6dff31a6b28e7156c-fd2094f7e0bd99eb8f07",
+          "file": "qa-ss27.pw.cjs",
+          "line": 328,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-23T17:01:03.642Z",
+    "duration": 20351.119,
+    "expected": 13,
+    "skipped": 0,
+    "unexpected": 7,
+    "flaky": 0
+  }
+}
