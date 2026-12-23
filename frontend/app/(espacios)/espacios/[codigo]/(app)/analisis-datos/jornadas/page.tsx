@@ -16,6 +16,7 @@ import { SeguridadJornadas } from "../SeguridadJornadas";
 import { JornadasAgrupadas } from "../JornadasAgrupadas";
 import { Aviso } from "../ui";
 import { useModuloGases } from "../ModuloGases";
+import { useSoloConsultaGases } from "@/modules/monitoreo/AccesoAnalisisDatos";
 
 /**
  * "Análisis de gases" · Jornadas (HU-06): el detalle de la jornada elegida
@@ -35,6 +36,7 @@ import { useModuloGases } from "../ModuloGases";
  */
 export default function JornadasGasesPage() {
   const m = useModuloGases();
+  const soloConsulta = useSoloConsultaGases();
   const { serie, serieVigente, setSerie, gas, desde, hasta } = m;
 
   // Justificación en edición: hora + texto; null cuando no se edita ninguna.
@@ -88,8 +90,7 @@ export default function JornadasGasesPage() {
   if (!m.resumen || m.resumen.series.length === 0) {
     return (
       <PlantillaVacio>
-        No hay lecturas importadas. Importa los archivos de los detectores para
-        ver el detalle de cada jornada.
+        No hay lecturas importadas para ver el detalle de las jornadas.
       </PlantillaVacio>
     );
   }
@@ -131,6 +132,7 @@ export default function JornadasGasesPage() {
             )}
 
             <SeguridadJornadas
+              soloConsulta={soloConsulta}
               equipo={serie.equipo}
               gas={gas}
               gases={m.gasesDelEquipo.map((s) => s.gas)}

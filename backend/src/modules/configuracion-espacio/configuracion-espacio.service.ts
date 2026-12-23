@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { unlink } from 'fs/promises';
 import { basename, join } from 'path';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
@@ -46,6 +46,7 @@ import { ActualizarEspacioDto } from './dto/actualizar-espacio.dto';
 import { NORMAS_GASES } from '../analisis-gases/umbrales/analisis-datos-umbrales';
 import { AsignacionRolModuloDto } from './dto/roles-modulos.dto';
 import { AgenteProgramaDto } from './dto/agentes-programa.dto';
+import { ROL_MONITORISTA } from '../../db/rbac-catalogo';
 
 type Db = PostgresJsDatabase<typeof schema>;
 /** La conexión o una transacción abierta: la siembra corre dentro de la de POST /programas. */
@@ -920,18 +921,24 @@ export class ConfiguracionEspacioService {
     let visibles = encendidos;
     if (actor.rolNombre !== ROL_OWNER) {
       const rolesUsuario = await this._rolesEfectivos(actor);
+      const consultaMonitorista = rolesUsuario.includes(ROL_MONITORISTA);
       const permitidos = await this.db
-        .select({ clave: programaRolModulos.moduloClave })
+        .select({ clave: programaRolModulos.moduloClave, visible: programaRolModulos.visible })
         .from(programaRolModulos)
         .innerJoin(roles, eq(roles.id, programaRolModulos.rolId))
         .where(
           and(
             eq(programaRolModulos.programaId, programa.id),
             inArray(roles.nombre, rolesUsuario),
-            eq(programaRolModulos.visible, true),
+            consultaMonitorista
+              ? or(eq(programaRolModulos.visible, true), eq(programaRolModulos.moduloClave, 'analisis_datos'))
+              : eq(programaRolModulos.visible, true),
           ),
         );
-      const claves = new Set(permitidos.map((p) => p.clave));
+      const claves = new Set(permitidos.filter((p) => p.visible).map((p) => p.clave));
+      // El guard acepta el módulo activo si el espacio aún no fijó su visibilidad.
+      if (consultaMonitorista && !permitidos.some((p) => p.clave === 'analisis_datos'))
+        claves.add('analisis_datos');
       visibles = encendidos.filter((m) => claves.has(m.clave));
     }
 
