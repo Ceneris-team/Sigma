@@ -79,6 +79,8 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --exit-code 1 "$@" .
       - name: Sin archivos privados subidos
         run: node scripts/seguridad/ht12.mjs --arbol
+      - name: Pruebas del inventario y pre-commit HT-12
+        run: node --test scripts/seguridad/ht12.test.mjs
 
       # Solo si cambia un package-lock.json. Excepciones: .trivyignore.
       - name: Dependencias sin vulnerabilidades críticas
