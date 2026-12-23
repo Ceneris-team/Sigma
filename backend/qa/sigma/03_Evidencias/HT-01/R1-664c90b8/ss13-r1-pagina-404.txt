@@ -1,0 +1,11 @@
+### CP-189 · pantalla 404 con el modulo apagado · 2026-12-23 11:28
+apagar modulo -> 200
+
+--- texto visible de la pagina de gases con el modulo apagado ---
+SIGMA SIGMA 404 Página no disponible Esta página no existe o el módulo no está habilitado en este espacio. Ir al inicio [HTTP 404]
+
+--- el menu ya no ofrece gases (navegacion del API) ---
+modulosActivos: ['inicio']
+modulos (menu): []
+
+restaurar modulo -> 200

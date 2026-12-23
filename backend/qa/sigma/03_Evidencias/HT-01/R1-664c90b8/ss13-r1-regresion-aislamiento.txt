@@ -1,0 +1,88 @@
+### Regresion · aislamiento entre programas (completo, siempre) · 2026-12-23 11:41
+
+--- npm run test:ht22 (aislamiento) ---
+
+> backend@0.0.1 test:ht22
+> ts-node scripts/qa-ht22-aislamiento.ts
+
+Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).
+Error: La base «sigma_local» no parece de prueba y esta suite escribe en ella. Usa una base con «test» en el nombre o HT22_PERMITIR_BASE=1.
+    at conexiones (C:\Proyectos\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:61:11)
+    at main (C:\Proyectos\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:164:56)
+    at Object.<anonymous> (C:\Proyectos\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:469:1)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Module.m._compile (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\ts-node\src\index.ts:1618:23)
+    at node:internal/modules/cjs/loader:2003:10
+    at Object.require.extensions.<computed> [as .ts] (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\ts-node\src\index.ts:1621:12)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+exit=0
+
+--- npm run test:ht21 (RLS) ---
+
+> backend@0.0.1 test:ht21
+> ts-node scripts/qa-ht21-rls.ts
+
+HT-21 FALLA: Falta HT21_APP_DATABASE_URL o SIGMA_APP_DB_PASSWORD (ver npm run db:rol-app).
+exit=0
+
+--- npm run test:ht22 (aislamiento) sobre sigma_test ---
+
+> backend@0.0.1 test:ht22
+> ts-node scripts/qa-ht22-aislamiento.ts
+
+Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).
+Error: Falta HT22_APP_DATABASE_URL o SIGMA_APP_DB_PASSWORD (npm run db:rol-app), o usa --sin-rls.
+    at conexiones (C:\Proyectos\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:72:13)
+    at main (C:\Proyectos\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:164:56)
+    at Object.<anonymous> (C:\Proyectos\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:469:1)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Module.m._compile (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\ts-node\src\index.ts:1618:23)
+    at node:internal/modules/cjs/loader:2003:10
+    at Object.require.extensions.<computed> [as .ts] (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\ts-node\src\index.ts:1621:12)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+
+--- npm run test:ht22 -- --sin-rls (aislamiento en la capa de aplicacion) ---
+    at async ProyectosService.actualizarSede (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\proyectos\proyectos.service.ts:1006:5) {
+  query: [32m'update "proyectos" set "sede_minera_id" = $1, "dias_traslado" = $2, "dias_induccion" = $3, "headcount" = $4, "updated_at" = $5 where "proyectos"."id" = $6'[39m,
+  params: [
+    [32m'b22b0000-0000-4000-b000-00000000000b'[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [33m0[39m,
+    [32m'2026-12-23T16:49:06.528Z'[39m,
+    [32m'a22a0000-0000-4000-a000-00000000000a'[39m
+  ],
+  cause: PostgresError: HT-20: proyectos.sede_minera_id cruza organizaciones
+      at ErrorResponse (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:815:30)
+      at handle (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:489:6)
+      at Socket.data (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\[4mpostgres[24m\cjs\src\connection.js:324:9)
+  [90m    at Socket.emit (node:events:509:28)[39m
+  [90m    at Socket.emit (node:domain:489:12)[39m
+  [90m    at addChunk (node:internal/streams/readable:563:12)[39m
+  [90m    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)[39m
+  [90m    at Socket.Readable.push (node:internal/streams/readable:394:5)[39m
+  [90m    at TCP.onStreamRead (node:internal/stream_base_commons:189:23)[39m {
+    severity_local: [32m'ERROR'[39m,
+    severity: [32m'ERROR'[39m,
+    code: [32m'23514'[39m,
+    where: [32m'PL/pgSQL function ht20_asignar_tenant() line 19 at RAISE'[39m,
+    file: [32m'pl_exec.c'[39m,
+    line: [32m'3909'[39m,
+    routine: [32m'exec_stmt_raise'[39m
+  }
+}
+  · A se quedó sin filas en cronograma_dias: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en exportacion_columnas_agente: se resiembra
+  · A se quedó sin filas en jornadas_campo: se resiembra
+  · A se quedó sin filas en proyecto_headcounts: se resiembra
+  · A se quedó sin filas en roles_tenant_asignaciones: se resiembra
+
+SIG-271 (sin-rls): 463/463 endpoints, 495 intentos (255 lecturas, 240 escrituras); 394 endpoints pasaron validación y permisos. Fugas: 14.
+Evidencias en C:\Proyectos\Plataforma_San_Martin\backend\reportes\ht22

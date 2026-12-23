@@ -1,0 +1,15 @@
+### CP-186 · el API no responde: la web no abre gases · 2026-12-23 11:27
+
+API caido? GET :3001/ -> 000 (000 = sin respuesta)
+
+(se reutiliza la cookie de sesion ya emitida, la sesion sigue siendo valida)
+
+GET /espacios/MINSUR/analisis-datos -> 503
+GET /espacios/MINSUR/analisis-datos/flota -> 503
+GET /espacios/MINSUR/inicio -> 200
+
+--- cuerpo de la respuesta de gases ---
+ No se pudo comprobar el acceso | SIGMA :root{--fondo:#0d1515;--tarjeta:#192121;--borde:#3a494a;--texto:#dce4e4;--suave:#b9caca;--acento:#22d3ee;--sobre-acento:#003739}@media (prefers-color-scheme:light){:root{--fondo:#f9fafb;--tarjeta:#ffffff;--borde:#e5e7eb;--texto:#111827;--suave:#4b5563;--acento:#0e7490;--sobre-acento:#ffffff}}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--fondo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}main{width:100%;max-width:440p
+
+--- texto visible de la pagina 503 ---
+No se pudo comprobar el acceso | SIGMA SIGMA 503 No se pudo comprobar el acceso No pudimos confirmar que este módulo esté habilitado en el espacio. Intenta nuevamente en unos segundos. Reintentar Volver al inicio

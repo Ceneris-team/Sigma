@@ -1,0 +1,29 @@
+### CV · espacio que legitimamente NO tiene el modulo: 404 o 503? · 2026-12-23 12:04
+
+login cv.admin (miembro legitimo de CV) -> 200
+
+--- navegacion de CV que ve el proxy ---
+GET /configuracion-espacio/CV/navegacion -> 200
+  codigo: CV
+  modulosActivos: ['inicio', 'subproyectos', 'personal', 'equipo_trabajo', 'campo', 'informes', 'cadenas', 'cadena_multiple', 'cadenas_por_firmar', 'mi_firma', 'base_datos', 'catalogos']
+  modulos(menu): ['inicio', 'subproyectos', 'personal', 'campo', 'informes', 'cadenas', 'cadena_multiple', 'catalogos']
+
+--- la web, rutas de gases en CV ---
+GET /espacios/CV/analisis-datos -> 404
+GET /espacios/CV/analisis-datos/flota -> 404
+GET /espacios/CV/inicio -> 200
+
+--- texto de la pagina de gases en CV ---
+SIGMA SIGMA 404 Página no disponible Esta página no existe o el módulo no está habilitado en este espacio. Ir al inicio
+
+--- por que la ronda de SS-16 vio 503 en CV: sesion que NO es miembro de CV ---
+sesion MINSUR -> GET /configuracion-espacio/CV/navegacion -> 401 (403 = no perteneces)
+sesion MINSUR -> GET http://localhost:3000/espacios/CV/analisis-datos -> 307
+
+CONCLUSION: con un miembro legitimo de CV la web devuelve 404 'Pagina no disponible'.
+El 503 solo aparece cuando la sesion no puede consultar la navegacion de ese espacio
+(no es miembro, token de fixture o API caido): ahi el proxy no puede comprobar nada y falla cerrado.
+
+--- repetido con sesion MINSUR fresca (no es miembro de CV) ---
+GET /configuracion-espacio/CV/navegacion (API) -> 403
+GET /espacios/CV/analisis-datos (web) -> 503

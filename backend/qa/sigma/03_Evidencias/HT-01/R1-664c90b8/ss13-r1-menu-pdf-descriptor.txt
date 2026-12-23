@@ -1,0 +1,25 @@
+### CP-190 · la entrada de menu de analisis_datos no cambia con el commit
+{
+ "antes": {
+  "pdf_descriptor": {
+   "href": "/analisis-datos"
+  },
+  "excel_plantilla": {
+   "href": "/analisis-datos"
+  }
+ },
+ "despues": {
+  "pdf_descriptor": {
+   "href": "/analisis-datos"
+  },
+  "excel_plantilla": {
+   "href": "/analisis-datos"
+  }
+ },
+ "iguales": true,
+ "moduloDeRuta": {
+  "gases": "analisis_datos",
+  "gasesFlota": "analisis_datos",
+  "inicio": "inicio"
+ }
+}

@@ -1,0 +1,28 @@
+### Estaticas · solo los archivos que toca el commit e5475678
+
+--- archivos del commit ---
+FASE3_GATING_API.md
+backend/src/modules/analisis-gases/ht03-pagina-acceso.spec.ts
+backend/src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts
+frontend/lib/modulos-rutas.ts
+frontend/modules/monitoreo/acceso-analisis-datos.ts
+frontend/proxy.ts
+
+--- eslint backend sobre los 2 specs del commit ---
+If a function does not access `this`, it can be annotated with `this: void`  @typescript-eslint/unbound-method
+  665:14  error    A method that is not declared with `this: void` may cause unintentional scoping of `this` when separated from its object.
+Consider using an arrow function or explicitly `.bind()`ing the method to avoid calling the method with an unintended `this` value. 
+If a function does not access `this`, it can be annotated with `this: void`  @typescript-eslint/unbound-method
+
+✖ 27 problems (26 errors, 1 warning)
+  23 errors and 0 warnings potentially fixable with the `--fix` option.
+
+(sin salida = limpio)
+
+--- eslint frontend sobre los 3 archivos del commit ---
+(sin salida = limpio)
+
+--- typecheck backend y frontend: ver ht01-r1-typecheck-*.txt (ambos sin errores) ---
+
+NOTA: 'npx eslint' sobre TODO el modulo de gases/configuracion-espacio da 1187 problemas,
+casi todos de formato (prettier/prettier) y PREVIOS a este commit: ver OBS.

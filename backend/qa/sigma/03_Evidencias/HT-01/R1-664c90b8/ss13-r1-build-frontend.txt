@@ -1,0 +1,25 @@
+├ ƒ /espacios/[codigo]/firmar-cadenas
+├ ƒ /espacios/[codigo]/informes
+├ ƒ /espacios/[codigo]/inicio
+├ ƒ /espacios/[codigo]/metas-monitoreo
+├ ƒ /espacios/[codigo]/mi-firma
+├ ƒ /espacios/[codigo]/monitoristas
+├ ƒ /espacios/[codigo]/personal
+├ ƒ /espacios/[codigo]/personal/[id]
+├ ƒ /espacios/[codigo]/personal/disponibilidad
+├ ƒ /espacios/[codigo]/preferencias-notificaciones
+├ ○ /icon.png
+├ ○ /login
+├ ○ /login/aceptar-invitacion
+├ ○ /login/recuperar
+├ ○ /login/restablecer
+├ ○ /organizaciones
+├ ○ /seleccionar-espacio
+└ ƒ /verificar-documento/[token]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

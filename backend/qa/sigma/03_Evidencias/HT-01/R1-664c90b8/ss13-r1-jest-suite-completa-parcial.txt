@@ -1,0 +1,204 @@
+PASS src/modules/analisis-gases/qa-cp-ia.spec.ts (5.79 s)
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+FAIL src/modules/analisis-gases/qa-cp-registro.spec.ts (5.564 s)
+  ● Console
+
+    console.log
+          CP-027 · pantalla: [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1522:15)
+
+    console.log
+          CP-027 · PDF     : [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1523:15)
+
+  ● QA · lo que la persona registra sobre la jornada › CP-024 - borrador parcial y cierre obligatorio (HU-SA86) › invalidar un espacio no reabre cierres de otro espacio
+
+    Failed query: INSERT INTO programas (nombre, codigo) VALUES ('Otro QA', $1) RETURNING id
+    params: QA-OTRO-13650a4d
+
+    [0m [90m 1182 |[39m     it([32m'invalidar un espacio no reabre cierres de otro espacio'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 1183 |[39m       [36mawait[39m enJornada([33mO2_NORMA[39m[33m,[39m [33mCAIDA_O2[39m[33m,[39m [36masync[39m ({ tx[33m,[39m programaId }) [33m=>[39m {
+    [31m[1m>[22m[39m[90m 1184 |[39m         [36mconst[39m [otro] [33m=[39m [36mawait[39m tx[33m.[39mexecute(
+     [90m      |[39m                        [31m[1m^[22m[39m
+     [90m 1185 |[39m           sql[32m`INSERT INTO programas (nombre, codigo) VALUES ('Otro QA', ${'QA-OTRO-' + randomUUID().slice(0, 8)}) RETURNING id`[39m[33m,[39m
+     [90m 1186 |[39m         )[33m;[39m
+     [90m 1187 |[39m         [36mawait[39m tx[33m.[39mexecute(sql[32m`INSERT INTO gas_registro_seguridad (programa_id, equipo, fecha, estado, cerrado_en, hora_inicio, hora_fin, monitorista)[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at modules/analisis-gases/qa-cp-registro.spec.ts:1184:24
+      at modules/analisis-gases/qa-cp-registro.spec.ts:286:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at enJornadaCon (modules/analisis-gases/qa-cp-registro.spec.ts:234:5)
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1183:7)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+PASS src/modules/analisis-gases/qa-cp-importacion.spec.ts (14.495 s)
+PASS src/modules/analisis-gases/qa-cp-jornada.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+          CP-015 · mínimo 19.5 %vol a las 06:39:14 | promedio de ese bloque: 20.13 %vol
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:435:15)
+
+    console.log
+          CP-015 · 1 episodio(s): 06:39:14→06:39:28 (14 s, pico 19.5)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:447:15)
+
+    console.log
+          CP-016 · separación 6 min con vuelta a rango (corte sin lectura: 10) → 2 episodio(s)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:519:15)
+
+    console.log
+          CP-017 · separación 12 min (corte: 10) → 2 episodio(s)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:573:13)
+
+    console.log
+          CP-032 · episodio 06:39:14 → 06:39:28 = 14 s, dentro de un bloque de 300 s
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:610:13)
+
+    console.log
+          CP-019 · CO 25 → 30 ppm | fuente: (ninguna)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:699:13)
+
+    console.log
+          CP-037 · malla enviada al gráfico: 06:00 06:05 06:10 06:15 06:20 06:25 06:30 06:35 06:40 06:45 06:50 06:55
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:1034:15)
+
+    console.log
+          CP-038 · H2S 0/2 h fuera | O2 1/2 h fuera
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:1121:13)
+
+PASS src/modules/analisis-gases/qa-cp-exposicion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+          CP-007 · primera lectura 06:02:30 → primer bloque 06:00:00
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:196:15)
+
+    console.log
+          CP-008 · bloques con dato: 06:00 06:05 06:35 06:40 06:45 06:50 06:55
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:248:13)
+
+    console.log
+          CP-010 · hoja de control: (1+2+…+12)/12 = 6.5 | pantalla: 6.5
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:309:15)
+
+    console.log
+          CP-011 · hoja de control: 720/900 = 0.8 ppm | pantalla: 0.8 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:394:15)
+
+    console.log
+          CP-011 · media por conteo (incorrecta): 7.2 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:403:15)
+
+    console.log
+          CP-012 · cobertura 9 min de 10 exigidos · STEL 2 ppm · confiable: false
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:442:13)
+
+    console.log
+          CP-012 · se eligió el cuarto de 4 ppm con 10 min, no el de 100 ppm con 5.5 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:477:13)
+
+    console.log
+          CP-013 · día elegido: 2026-08-25 | dosis 226800 ppm·s | cobertura 420 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:496:13)
+
+    console.log
+          CP-013 · TWA de la jornada del 24: 4.375 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:515:13)
+
+    console.log
+          CP-013 · el 25 acumuló 360000 ppm·s en 60 min; se eligió 2026-08-24 con 126000 ppm·s en 420 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:525:13)
+
+    console.log
+          CP-013 · DEF-02: el día 24 da 4.375 ppm solo y 4.375 ppm en un rango de dos días (antes 2.1875)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:560:13)
+
+    console.log
+          SIG-27 · serie(): 4.375 ppm solo / 4.375 ppm en rango; cobertura 420 min; periodo 1860 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:616:13)
+
+    console.log
+          CP-013 · curva del 24: 4.375 ppm solo y 4.375 ppm en el rango (antes 2.9166666666666665); del 25: 4 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:647:13)
+
+    console.log
+          CP-014 · cobertura 300 min de 360 exigidos · TWA 3.125 ppm · confiable: false
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:694:15)
+
+    console.log
+          SIG-754 · STEL KPI 9 ppm | máximo de la curva 9 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:846:15)
+
+    console.log
+          SIG-754 · asistente STEL 9 / TWA 2.19 | KPI 9 / 2.19
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:865:15)
+
+PASS src/modules/analisis-gases/qa-hu19-jornada.spec.ts (14.273 s)
+PASS src/modules/analisis-gases/qa-hu08-veredicto.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ suppress logs { quiet: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu23-flota.spec.ts (165.758 s)
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu03-identificacion.spec.ts (35.544 s)

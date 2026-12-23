@@ -1,0 +1,15 @@
+   91:11  error  Replace `·ok:·errores.length·===·0,·errores,·bloqueos,·faltantes,·desconocidos` with `␍⏎····ok:·errores.length·===·0,␍⏎····errores,␍⏎····bloqueos,␍⏎····faltantes,␍⏎····desconocidos,␍⏎·`  prettier/prettier
+  130:45  error  Replace `activos:·readonly·string[],·conPreset:·boolean` with `␍⏎··activos:·readonly·string[],␍⏎··conPreset:·boolean,␍⏎`                                                                   prettier/prettier
+
+C:\Proyectos\Plataforma_San_Martin\backend\src\modules\configuracion-espacio\segmentos-reservados.spec.ts
+  22:12  error  Replace `'admin',·'admin/monitoristas',·'/configuracion',·'Usuarios',·'detalles/x'` with `␍⏎····'admin',␍⏎····'admin/monitoristas',␍⏎····'/configuracion',␍⏎····'Usuarios',␍⏎····'detalles/x',␍⏎··`  prettier/prettier
+  26:81  error  Replace `'acepta·%s',` with `␍⏎····'acepta·%s',␍⏎···`                                                                                                                                                prettier/prettier
+  27:5   error  Insert `··`                                                                                                                                                                                          prettier/prettier
+  28:3   error  Replace `}` with `··},␍⏎··`                                                                                                                                                                          prettier/prettier
+  31:30  error  Replace `join(RAIZ,·'drizzle',·'0097_modulos_segmentos_reservados.sql'),·'utf8'` with `␍⏎······join(RAIZ,·'drizzle',·'0097_modulos_segmentos_reservados.sql'),␍⏎······'utf8',␍⏎····`                 prettier/prettier
+  37:29  error  Replace `join(RAIZ,·'..',·'frontend',·'lib',·'rutas-espacio.ts'),·'utf8'` with `␍⏎······join(RAIZ,·'..',·'frontend',·'lib',·'rutas-espacio.ts'),␍⏎······'utf8',␍⏎····`                               prettier/prettier
+  39:12  error  Replace `/SEGMENTOS_RESERVADOS·=·\['admin',·\.\.\.SECCIONES_PANEL\]/.test(ts)` with `␍⏎······/SEGMENTOS_RESERVADOS·=·\['admin',·\.\.\.SECCIONES_PANEL\]/.test(ts),␍⏎····`                            prettier/prettier
+
+✖ 1187 problems (1155 errors, 32 warnings)
+  1053 errors and 0 warnings potentially fixable with the `--fix` option.
+

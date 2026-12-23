@@ -1,0 +1,36 @@
+### Regresion · 4 suites fallidas en analisis-gases · causa raiz · 2026-12-23 12:00
+
+--- mecanismo: la migracion 0143 siembra roles_tenant al crear un programa ---
+CREATE FUNCTION public.sigma_sembrar_roles_tenant() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $func$
+BEGIN
+  INSERT INTO public.roles_tenant(tenant_id, rol_base_id, nombre, etiqueta, descripcion, permisos, es_base, protegido)
+  SELECT NEW.id, r.id, r.nombre, r.etiqueta, left(r.descripcion, 500),
+    coalesce((SELECT array_agg(p.modulo || ':' || p.accion ORDER BY p.modulo, p.accion)
+      FROM public.roles_permisos rp JOIN public.permisos p ON p.id=rp.permiso_id WHERE rp.rol_id=r.id), '{}'),
+    true, r.nombre='administrador'
+  FROM public.roles r WHERE r.activo AND r.nombre <> 'owner'
+  ON CONFLICT (tenant_id, nombre) DO NOTHING;
+  RETURN NEW;
+END $func$;
+REVOKE ALL ON FUNCTION public.sigma_sembrar_roles_tenant() FROM PUBLIC;
+
+--- el check que se viola ---
+ CHECK (((nombre)::text ~ '^[a-z][a-z0-9_]{1,49}$'::text))
+
+--- reproduccion minima: un rol con guion en el nombre impide crear un espacio ---
+  FROM public.roles r WHERE r.activo AND r.nombre <> 'owner'
+  ON CONFLICT (tenant_id, nombre) DO NOTHING"
+PL/pgSQL function sigma_sembrar_roles_tenant() line 3 at SQL statement
+SQL statement "INSERT INTO organizaciones (id, nombre, estado) VALUES (NEW.id, NEW.nombre, NEW.estado::text)
+    ON CONFLICT (id) DO UPDATE SET nombre = excluded.nombre, estado = excluded.estado, updated_at = now()"
+PL/pgSQL function ht20_organizacion_programa() line 10 at SQL statement
+
+--- el commit del ticket NO toca migraciones ni codigo de backend ---
+ FASE3_GATING_API.md                                | 24 +++++++++-
+ .../analisis-gases/ht03-pagina-acceso.spec.ts      |  1 +
+ .../analisis-gases/qa-ht03-acceso-espacio.spec.ts  | 55 ++++++++++++++++++----
+ frontend/lib/modulos-rutas.ts                      |  2 +-
+ .../modules/monitoreo/acceso-analisis-datos.ts     |  8 ++--
+ frontend/proxy.ts                                  | 37 ++++++++++-----
+ 6 files changed, 101 insertions(+), 26 deletions(-)

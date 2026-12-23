@@ -1,0 +1,12 @@
+### CP-179 y CP-181 · rol oculto y contrato del tenant · 2026-12-23 11:21
+
+--- CP-181: el plan del tenant retira el modulo (espacio con el modulo ACTIVO) ---
+base: GET resumen (MINSUR) -> 200
+{"statusCode":403,"error":"Forbidden","message":"El módulo analisis_datos no está activo en MINSUR.","moduloInactivo":["analisis_datos"]}
+HTTP 403
+restaurado: GET resumen -> 200
+
+--- CP-179: rol con visible=false sobre el modulo encendido ---
+{"statusCode":403,"error":"Forbidden","message":"Tu rol no tiene acceso al módulo analisis_datos en MINSUR.","moduloNoPermitido":["analisis_datos"]}
+HTTP 403
+restaurado: GET resumen -> 200

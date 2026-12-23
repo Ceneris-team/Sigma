@@ -1,0 +1,19 @@
+### OBS · la suite completa no genera su reporte: jest muere al escribirlo
+
+--- causa: titulo de prueba con NUL en antivirus.spec.ts ---
+66:  it.each(['stream: size limit exceeded ERROR\0', 'unexpected OK\0', null])(
+
+--- reproduccion aislada (reporters del repo, tal cual) ---
+    at D.renderTestReport (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\jest-html-reporter\dist\index.js:1:5299)
+    at D.generate (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\jest-html-reporter\dist\index.js:1:4540)
+    at j (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\jest-html-reporter\dist\index.js:1:11730)
+    at module.exports.onRunComplete (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\jest-html-reporter\dist\index.js:1:11997)
+    at ReporterDispatcher.onRunComplete (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\@jest\core\build\index.js:310:24)
+    at TestScheduler.scheduleTests (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\@jest\core\build\index.js:1157:5)
+    at runJest (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\@jest\core\build\index.js:3580:19)
+    at _run10000 (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\@jest\core\build\index.js:1556:5)
+    at runCLI (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\@jest\core\build\index.js:1457:3)
+    at Object.run (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\jest-cli\build\index.js:665:9)
+
+Node.js v24.19.0
+exit=0

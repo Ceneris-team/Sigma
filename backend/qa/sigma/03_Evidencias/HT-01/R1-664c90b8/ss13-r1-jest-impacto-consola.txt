@@ -1,0 +1,708 @@
+FAIL src/modules/analisis-gases/qa-cp-registro.spec.ts (21.596 s)
+  ● Console
+
+    console.log
+          CP-027 · pantalla: [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1522:15)
+
+    console.log
+          CP-027 · PDF     : [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1523:15)
+
+  ● QA · lo que la persona registra sobre la jornada › CP-024 - borrador parcial y cierre obligatorio (HU-SA86) › invalidar un espacio no reabre cierres de otro espacio
+
+    Failed query: INSERT INTO programas (nombre, codigo) VALUES ('Otro QA', $1) RETURNING id
+    params: QA-OTRO-8f27c913
+
+    [0m [90m 1182 |[39m     it([32m'invalidar un espacio no reabre cierres de otro espacio'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 1183 |[39m       [36mawait[39m enJornada([33mO2_NORMA[39m[33m,[39m [33mCAIDA_O2[39m[33m,[39m [36masync[39m ({ tx[33m,[39m programaId }) [33m=>[39m {
+    [31m[1m>[22m[39m[90m 1184 |[39m         [36mconst[39m [otro] [33m=[39m [36mawait[39m tx[33m.[39mexecute(
+     [90m      |[39m                        [31m[1m^[22m[39m
+     [90m 1185 |[39m           sql[32m`INSERT INTO programas (nombre, codigo) VALUES ('Otro QA', ${'QA-OTRO-' + randomUUID().slice(0, 8)}) RETURNING id`[39m[33m,[39m
+     [90m 1186 |[39m         )[33m;[39m
+     [90m 1187 |[39m         [36mawait[39m tx[33m.[39mexecute(sql[32m`INSERT INTO gas_registro_seguridad (programa_id, equipo, fecha, estado, cerrado_en, hora_inicio, hora_fin, monitorista)[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at modules/analisis-gases/qa-cp-registro.spec.ts:1184:24
+      at modules/analisis-gases/qa-cp-registro.spec.ts:286:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at enJornadaCon (modules/analisis-gases/qa-cp-registro.spec.ts:234:5)
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1183:7)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+FAIL src/modules/analisis-gases/archivo-original.integration.spec.ts (8.428 s)
+  ● HU-05 · originales y auditoría en PostgreSQL (rollback) › otro espacio no puede descargar, borrar ni consultar el historial del original
+
+    Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, default, default, default, $3, default, default, default, default, default, default, default, default, default, default, default, default, default) returning "tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at"
+    params: Otro espacio HU05,QA-OTRO-8c8423f8,true
+
+    [0m [90m 141 |[39m       [36mconst[39m { importacion } [33m=[39m [36mawait[39m cargar(s[33m,[39m usuarioId)[33m;[39m
+     [90m 142 |[39m       [36mawait[39m s[33m.[39meliminarImportacion(importacion[33m.[39mid[33m,[39m usuarioId)[33m;[39m
+    [31m[1m>[22m[39m[90m 143 |[39m       [36mconst[39m [otro] [33m=[39m [36mawait[39m tx[33m.[39minsert(schema[33m.[39mprogramas)[33m.[39mvalues({ codigo[33m:[39m [32m`QA-OTRO-${randomUUID().slice(0, 8)}`[39m[33m,[39m
+     [90m     |[39m                      [31m[1m^[22m[39m
+     [90m 144 |[39m         nombre[33m:[39m [32m'Otro espacio HU05'[39m[33m,[39m esDemo[33m:[39m [36mtrue[39m })[33m.[39mreturning()[33m;[39m
+     [90m 145 |[39m       [36mawait[39m programaContextoStorage[33m.[39mrun({ id[33m:[39m otro[33m.[39mid[33m,[39m codigo[33m:[39m otro[33m.[39mcodigo[33m,[39m esDemo[33m:[39m [36mtrue[39m[33m,[39m plantillaCodigo[33m:[39m [36mnull[39m }[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 146 |[39m         [36mawait[39m expect(s[33m.[39mdescargarOriginal(importacion[33m.[39mid))[33m.[39mrejects[33m.[39mtoThrow([35m/No hay archivo original/[39m)[33m;[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at ../node_modules/src/postgres-js/session.ts:58:17
+      at modules/analisis-gases/archivo-original.integration.spec.ts:143:22
+      at modules/analisis-gases/archivo-original.integration.spec.ts:37:30
+      at modules/analisis-gases/archivo-original.integration.spec.ts:36:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at escenario (modules/analisis-gases/archivo-original.integration.spec.ts:29:7)
+      at Object.<anonymous> (modules/analisis-gases/archivo-original.integration.spec.ts:140:5)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+FAIL src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts (11.246 s)
+  ● HU-12 · configuración de gases en PostgreSQL (rollback) › el historial y la deriva solo muestran lo del espacio de la petición
+
+    Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, default, default, default, $3, default, default, default, default, default, default, default, default, default, default, default, default, default) returning "tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at"
+    params: HU12 otro espacio,QA-HU12B-ab8fca7f,true
+
+    [0m [90m 209 |[39m         usuarioId[33m,[39m
+     [90m 210 |[39m       )[33m;[39m
+    [31m[1m>[22m[39m[90m 211 |[39m       [36mconst[39m [otro] [33m=[39m ([36mawait[39m tx
+     [90m     |[39m                       [31m[1m^[22m[39m
+     [90m 212 |[39m         [33m.[39minsert(schema[33m.[39mprogramas)
+     [90m 213 |[39m         [33m.[39mvalues({
+     [90m 214 |[39m           codigo[33m:[39m [32m`QA-HU12B-${randomUUID().slice(0, 8)}`[39m[33m,[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at ../node_modules/src/postgres-js/session.ts:58:17
+      at modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:211:23
+      at modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:86:15
+      at modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:82:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at escenario (modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:68:7)
+      at Object.<anonymous> (modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:204:5)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+PASS src/modules/configuracion-espacio/politica-modulos.integration.spec.ts (6.674 s)
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 6 other objects',
+        detail: 'drop cascades to table qa_ht25_890df4c6e8bc496a9e40d84179c04a9c.organizaciones\n' +
+          'drop cascades to table qa_ht25_890df4c6e8bc496a9e40d84179c04a9c.modulos\n' +
+          'drop cascades to table qa_ht25_890df4c6e8bc496a9e40d84179c04a9c.modulo_dependencias\n' +
+          'drop cascades to table qa_ht25_890df4c6e8bc496a9e40d84179c04a9c.programa_modulos\n' +
+          'drop cascades to table qa_ht25_890df4c6e8bc496a9e40d84179c04a9c.auditoria_acciones\n' +
+          'drop cascades to table qa_ht25_890df4c6e8bc496a9e40d84179c04a9c.programas',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/common/guards/proyecto-del-programa.guard.spec.ts
+PASS src/modules/configuracion-espacio/reglas-configuracion.spec.ts
+PASS src/modules/configuracion-espacio/politica-modulos.spec.ts
+PASS src/modules/configuracion-espacio/preset-export.guard.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/configuracion-espacio/segmentos-reservados.spec.ts
+PASS src/modules/analisis-gases/qa-hu23-flota.spec.ts (152.906 s)
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu22-detectores.spec.ts (12.315 s)
+PASS src/modules/analisis-gases/qa-hu16-limites.spec.ts (36.839 s)
+PASS src/modules/analisis-gases/analisis-datos-veredicto.spec.ts (5.287 s)
+  ● Console
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 3 other objects',
+        detail: 'drop cascades to table qa_hu08_b5c985b52721446ca56307ef0f037946.gas_lecturas\n' +
+          'drop cascades to table qa_hu08_b5c985b52721446ca56307ef0f037946.gas_umbrales\n' +
+          'drop cascades to table qa_hu08_b5c985b52721446ca56307ef0f037946.gas_registro_seguridad',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/modules/analisis-gases/qa-hu19-jornada.spec.ts (12.605 s)
+PASS src/modules/analisis-gases/qa-cp-importacion.spec.ts (12.739 s)
+PASS src/modules/analisis-gases/qa-hu03-identificacion.spec.ts (8.41 s)
+PASS src/modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts (11.149 s)
+PASS src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts (5.268 s)
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 8 other objects',
+        detail: 'drop cascades to table qa_sig205_ce65d7d0c20a465998e4b0b3dd9a4b01.organizaciones\n' +
+          'drop cascades to table qa_sig205_ce65d7d0c20a465998e4b0b3dd9a4b01.programas\n' +
+          'drop cascades to table qa_sig205_ce65d7d0c20a465998e4b0b3dd9a4b01.modulos\n' +
+          'drop cascades to table qa_sig205_ce65d7d0c20a465998e4b0b3dd9a4b01.modulo_dependencias\n' +
+          'drop cascades to table qa_sig205_ce65d7d0c20a465998e4b0b3dd9a4b01.programa_modulos\n' +
+          'drop cascades to table qa_sig205_ce65d7d0c20a465998e4b0b3dd9a4b01.roles\n' +
+          'drop cascades to table qa_sig205_ce65d7d0c20a465998e4b0b3dd9a4b01.programa_rol_modulos\n' +
+          'drop cascades to table qa_sig205_ce65d7d0c20a465998e4b0b3dd9a4b01.usuarios',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/modules/analisis-gases/qa-ht90-flujos.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu08-veredicto.spec.ts (5.35 s)
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-cp-jornada.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+          CP-015 · mínimo 19.5 %vol a las 06:39:14 | promedio de ese bloque: 20.13 %vol
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:435:15)
+
+    console.log
+          CP-015 · 1 episodio(s): 06:39:14→06:39:28 (14 s, pico 19.5)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:447:15)
+
+    console.log
+          CP-016 · separación 6 min con vuelta a rango (corte sin lectura: 10) → 2 episodio(s)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:519:15)
+
+    console.log
+          CP-017 · separación 12 min (corte: 10) → 2 episodio(s)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:573:13)
+
+    console.log
+          CP-032 · episodio 06:39:14 → 06:39:28 = 14 s, dentro de un bloque de 300 s
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:610:13)
+
+    console.log
+          CP-019 · CO 25 → 30 ppm | fuente: (ninguna)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:699:13)
+
+    console.log
+          CP-037 · malla enviada al gráfico: 06:00 06:05 06:10 06:15 06:20 06:25 06:30 06:35 06:40 06:45 06:50 06:55
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:1034:15)
+
+    console.log
+          CP-038 · H2S 0/2 h fuera | O2 1/2 h fuera
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:1121:13)
+
+PASS src/modules/analisis-gases/qa-cp-configuracion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu02-alarmas-rango.spec.ts
+PASS src/modules/analisis-gases/qa-cp-ia.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-cp-ejecucion.spec.ts (6.516 s)
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+          CP-002 · mensaje al usuario: No se importó nada: al equipo 3571044063 le falta Device Log (DeviceLog.xlsx), Device Report (DATA <n.º de serie>.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales.
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:103:15)
+
+    console.log
+          CP-004 · mensaje al usuario: El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:138:15)
+
+    console.log
+          CP-030 · riesgo: critico | resumen: Serie de sulfuro de hidrógeno (H₂S) del equipo 3571044063 (blackline), del 24/08/2026 06:0
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:353:13)
+
+    console.log
+          endpoints: detectores, registrarDetector, desactivarDetectorDuplicado, editarDetector, flota, resumen, serie, reporte, jornadasAgrupadas, jornadas, seguridad, alarmasRango, guardarRegistroSeguridad, estadoAsistente, asistenteIa, conversar, importar, revisarDetectores, importarLote, estadoGases, cobertura, limpiarImportaciones, historialImportaciones, descargarOriginal, eliminarImportacion, guardarUmbral, historialUmbral, historialConfiguracion, derivaCero, guardarJustificacion, guardarJustificacionAlarma
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:397:13)
+
+    console.log
+          CP-035 · permiso para LEER la serie   : {"modulo":"campo","accion":"fichas_revisar"}
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:451:13)
+
+    console.log
+          CP-035 · permiso para EDITAR el umbral: {"modulo":"campo","accion":"gases_configurar"}
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:455:13)
+
+[33m[Nest] 672  - [39m23/12/2026, 11:57:04 a. m. [33m   WARN[39m [38;5;3m[AnalisisDatosAsistenteService] [39m[33mNo se pudo leer la caché del análisis: this.analisisDatos.programaId is not a function[39m
+[33m[Nest] 672  - [39m23/12/2026, 11:57:04 a. m. [33m   WARN[39m [38;5;3m[AnalisisDatosAsistenteService] [39m[33mNo se pudo guardar la caché del análisis: this.analisisDatos.programaId is not a function[39m
+[33m[Nest] 672  - [39m23/12/2026, 11:57:04 a. m. [33m   WARN[39m [38;5;3m[AnalisisDatosAsistenteService] [39m[33mNo se pudo leer la caché del análisis: this.analisisDatos.programaId is not a function[39m
+[33m[Nest] 672  - [39m23/12/2026, 11:57:04 a. m. [33m   WARN[39m [38;5;3m[AnalisisDatosAsistenteService] [39m[33mNo se pudo guardar la caché del análisis: this.analisisDatos.programaId is not a function[39m
+PASS src/modules/analisis-gases/qa-cp028-export-alarmas.spec.ts
+PASS src/modules/analisis-gases/detectores-importacion.integration.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-ss19-sql.integration.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-ss18-http.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-cp-sprint2.spec.ts
+PASS src/modules/analisis-gases/detectores-http.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/analisis-datos-comunicacion.spec.ts
+PASS src/modules/analisis-gases/qa-cp-exposicion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+          CP-007 · primera lectura 06:02:30 → primer bloque 06:00:00
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:196:15)
+
+    console.log
+          CP-008 · bloques con dato: 06:00 06:05 06:35 06:40 06:45 06:50 06:55
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:248:13)
+
+    console.log
+          CP-010 · hoja de control: (1+2+…+12)/12 = 6.5 | pantalla: 6.5
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:309:15)
+
+    console.log
+          CP-011 · hoja de control: 720/900 = 0.8 ppm | pantalla: 0.8 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:394:15)
+
+    console.log
+          CP-011 · media por conteo (incorrecta): 7.2 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:403:15)
+
+    console.log
+          CP-012 · cobertura 9 min de 10 exigidos · STEL 2 ppm · confiable: false
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:442:13)
+
+    console.log
+          CP-012 · se eligió el cuarto de 4 ppm con 10 min, no el de 100 ppm con 5.5 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:477:13)
+
+    console.log
+          CP-013 · día elegido: 2026-08-25 | dosis 226800 ppm·s | cobertura 420 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:496:13)
+
+    console.log
+          CP-013 · TWA de la jornada del 24: 4.375 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:515:13)
+
+    console.log
+          CP-013 · el 25 acumuló 360000 ppm·s en 60 min; se eligió 2026-08-24 con 126000 ppm·s en 420 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:525:13)
+
+    console.log
+          CP-013 · DEF-02: el día 24 da 4.375 ppm solo y 4.375 ppm en un rango de dos días (antes 2.1875)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:560:13)
+
+    console.log
+          SIG-27 · serie(): 4.375 ppm solo / 4.375 ppm en rango; cobertura 420 min; periodo 1860 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:616:13)
+
+    console.log
+          CP-013 · curva del 24: 4.375 ppm solo y 4.375 ppm en el rango (antes 2.9166666666666665); del 25: 4 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:647:13)
+
+    console.log
+          CP-014 · cobertura 300 min de 360 exigidos · TWA 3.125 ppm · confiable: false
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:694:15)
+
+    console.log
+          SIG-754 · STEL KPI 9 ppm | máximo de la curva 9 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:846:15)
+
+    console.log
+          SIG-754 · asistente STEL 9 / TWA 2.19 | KPI 9 / 2.19
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:865:15)
+
+PASS src/modules/analisis-gases/hanwei-importacion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/detectores-ss21-http.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/archivo-original.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+FAIL src/modules/analisis-gases/detectores-ss21.integration.spec.ts
+  ● SS-21 / SS-302: resolver ambigüedad sin el módulo Equipos (SQL real) › muestra los duplicados, bloquea con 409, permite desactivar uno y continúa sin tocar lecturas previas
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 361
+    Received array:  [{"bomba": null, "equipo": "ss21-x-amb", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-11-24 06:00:00", "gas": "SO2", "grupo": null, "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "id": 2207181, "importacionId": "1342529e-cd81-4340-8a53-e68366b70b30", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "blackline", "programaId": "ea192331-be28-4c34-be8d-38fbf3e8c9d6", "stelEquipo": null, "tenantId": "ea192331-be28-4c34-be8d-38fbf3e8c9d6", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "2.0000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:00:00", "gas": "O2", "grupo": null, "hash": "7132311994f57bbc073fdbbfda49d7e3b62bd583", "id": 738640, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "%vol", "usuario": null, "valor": "20.9000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:00:00", "gas": "CO", "grupo": null, "hash": "e69723d08db30a3d9d7e15ee83b664c3de783639", "id": 738641, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "1.0000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:00:00", "gas": "H2S", "grupo": null, "hash": "c1acb116247498589d847503709f76d9e917913b", "id": 738642, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "0.2000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:01:00", "gas": "O2", "grupo": null, "hash": "8844a6f7863fdf0ae39f042b2286b864780a41a1", "id": 738643, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "%vol", "usuario": null, "valor": "20.9000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:01:00", "gas": "CO", "grupo": null, "hash": "776b5cf4a3ef81e2648f39c0bbcdb081e7289bee", "id": 738644, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "1.5000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:01:00", "gas": "H2S", "grupo": null, "hash": "9be01213846ac1d47274042eb43ea3f9909e777e", "id": 738645, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "0.3000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:02:00", "gas": "O2", "grupo": null, "hash": "635c9c0844b4cd30ea22e4e33014aab69661184f", "id": 738646, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "%vol", "usuario": null, "valor": "20.9000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:02:00", "gas": "CO", "grupo": null, "hash": "65d5852c1c1d670a403eaf5e3971da6ba4ab994a", "id": 738647, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "2.0000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:02:00", "gas": "H2S", "grupo": null, "hash": "b8e5f06cc80f5c5a0ccf0926ee35b8e0496ea842", "id": 738648, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "0.4000", "zona": null, "zonaHoraria": null}, …]
+
+    [0m [90m 184 |[39m               )[33m.[39mrejects[33m.[39mtoMatchObject({ status[33m:[39m [35m401[39m })[33m;[39m
+     [90m 185 |[39m               [36mconst[39m antes [33m=[39m [36mawait[39m tx[33m.[39mselect()[33m.[39m[36mfrom[39m(schema[33m.[39mgasLecturas)[33m;[39m
+    [31m[1m>[22m[39m[90m 186 |[39m               expect(antes)[33m.[39mtoHaveLength([35m1[39m)[33m;[39m
+     [90m     |[39m                             [31m[1m^[22m[39m
+     [90m 187 |[39m               [36mawait[39m s[33m.[39mdesactivarDetectorDuplicado(b[33m.[39mid[33m,[39m actor[33m.[39mid)[33m;[39m
+     [90m 188 |[39m               expect([36mawait[39m tx[33m.[39mselect()[33m.[39m[36mfrom[39m(schema[33m.[39mgasLecturas))[33m.[39mtoEqual(antes)[33m;[39m
+     [90m 189 |[39m               [36mconst[39m filas [33m=[39m [36mawait[39m tx[33m.[39mselect()[33m.[39m[36mfrom[39m(schema[33m.[39mequipos)[33m;[39m[0m
+
+      at modules/analisis-gases/detectores-ss21.integration.spec.ts:186:29
+      at modules/analisis-gases/detectores-ss21.integration.spec.ts:141:11
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at Object.<anonymous> (modules/analisis-gases/detectores-ss21.integration.spec.ts:75:9)
+
+PASS src/modules/analisis-gases/calidad-medicion.spec.ts
+PASS src/modules/analisis-gases/detectores.spec.ts
+PASS src/modules/analisis-gases/qa-ht92-justificaciones.spec.ts
+PASS src/modules/analisis-gases/hanwei-parser.spec.ts
+PASS src/modules/analisis-gases/exposicion/exposicion.paridad.spec.ts
+PASS src/common/guards/modulo-activo.guard.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/flota-gases.spec.ts
+  ● Console
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 5 other objects',
+        detail: 'drop cascades to table qa_hu23_cc848872421e4710bce6767daa9da2b0.gas_lecturas\n' +
+          'drop cascades to table qa_hu23_cc848872421e4710bce6767daa9da2b0.gas_umbrales\n' +
+          'drop cascades to table qa_hu23_cc848872421e4710bce6767daa9da2b0.gas_registro_seguridad\n' +
+          'drop cascades to table qa_hu23_cc848872421e4710bce6767daa9da2b0.equipos\n' +
+          'drop cascades to table qa_hu23_cc848872421e4710bce6767daa9da2b0.gas_detectores',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/modules/analisis-gases/analisis-datos.alarmas-rango.spec.ts
+PASS src/modules/analisis-gases/qa-hu05-auditoria.spec.ts
+  ● Console
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'constraint "gas_umbrales_tolerancia_deriva_check" of relation "gas_umbrales" does not exist, skipping',
+        file: 'tablecmds.c',
+        line: '14081',
+        routine: 'ATExecDropConstraint'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 4 other objects',
+        detail: 'drop cascades to table qa_sig29_da66291403dd4a0ca0ca6fb62a88f17b.programas\n' +
+          'drop cascades to table qa_sig29_da66291403dd4a0ca0ca6fb62a88f17b.usuarios\n' +
+          'drop cascades to table qa_sig29_da66291403dd4a0ca0ca6fb62a88f17b.gas_umbrales\n' +
+          'drop cascades to table qa_sig29_da66291403dd4a0ca0ca6fb62a88f17b.auditoria_acciones',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/modules/analisis-gases/analisis-datos-detectar-export.contrato.spec.ts
+PASS src/modules/analisis-gases/analisis-datos.obligatorios.spec.ts
+PASS src/modules/analisis-gases/hu03-norma-cliente.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-regresion-origenes.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-parsers.spec.ts
+PASS src/modules/analisis-gases/qa-ht90-privacidad-ia.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-ss19.spec.ts
+PASS src/modules/analisis-gases/exposicion-jornadas.spec.ts
+PASS src/modules/analisis-gases/detectores-identificacion-hu19.spec.ts
+PASS src/modules/analisis-gases/analisis-datos.parser.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-agrupacion-jornadas.spec.ts
+PASS src/modules/analisis-gases/detectores-importacion.spec.ts
+PASS src/modules/analisis-gases/hu22-excepciones.spec.ts
+PASS src/modules/analisis-gases/normas-gases.spec.ts
+PASS src/modules/analisis-gases/hu03-norma-cliente-sql.integration.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-permiso-unico.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-simulacion.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-calidad-jornada.spec.ts
+PASS src/modules/analisis-gases/exposicion/exposicion.service.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-cruce.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-migraciones.spec.ts
+PASS src/modules/analisis-gases/ht03-pagina-acceso.spec.ts
+PASS src/modules/analisis-gases/qa-gases-configurar-migracion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/analisis-datos-umbrales-referencia.contrato.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-ss17.spec.ts
+PASS src/modules/analisis-gases/flota-enlace.spec.ts
+PASS src/modules/analisis-gases/asistente/ia/medidor-cuota.spec.ts
+
+Summary of all failing tests
+FAIL modules/analisis-gases/qa-cp-registro.spec.ts (21.596 s)
+  ● QA · lo que la persona registra sobre la jornada › CP-024 - borrador parcial y cierre obligatorio (HU-SA86) › invalidar un espacio no reabre cierres de otro espacio
+
+    Failed query: INSERT INTO programas (nombre, codigo) VALUES ('Otro QA', $1) RETURNING id
+    params: QA-OTRO-8f27c913
+
+    [0m [90m 1182 |[39m     it([32m'invalidar un espacio no reabre cierres de otro espacio'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 1183 |[39m       [36mawait[39m enJornada([33mO2_NORMA[39m[33m,[39m [33mCAIDA_O2[39m[33m,[39m [36masync[39m ({ tx[33m,[39m programaId }) [33m=>[39m {
+    [31m[1m>[22m[39m[90m 1184 |[39m         [36mconst[39m [otro] [33m=[39m [36mawait[39m tx[33m.[39mexecute(
+     [90m      |[39m                        [31m[1m^[22m[39m
+     [90m 1185 |[39m           sql[32m`INSERT INTO programas (nombre, codigo) VALUES ('Otro QA', ${'QA-OTRO-' + randomUUID().slice(0, 8)}) RETURNING id`[39m[33m,[39m
+     [90m 1186 |[39m         )[33m;[39m
+     [90m 1187 |[39m         [36mawait[39m tx[33m.[39mexecute(sql[32m`INSERT INTO gas_registro_seguridad (programa_id, equipo, fecha, estado, cerrado_en, hora_inicio, hora_fin, monitorista)[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at modules/analisis-gases/qa-cp-registro.spec.ts:1184:24
+      at modules/analisis-gases/qa-cp-registro.spec.ts:286:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at enJornadaCon (modules/analisis-gases/qa-cp-registro.spec.ts:234:5)
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1183:7)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+FAIL modules/analisis-gases/archivo-original.integration.spec.ts (8.428 s)
+  ● HU-05 · originales y auditoría en PostgreSQL (rollback) › otro espacio no puede descargar, borrar ni consultar el historial del original
+
+    Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, default, default, default, $3, default, default, default, default, default, default, default, default, default, default, default, default, default) returning "tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at"
+    params: Otro espacio HU05,QA-OTRO-8c8423f8,true
+
+    [0m [90m 141 |[39m       [36mconst[39m { importacion } [33m=[39m [36mawait[39m cargar(s[33m,[39m usuarioId)[33m;[39m
+     [90m 142 |[39m       [36mawait[39m s[33m.[39meliminarImportacion(importacion[33m.[39mid[33m,[39m usuarioId)[33m;[39m
+    [31m[1m>[22m[39m[90m 143 |[39m       [36mconst[39m [otro] [33m=[39m [36mawait[39m tx[33m.[39minsert(schema[33m.[39mprogramas)[33m.[39mvalues({ codigo[33m:[39m [32m`QA-OTRO-${randomUUID().slice(0, 8)}`[39m[33m,[39m
+     [90m     |[39m                      [31m[1m^[22m[39m
+     [90m 144 |[39m         nombre[33m:[39m [32m'Otro espacio HU05'[39m[33m,[39m esDemo[33m:[39m [36mtrue[39m })[33m.[39mreturning()[33m;[39m
+     [90m 145 |[39m       [36mawait[39m programaContextoStorage[33m.[39mrun({ id[33m:[39m otro[33m.[39mid[33m,[39m codigo[33m:[39m otro[33m.[39mcodigo[33m,[39m esDemo[33m:[39m [36mtrue[39m[33m,[39m plantillaCodigo[33m:[39m [36mnull[39m }[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 146 |[39m         [36mawait[39m expect(s[33m.[39mdescargarOriginal(importacion[33m.[39mid))[33m.[39mrejects[33m.[39mtoThrow([35m/No hay archivo original/[39m)[33m;[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at ../node_modules/src/postgres-js/session.ts:58:17
+      at modules/analisis-gases/archivo-original.integration.spec.ts:143:22
+      at modules/analisis-gases/archivo-original.integration.spec.ts:37:30
+      at modules/analisis-gases/archivo-original.integration.spec.ts:36:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at escenario (modules/analisis-gases/archivo-original.integration.spec.ts:29:7)
+      at Object.<anonymous> (modules/analisis-gases/archivo-original.integration.spec.ts:140:5)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+FAIL modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts (11.246 s)
+  ● HU-12 · configuración de gases en PostgreSQL (rollback) › el historial y la deriva solo muestran lo del espacio de la petición
+
+    Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, default, default, default, $3, default, default, default, default, default, default, default, default, default, default, default, default, default) returning "tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at"
+    params: HU12 otro espacio,QA-HU12B-ab8fca7f,true
+
+    [0m [90m 209 |[39m         usuarioId[33m,[39m
+     [90m 210 |[39m       )[33m;[39m
+    [31m[1m>[22m[39m[90m 211 |[39m       [36mconst[39m [otro] [33m=[39m ([36mawait[39m tx
+     [90m     |[39m                       [31m[1m^[22m[39m
+     [90m 212 |[39m         [33m.[39minsert(schema[33m.[39mprogramas)
+     [90m 213 |[39m         [33m.[39mvalues({
+     [90m 214 |[39m           codigo[33m:[39m [32m`QA-HU12B-${randomUUID().slice(0, 8)}`[39m[33m,[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at ../node_modules/src/postgres-js/session.ts:58:17
+      at modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:211:23
+      at modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:86:15
+      at modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:82:9
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at escenario (modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:68:7)
+      at Object.<anonymous> (modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts:204:5)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+FAIL modules/analisis-gases/detectores-ss21.integration.spec.ts
+  ● SS-21 / SS-302: resolver ambigüedad sin el módulo Equipos (SQL real) › muestra los duplicados, bloquea con 409, permite desactivar uno y continúa sin tocar lecturas previas
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 361
+    Received array:  [{"bomba": null, "equipo": "ss21-x-amb", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-11-24 06:00:00", "gas": "SO2", "grupo": null, "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "id": 2207181, "importacionId": "1342529e-cd81-4340-8a53-e68366b70b30", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "blackline", "programaId": "ea192331-be28-4c34-be8d-38fbf3e8c9d6", "stelEquipo": null, "tenantId": "ea192331-be28-4c34-be8d-38fbf3e8c9d6", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "2.0000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:00:00", "gas": "O2", "grupo": null, "hash": "7132311994f57bbc073fdbbfda49d7e3b62bd583", "id": 738640, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "%vol", "usuario": null, "valor": "20.9000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:00:00", "gas": "CO", "grupo": null, "hash": "e69723d08db30a3d9d7e15ee83b664c3de783639", "id": 738641, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "1.0000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:00:00", "gas": "H2S", "grupo": null, "hash": "c1acb116247498589d847503709f76d9e917913b", "id": 738642, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "0.2000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:01:00", "gas": "O2", "grupo": null, "hash": "8844a6f7863fdf0ae39f042b2286b864780a41a1", "id": 738643, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "%vol", "usuario": null, "valor": "20.9000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:01:00", "gas": "CO", "grupo": null, "hash": "776b5cf4a3ef81e2648f39c0bbcdb081e7289bee", "id": 738644, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "1.5000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:01:00", "gas": "H2S", "grupo": null, "hash": "9be01213846ac1d47274042eb43ea3f9909e777e", "id": 738645, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "0.3000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:02:00", "gas": "O2", "grupo": null, "hash": "635c9c0844b4cd30ea22e4e33014aab69661184f", "id": 738646, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "%vol", "usuario": null, "valor": "20.9000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:02:00", "gas": "CO", "grupo": null, "hash": "65d5852c1c1d670a403eaf5e3971da6ba4ab994a", "id": 738647, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "2.0000", "zona": null, "zonaHoraria": null}, {"bomba": null, "equipo": "QA-SS16-CROWCON-001", "esPrueba": false, "evento": null, "eventos": [], "fechaLocal": "2026-12-22 08:02:00", "gas": "H2S", "grupo": null, "hash": "b8e5f06cc80f5c5a0ccf0926ee35b8e0496ea842", "id": 738648, "importacionId": "009c73c4-3723-4d91-a688-48cda4cbe768", "latitud": null, "longitud": null, "modo": null, "organizacion": null, "origen": "crowcon", "programaId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "stelEquipo": null, "tenantId": "a5ce45a3-ac58-49d9-b340-e5886cf1ba43", "twaEquipo": null, "unidad": "ppm", "usuario": null, "valor": "0.4000", "zona": null, "zonaHoraria": null}, …]
+
+    [0m [90m 184 |[39m               )[33m.[39mrejects[33m.[39mtoMatchObject({ status[33m:[39m [35m401[39m })[33m;[39m
+     [90m 185 |[39m               [36mconst[39m antes [33m=[39m [36mawait[39m tx[33m.[39mselect()[33m.[39m[36mfrom[39m(schema[33m.[39mgasLecturas)[33m;[39m
+    [31m[1m>[22m[39m[90m 186 |[39m               expect(antes)[33m.[39mtoHaveLength([35m1[39m)[33m;[39m
+     [90m     |[39m                             [31m[1m^[22m[39m
+     [90m 187 |[39m               [36mawait[39m s[33m.[39mdesactivarDetectorDuplicado(b[33m.[39mid[33m,[39m actor[33m.[39mid)[33m;[39m
+     [90m 188 |[39m               expect([36mawait[39m tx[33m.[39mselect()[33m.[39m[36mfrom[39m(schema[33m.[39mgasLecturas))[33m.[39mtoEqual(antes)[33m;[39m
+     [90m 189 |[39m               [36mconst[39m filas [33m=[39m [36mawait[39m tx[33m.[39mselect()[33m.[39m[36mfrom[39m(schema[33m.[39mequipos)[33m;[39m[0m
+
+      at modules/analisis-gases/detectores-ss21.integration.spec.ts:186:29
+      at modules/analisis-gases/detectores-ss21.integration.spec.ts:141:11
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at Object.<anonymous> (modules/analisis-gases/detectores-ss21.integration.spec.ts:75:9)
+
+
+Test Suites: 4 failed, 69 passed, 73 total
+Tests:       4 failed, 1 skipped, 1 todo, 1377 passed, 1383 total
+Snapshots:   12 passed, 12 total
+Time:        458.775 s, estimated 585 s
+Ran all test suites matching (modules/analisis-gases|modules/configuracion-espacio|common/guards).
+Test results written to: qa\sigma\03_Evidencias\HT-01\R1-664c90b8\ht01-r1-jest-impacto.json

@@ -1,0 +1,14 @@
+### Control · las 4 suites en el commit ANTERIOR al ticket (e5475678^)
+FAIL src/modules/analisis-gases/qa-cp-registro.spec.ts (41.359 s)
+FAIL src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts (13.759 s)
+FAIL src/modules/analisis-gases/archivo-original.integration.spec.ts (10.933 s)
+FAIL src/modules/analisis-gases/detectores-ss21.integration.spec.ts (6.652 s)
+Test Suites: 4 failed, 4 total
+Tests:       4 failed, 54 passed, 58 total
+
+CONCLUSION: las 4 suites ya fallaban en e5475678^ (f8b2efe8), el commit anterior al ticket.
+No las rompe HT-01: su commit no toca migraciones ni codigo de backend.
+Causa raiz comprobada: la migracion 0143 siembra roles_tenant al crear un programa copiando roles.nombre,
+y el check roles_tenant_nombre_check exige ^[a-z][a-z0-9_]{1,49}$. Los fixtures de esas suites crean
+roles base con nombre 'ss12-<uuid>' (con guiones), asi que el INSERT en programas revienta.
+En produccion los roles base solo salen del seed (ROLES_BASE), con nombres validos: no es alcanzable por la app.

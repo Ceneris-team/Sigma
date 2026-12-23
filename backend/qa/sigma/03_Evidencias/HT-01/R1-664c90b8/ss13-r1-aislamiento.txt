@@ -1,0 +1,38 @@
+### CP-175/CP-178/CP-183 · espacios ajenos y aislamiento · 2026-12-23 11:20
+
+--- login CV ---
+login CV -> HTTP 200
+
+--- CV: modulo analisis_datos INACTIVO de origen ---
+GET /monitoreo/analisis-datos/resumen (CV) -> 403
+GET /monitoreo/analisis-datos/flota (CV) -> 403
+GET /monitoreo/analisis-datos/jornadas (CV) -> 403
+GET /monitoreo/analisis-datos/detectores (CV) -> 403
+GET /monitoreo/analisis-datos/alarmas (CV) -> 403
+GET /monitoreo/analisis-datos/cobertura (CV) -> 403
+
+{"statusCode":403,"error":"Forbidden","message":"El módulo analisis_datos no está activo en CV.","moduloInactivo":["analisis_datos"]}
+
+--- CV navegacion ---
+codigo CV modulosActivos ['inicio', 'subproyectos', 'personal', 'equipo_trabajo', 'campo', 'informes', 'cadenas', 'cadena_multiple', 'cadenas_por_firmar', 'mi_firma', 'base_datos', 'catalogos'] modulos ['inicio', 'subproyectos', 'personal', 'campo', 'informes', 'cadenas', 'cadena_multiple', 'catalogos']
+
+--- aislamiento: sesion CV pidiendo navegacion de MINSUR ---
+GET /configuracion-espacio/MINSUR/navegacion (sesion CV) -> 403
+--- aislamiento: sesion MINSUR con X-Programa: CV ---
+GET /monitoreo/analisis-datos/resumen (MINSUR + X-Programa CV) -> 200
+--- sin sesion ---
+GET /monitoreo/analisis-datos/resumen (sin sesion) -> 401
+
+--- por que el 200 con X-Programa: CV NO es una fuga ---
+programa-contexto.middleware.ts: la cabecera X-Programa solo se honra si payload.rolNombre === ROL_OWNER.
+      // El owner sí cambia de espacio desde el selector, y su token lo acredita.
+      const elegido = await porHeader();
+      if (elegido) return elegido;
+    }
+    if (payload.programaId) {
+      const propio = await this.contexto.porProgramaId(payload.programaId);
+      if (propio) return propio;
+    }
+
+minsur.admin tiene rol 'administrador', no owner: la cabecera se ignora y el contexto sigue siendo MINSUR,
+donde el modulo esta activo. Por eso responde 200 con datos de MINSUR, no de CV.

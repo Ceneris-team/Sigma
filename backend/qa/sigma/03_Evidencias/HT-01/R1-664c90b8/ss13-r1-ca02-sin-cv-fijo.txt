@@ -1,0 +1,40 @@
+### CP-182 (CA-02) · el servicio no fija el espacio CV · 2026-12-23 11:28
+
+--- 'CV' en codigo de produccion del modulo de gases (sin specs) ---
+  sin coincidencias
+
+--- codigoProgramaEfectivo / espacio fijo en todo el backend ---
+backend/src/common/guards/proyecto-del-programa.guard.ts:44:  codigoProgramaEfectivo,
+backend/src/common/guards/proyecto-del-programa.guard.ts:258:        return codigoProgramaEfectivo(valor, ctx) === ctx.codigo.toUpperCase();
+backend/src/common/programa-contexto.ts:80:export function codigoProgramaEfectivo(
+backend/src/modules/monitoreo/monitoreo.service.ts:32:  codigoProgramaEfectivo,
+backend/src/modules/monitoreo/monitoreo.service.ts:104:  return codigo ? eq(programas.codigo, codigoProgramaEfectivo(codigo)) : null;
+backend/src/modules/monitoreo/monitoreo.service.ts:500:            eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)),
+backend/src/modules/monitoreo/monitoreo.service.ts:1570:    const buscado = codigo?.trim() ? codigoProgramaEfectivo(codigo) : null;
+backend/src/modules/monitoreo/monitoreo.service.ts:3708:      condiciones.push(eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)));
+backend/src/modules/personal/personal.service.ts:15:  codigoProgramaEfectivo,
+backend/src/modules/personal/personal.service.ts:264:        .where(eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)))
+backend/src/modules/proyectos/proyectos.service.ts:48:  codigoProgramaEfectivo,
+backend/src/modules/proyectos/proyectos.service.ts:254:      .where(eq(programas.codigo, codigoProgramaEfectivo(codigo)))
+backend/src/modules/usuarios/equipo-trabajo.service.ts:2:import { codigoProgramaEfectivo, filtroPrograma } from '../../common/programa-contexto';
+backend/src/modules/usuarios/equipo-trabajo.service.ts:78:        .where(eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)))
+backend/src/modules/usuarios/invitaciones.service.ts:17:  codigoProgramaEfectivo,
+backend/src/modules/usuarios/invitaciones.service.ts:69:      ? eq(programas.codigo, codigoProgramaEfectivo(programa))
+backend/src/modules/usuarios/monitoristas.service.ts:8:import { codigoProgramaEfectivo, filtroPrograma, programaActual, programaIdParaNuevo } from '../../common/programa-contexto';
+backend/src/modules/usuarios/monitoristas.service.ts:140:    if (dto.programa && codigoProgramaEfectivo(dto.programa) !== programaPorDefecto()) {
+backend/src/modules/usuarios/monitoristas.service.ts:296:      .where(eq(programas.codigo, codigoProgramaEfectivo(codigo)))
+backend/src/modules/usuarios/usuarios.service.ts:24:import { codigoProgramaEfectivo, programaActual, programaIdParaNuevo } from '../../common/programa-contexto';
+backend/src/modules/usuarios/usuarios.service.ts:626:      .where(eq(programas.codigo, codigoProgramaEfectivo(codigo)))
+
+--- de donde sale el espacio en el controlador de gases ---
+84:    @CurrentUser() user: JwtPayload | undefined,
+272:    @CurrentUser() user: JwtPayload | undefined,
+294:    @CurrentUser() user: JwtPayload | undefined,
+320:    @CurrentUser() user: JwtPayload | undefined,
+345:    @CurrentUser() user: JwtPayload | undefined,
+405:    @CurrentUser() user: JwtPayload | undefined,
+464:    @CurrentUser() user: JwtPayload | undefined,
+503:    @CurrentUser() user: JwtPayload | undefined,
+
+--- comprobacion viva: el mismo endpoint responde segun el espacio de la sesion ---
+  MINSUR (modulo activo) y CV (modulo apagado) ya medidos en ht01-r1-acceso-http.json y ht01-r1-aislamiento.txt

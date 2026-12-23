@@ -1,0 +1,25 @@
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "almacenamiento_subidas" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "plataforma_total" for relation "almacenamiento_subidas" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS plataforma_total ON almacenamiento_subidas"\n' +
+    'PL/pgSQL function inline_code_block line 7 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0149_ss31_cuotas_seguridad_archivos.sql
+
+▶ 0150_ss57_motor_calculos.sql (1 bloques)
+  ✓ 0150_ss57_motor_calculos.sql
+
+Migraciones completadas.
+RBAC base: 0 roles, 0 permisos y 0 asignaciones nuevas.

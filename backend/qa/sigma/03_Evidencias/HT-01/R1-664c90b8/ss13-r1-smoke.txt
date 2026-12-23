@@ -1,0 +1,15 @@
+### Smoke SS-13 / HT-01 · ronda 1 · commit 664c90b8 · 2026-12-23 11:15
+
+--- 1. API responde ---
+GET /  -> 401
+GET /salud -> 404
+GET /auth/login (GET) -> 404
+
+--- 2. Login ---
+{"tokenType":"Bearer","expiresIn":900,"usuario":{"id":"41c6ccec-4394-4d97-a3eb-cc87b42bfbfd","nombres":"Mario","apellidos":"Administrador","email":"minsur.admin@local.test","rol":{"nombre":"administrador","etiqueta":"Administrador"},"programa":{"codigo":"MINSUR","nombre":"Minsur (entorno local)","esDemo":false,"plantillaCodigo":null,"motorExport":null},"hibrido":false}}
+HTTP 200
+
+--- 3. Pantalla/endpoint del ticket ---
+GET /monitoreo/analisis-datos/resumen (MINSUR, modulo activo) -> 200
+{"importaciones":[],"series":[],"umbrales":[]}
+

@@ -1,0 +1,45 @@
+PASS src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts (8.11 s)
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 8 other objects',
+        detail: 'drop cascades to table qa_sig205_97a47f39c7e04effb694454be6cf271e.organizaciones\n' +
+          'drop cascades to table qa_sig205_97a47f39c7e04effb694454be6cf271e.programas\n' +
+          'drop cascades to table qa_sig205_97a47f39c7e04effb694454be6cf271e.modulos\n' +
+          'drop cascades to table qa_sig205_97a47f39c7e04effb694454be6cf271e.modulo_dependencias\n' +
+          'drop cascades to table qa_sig205_97a47f39c7e04effb694454be6cf271e.programa_modulos\n' +
+          'drop cascades to table qa_sig205_97a47f39c7e04effb694454be6cf271e.roles\n' +
+          'drop cascades to table qa_sig205_97a47f39c7e04effb694454be6cf271e.programa_rol_modulos\n' +
+          'drop cascades to table qa_sig205_97a47f39c7e04effb694454be6cf271e.usuarios',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/common/guards/modulo-activo.guard.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (3) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/ht03-pagina-acceso.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       169 passed, 169 total
+Snapshots:   0 total
+Time:        9.781 s
+Ran all test suites within paths "src/common/guards/modulo-activo.guard.spec.ts", "src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts", "src/modules/analisis-gases/ht03-pagina-acceso.spec.ts".
+Test results written to: qa\sigma\03_Evidencias\HT-01\R1-664c90b8\ht01-r1-jest-ticket.json

@@ -1,0 +1,8 @@
+### Control · detectores-ss21 sobre una base limpia (sigma_test, sin siembras)
+FAIL src/modules/analisis-gases/detectores-ss21.integration.spec.ts (12.906 s)
+    expect(received).toHaveLength(expected)
+    Expected length: 1
+    Received length: 3
+    [31m[1m>[22m[39m[90m 186 |[39m               expect(antes)[33m.[39mtoHaveLength([35m1[39m)[33m;[39m
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 total

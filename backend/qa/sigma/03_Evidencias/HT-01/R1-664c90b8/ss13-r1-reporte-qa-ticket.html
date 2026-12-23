@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reporte de ejecucion de pruebas</title>
+<style>
+  :root { --tinta:#1b2430; --suave:#5b6b7c; --linea:#dde3ea; --ok:#1a7f4b; --mal:#b3261e; --obs:#8a6100; }
+  * { box-sizing:border-box; }
+  body { font:14px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--tinta); margin:0; padding:32px; background:#f6f8fa; }
+  main { max-width:1100px; margin:0 auto; background:#fff; padding:36px 40px; border:1px solid var(--linea); }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:32px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--tinta); }
+  h3 { font-size:14px; margin:22px 0 8px; }
+  h3 small { font-weight:400; color:var(--suave); font-size:12px; }
+  .meta { color:var(--suave); font-size:12px; margin-bottom:24px; }
+  .tarjetas { display:flex; gap:12px; flex-wrap:wrap; }
+  .tarjeta { flex:1 1 130px; border:1px solid var(--linea); padding:12px 14px; }
+  .tarjeta b { display:block; font-size:26px; line-height:1.2; }
+  .tarjeta span { color:var(--suave); font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+  table { width:100%; border-collapse:collapse; margin-bottom:6px; }
+  th,td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
+  td.num, th.num { text-align:right; width:60px; }
+  td.id { font-weight:600; white-space:nowrap; }
+  td.grupo { color:var(--suave); width:32%; }
+  tr.failed { background:#fdf3f2; }
+  .chip { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .chip.passed { background:#e6f4ec; color:var(--ok); }
+  .chip.failed { background:#fbe9e7; color:var(--mal); }
+  .chip.pending,.chip.todo { background:#eef1f4; color:var(--suave); }
+  .chip.abierto { background:#fdf3d9; color:var(--obs); }
+  pre { white-space:pre-wrap; font:12px/1.45 Consolas,monospace; background:#fbfbfc; border-left:3px solid var(--mal);
+        padding:8px 10px; margin:8px 0 0; color:#40301f; overflow-x:auto; }
+  footer { margin-top:32px; padding-top:12px; border-top:1px solid var(--linea); color:var(--suave); font-size:11px; }
+  @media print { body { background:#fff; padding:0; } main { border:0; padding:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Reporte de ejecucion de pruebas automaticas</h1>
+  <p class="meta">
+    Plataforma San Martin - Modulo Analisis de datos - Cerro Verde<br>
+    Ejecutado por Jorge Luis Sacayco Rojas (QA) - 23/12/2026 11:38 -
+    Jest, 3 suites en 13.7 s
+  </p>
+
+  <div class="tarjetas">
+    <div class="tarjeta"><b>169</b><span>Pruebas</span></div>
+    <div class="tarjeta"><b style="color:var(--ok)">169</b><span>Aprobadas</span></div>
+    <div class="tarjeta"><b style="color:var(--mal)">0</b><span>Fallidas</span></div>
+    <div class="tarjeta"><b style="color:var(--obs)">0</b><span>Defectos abiertos</span></div>
+    <div class="tarjeta"><b>0</b><span>Omitidas</span></div>
+  </div>
+
+  
+
+  <h2>Detalle por archivo de pruebas</h2>
+  <section class="suite">
+      <h3>ht03-pagina-acceso.spec.ts <small>src/modules/analisis-gases/ht03-pagina-acceso.spec.ts - 479 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="passed">
+              <td class="grupo">HT-03: la página comprueba los flags y el rol antes de montar el análisis</td>
+              <td>permite un espacio habilitado y visible para el rol</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">7</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">HT-03: la página comprueba los flags y el rol antes de montar el análisis</td>
+              <td>rechaza un módulo apagado aunque aparezca en el menú</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">HT-03: la página comprueba los flags y el rol antes de montar el análisis</td>
+              <td>rechaza un módulo oculto para el rol aunque esté encendido</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">HT-03: la página comprueba los flags y el rol antes de montar el análisis</td>
+              <td>rechaza una respuesta de otro espacio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">HT-03: la página comprueba los flags y el rol antes de montar el análisis</td>
+              <td>no concede acceso si faltan los flags</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+<section class="suite">
+      <h3>modulo-activo.guard.spec.ts <small>src/common/guards/modulo-activo.guard.spec.ts - 2245 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="passed">
+              <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
+              <td>gases sin espacio responde 403 sin consultar flags</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">14</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
+              <td>deja pasar si el módulo del controlador está encendido</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
+              <td>403 si el módulo del controlador está apagado</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
+              <td>el decorador del método manda sobre el del controlador</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
+              <td>con varias claves basta una encendida</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
+              <td>sin @RequiereModulo no consulta nada</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — un módulo apagado no responde</td>
+              <td>sin programa no permite eludir los flags del tenant</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</td>
+              <td>403 si el módulo está encendido pero oculto para el rol</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</td>
+              <td>deja pasar si el módulo es visible para el rol</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</td>
+              <td>con varias claves basta una visible: catálogos oculto, campo visible</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</td>
+              <td>una clave visible pero apagada no cuenta</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</td>
+              <td>el owner no se restringe por rol</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">ModuloActivoGuard — HT-03: un módulo oculto para el rol no responde</td>
+              <td>un híbrido vigente se juzga con el rol al que está prestado</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+<section class="suite">
+      <h3>qa-ht03-acceso-espacio.spec.ts <small>src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts - 11025 ms</small></h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Prueba</th><th>Estado</th><th class="num">ms</th></tr></thead>
+        <tbody>
+        <tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>encuentra las rutas del controlador</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">10</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>detectores exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>registrarDetector exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>desactivarDetectorDuplicado exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>editarDetector exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>flota exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>resumen exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>serie exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>reporte exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>jornadasAgrupadas exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>jornadas exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>seguridad exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>alarmasRango exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>guardarRegistroSeguridad exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>estadoAsistente exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>asistenteIa exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>conversar exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>importar exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>revisarDetectores exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>importarLote exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>estadoGases exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>cobertura exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>limpiarImportaciones exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>historialImportaciones exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>descargarOriginal exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>eliminarImportacion exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>guardarUmbral exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>historialUmbral exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>historialConfiguracion exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">0</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>derivaCero exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>guardarJustificacion exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>guardarJustificacionAlarma exige analisis_datos y no es pública</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo</td>
+              <td>el guard y el contexto de programa son globales en app.module</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo</td>
+              <td>analisis-datos.service.ts no contiene el código 'CV' ni codigoProgramaEfectivo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo</td>
+              <td>analisis-datos-reporte.service.ts no contiene el código 'CV' ni codigoProgramaEfectivo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo</td>
+              <td>analisis-datos-asistente.service.ts no contiene el código 'CV' ni codigoProgramaEfectivo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo</td>
+              <td>analisis-datos.controller.ts no contiene el código 'CV' ni codigoProgramaEfectivo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo</td>
+              <td>programaId() devuelve el programa de la petición</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">1</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo</td>
+              <td>sin espacio en la petición responde 404 en vez de caer a CV</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">249</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">24</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/detectores-inventario/:param/desactivar-duplicado responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">27</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/detectores/:param responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">23</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/flota responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/resumen responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">23</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/serie responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/reporte responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">24</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/jornadas/agrupadas responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">20</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/jornadas responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/alarmas responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">19</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/asistente/estado responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/asistente responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/asistente/chat responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/importar responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/revisar-detectores responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">19</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/importar-lote responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/estado-gases responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/cobertura responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">32</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>DELETE /monitoreo/analisis-datos/importaciones responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">19</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/importaciones/historial responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/importaciones/:param/original responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>DELETE /monitoreo/analisis-datos/importaciones/:param responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/umbrales/:param responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/umbrales/:param/historial responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">19</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/configuracion/historial responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/configuracion/deriva responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/justificaciones responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio CV, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/alarmas/justificaciones responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">20</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/detectores responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/detectores-inventario/:param/desactivar-duplicado responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/detectores/:param responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/flota responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/resumen responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/serie responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/reporte responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/jornadas/agrupadas responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/jornadas responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/alarmas responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/seguridad responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/asistente/estado responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/asistente responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/asistente/chat responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/importar responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/revisar-detectores responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>POST /monitoreo/analisis-datos/importar-lote responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/estado-gases responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/cobertura responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>DELETE /monitoreo/analisis-datos/importaciones responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/importaciones/historial responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/importaciones/:param/original responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>DELETE /monitoreo/analisis-datos/importaciones/:param responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/umbrales/:param responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">18</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/umbrales/:param/historial responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/configuracion/historial responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>GET /monitoreo/analisis-datos/configuracion/deriva responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/justificaciones responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">17</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio SM, sin el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/alarmas/justificaciones responde 403 y no llega al servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/detectores no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">24</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>POST /monitoreo/analisis-datos/detectores no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">27</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/detectores-inventario/:param/desactivar-duplicado no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">27</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/detectores/:param no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/flota no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">23</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/resumen no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/serie no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/reporte no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/jornadas/agrupadas no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/jornadas no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/seguridad no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/alarmas no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/seguridad no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/asistente/estado no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">20</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>POST /monitoreo/analisis-datos/asistente no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>POST /monitoreo/analisis-datos/asistente/chat no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>POST /monitoreo/analisis-datos/importar no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">30</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>POST /monitoreo/analisis-datos/revisar-detectores no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">24</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>POST /monitoreo/analisis-datos/importar-lote no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/estado-gases no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">20</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/cobertura no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">20</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>DELETE /monitoreo/analisis-datos/importaciones no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/importaciones/historial no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">23</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/importaciones/:param/original no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">25</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>DELETE /monitoreo/analisis-datos/importaciones/:param no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">23</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/umbrales/:param no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/umbrales/:param/historial no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">22</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/configuracion/historial no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET /monitoreo/analisis-datos/configuracion/deriva no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">20</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/justificaciones no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">19</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>PUT /monitoreo/analisis-datos/alarmas/justificaciones no responde 403</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados &gt; espacio MINSUR, con el módulo</td>
+              <td>GET resumen llega al servicio y responde 200</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">21</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados</td>
+              <td>el owner tampoco entra a un espacio sin el módulo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">16</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados</td>
+              <td>un rol con el módulo oculto en MINSUR recibe 403, no solo pierde el menú</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">35</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados</td>
+              <td>encender y apagar el flag del tenant en programa_modulos cambia el acceso</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">92</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados</td>
+              <td>el contrato de la organización puede retirar el módulo aunque el espacio lo tenga activo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">83</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 acceso por API a espacios habilitados y no habilitados</td>
+              <td>sin espacio en la petición responde 403 antes del servicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">8</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>la ruta /analisis-datos es del módulo analisis_datos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">6</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>/espacios/CV/analisis-datos se reescribe a la página 404</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">29</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>/espacios/SM/analisis-datos se reescribe a la página 404</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">10</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>/espacios/MINSUR/analisis-datos sirve la página</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">5</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>aplica la desactivación al volver a navegar con la misma sesión</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">11</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>no abre gases si la respuesta de navegación corresponde a otro espacio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">7</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>no abre gases si falla la comprobación de módulos: red</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">6</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>no abre gases si falla la comprobación de módulos: 500</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>no abre gases si falla la comprobación de módulos: respuesta inválida</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>el 503 es una página HTML con Reintentar y Volver al inicio</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>la página de error escapa el HTML de sus textos</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">2</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>el 503 no inyecta como HTML el código del espacio de la URL</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">4</td>
+            </tr>
+<tr class="passed">
+              <td class="grupo">QA · SIG-205 la página del frontend también restringe (proxy.ts)</td>
+              <td>sin sesión redirige a /login antes de mirar el módulo</td>
+              <td><span class="chip passed">Aprobado</span></td>
+              <td class="num">3</td>
+            </tr>
+        </tbody>
+      </table>
+    </section>
+
+  <footer>Generado desde la salida JSON de Jest con backend/scripts/reporte-qa.mjs. Documento de trabajo interno.</footer>
+</main>
+</body>
+</html>

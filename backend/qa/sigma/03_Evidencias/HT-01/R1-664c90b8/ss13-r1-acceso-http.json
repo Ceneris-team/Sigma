@@ -1,0 +1,688 @@
+{
+ "espacio": "MINSUR",
+ "api": "http://localhost:3001",
+ "cuando": "2026-12-23T16:20:08.668Z",
+ "fases": {
+  "sesion": {
+   "login": "ok",
+   "usuario": "minsur.admin@local.test"
+  },
+  "navegacionConModulo": {
+   "status": 200,
+   "codigo": "MINSUR",
+   "modulosActivos": [
+    "inicio",
+    "analisis_datos"
+   ],
+   "modulos": [
+    "analisis_datos"
+   ]
+  },
+  "conModulo": [
+   {
+    "metodo": "GET",
+    "ruta": "detectores",
+    "status": 200,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": null
+   },
+   {
+    "metodo": "POST",
+    "ruta": "detectores",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": [
+     "La serie admite hasta 60 caracteres.",
+     "La serie es obligatoria.",
+     "La serie debe ser texto.",
+     "La marca admite hasta 100 caracteres.",
+     "La marca es obligatoria.",
+     "La marca debe ser texto.",
+     "El modelo admite hasta 150 caracteres.",
+     "El modelo es obligatorio.",
+     "El modelo debe ser texto.",
+     "Ingresa la fecha de calibración en formato AAAA-MM-DD.",
+     "La fecha de calibración debe ser texto.",
+     "Ingresa la fecha de vencimiento en formato AAAA-MM-DD.",
+     "La fecha de vencimiento debe ser texto."
+    ]
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "detectores-inventario/00000000-0000-4000-8000-000000000001/desactivar-duplicado",
+    "status": 404,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "El detector no está disponible en este espacio."
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "detectores/00000000-0000-4000-8000-000000000001",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": [
+     "La serie admite hasta 60 caracteres.",
+     "La serie es obligatoria.",
+     "La serie debe ser texto.",
+     "La marca admite hasta 100 caracteres.",
+     "La marca es obligatoria.",
+     "La marca debe ser texto.",
+     "El modelo admite hasta 150 caracteres.",
+     "El modelo es obligatorio.",
+     "El modelo debe ser texto.",
+     "Ingresa la fecha de calibración en formato AAAA-MM-DD.",
+     "La fecha de calibración debe ser texto.",
+     "Ingresa la fecha de vencimiento en formato AAAA-MM-DD.",
+     "La fecha de vencimiento debe ser texto."
+    ]
+   },
+   {
+    "metodo": "GET",
+    "ruta": "flota",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "Selecciona fechas válidas de inicio y fin (YYYY-MM-DD)."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "resumen",
+    "status": 200,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": null
+   },
+   {
+    "metodo": "GET",
+    "ruta": "serie",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "Indica equipo y gas."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "reporte",
+    "status": 503,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "Configura REDIS_URL y ejecuta el worker PDF independiente."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "jornadas/agrupadas",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "Selecciona fechas válidas de inicio y fin."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "jornadas",
+    "status": 200,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": null
+   },
+   {
+    "metodo": "GET",
+    "ruta": "seguridad",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "Indica el equipo."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "alarmas",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "Indica el equipo."
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "seguridad",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": [
+     "equipo must be shorter than or equal to 60 characters",
+     "equipo must be longer than or equal to 1 characters",
+     "equipo must be a string",
+     "fecha must match /^\\d{4}-\\d{2}-\\d{2}$/ regular expression",
+     "fecha must be a string"
+    ]
+   },
+   {
+    "metodo": "GET",
+    "ruta": "asistente/estado",
+    "status": 200,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": null
+   },
+   {
+    "metodo": "POST",
+    "ruta": "asistente",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": [
+     "equipo must be shorter than or equal to 60 characters",
+     "equipo must be longer than or equal to 1 characters",
+     "equipo must be a string",
+     "gas must be shorter than or equal to 20 characters",
+     "gas must be longer than or equal to 1 characters",
+     "gas must be a string"
+    ]
+   },
+   {
+    "metodo": "POST",
+    "ruta": "asistente/chat",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": [
+     "equipo must be shorter than or equal to 60 characters",
+     "equipo must be longer than or equal to 1 characters",
+     "equipo must be a string",
+     "mensajes must contain no more than 12 elements",
+     "mensajes must contain at least 1 elements",
+     "mensajes must be an array"
+    ]
+   },
+   {
+    "metodo": "POST",
+    "ruta": "importar",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "No se recibió archivo. Usa el campo \"archivo\"."
+   },
+   {
+    "metodo": "POST",
+    "ruta": "revisar-detectores",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "No se recibió ningún archivo."
+   },
+   {
+    "metodo": "POST",
+    "ruta": "importar-lote",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "No se recibió ningún archivo. Usa el campo \"archivos\"."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "estado-gases",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "Indica el equipo."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "cobertura",
+    "status": 200,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": null
+   },
+   {
+    "metodo": "DELETE",
+    "ruta": "importaciones",
+    "status": 200,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": null
+   },
+   {
+    "metodo": "GET",
+    "ruta": "importaciones/historial",
+    "status": 200,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": null
+   },
+   {
+    "metodo": "GET",
+    "ruta": "importaciones/00000000-0000-4000-8000-000000000001/original",
+    "status": 404,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "No hay archivo original disponible para esta importación."
+   },
+   {
+    "metodo": "DELETE",
+    "ruta": "importaciones/00000000-0000-4000-8000-000000000001",
+    "status": 404,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "Importación no encontrada."
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "umbrales/O2",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": [
+     "umbralCambio must not be less than 0",
+     "umbralCambio must be a number conforming to the specified constraints"
+    ]
+   },
+   {
+    "metodo": "GET",
+    "ruta": "umbrales/O2/historial",
+    "status": 404,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": "No hay umbral para el gas \"O2\" en este espacio."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "configuracion/historial",
+    "status": 200,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": null
+   },
+   {
+    "metodo": "GET",
+    "ruta": "configuracion/deriva",
+    "status": 200,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": null
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "justificaciones",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": [
+     "equipo must be shorter than or equal to 60 characters",
+     "equipo must be longer than or equal to 1 characters",
+     "equipo must be a string",
+     "gas must be shorter than or equal to 20 characters",
+     "gas must be longer than or equal to 1 characters",
+     "gas must be a string",
+     "hora must match /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:00(:00)?$/ regular expression",
+     "hora must be a string",
+     "texto must be shorter than or equal to 2000 characters",
+     "texto must be a string"
+    ]
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "alarmas/justificaciones",
+    "status": 400,
+    "moduloInactivo": null,
+    "moduloNoPermitido": null,
+    "mensaje": [
+     "equipo must be shorter than or equal to 60 characters",
+     "equipo must be longer than or equal to 1 characters",
+     "equipo must be a string",
+     "gas must be shorter than or equal to 20 characters",
+     "gas must be longer than or equal to 1 characters",
+     "gas must be a string",
+     "nivel must be one of the following values: alta, baja",
+     "sentido must be one of the following values: sobre, bajo",
+     "inicio must match /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$/ regular expression",
+     "inicio must be a string",
+     "texto must be shorter than or equal to 2000 characters",
+     "texto must be a string"
+    ]
+   }
+  ],
+  "apagar": {
+   "patch": 200
+  },
+  "navegacionSinModulo": {
+   "status": 200,
+   "codigo": "MINSUR",
+   "modulosActivos": [
+    "inicio"
+   ],
+   "modulos": []
+  },
+  "sinModulo": [
+   {
+    "metodo": "GET",
+    "ruta": "detectores",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "POST",
+    "ruta": "detectores",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "detectores-inventario/00000000-0000-4000-8000-000000000001/desactivar-duplicado",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "detectores/00000000-0000-4000-8000-000000000001",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "flota",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "resumen",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "serie",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "reporte",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "jornadas/agrupadas",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "jornadas",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "seguridad",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "alarmas",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "seguridad",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "asistente/estado",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "POST",
+    "ruta": "asistente",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "POST",
+    "ruta": "asistente/chat",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "POST",
+    "ruta": "importar",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "POST",
+    "ruta": "revisar-detectores",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "POST",
+    "ruta": "importar-lote",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "estado-gases",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "cobertura",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "DELETE",
+    "ruta": "importaciones",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "importaciones/historial",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "importaciones/00000000-0000-4000-8000-000000000001/original",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "DELETE",
+    "ruta": "importaciones/00000000-0000-4000-8000-000000000001",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "umbrales/O2",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "umbrales/O2/historial",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "configuracion/historial",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "GET",
+    "ruta": "configuracion/deriva",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "justificaciones",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   },
+   {
+    "metodo": "PUT",
+    "ruta": "alarmas/justificaciones",
+    "status": 403,
+    "moduloInactivo": [
+     "analisis_datos"
+    ],
+    "moduloNoPermitido": null,
+    "mensaje": "El módulo analisis_datos no está activo en MINSUR."
+   }
+  ],
+  "encender": {
+   "patch": 200
+  },
+  "trasEncender": {
+   "status": 200,
+   "moduloInactivo": null,
+   "moduloNoPermitido": null,
+   "mensaje": null
+  }
+ },
+ "resumen": {
+  "rutas": 31,
+  "conModulo403": 0,
+  "conModuloBloqueadasPorModulo": 0,
+  "sinModulo403": 31,
+  "sinModuloConMarcaModuloInactivo": 31,
+  "sinModuloQueNoDieron403": [],
+  "trasEncenderStatus": 200
+ }
+}

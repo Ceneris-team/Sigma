@@ -1,0 +1,4 @@
+
+> backend@0.0.1 typecheck
+> tsc --project tsconfig.build.json --noEmit
+

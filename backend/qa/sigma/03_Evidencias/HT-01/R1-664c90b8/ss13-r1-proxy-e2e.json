@@ -1,0 +1,163 @@
+{
+ "web": "http://localhost:3000",
+ "api": "http://localhost:3001",
+ "espacio": "MINSUR",
+ "cuando": "2026-12-23T16:27:03.772Z",
+ "fases": {
+  "conModulo": [
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos",
+    "status": 200,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": false,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/importar",
+    "status": 200,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": false,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/jornadas",
+    "status": 200,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": false,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/flota",
+    "status": 200,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": false,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/detectores",
+    "status": 200,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": false,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/configuracion",
+    "status": 200,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": false,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/reportes",
+    "status": 200,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": false,
+    "tituloGases": false
+   }
+  ],
+  "codigoMinusculas": {
+   "ruta": "/espacios/minsur/analisis-datos",
+   "status": 200,
+   "ubicacion": null,
+   "noDisponible": false,
+   "es404": false,
+   "tituloGases": false
+  },
+  "apagar": 200,
+  "sinModulo": [
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos",
+    "status": 404,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": true,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/importar",
+    "status": 404,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": true,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/jornadas",
+    "status": 404,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": true,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/flota",
+    "status": 404,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": true,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/detectores",
+    "status": 404,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": true,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/configuracion",
+    "status": 404,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": true,
+    "tituloGases": false
+   },
+   {
+    "ruta": "/espacios/MINSUR/analisis-datos/reportes",
+    "status": 404,
+    "ubicacion": null,
+    "noDisponible": false,
+    "es404": true,
+    "tituloGases": false
+   }
+  ],
+  "otroModuloSinGases": {
+   "ruta": "/espacios/MINSUR/inicio",
+   "status": 200,
+   "ubicacion": null,
+   "noDisponible": false,
+   "es404": false,
+   "tituloGases": false
+  },
+  "encender": 200,
+  "trasEncender": {
+   "ruta": "/espacios/MINSUR/analisis-datos",
+   "status": 200,
+   "ubicacion": null,
+   "noDisponible": false,
+   "es404": false,
+   "tituloGases": false
+  },
+  "sinBackend": {
+   "nota": "se mide aparte, apagando el API"
+  }
+ },
+ "resumen": {
+  "conModuloAbiertas": 7,
+  "conModuloTotal": 7,
+  "sinModuloBloqueadas": 7,
+  "sinModuloTotal": 7,
+  "sinModuloQueSiguenAbriendo": [],
+  "codigoMinusculas": 200,
+  "inicioSigueAbriendo": 200,
+  "trasEncender": 200
+ }
+}

@@ -1,0 +1,12 @@
+
+== HT-01 proxy / pantalla ==
+{
+ "conModuloAbiertas": 7,
+ "conModuloTotal": 7,
+ "sinModuloBloqueadas": 7,
+ "sinModuloTotal": 7,
+ "sinModuloQueSiguenAbriendo": [],
+ "codigoMinusculas": 200,
+ "inicioSigueAbriendo": 200,
+ "trasEncender": 200
+}

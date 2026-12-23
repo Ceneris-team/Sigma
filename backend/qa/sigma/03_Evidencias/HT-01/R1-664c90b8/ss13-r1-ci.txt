@@ -1,0 +1,53 @@
+### CP-191 (CA-04 / DoD) · las pruebas de acceso en el CI · 2026-12-23 11:29
+
+--- workflows presentes en develop ---
+ci.yml
+
+--- pasos del unico workflow ---
+57:      - name: ¿Qué cambia el PR?
+59:        run: node scripts/ci/alcance.mjs
+63:      - name: Sin claves ni contraseñas
+67:        run: |
+80:      - name: Sin archivos privados subidos
+81:        run: node scripts/seguridad/ht12.mjs --arbol
+84:      - name: Dependencias sin vulnerabilidades críticas
+86:        run: |
+98:      - name: Instalar backend
+101:        run: npm ci
+102:      - name: Instalar frontend
+105:        run: npm ci
+107:      - name: Compilar backend
+110:        run: npm run build
+111:      - name: Compilar frontend
+114:        run: npm run build
+115:      - name: Migrar una base vacía
+118:        run: |
+121:      - name: Arrancar SIGMA e iniciar sesión
+123:        run: node scripts/ci/smoke.mjs
+
+--- busqueda de jest / QA_EXIGIR_FRONTEND en .github ---
+  NINGUNA coincidencia: el CI no ejecuta Jest ni exige el bloque del proxy
+
+--- commit que retiro el workflow de gases ---
+af2e4d13 | ElliotDvp | 2026-12-07 | ci: quitar pruebas repetidas y omitir CI pesado en PR solo de documentos
+ .github/dependabot.yml                             | 38 ++++++-----
+ .github/workflows/aislamiento-tenants.yml          | 20 +++++-
+ .github/workflows/analisis-datos.yml               | 79 ----------------------
+ .github/workflows/ci.yml                           | 75 +++++++++++++-------
+ .github/workflows/frontend-unificado.yml           | 11 +--
+ .github/workflows/pdf-worker.yml                   |  6 +-
+ .github/workflows/secretos.yml                     | 16 ++++-
+ .github/workflows/tenant-organizaciones.yml        |  8 ++-
+ .../analisis-gases/qa-ht03-acceso-espacio.spec.ts  |  2 +-
+ docs/ci.md                                         | 70 +++++++++++--------
+
+--- workflows borrados y cuando ---
+analisis-datos.yml -> af2e4d13 2026-12-07 ci: quitar pruebas repetidas y omitir CI pesado en PR solo de documentos
+aislamiento-tenants.yml -> 80c2086a 2026-12-21 ci: un solo job que compila, migra, arranca e inicia sesión
+frontend-unificado.yml -> 80c2086a 2026-12-21 ci: un solo job que compila, migra, arranca e inicia sesión
+pdf-worker.yml -> 80c2086a 2026-12-21 ci: un solo job que compila, migra, arranca e inicia sesión
+secretos.yml -> 80c2086a 2026-12-21 ci: un solo job que compila, migra, arranca e inicia sesión
+tenant-organizaciones.yml -> 80c2086a 2026-12-21 ci: un solo job que compila, migra, arranca e inicia sesión
+
+--- que queda en develop ---
+.github/workflows/ci.yml

@@ -1,0 +1,11 @@
+
+== HT-01 acceso por HTTP ==
+{
+ "rutas": 31,
+ "conModulo403": 0,
+ "conModuloBloqueadasPorModulo": 0,
+ "sinModulo403": 31,
+ "sinModuloConMarcaModuloInactivo": 31,
+ "sinModuloQueNoDieron403": [],
+ "trasEncenderStatus": 200
+}
