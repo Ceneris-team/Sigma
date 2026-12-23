@@ -2,6 +2,12 @@
 
 ## Estado y herramientas
 
+### Actualización SS-259
+
+Antes de actualizar el servidor, suspender los despliegues automáticos. Copiar las firmas y documentos operativos a almacenamiento aprobado fuera del checkout, comprobar sus SHA-256 y probar la restauración con la cuenta del servicio. Montar el almacenamiento persistente en la ruta que usa la aplicación. No ejecutar el pull que retira archivos hasta comprobar la lectura desde ese montaje. Si falla, mantener el despliegue anterior y restaurar desde la copia verificada.
+
+Regenerar el inventario previo en el espejo completo con el auditor actualizado. Incluye ahora `main-data-*.sql` y sus copias idénticas. No reutilizar la lista anterior de cinco blobs. La lista privada de candidatos incluye datos, imágenes, documentos y contenedores. Revisar los contenidos y registrar las decisiones fuera de Git antes de incluir rutas adicionales en la purga. No eliminar en bloque las migraciones SQL. El administrador debe coordinar con GitHub el tratamiento de las referencias de PR que no puede reescribir desde el espejo.
+
 La implementación está en `scripts/seguridad/ht12.mjs`. No cambia referencias Git, no elimina archivos operativos y no publica nada. Sus informes detallados contienen metadatos personales y deben permanecer fuera de Git, bajo custodia del responsable de datos. La carpeta `.artifacts/ht12` está ignorada y bloqueada por el pre-commit.
 
 Actualización 03/12/2026: el árbol de HEAD pasa `--arbol`; los cinco blobs de las siete rutas históricas siguen detectándose en las referencias locales y la purga está pendiente. La salida 0 del inventario no certifica eliminación del historial. El workflow y el auditor no ocultan ese incumplimiento. No basta con subir el código o este documento para dar por terminada la HT.
