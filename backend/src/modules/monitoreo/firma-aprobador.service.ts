@@ -1,3 +1,4 @@
+import { filtroPrograma } from '../../common/programa-contexto';
 import { optionalUploadPath } from '../../common/upload-path';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
@@ -75,7 +76,7 @@ export class FirmaAprobadorService {
         .select({ firmaImagenUrl: usuarios.firmaImagenUrl, rolNombre: roles.nombre })
         .from(usuarios)
         .innerJoin(roles, eq(usuarios.rolId, roles.id))
-        .where(eq(usuarios.id, ultima.usuarioId))
+        .where(and(eq(usuarios.id, ultima.usuarioId), eq(usuarios.activo, true)))
         .limit(1);
       if (!firmante?.firmaImagenUrl) return;
       // El rol puede ser el global o el de una membresía por programa
@@ -84,7 +85,12 @@ export class FirmaAprobadorService {
         .select({ rolNombre: roles.nombre })
         .from(usuarioProgramaRol)
         .innerJoin(roles, eq(usuarioProgramaRol.rolId, roles.id))
-        .where(and(eq(usuarioProgramaRol.usuarioId, ultima.usuarioId), eq(usuarioProgramaRol.activo, true)));
+        .where(and(
+          eq(usuarioProgramaRol.usuarioId, ultima.usuarioId),
+          eq(usuarioProgramaRol.activo, true),
+          filtroPrograma(usuarioProgramaRol.programaId),
+        ));
+      if (!membresias.length) return;
       const rolesFirmante = [firmante.rolNombre, ...membresias.map((m) => m.rolNombre)];
       if (!rolesFirmante.some((r) => rolesPermitidos.includes(r))) return;
 

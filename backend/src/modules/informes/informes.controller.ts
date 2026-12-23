@@ -1,3 +1,4 @@
+import { LecturaFicha } from '../upload/lectura-ficha.decorator';
 import { IdentidadService } from '../identidad/identidad.service';
 import {
   Controller,
@@ -58,7 +59,7 @@ export class InformesController {
   /* ── GENERAR informe PDF ────────────────────────────────────────────── */
 
   @Post('generar')
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   @HttpCode(HttpStatus.CREATED)
   async generar(@Body() dto: GenerarInformeDto, @Request() req: any) {
     const usuarioId = req.user.sub as string;
@@ -69,7 +70,7 @@ export class InformesController {
   /* ── PREVISUALIZAR informe PDF (borrador) ───────────────────────────── */
 
   @Post('previsualizar')
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   @HttpCode(HttpStatus.OK)
   async previsualizar(@Body() dto: PrevisualizarInformeDto, @Request() req: any, @Res() res: Response) {
     const usuarioNombre = req.user.email as string;
@@ -92,7 +93,7 @@ export class InformesController {
   /* ── DESCARGAR versión PDF ──────────────────────────────────────────── */
 
   @Get('version/:versionId/descargar')
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async descargar(@Param('versionId', ParseUUIDPipe) versionId: string, @Res() res: Response) {
     const { buffer, fileName, contentType } = await this.informesService.descargarVersion(versionId);
 
