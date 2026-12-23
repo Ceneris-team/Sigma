@@ -18,7 +18,7 @@ import { comoPlataforma } from '../../../db/contexto-rls';
 import { revisarCadencia } from '../calidad-medicion';
 import { iso } from '../analisis-datos-valores';
 import type { ProgramaPeticion } from '../programa-peticion';
-import { DetectoresImportacion } from './detectores-importacion';
+import { claveDeSerie, DetectoresImportacion } from './detectores-importacion';
 import type { ResultadoParseo } from './parsers/analisis-datos-parser';
 import { hashLectura, serieDetector } from './parsers/analisis-datos-parseo-comun';
 import {
@@ -58,8 +58,13 @@ interface ArchivoDelLote {
 }
 
 /** Tipo y equipos de un archivo leído, para exigir el juego completo por equipo. */
-function obligatoriosDe(r: ResultadoParseo) {
-  return { tipo: r.tipo, equipos: equipos(r.filas) };
+function obligatoriosDe(r: ResultadoParseo, series = new Map<string, string>()) {
+  const identificadas = equipos(r.filas).map((serie) => {
+    const clave = claveDeSerie(serie);
+    if (!series.has(clave)) series.set(clave, serie);
+    return series.get(clave)!;
+  });
+  return { tipo: r.tipo, equipos: [...new Set(identificadas)] };
 }
 
 /** Al arrancar no hay petición: lo que se haga entonces no puede pedir espacio. */
@@ -301,8 +306,9 @@ export class ImportacionGasesService implements OnApplicationBootstrap {
         });
       }
     }
+    const series = new Map<string, string>();
     const faltan = mensajeFaltantes(
-      leidos.flatMap((l) => (l.leido ? [obligatoriosDe(l.leido)] : [])),
+      leidos.flatMap((l) => (l.leido ? [obligatoriosDe(l.leido, series)] : [])),
     );
     if (faltan) {
       const ilegibles = leidos.filter((l) => l.error);
@@ -351,9 +357,9 @@ export class ImportacionGasesService implements OnApplicationBootstrap {
       if (!a.leido) return;
       const asignaciones = plan.filter((p) => p.indice === indice);
       const serieAsignada = (equipo: string) => {
-        const serie = serieDetector(equipo);
+        const serie = claveDeSerie(serieDetector(equipo));
         const asignacion = asignaciones.find(
-          (p) => p.anterior === null || p.anterior === serie,
+          (p) => p.anterior === null || claveDeSerie(p.anterior) === serie,
         );
         if (!asignacion)
           throw new BadRequestException(

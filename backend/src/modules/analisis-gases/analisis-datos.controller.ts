@@ -50,6 +50,10 @@ const MAX_XLSX_BYTES = 25 * 1024 * 1024;
 const MAX_ARCHIVOS_LOTE = 12;
 
 /** Conserva el acceso de los revisores y permite delegar solo estas lecturas. */
+const RequiereImportarGases = () => RequierePermiso('campo', 'gases_importar', {
+  modulo: 'campo', accion: 'fichas_revisar',
+});
+
 const RequiereConsultaGases = () => RequierePermiso('campo', 'gases_consultar', {
   modulo: 'campo', accion: 'fichas_revisar',
 });
@@ -376,6 +380,7 @@ export class AnalisisDatosController {
   }
 
   @Post('revisar-detectores')
+  @RequiereImportarGases()
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, {
@@ -405,6 +410,7 @@ export class AnalisisDatosController {
    * cinco avisos seguidos con el mismo hallazgo.
    */
   @Post('importar-lote')
+  @RequiereImportarGases()
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(
     FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, {

@@ -24,7 +24,7 @@ import {
   IconRefresh,
 } from "@tabler/icons-react";
 import { rutaEspacio } from "@/lib/rutas-espacio";
-import { useSoloConsultaGases } from "@/modules/monitoreo/AccesoAnalisisDatos";
+import { usePuedeImportarGases, useSoloConsultaGases } from "@/modules/monitoreo/AccesoAnalisisDatos";
 import { PlantillaError } from "@/components/fichas-plantilla/PlantillaPanelUi";
 import { useModuloGases } from "./ModuloGases";
 import { BarraFiltros } from "./BarraFiltros";
@@ -73,6 +73,7 @@ export function MarcoGases({ children }: { children: ReactNode }) {
   const activa = pantallaDeRuta(pathname);
   const m = useModuloGases();
   const soloConsulta = useSoloConsultaGases();
+  const puedeImportar = usePuedeImportarGases();
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   const [asistenteAbierto, setAsistenteAbierto] = useState(false);
 
@@ -92,7 +93,7 @@ export function MarcoGases({ children }: { children: ReactNode }) {
   // contenido le deja sitio solo cuando está abierto y se ve (en el Panel).
   const asistenteVisible = !soloConsulta && hayDatos && activa === "panel";
   const pantallas = soloConsulta
-    ? PANTALLAS_GASES.filter((p) => p.id === "panel" || p.id === "jornadas")
+    ? PANTALLAS_GASES.filter((p) => p.id === "panel" || p.id === "jornadas" || (puedeImportar && p.id === "importar"))
     : PANTALLAS_GASES;
 
   return (
