@@ -12,6 +12,7 @@ const pantallas = [
   ["Configuración", "/configuracion"],
 ];
 const nombreArchivo = "crowcon-ss16.csv";
+const detector = { id: "00000000-0000-4000-8000-000000000016", numeroSerie: "SS16-CROWCON", marca: "Crowcon", activo: true };
 const cobertura = { origen: "crowcon", cubierto: ["lecturas"], falta: [], jornadasIncompletas: [] };
 const importacion = {
   id: "ss16-1",
@@ -43,12 +44,19 @@ async function simularApiGases(page) {
         json = { modelos: [], activo: null, llamadasPorPregunta: 0 };
         break;
       case "/revisar-detectores":
-        json = { pendientes: [], catalogo: [] };
+        json = {
+          pendientes: [{ clave: "archivo:0", origen: "crowcon", numeroSerie: null, archivos: [nombreArchivo] }],
+          catalogo: [detector],
+        };
         break;
       case "/importar-lote": {
         const datos = peticion.postData() ?? "";
         if (peticion.method() !== "POST" || !datos.includes(`filename="${nombreArchivo}"`)) {
           await route.fulfill({ status: 400, json: { message: "Falta el CSV de prueba" } });
+          return;
+        }
+        if (!datos.includes(detector.id)) {
+          await route.fulfill({ status: 400, json: { message: "Falta el detector elegido" } });
           return;
         }
         if (/name="previsualizar"\r?\n\r?\ntrue/.test(datos)) {
@@ -86,7 +94,7 @@ export async function probarNavegacionGases({ caso, sesion, output }) {
     }
   });
 
-  await comprobar("CA1 · las cinco rutas del boceto abren desde sus pestañas y por URL", async (page, ir) => {
+  await comprobar("CA1 · las cinco rutas abren desde sus pestañas y por URL", async (page, ir) => {
     await ir(base);
     const nav = page.getByRole("navigation", { name: navegacion });
     await nav.waitFor();
@@ -112,7 +120,13 @@ export async function probarNavegacionGases({ caso, sesion, output }) {
       mimeType: "text/csv",
       buffer: Buffer.from("Time,CO\n2026-11-24 08:00,0.1\n2026-11-24 08:01,0.2\n"),
     });
-    await page.getByRole("button", { name: "Importar lote", exact: true }).click();
+    const importar = page.getByRole("button", { name: "Importar lote", exact: true });
+    await importar.click();
+    const selector = page.getByRole("combobox", { name: "Detector del catálogo", exact: true });
+    await selector.waitFor();
+    assert.equal(await selector.evaluate(campo => campo.labels[0]?.textContent.trim()), "Detector del catálogo");
+    await selector.selectOption(detector.id);
+    await importar.click();
     await page.getByText(/2 lecturas nuevas de 2 filas/).waitFor();
     await page.getByText("Los exports importados cubren todo lo que la plataforma sabe leer.").waitFor();
     await page.screenshot({ path: path.join(carpeta, "importar-lote.png"), fullPage: true });

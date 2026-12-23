@@ -51,6 +51,7 @@ import {
   type Ventana,
 } from "./grafico";
 import { useModuloGases } from "./ModuloGases";
+import { usePuedeImportarGases, useSoloConsultaGases } from "@/modules/monitoreo/AccesoAnalisisDatos";
 
 /**
  * "Análisis de gases" · Panel (HU-06): cómo salió cada jornada (HU-08) y el
@@ -89,6 +90,8 @@ export default function PanelGasesPage() {
   const parametros = useSearchParams();
   const { theme } = useTheme();
   const m = useModuloGases();
+  const soloConsulta = useSoloConsultaGases();
+  const puedeImportar = usePuedeImportarGases();
   const { serie, serieGrafico, serieVigente, equipo, gas, desde, hasta, escala } =
     m;
 
@@ -186,13 +189,13 @@ export default function PanelGasesPage() {
       <PlantillaVacio>
         <span className="flex flex-col items-center gap-3">
           Aún no hay lecturas importadas en este espacio.
-          <Link
+          {(!soloConsulta || puedeImportar) && <Link
             className={btnPrimario}
             href={rutaEspacio(codigo, "/analisis-datos/importar")}
           >
             <IconFileImport size={16} />
             Importar archivos de detectores
-          </Link>
+          </Link>}
         </span>
       </PlantillaVacio>
     );
@@ -232,7 +235,9 @@ export default function PanelGasesPage() {
       {/* Destino de «abrir jornada» desde el veredicto (HU-08). */}
       <div id="detalle-jornada" className="-mb-6 scroll-mt-4" />
 
-      {serie?.equipo === equipo && <AvisoDetector detector={serie.detector} />}
+      {serie?.equipo === equipo && (
+        <AvisoDetector detector={serie.detector} mostrarCatalogo={!soloConsulta} />
+      )}
 
       {m.gasesDelEquipo.length > 1 && <ResumenGases estados={m.estadosGas} />}
 

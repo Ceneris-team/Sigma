@@ -49,6 +49,15 @@ const MAX_XLSX_BYTES = 25 * 1024 * 1024;
 /** Blackline suelta cinco exports por jornada; el margen cubre subir dos turnos. */
 const MAX_ARCHIVOS_LOTE = 12;
 
+/** Conserva el acceso de los revisores y permite delegar solo estas lecturas. */
+const RequiereImportarGases = () => RequierePermiso('campo', 'gases_importar', {
+  modulo: 'campo', accion: 'fichas_revisar',
+});
+
+const RequiereConsultaGases = () => RequierePermiso('campo', 'gases_consultar', {
+  modulo: 'campo', accion: 'fichas_revisar',
+});
+
 /**
  * "Análisis de datos" (proyecto Minsur): importación del export de Blackline y
  * series horarias de concentración por equipo y gas. Todo el análisis se
@@ -115,6 +124,7 @@ export class AnalisisDatosController {
 
   /** Importaciones, series (equipo + gas) disponibles y umbrales del espacio. */
   @Get('resumen')
+  @RequiereConsultaGases()
   resumen() {
     return this.analisisDatosService.resumen();
   }
@@ -125,6 +135,7 @@ export class AnalisisDatosController {
    * La jornada no se pide: sale de lo que midió el detector.
    */
   @Get('serie')
+  @RequiereConsultaGases()
   serie(
     @Query('equipo') equipo: string | undefined,
     @Query('gas') gas: string | undefined,
@@ -173,6 +184,7 @@ export class AnalisisDatosController {
 
   /** HT-06: resumen de lecturas reales por día o turno del espacio actual. */
   @Get('jornadas/agrupadas')
+  @RequiereConsultaGases()
   jornadasAgrupadas(
     @Query('desde') desde: string,
     @Query('hasta') hasta: string,
@@ -203,6 +215,7 @@ export class AnalisisDatosController {
 
   /** HU-08: conformidad por equipo y día; sin fechas, último mes con lecturas. */
   @Get('jornadas')
+  @RequiereConsultaGases()
   jornadas(
     @Query('desde') desde: string | undefined,
     @Query('hasta') hasta: string | undefined,
@@ -227,6 +240,7 @@ export class AnalisisDatosController {
    * y fin, acompañante, evacuación) y los cruces de alarma que lo obligan.
    */
   @Get('seguridad')
+  @RequiereConsultaGases()
   seguridad(
     @Query('equipo') equipo: string | undefined,
     @Query('desde') desde: string | undefined,
@@ -246,6 +260,7 @@ export class AnalisisDatosController {
    * vigentes de cada gas.
    */
   @Get('alarmas')
+  @RequiereConsultaGases()
   alarmasRango(
     @Query('equipo') equipo: string | undefined,
     @Query('desde') desde: string | undefined,
@@ -365,6 +380,7 @@ export class AnalisisDatosController {
   }
 
   @Post('revisar-detectores')
+  @RequiereImportarGases()
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, {
@@ -394,6 +410,7 @@ export class AnalisisDatosController {
    * cinco avisos seguidos con el mismo hallazgo.
    */
   @Post('importar-lote')
+  @RequiereImportarGases()
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(
     FilesInterceptor('archivos', MAX_ARCHIVOS_LOTE, {
@@ -439,6 +456,7 @@ export class AnalisisDatosController {
 
   /** Estado rápido de cada gas de un equipo: horas con datos y horas fuera de límite. */
   @Get('estado-gases')
+  @RequiereConsultaGases()
   estadoGases(
     @Query('equipo') equipo: string | undefined,
     @Query('desde') desde: string | undefined,
@@ -454,6 +472,7 @@ export class AnalisisDatosController {
 
   /** Qué aportes cubre lo ya importado y cuáles faltan. */
   @Get('cobertura')
+  @RequiereConsultaGases()
   cobertura() {
     return this.analisisDatosService.cobertura();
   }
