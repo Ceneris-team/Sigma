@@ -1,0 +1,96 @@
+{
+  "sufijo": "53D164",
+  "fecha": "2026-12-23T20:51:32.636Z",
+  "api": "http://127.0.0.1:3001",
+  "front": "http://localhost:3002",
+  "resultados": [
+    {
+      "cp": "CP-408",
+      "que": "API · el monitorista revisa e importa un lote identificado",
+      "esperado": "200 · 201 · 31 lecturas en su detector",
+      "obtenido": "200 · 201 · {\"SS21-53D164-OK\":31}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "SANITY",
+      "que": "API · solo lectura y sin sesión no importan",
+      "esperado": "403 · 403 · 401",
+      "obtenido": "403 · 403 · 401",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-408",
+      "que": "API · el permiso nuevo no abre configurar, borrar ni desactivar equipos",
+      "esperado": "todo 403 y nada cambia",
+      "obtenido": "{\"umbral\":403,\"seguridad\":403,\"borrarTodo\":403,\"borrarUna\":403,\"desactivar\":403,\"importarSimple\":403} · lecturas={\"SS21-53D164-OK\":31} · AMB activos=2",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-379",
+      "que": "API · el monitorista de A pide escribir en B con X-Programa",
+      "esperado": "B sigue con 0 lecturas",
+      "obtenido": "201 · lecturas en B=0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-382",
+      "que": "API · B82, «B 82», sin guiones y «B-82» del mismo detector",
+      "esperado": "4×201, 1 equipo y 31 lecturas en una serie",
+      "obtenido": "201,201,201,201 · equipos=1 · {\"SS21-53D164-B82\":31}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-404",
+      "que": "API · desactivar el original con historial y reimportar los mismos archivos",
+      "esperado": "31 lecturas en una sola serie",
+      "obtenido": "200 · 201 · {\"SS21-53D164-HIS\":31}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-464",
+      "que": "API · los dos duplicados con lecturas previas; se desactiva uno y se reimporta su mismo archivo",
+      "esperado": "62 lecturas, sin repetir",
+      "obtenido": "201/201/200/201 · antes={\"SS21-53D164-L EG\":31,\"SS21-53D164-LEG\":31} · después={\"SS21-53D164-L EG\":62,\"SS21-53D164-LEG\":31}",
+      "resultado": "Fallido"
+    },
+    {
+      "cp": "CP-408",
+      "que": "Pantalla · el monitorista llega a Importar desde el módulo",
+      "esperado": "hay un enlace a Importar",
+      "obtenido": "[\"…\",\"…?equipo=SS21-53D164-L+EG&gas=SO2\",\"…/importar?equipo=SS21-53D164-L+EG&gas=SO2\",\"…/jornadas?equipo=SS21-53D164-L+EG&gas=SO2\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-405",
+      "que": "Pantalla · el monitorista ante un detector ambiguo",
+      "esperado": "ve los duplicados y a quién pedirlo; sin botón; importar bloqueado",
+      "obtenido": "habilitado=false · «Blackline · SS21-53D164-AMB / _tmp_QA-53D164-a-STEL.xlsx, _tmp_QA-53D164-a-Device Log.xlsx, _tmp_QA-53D164-a-Device Report.xlsx / Hay varios detectores activos con la misma serie. Revisa cuál corresponde y desactiva el duplicado. La importación permanece bloqueada hasta que quede uno solo activo compatible. / Desactivar conserva el equipo, sus lecturas y su historial. No cambia el identificador del archivo. / Serie: SS21-53D164-AMB · Blackline · QA · Activo / Identificador: a045a290-4d39-44ee-862c-e78bb2a8c648 / Serie: ss21-53d164-amb · Blackline · QA · Activo / Identificador: 831204d7-4168-4e84-9b88-a58c78839b06 / Necesitas el permiso para editar equipos. Solicita a un usuario autorizado que resuelva estos duplicados desde esta misma pantalla. / Volver a revisar»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-408",
+      "que": "Pantalla · el monitorista identifica un detector nuevo e importa",
+      "esperado": "31 lecturas en NEW y 1 equipo; sin errores del API",
+      "obtenido": "{\"SS21-53D164-NEW\":31} · equipos=1 · errores=[]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "UX",
+      "que": "Pantalla · 390 px",
+      "esperado": "sin desplazamiento horizontal y contenido a todo el ancho",
+      "obtenido": "desborde=0px · contenido=390px",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos de la corrida",
+      "esperado": "0/0/0",
+      "obtenido": "{\"p\":0,\"e\":0,\"u\":0}",
+      "resultado": "Aprobado"
+    }
+  ],
+  "textos": {
+    "monitorista_ambiguo": "Blackline · SS21-53D164-AMB / _tmp_QA-53D164-a-STEL.xlsx, _tmp_QA-53D164-a-Device Log.xlsx, _tmp_QA-53D164-a-Device Report.xlsx / Hay varios detectores activos con la misma serie. Revisa cuál corresponde y desactiva el duplicado. La importación permanece bloqueada hasta que quede uno solo activo compatible. / Desactivar conserva el equipo, sus lecturas y su historial. No cambia el identificador del archivo. / Serie: SS21-53D164-AMB · Blackline · QA · Activo / Identificador: a045a290-4d39-44ee-862c-e78bb2a8c648 / Serie: ss21-53d164-amb · Blackline · QA · Activo / Identificador: 831204d7-4168-4e84-9b88-a58c78839b06 / Necesitas el permiso para editar equipos. Solicita a un usuario autorizado que resuelva estos duplicados desde esta misma pantalla. / Volver a revisar",
+    "monitorista_importado": "Análisis de gases / Lecturas de detectores Blackline, Crowcon y Hanwei, hora a hora. / Actualizar / Ayuda y glosario / Panel / Importar / Jornadas / Importar archivos de detectores / 1 / Marca / 2 / Archivos / Resultado del lote / Cobertura / 1 · Marca del detector / ¿De qué marca es el detector? / Blackline / .xlsx / 5 archivos por jornada: 3 obligatorios y 2 opcionales. / Crowcon / .csv / Un archivo por equipo. / Hanwei / .xls,.xlsx / Un archivo por equipo. / Importar lote / 3 · RESULTADO DEL LOTE / _tmp_QA-53D164-n-STEL.xlsx · Export con Sensor Reading — 31 lecturas nuevas de 31 filas. / _tmp_QA-53D164-n-Device Log.xlsx · Device Log — sin lecturas nuevas. / _tmp_QA-53D164-n-Device Report.xlsx · Device Report — sin lecturas nuevas. / 4 · COBERTURA DE EXPORTS / Qué equipos tienen todos sus archivos. Uno incompleto deja huecos en el gráfico. / Falta un aporte por importar. / Lecturas / Eventos del detector / Promedio de 15 minutos (STEL) y promedio de la jornada (TWA) por lectura / Límites del equipo — No se puede comparar el límite configurado en la plataforma con el que trae el detector. / Formatos aceptados"
+  }
+}

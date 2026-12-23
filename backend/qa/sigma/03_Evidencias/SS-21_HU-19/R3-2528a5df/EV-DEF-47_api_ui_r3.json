@@ -1,0 +1,86 @@
+{
+  "sufijo": "E65037",
+  "fecha": "2026-12-23T20:56:24.620Z",
+  "api": "http://127.0.0.1:3001",
+  "front": "http://localhost:3002",
+  "resultados": [
+    {
+      "cp": "SEG",
+      "que": "API · desactivar sin derecho: sesión, rol, otro espacio, módulo apagado, UUID inválido y equipo sin duplicado",
+      "esperado": "401 · 403 · 403 · 404 · 403 · 400 · 409 y nada cambia",
+      "obtenido": "{\"sinSesion\":401,\"supervisor\":403,\"monitorista\":403,\"adminDeB\":404,\"moduloApagado\":403,\"uuidInvalido\":400,\"unicoActivo\":409} · activos=[2,2,1]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CONC",
+      "que": "API · 10 pares, dos bajas simultáneas en cada uno",
+      "esperado": "siempre 200/409 y queda 1 activo",
+      "obtenido": "[\"200/409·1\",\"200/409·1\",\"200/409·1\",\"200/409·1\",\"200/409·1\",\"200/409·1\",\"200/409·1\",\"200/409·1\",\"200/409·1\",\"200/409·1\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-376",
+      "que": "Base · baja del equipo con historial",
+      "esperado": "lecturas idénticas y auditoría con autor y antes/después",
+      "obtenido": "import=201 baja=200 · 31→31 lecturas, misma huella=true · auditoría=gas_detector.desactivar_duplicado autor correcto=true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-404",
+      "que": "API · tras la baja del original, reimportar los MISMOS archivos",
+      "esperado": "no duplica: 31 lecturas en un solo detector",
+      "obtenido": "201 · {\"SS21-E65037-HIS\":31} · equipo activo restante=\"ss21-e65037-his \"",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-376",
+      "que": "Pantalla · supervisor (importa, sin equipos:editar)",
+      "esperado": "ve los 2 duplicados y a quién pedirlo; sin botón; importar bloqueado",
+      "obtenido": "botones=0 · importar habilitado=false · «Blackline · SS21-E65037-AMB / _tmp_QA-E65037-STEL.xlsx, _tmp_QA-E65037-Device Log.xlsx, _tmp_QA-E65037-Device Report.xlsx / Hay varios detectores activos con la misma serie. Revisa cuál corresponde y desactiva el duplicado. La importación permanece bloqueada hasta que quede uno solo activo compatible. / Desactivar conserva el equipo, sus lecturas y su historial. No cambia el identificador del archivo. / Serie: SS21-E65037-AMB · Blackline · QA · Activo / Identificador: cf1888bb-5719-4bdc-aa7d-3f630ca23b65 / Serie: ss21-e65037-amb · Blackline · QA · Activo / Identificador: 1c77ee39-a2b2-4f57-98dc-f6c98fc4697e / Necesitas el permiso para editar equipos. Solicita a un usuario autorizado que resuelva estos duplicados desde esta misma pantalla. / Volver a revisar»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-376",
+      "que": "Pantalla · administrador ve los duplicados en Importar",
+      "esperado": "2 equipos con serie, marca, modelo y estado, y un botón en cada uno",
+      "obtenido": "botones=2 · «Blackline · SS21-E65037-AMB / _tmp_QA-E65037-STEL.xlsx, _tmp_QA-E65037-Device Log.xlsx, _tmp_QA-E65037-Device Report.xlsx / Hay varios detectores activos con la misma serie. Revisa cuál corresponde y desactiva el duplicado. La importación permanece bloqueada hasta que quede uno solo activo compatible. / Desactivar conserva el equipo, sus lecturas y su historial. No cambia el identificador del archivo. / Serie: SS21-E65037-AMB · Blackline · QA · Activo / Identificador: cf1888bb-5719-4bdc-aa7d-3f630ca23b65 / Desactivar este duplicado / Serie: ss21-e65037-amb · Blackline · QA · Activo / Identificador: 1c77ee39-a2b2-4f57-98dc-f6c98fc4697e / Desactivar este duplicado / Volver a revisar»",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-376",
+      "que": "Pantalla · «Desactivar este duplicado»",
+      "esperado": "queda 1 activo, los archivos siguen y solo falta confirmar NEW",
+      "obtenido": "activos=1 · pendientes=[\"Blackline · SS21-E65037-NEW\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-376",
+      "que": "Base · importación terminada desde la misma pantalla",
+      "esperado": "31 lecturas en OK, NEW y AMB",
+      "obtenido": "{\"SS21-E65037-AMB\":31,\"SS21-E65037-NEW\":31,\"SS21-E65037-OK\":31}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "UX",
+      "que": "Pantalla · 390 px",
+      "esperado": "sin desplazamiento horizontal",
+      "obtenido": "0px",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos de la corrida",
+      "esperado": "0/0/0",
+      "obtenido": "{\"p\":0,\"e\":0,\"u\":0}",
+      "resultado": "Aprobado"
+    }
+  ],
+  "textos": {
+    "supervisor": "Blackline · SS21-E65037-AMB / _tmp_QA-E65037-STEL.xlsx, _tmp_QA-E65037-Device Log.xlsx, _tmp_QA-E65037-Device Report.xlsx / Hay varios detectores activos con la misma serie. Revisa cuál corresponde y desactiva el duplicado. La importación permanece bloqueada hasta que quede uno solo activo compatible. / Desactivar conserva el equipo, sus lecturas y su historial. No cambia el identificador del archivo. / Serie: SS21-E65037-AMB · Blackline · QA · Activo / Identificador: cf1888bb-5719-4bdc-aa7d-3f630ca23b65 / Serie: ss21-e65037-amb · Blackline · QA · Activo / Identificador: 1c77ee39-a2b2-4f57-98dc-f6c98fc4697e / Necesitas el permiso para editar equipos. Solicita a un usuario autorizado que resuelva estos duplicados desde esta misma pantalla. / Volver a revisar",
+    "admin": "Blackline · SS21-E65037-AMB / _tmp_QA-E65037-STEL.xlsx, _tmp_QA-E65037-Device Log.xlsx, _tmp_QA-E65037-Device Report.xlsx / Hay varios detectores activos con la misma serie. Revisa cuál corresponde y desactiva el duplicado. La importación permanece bloqueada hasta que quede uno solo activo compatible. / Desactivar conserva el equipo, sus lecturas y su historial. No cambia el identificador del archivo. / Serie: SS21-E65037-AMB · Blackline · QA · Activo / Identificador: cf1888bb-5719-4bdc-aa7d-3f630ca23b65 / Desactivar este duplicado / Serie: ss21-e65037-amb · Blackline · QA · Activo / Identificador: 1c77ee39-a2b2-4f57-98dc-f6c98fc4697e / Desactivar este duplicado / Volver a revisar",
+    "usabilidad": {
+      "confirmacionAntesDeDesactivar": false,
+      "casillaNewSigueMarcada": false
+    }
+  }
+}

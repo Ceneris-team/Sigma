@@ -166,22 +166,19 @@ describeSql('SS-21 / HU-19 · QA ronda 2 · duplicados (PostgreSQL)', () => {
     });
   });
 
-  // En verde mientras el defecto siga (marco §6). Al corregirse pasa a rojo y se quita `.failing`.
-  it.failing(
-    'CP-404 · DEF-52 · tras desactivar el equipo que ya tenía lecturas, reimportar el mismo archivo no las duplica con otra serie',
-    async () => {
-      await escenario(async ({ s, usuario, equipo, lecturas }) => {
-        const original = await equipo('QA-HIS');
-        await s.importarLote(hanwei('QA-HIS'), usuario);
-        expect(await lecturas()).toEqual({ 'QA-HIS': 2 });
-        await equipo('qa-his ');
-        await s.desactivarDetectorDuplicado(original, usuario);
-        expect(await lecturas()).toEqual({ 'QA-HIS': 2 });
-        await s.importarLote(hanwei('QA-HIS'), usuario);
-        const despues = await lecturas();
-        console.log('Historial tras reimportar:', JSON.stringify(despues));
-        expect(Object.values(despues).reduce((a, b) => a + b, 0)).toBe(2);
-      });
-    },
-  );
+  // DEF-52: corregido en bc39dbe1; desde la ronda 3 es una prueba normal.
+  it('CP-404 · DEF-52 · tras desactivar el equipo que ya tenía lecturas, reimportar el mismo archivo no las duplica con otra serie', async () => {
+    await escenario(async ({ s, usuario, equipo, lecturas }) => {
+      const original = await equipo('QA-HIS');
+      await s.importarLote(hanwei('QA-HIS'), usuario);
+      expect(await lecturas()).toEqual({ 'QA-HIS': 2 });
+      await equipo('qa-his ');
+      await s.desactivarDetectorDuplicado(original, usuario);
+      expect(await lecturas()).toEqual({ 'QA-HIS': 2 });
+      await s.importarLote(hanwei('QA-HIS'), usuario);
+      const despues = await lecturas();
+      console.log('Historial tras reimportar:', JSON.stringify(despues));
+      expect(Object.values(despues).reduce((a, b) => a + b, 0)).toBe(2);
+    });
+  });
 });

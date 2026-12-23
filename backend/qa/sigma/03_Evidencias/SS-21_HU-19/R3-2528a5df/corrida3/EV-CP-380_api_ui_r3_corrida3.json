@@ -1,0 +1,173 @@
+{
+  "sufijo": "317C03",
+  "fecha": "2026-12-23T21:11:37.990Z",
+  "api": "http://127.0.0.1:3001",
+  "front": "http://localhost:3002",
+  "resultados": [
+    {
+      "cp": "CP-408",
+      "que": "API · el monitorista (actor de la HU) revisa los detectores de su lote",
+      "esperado": "puede revisar e importar (actor de la HU)",
+      "obtenido": "[200,null]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-380",
+      "que": "API · revisar-detectores con OK + NEW + AMB (administrador A)",
+      "esperado": "OK identificado; NEW pendiente sin motivo; AMB pendiente con motivo «ambiguo»",
+      "obtenido": "200 · [[\"SS21-317C03-NEW\",\"-\"],[\"SS21-317C03-AMB\",\"ambiguo\"]]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-376",
+      "que": "API · importar-lote con la ambigüedad sin resolver (con y sin alta explícita)",
+      "esperado": "409 y nada guardado; con alta explícita 409 DETECTOR_AMBIGUO",
+      "obtenido": "{\"sinElegir\":[409,\"DETECTOR_NO_REGISTRADO\"],\"conAlta\":[409,\"DETECTOR_AMBIGUO\",\"Hay varios detectores activos con la serie SS21-317C03-AMB. Corrige las series duplicadas en el catálogo y vuelve a revisar los archivos.\"]} · lecturas A={}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-379",
+      "que": "API · administrador A usa el UUID del detector de B y lista su catálogo",
+      "esperado": "400 «este espacio» y el catálogo de A no trae la serie de B",
+      "obtenido": "{\"importarConEquipoDeB\":[400,\"El detector seleccionado no está disponible en el catálogo de este espacio.\"],\"catalogoA\":[\"SS21-317C03-AMB\",\"ss21-317c03-amb \",\"SS21-317C03-CW\",\"SS21-317C03-OK\"]}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-380",
+      "que": "Pantalla · Identifica los detectores (Blackline OK + NEW + AMB)",
+      "esperado": "título «Identifica los detectores»; AMB con alerta y sin casilla; NEW con casilla; OK no aparece",
+      "obtenido": "título «Identifica los detectores» · alerta AMB «Hay varios detectores activos con la misma serie. Revisa cuál corresponde y desactiva el duplicado. La importación permanece bloqueada hasta que quede uno solo activo compatible.» · casillas AMB=0 · casilla NEW=1 · OK listado=0",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-380",
+      "que": "Pantalla · marcar el alta de NEW con AMB sin resolver",
+      "esperado": "«Importar lote» deshabilitado (la ambigüedad no se resuelve desde aquí)",
+      "obtenido": "habilitado=false",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-376",
+      "que": "Pantalla · tras desactivar el duplicado y volver a revisar",
+      "esperado": "solo queda NEW por confirmar",
+      "obtenido": "[\"Blackline · SS21-317C03-NEW\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-373",
+      "que": "Base · lecturas del lote Blackline por detector tras importar desde la pantalla",
+      "esperado": "31 lecturas para cada una: SS21-317C03-OK, SS21-317C03-NEW y SS21-317C03-AMB (la serie activa)",
+      "obtenido": "{\"lecturas\":{\"SS21-317C03-AMB\":31,\"SS21-317C03-NEW\":31,\"SS21-317C03-OK\":31},\"equipos\":[\"SS21-317C03-AMB\",\"SS21-317C03-CW\",\"SS21-317C03-NEW\",\"SS21-317C03-OK\",\"ss21-317c03-amb  (inactivo)\"]}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-380",
+      "que": "Pantalla · Crowcon sin serie",
+      "esperado": "pide elegir; opciones de A (CW) y «Registrar…»; sin la serie de B ni de otra marca; botón deshabilitado sin elegir",
+      "obtenido": "título «Identifica los detectores» · opciones=[\"Selecciona un detector\",\"SS21-317C03-CW · QA\",\"Registrar detector por su serie…\"] · deshabilitado=true",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-379",
+      "que": "Pantalla · el selector de A no ofrece el detector de B",
+      "esperado": "sin SS21-317C03-ISO",
+      "obtenido": "[\"Selecciona un detector\",\"SS21-317C03-CW · QA\",\"Registrar detector por su serie…\"]",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "CP-375",
+      "que": "Base · el CSV sin serie queda asociado al detector elegido, no al nombre del archivo",
+      "esperado": "31 lecturas en SS21-317C03-CW; ninguna con el nombre del CSV",
+      "obtenido": "{\"SS21-317C03-AMB\":31,\"SS21-317C03-CW\":31,\"SS21-317C03-NEW\":31,\"SS21-317C03-OK\":31}",
+      "resultado": "Aprobado"
+    },
+    {
+      "cp": "limpieza",
+      "que": "no quedan datos de la corrida",
+      "esperado": "0/0/0",
+      "obtenido": "{\"programas\":0,\"usuarios\":0,\"equipos\":0}",
+      "resultado": "Aprobado"
+    }
+  ],
+  "datosApi": {
+    "monitorista": [
+      200,
+      null
+    ],
+    "revisar_blackline": {
+      "status": 200,
+      "pendientes": [
+        {
+          "clave": "blackline:SS21-317C03-NEW",
+          "origen": "blackline",
+          "numeroSerie": "SS21-317C03-NEW",
+          "archivos": [
+            "QA-SS21-STEL.xlsx",
+            "QA-SS21-Device Log.xlsx",
+            "QA-SS21-Device Report.xlsx"
+          ]
+        },
+        {
+          "clave": "blackline:SS21-317C03-AMB",
+          "origen": "blackline",
+          "numeroSerie": "SS21-317C03-AMB",
+          "archivos": [
+            "QA-SS21-STEL.xlsx",
+            "QA-SS21-Device Log.xlsx",
+            "QA-SS21-Device Report.xlsx"
+          ],
+          "motivo": "ambiguo"
+        }
+      ],
+      "catalogo": [
+        "SS21-317C03-AMB",
+        "ss21-317c03-amb ",
+        "SS21-317C03-CW",
+        "SS21-317C03-OK"
+      ]
+    },
+    "importar_bloqueado": {
+      "sinElegir": [
+        409,
+        "DETECTOR_NO_REGISTRADO"
+      ],
+      "conAlta": [
+        409,
+        "DETECTOR_AMBIGUO",
+        "Hay varios detectores activos con la serie SS21-317C03-AMB. Corrige las series duplicadas en el catálogo y vuelve a revisar los archivos."
+      ]
+    },
+    "aislamiento": {
+      "importarConEquipoDeB": [
+        400,
+        "El detector seleccionado no está disponible en el catálogo de este espacio."
+      ],
+      "catalogoA": [
+        "SS21-317C03-AMB",
+        "ss21-317c03-amb ",
+        "SS21-317C03-CW",
+        "SS21-317C03-OK"
+      ]
+    },
+    "blackline_guardado": {
+      "lecturas": {
+        "SS21-317C03-AMB": 31,
+        "SS21-317C03-NEW": 31,
+        "SS21-317C03-OK": 31
+      },
+      "equipos": [
+        "SS21-317C03-AMB",
+        "SS21-317C03-CW",
+        "SS21-317C03-NEW",
+        "SS21-317C03-OK",
+        "ss21-317c03-amb  (inactivo)"
+      ]
+    },
+    "crowcon_guardado": {
+      "SS21-317C03-AMB": 31,
+      "SS21-317C03-CW": 31,
+      "SS21-317C03-NEW": 31,
+      "SS21-317C03-OK": 31
+    }
+  }
+}

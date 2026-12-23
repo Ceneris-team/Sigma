@@ -553,7 +553,7 @@ describeSql(
           expect(await contar('equipos', programaId)).toBe(1);
         });
       });
-      it('variantes con espacios internos o guion distinto se tratan como otra serie (comportamiento registrado)', async () => {
+      it('variantes con espacios internos o guion distinto se identifican como el mismo detector (DEF-50 corregido)', async () => {
         await escenario(async ({ s, programaId, equipo }) => {
           await equipo(programaId, 'QA-B82', 'Blackline');
           const variantes = ['QA B82', 'QA-B 82', 'QAB82'];
@@ -566,39 +566,34 @@ describeSql(
             'CP-382 variantes de QA-B82 → pendientes:',
             JSON.stringify(pendientes),
           );
-          expect(Object.values(pendientes)).toEqual([1, 1, 1]);
+          expect(Object.values(pendientes)).toEqual([0, 0, 0]);
         });
       });
-      // DEF-50 (DEF-48 en la ronda 1; ese número ya era de SS-18): en verde mientras el defecto siga (marco §6). Al corregirse pasa a rojo y se quita `.failing`.
-      it.failing(
-        'DEF-50 · una serie Crowcon que solo difiere en espacios o guiones no crea otro detector',
-        async () => {
-          await escenario(
-            async ({ s, programaId, equipo, contar, lecturas }) => {
-              await equipo(programaId, 'QA-B82', 'Crowcon');
-              for (const variante of ['QA B82', 'QAB82'])
-                await s
-                  .importarLote([crowcon(`${variante}.csv`)], null, false, [
-                    {
-                      clave: 'archivo:0',
-                      registrar: true,
-                      numeroSerie: variante,
-                    },
-                  ])
-                  .catch(() => undefined);
-              const series = (await lecturas(programaId)).map((f) => f.equipo);
-              console.log(
-                'DEF-50 equipos tras registrar «QA B82» y «QAB82»:',
-                await contar('equipos', programaId),
-                '· series de las lecturas:',
-                JSON.stringify([...new Set(series)]),
-              );
-              expect(await contar('equipos', programaId)).toBe(1);
-              expect(new Set(series)).toEqual(new Set(['QA-B82']));
-            },
+      // DEF-50 (DEF-48 en la ronda 1): corregido en bc39dbe1; desde la ronda 3 es una prueba normal.
+      it('DEF-50 · una serie Crowcon que solo difiere en espacios o guiones no crea otro detector', async () => {
+        await escenario(async ({ s, programaId, equipo, contar, lecturas }) => {
+          await equipo(programaId, 'QA-B82', 'Crowcon');
+          for (const variante of ['QA B82', 'QAB82'])
+            await s
+              .importarLote([crowcon(`${variante}.csv`)], null, false, [
+                {
+                  clave: 'archivo:0',
+                  registrar: true,
+                  numeroSerie: variante,
+                },
+              ])
+              .catch(() => undefined);
+          const series = (await lecturas(programaId)).map((f) => f.equipo);
+          console.log(
+            'DEF-50 equipos tras registrar «QA B82» y «QAB82»:',
+            await contar('equipos', programaId),
+            '· series de las lecturas:',
+            JSON.stringify([...new Set(series)]),
           );
-        },
-      );
+          expect(await contar('equipos', programaId)).toBe(1);
+          expect(new Set(series)).toEqual(new Set(['QA-B82']));
+        });
+      });
     });
   },
 );
