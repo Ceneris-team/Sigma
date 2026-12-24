@@ -19,7 +19,7 @@ Un timeout es un fallo. Configurar el límite no demuestra que se cumpla.
 | ESLint sin modificar archivos | Errores JS y TS **nuevos** en los archivos del PR, respecto de la rama base; los antiguos no bloquean | Si cambia código |
 | `npm run typecheck` en ambos proyectos | Errores TypeScript | Si cambia código |
 | `npm test` en frontend | Fallos en las pruebas de la web | Si cambia código |
-| `npm run test:ci` en backend | Fallos de Jest con PostgreSQL temporal migrado | Si cambia código |
+| `npm run test:ci` en backend | Fallos de Jest con PostgreSQL temporal migrado | Completa si cambia algo fuera de `frontend/` o en `frontend/public/`; si solo cambia el frontend, las pruebas que leen su código |
 | Compilar backend y frontend | Errores de tipos e imports | Si cambia código |
 | Migrar una base vacía | Migraciones rotas o con número repetido | Si cambia código |
 | Arrancar SIGMA e iniciar sesión (`scripts/ci/smoke.mjs`) | La app no levanta, no llega a la base o no deja entrar | Si cambia código |

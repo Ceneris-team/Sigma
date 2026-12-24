@@ -6,6 +6,7 @@ import {
   CHECK_CI,
   repoGithub,
   esSoloDocumentacion,
+  esSoloFrontend,
   cambiaDependencias,
 } from "./controles.mjs";
 
@@ -65,6 +66,19 @@ test("alcance: Trivy corre solo si cambia un lockfile o sus excepciones", () => 
     assert.equal(cambiaDependencias(["docs/ci.md", f]), true, f);
   assert.equal(cambiaDependencias(["backend/src/main.ts", "backend/package.json"]), false);
   assert.equal(cambiaDependencias(null), true);
+});
+test("alcance: Jest completo del backend salvo en PR de solo frontend", () => {
+  assert.equal(esSoloFrontend(["frontend/app/page.tsx", "docs/ci.md"]), true);
+  for (const f of ["backend/src/main.ts", "frontend/public/images/sigma-logo.png",
+    ".github/workflows/ci.yml", "scripts/ci/smoke.mjs", "docker-compose.yml", "frontend.md.ts"])
+    assert.equal(esSoloFrontend(["frontend/app/page.tsx", f]), false, f);
+  for (const v of [[], null, ["docs/ci.md"]]) assert.equal(esSoloFrontend(v), false);
+});
+test("un PR de solo frontend corre las pruebas del backend que leen su código", () => {
+  const ci = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const paso = (n) => ci.split(/^      - /m).find((p) => p.startsWith(`name: ${n}\n`)) ?? "";
+  assert.match(paso("Pruebas backend sobre PostgreSQL temporal"), /outputs\.backend == 'true'/);
+  assert.match(paso("Pruebas backend que usan el frontend"), /outputs\.backend == 'false'[\s\S]*git grep -l frontend/);
 });
 test("el job del CI se llama igual que el check obligatorio de los rulesets", () => {
   const leer = (r) => readFileSync(new URL(`../../${r}`, import.meta.url), "utf8");
