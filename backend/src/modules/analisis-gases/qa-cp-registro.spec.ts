@@ -239,7 +239,7 @@ async function enJornadaCon<T>(
       const programaId = programa.id;
       // SS-12 / DEF-37: autor real, creado y revertido con la fixture.
       const [rolActor] = await tx.execute(
-        sql`INSERT INTO roles(nombre, etiqueta) VALUES (${`ss12-${randomUUID()}`}, 'Actor SS-12') RETURNING id`,
+        sql`INSERT INTO roles(nombre, etiqueta) VALUES (${`ss12_${randomUUID().slice(0, 8)}`}, 'Actor SS-12') RETURNING id`,
       );
       const [actor] = await tx.execute(
         sql`INSERT INTO usuarios(rol_id, programa_id, nombres, apellidos, email, password_hash) VALUES (${rolActor.id}, ${programaId}, 'Actor', 'SS12', ${`ss12-${randomUUID()}@sigma.test`}, 'inutilizable-prueba') RETURNING id`,

@@ -16,7 +16,7 @@ Un timeout es un fallo. Configurar el límite no demuestra que se cumpla.
 | Dependencias sin vulnerabilidades críticas (Trivy) | Paquetes con fallos CRITICAL | Si cambia un `package-lock.json` o `.trivyignore` |
 | Instalar backend y frontend (`npm ci`) | Dependencias faltantes o lockfile desincronizado | Si cambia código |
 | Contratos de CI y pruebas HT-12 | Regresiones en el pipeline y el control de archivos | Siempre |
-| ESLint sin modificar archivos | Errores JS y TS en backend y frontend respecto del primer padre de la fusión | Si cambia código |
+| ESLint sin modificar archivos | Errores JS y TS **nuevos** en los archivos del PR, respecto de la rama base; los antiguos no bloquean | Si cambia código |
 | `npm run typecheck` en ambos proyectos | Errores TypeScript | Si cambia código |
 | `npm test` en frontend | Fallos en las pruebas de la web | Si cambia código |
 | `npm run test:ci` en backend | Fallos de Jest con PostgreSQL temporal migrado | Si cambia código |

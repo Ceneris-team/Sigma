@@ -1,23 +1,17 @@
-import { execFileSync } from "node:child_process";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
-import { cambiosLint } from "./cambios-lint.mjs";
+// Lint de los archivos que cambia el PR en backend y frontend. Solo bloquean
+// los errores NUEVOS respecto de la rama base: buena parte del backend arrastra
+// errores antiguos y tocar uno de esos archivos no debe dejar el PR en rojo.
+// En un pull_request, HEAD es la fusión del PR y HEAD^1 la punta de la base.
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const archivos = cambiosLint(execFileSync("git", [
-  "diff", "--name-status", "--no-renames", "-z", "HEAD^1", "HEAD",
-], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }));
-
-for (const proyecto of ["backend", "frontend"]) {
-  const cwd = resolve(proyecto);
-  const rutas = archivos.map(c => c.archivo)
-    .filter(r => r.startsWith(proyecto + "/") && /\.[cm]?[jt]sx?$/i.test(r))
-    .map(r => resolve(r));
-  if (!rutas.length) continue;
-  const { ESLint } = createRequire(resolve(cwd, "package.json"))("eslint");
-  // Las rutas de Next incluyen corchetes y paréntesis literales.
-  const eslint = new ESLint({ cwd, globInputPaths: false });
-  const resultados = await eslint.lintFiles(rutas);
-  const formato = await eslint.loadFormatter("stylish");
-  console.log(await formato.format(resultados));
-  if (resultados.some(r => r.errorCount)) process.exitCode = 1;
+const script = fileURLToPath(new URL("../lint-errores-nuevos.mjs", import.meta.url));
+for (const cwd of ["backend", "frontend"]) {
+  console.log(`== ${cwd}`);
+  const { status } = spawnSync(process.execPath, [script, "\\.[cm]?[jt]sx?$"], {
+    cwd,
+    stdio: "inherit",
+    env: { ...process.env, BASE_SHA: "HEAD^1", HEAD_SHA: "HEAD" },
+  });
+  if (status !== 0) process.exitCode = 1;
 }
