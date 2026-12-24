@@ -11,7 +11,8 @@ import { actualizarDetectoresImportados, consultarDetectores, estadoDetector, gu
 import { AnalisisDatosService } from './analisis-datos.service';
 
 dotenv.config({ quiet: true });
-const valido = { serie: 'DET-1', marca: 'Blackline', modelo: 'G7', fechaCalibracion: '2026-01-01', fechaVencimiento: '2027-01-01' };
+// Vencimiento lejano: con una fecha próxima el estado pasa a «por_vencer» y la prueba falla sola.
+const valido = { serie: 'DET-1', marca: 'Blackline', modelo: 'G7', fechaCalibracion: '2026-01-01', fechaVencimiento: '2099-01-01' };
 describe('HU-22 reglas del catálogo', () => {
   it.each([['2026-09-30','vencida'],['2026-10-01','por_vencer'],['2026-10-31','por_vencer'],['2026-11-01','vigente'],[null,'sin_certificado']])('vigencia %s: %s', (fecha,estado) => {
     expect(estadoDetector(fecha,'2026-10-01')).toBe(estado);
@@ -71,7 +72,7 @@ describeBase('HU-22 migración, catálogo e importación en PostgreSQL aislado',
     await expect(guardarDetector(db,programa,{...valido,serie:'OTRA'},d.id)).rejects.toBeInstanceOf(BadRequestException);
     await actualizarDetectoresImportados(db,programa,[{equipo:'det-1',fechaLocal:'2026-08-24T07:00:00',eventos:['Gas bump']}]);
     const [actual] = await consultarDetectores(db,programa);
-    expect(actual).toMatchObject({ marca:'Blackline',modelo:'G7',fechaVencimiento:'2027-01-01',ultimoBump:'2026-08-24T07:00:00' });
+    expect(actual).toMatchObject({ marca:'Blackline',modelo:'G7',fechaVencimiento:'2099-01-01',ultimoBump:'2026-08-24T07:00:00' });
   });
   it('agrupa gases/eventos, no retrocede fechas y no considera fallos o alarmas como bump', async () => {
     await actualizarDetectoresImportados(db,programa,[
