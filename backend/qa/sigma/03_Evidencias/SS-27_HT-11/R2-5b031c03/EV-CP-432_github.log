@@ -1,0 +1,11 @@
+PR 200 · Ceneris-team/Sigma · API pública de GitHub · 24/12/2026 08:59
+  "state": "closed",
+  "merged_at": "2026-12-23T19:42:45Z",
+  "merge_commit_sha": "1e41691d153bc9c43a93695d9bc139abf874625e",
+  "merged": true,
+Revisiones:
+[]
+Checks de 6281e53c:
+      "name": "CI aprobado",
+      "conclusion": "success",
+      "completed_at": "2026-12-23T19:44:31Z",

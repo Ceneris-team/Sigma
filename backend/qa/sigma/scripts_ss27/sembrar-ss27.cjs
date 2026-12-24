@@ -4,6 +4,8 @@
  * uploads/ (prefijo qa-ss27-) y sus entidades. Solo corre en una base cuyo nombre
  * contenga «ss27». Uso, desde backend/:
  *   DATABASE_URL_ADMIN=… SS27_DATOS=<archivo.json> node qa/sigma/scripts_ss27/sembrar-ss27.cjs [--limpiar]
+ * Ronda 2: firmas y gráficos con el nombre que genera el sistema y sustentos con su
+ * registro en almacenamiento_subidas, como los deja la subida real.
  * La contraseña de prueba se genera en cada siembra y solo queda en SS27_DATOS.
  */
 const fs = require('node:fs');
@@ -15,11 +17,14 @@ const sharp = require('sharp');
 
 const RAIZ = path.resolve(process.cwd(), 'uploads');
 const PRE = 'qa-ss27-';
+// Los archivos con nombre del sistema no llevan prefijo: se borran por esta lista.
+const LISTA = path.join(__dirname, '..', '_local', 'ss27-archivos.json');
+let hechos = fs.existsSync(LISTA) ? JSON.parse(fs.readFileSync(LISTA, 'utf8')) : [];
 const borrar = (dir) => {
   if (!fs.existsSync(dir)) return;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.name.startsWith(PRE)) fs.rmSync(p, { recursive: true });
+    if (e.name.startsWith(PRE) || hechos.includes(p)) fs.rmSync(p, { recursive: true });
     else if (e.isDirectory()) borrar(p);
   }
 };
@@ -35,12 +40,17 @@ const pdf = (t) => Buffer.from(`%PDF-1.4\n% ${t}\n1 0 obj<</Type/Catalog/Pages 2
 const guardar = (rel, buf) => {
   const destino = path.join(RAIZ, rel);
   fs.mkdirSync(path.dirname(destino), { recursive: true });
+  if (fs.existsSync(destino) && !hechos.includes(destino)) throw new Error('Ya existe y no es de QA: ' + rel);
   fs.writeFileSync(destino, buf);
+  hechos.push(destino);
+  fs.mkdirSync(path.dirname(LISTA), { recursive: true });
+  fs.writeFileSync(LISTA, JSON.stringify(hechos));
   return '/uploads/' + rel;
 };
 
 (async () => {
   borrar(RAIZ);
+  hechos = [];
   const passwordHash = await hash(clave, 10);
   const verde = await png(0, 170, 80);
   const azul = await png(0, 60, 220);
@@ -52,7 +62,7 @@ const guardar = (rel, buf) => {
     return (await sql`INSERT INTO roles (nombre, etiqueta) VALUES (${n}, ${n}) RETURNING id`)[0].id;
   };
   const usuario = async (alias, rol, programa, firma = null) => {
-    const email = `${PRE}${alias}@local.test`;
+    const email = `${PRE}${alias}@local.test`.toLowerCase(); // la app los guarda así
     const rid = await rolId(rol);
     const [u] = await sql`
       INSERT INTO usuarios (rol_id, programa_id, nombres, apellidos, email, password_hash, firma_imagen_url)
@@ -76,8 +86,11 @@ const guardar = (rel, buf) => {
     await sql`DELETE FROM programa_rol_modulos WHERE programa_id = ${p.id} AND visible = false`;
     // Archivos: «random» como los del sistema, con el prefijo de QA para poder limpiarlos.
     const s = randomBytes(6).toString('hex');
+    d.ficha = randomUUID();
     const f = (d.archivos = {
-      firma: guardar(`firmas/${PRE}${k}-${s}.png`, colorFirma),
+      firma: guardar(`firmas/${d.ficha}_monitorista_${Date.now()}_${s}.png`, colorFirma),
+      grafico: guardar(`campo-graficos/${d.ficha}_grafico_iluminacion_${Date.now()}_${s}.png`, color),
+      sustentoAntiguo: guardar(`sustentos/${PRE}${k}-antiguo-${s}.pdf`, pdf(`QA-SS27 sustento antiguo ${k}`)),
       firmaUsuario: guardar(`firmas-usuarios/${PRE}${k}-${s}.png`, color),
       sustento: guardar(`sustentos/${PRE}${k}-${s}.pdf`, pdf(`QA-SS27 sustento ${k}`)),
       certificado: guardar(`certificados/${PRE}${k}-${s}.pdf`, pdf(`QA-SS27 certificado ${k}`)),
@@ -96,13 +109,23 @@ const guardar = (rel, buf) => {
     d.proyecto = await uno(sql`INSERT INTO proyectos (codigo, nombre, cliente_id, sede_minera_id, fecha_inicio, fecha_fin, programa_id, tenant_id, sustento_doc_url, sustento_doc_nombre)
       VALUES (${'QA27' + k + s.slice(0, 4)}, ${'QA SS27 ' + k}, ${cliente}, ${sede}, '2026-12-01', '2026-12-31', ${p.id}, ${p.id}, ${f.sustento}, 'sustento.pdf') RETURNING id`);
     await sql`INSERT INTO proyecto_sustentos (proyecto_id, doc_url, doc_nombre, tenant_id) VALUES (${d.proyecto}, ${f.sustento}, 'sustento.pdf', ${p.id})`;
+    await sql`INSERT INTO almacenamiento_subidas (tenant_id, url, estado, tamano_bytes, sha256) VALUES (${p.id}, ${f.sustento}, 'limpio', 300, ${s.repeat(6).slice(0, 64)})`;
+    // Subido antes de la migración 0149: está en el historial del proyecto, sin registro de subida.
+    await sql`INSERT INTO proyecto_sustentos (proyecto_id, doc_url, doc_nombre, tenant_id, created_at) VALUES (${d.proyecto}, ${f.sustentoAntiguo}, 'antiguo.pdf', ${p.id}, '2026-11-02')`;
     await sql`INSERT INTO cronograma_bloques (proyecto_id, tipo_bloque, fecha_inicio, fecha_fin, orden, tenant_id)
       VALUES (${d.proyecto}, (enum_range(null::tipo_bloque_cronograma))[1], '2026-12-01', '2026-12-31', 1, ${p.id})`;
     let [ag] = await sql`SELECT id FROM agentes_monitoreo WHERE programa_id = ${p.id} AND clave = 'iluminacion'`;
     if (!ag) [ag] = await sql`INSERT INTO agentes_monitoreo (nombre, clave, programa_id, tenant_id) VALUES ('Iluminación', 'iluminacion', ${p.id}, ${p.id}) RETURNING id`;
     d.agente = ag.id;
-    d.ficha = await uno(sql`INSERT INTO fichas_monitoreo (proyecto_id, agente_id, fecha_campo, hora_inicio, hora_fin, unidad, tenant_id, vinculacion_tipo, punto_monitoreo, datos_agente)
-      VALUES (${d.proyecto}, ${ag.id}, '2026-12-10', '08:00', '09:00', 'lux', ${p.id}, 'punto_fisico', 'QA punto', ${sql.json({ area: 'QA', zonaEvaluacion: 'QA', graficoReferencialUrl: f.foto })}) RETURNING id`);
+    await uno(sql`INSERT INTO fichas_monitoreo (id, proyecto_id, agente_id, fecha_campo, hora_inicio, hora_fin, unidad, tenant_id, vinculacion_tipo, punto_monitoreo, datos_agente)
+      VALUES (${d.ficha}, ${d.proyecto}, ${ag.id}, '2026-12-10', '08:00', '09:00', 'lux', ${p.id}, 'punto_fisico', 'QA punto', ${sql.json({ area: 'QA', zonaEvaluacion: 'QA', graficoReferencialUrl: f.grafico })}) RETURNING id`);
+    // Ficha firmada por un monitorista con firma predefinida, sin imagen capturada (CP-478).
+    d.fichaPredefinida = await uno(sql`INSERT INTO fichas_monitoreo (proyecto_id, agente_id, fecha_campo, hora_inicio, hora_fin, unidad, tenant_id, vinculacion_tipo, punto_monitoreo, datos_agente)
+      VALUES (${d.proyecto}, ${ag.id}, '2026-12-12', '08:00', '09:00', 'lux', ${p.id}, 'punto_fisico', 'QA predefinida', ${sql.json({ area: 'QA', zonaEvaluacion: 'QA' })}) RETURNING id`);
+    await sql`INSERT INTO ficha_firmas (ficha_id, rol_firmante, nombre_firmante, estado_firma, tenant_id) VALUES (${d.fichaPredefinida}, 'monitorista', 'Israel Curipuri', 'pendiente', ${p.id})`;
+    f.cadena = guardar(`cadenas-custodia/${PRE}${k}-${s}.pdf`, pdf(`QA-SS27 cadena ${k}`));
+    d.cadena = await uno(sql`INSERT INTO cadenas_custodia (proyecto_id, agente_id, sede_id, periodo_inicio, periodo_fin, codigo, archivo_pdf_url, archivo_pdf_nombre, tenant_id)
+      VALUES (${d.proyecto}, ${ag.id}, ${sede}, '2026-12-01', '2026-12-31', ${'QA27-' + k + s}, ${f.cadena}, 'qa.pdf', ${p.id}) RETURNING id`);
     for (const rol of ['monitorista', 'cliente'])
       await sql`INSERT INTO ficha_firmas (ficha_id, rol_firmante, nombre_firmante, firma_imagen_url, estado_firma, firmado_en, tenant_id)
         VALUES (${d.ficha}, ${rol}, 'QA Firmante', ${f.firma}, 'capturada', now(), ${p.id})
@@ -120,7 +143,7 @@ const guardar = (rel, buf) => {
     const tipoHab = await uno(sql`INSERT INTO tipos_habilitacion ${sql(await obligatorias('tipos_habilitacion', { nombre: 'QA hab ' + s, tenant_id: p.id, sede_minera_id: sede }))} RETURNING id`);
     await sql`INSERT INTO personal_habilitaciones (personal_id, tipo_habilitacion_id, fecha_emision, archivo_pdf_url, tenant_id) VALUES (${persona}, ${tipoHab}, '2026-12-01', ${f.habilitacion}, ${p.id})`;
     const informe = await uno(sql`INSERT INTO informes (proyecto_id, tipo_informe, titulo, tenant_id) VALUES (${d.proyecto}, 'tecnico_campo', 'QA informe', ${p.id}) RETURNING id`);
-    await sql`INSERT INTO informe_versiones (informe_id, numero_version, archivo_url, archivo_nombre, tenant_id) VALUES (${informe}, 1, ${f.informe}, 'qa.pdf', ${p.id})`;
+    d.version = await uno(sql`INSERT INTO informe_versiones (informe_id, numero_version, archivo_url, archivo_nombre, tenant_id) VALUES (${informe}, 1, ${f.informe}, ${path.basename(f.informe)}, ${p.id}) RETURNING id`);
     await sql`UPDATE programas SET imagen_url = ${f.portada} WHERE id = ${p.id}`;
     await usuario(`admin${k}`, 'administrador', p.id, f.firmaUsuario);
   }
@@ -128,6 +151,10 @@ const guardar = (rel, buf) => {
     ['gabineteA', 'gabinete'], ['aprobadorA', 'aprobador_firmante'], ['soporteA', 'soporte_tecnico'], ['lecturaA', 'solo_lectura'], ['temporalA', 'lider_proyecto']])
     await usuario(alias, rol, datos.A.programa);
   await usuario('owner', 'owner', null);
+  // El dueño de la firma predefinida solo pertenece al programa B.
+  await usuario('predefinidoB', 'monitorista', datos.B.programa);
+  await sql`UPDATE usuarios SET nombres = 'Israel', apellidos = 'Curipuri' WHERE id = ${datos.usuarios.predefinidoB.id}`;
+  datos.B.archivos.predefinida = guardar('firmas_monitoristas/Israel Curipuri.jpeg', await sharp(magenta).jpeg({ quality: 100, chromaSubsampling: '4:4:4' }).toBuffer());
   fs.writeFileSync(process.env.SS27_DATOS, JSON.stringify(datos, null, 2));
   console.log('Siembra lista:', Object.keys(datos.usuarios).join(', '));
 })().catch((e) => { console.error(e.message, e.detail ?? '', e.query ?? ''); process.exitCode = 1; }).finally(() => sql.end());

@@ -1,0 +1,34 @@
+{
+  "administrador · sustento": {
+    "esperado": 200,
+    "status": 200
+  },
+  "lider_proyecto · sustento": {
+    "esperado": 200,
+    "status": 200
+  },
+  "supervisor · sustento": {
+    "esperado": 404,
+    "status": 404
+  },
+  "monitorista · sustento": {
+    "esperado": 404,
+    "status": 404
+  },
+  "gabinete · sustento": {
+    "esperado": 404,
+    "status": 404
+  },
+  "aprobador_firmante · sustento": {
+    "esperado": 404,
+    "status": 404
+  },
+  "soporte_tecnico · sustento": {
+    "esperado": 404,
+    "status": 404
+  },
+  "solo_lectura · sustento": {
+    "esperado": 404,
+    "status": 404
+  }
+}

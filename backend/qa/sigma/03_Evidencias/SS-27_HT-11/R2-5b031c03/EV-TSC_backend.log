@@ -1,0 +1,194 @@
+src/modules/agentes/calculos/motor-calculos.spec.ts(166,22): error TS2339: Property 'volumenM3' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'volumenM3' does not exist on type '{}'.
+src/modules/agentes/calculos/motor-calculos.spec.ts(198,28): error TS2783: 'expresion' is specified more than once, so this usage will be overwritten.
+src/modules/agentes/esquemas/motor-esquema.spec.ts(129,20): error TS2339: Property 'flujoPromedio' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'flujoPromedio' does not exist on type '{}'.
+src/modules/agentes/esquemas/motor-esquema.spec.ts(130,20): error TS2339: Property 'volumenLitros' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'volumenLitros' does not exist on type '{}'.
+src/modules/agentes/esquemas/motor-esquema.spec.ts(131,20): error TS2339: Property 'volumenM3' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'volumenM3' does not exist on type '{}'.
+src/modules/agentes/esquemas/motor-esquema.spec.ts(211,20): error TS2339: Property 'volumenM3' does not exist on type 'Record<string, unknown> | {}'.
+  Property 'volumenM3' does not exist on type '{}'.
+src/modules/catalogos/libro-catalogos.spec.ts(122,9): error TS2352: Conversion of type '{ getHandler: () => ((campo: string, dto: CrearOpcionCatalogoDto, user: JwtPayload) => Promise<{ tenantId: string; id: string; valor: string; activo: boolean; campo: string; ... 4 more ...; creadoPor: string | null; }>) | ((user: JwtPayload, res: Response) => Promise<...>) | ((archivo: Express.Multer.File | undefine...' to type 'ExecutionContext' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ getHandler: () => ((campo: string, dto: CrearOpcionCatalogoDto, user: JwtPayload) => Promise<{ tenantId: string; id: string; valor: string; activo: boolean; ... 5 more ...; creadoPor: string | null; }>) | ((user: JwtPayload, res: Response<...>) => Promise<...>) | ((archivo: File | undefined, user: JwtPayload) => P...' is missing the following properties from type 'ExecutionContext': getArgs, getArgByIndex, switchToRpc, switchToWs, getType
+src/modules/lmp/lmp.integration.spec.ts(204,36): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(value: { valor: string | SQL<unknown> | Placeholder<string, any>; campo: string | SQL<unknown> | Placeholder<string, any>; codigo: string | SQL<unknown> | Placeholder<...>; ... 8 more ...; creadoEn?: string | ... 2 more ... | undefined; }): PgInsertBase<...>', gave the following error.
+    Argument of type '{ valor: string; codigo: string; version: string; agenteClave: string; parametro: string; campo: string; unidad: string; comparador: string; fuente: string; }' is not assignable to parameter of type '{ valor: string | SQL<unknown> | Placeholder<string, any>; campo: string | SQL<unknown> | Placeholder<string, any>; codigo: string | SQL<unknown> | Placeholder<string, any>; ... 8 more ...; creadoEn?: string | ... 2 more ... | undefined; }'.
+      Types of property 'comparador' are incompatible.
+        Type 'string' is not assignable to type 'SQL<unknown> | "maximo" | "minimo" | Placeholder<string, any>'.
+  Overload 2 of 2, '(values: { valor: string | SQL<unknown> | Placeholder<string, any>; campo: string | SQL<unknown> | Placeholder<string, any>; codigo: string | SQL<unknown> | Placeholder<...>; ... 8 more ...; creadoEn?: string | ... 2 more ... | undefined; }[]): PgInsertBase<...>', gave the following error.
+    Object literal may only specify known properties, and 'valor' does not exist in type '{ valor: string | SQL<unknown> | Placeholder<string, any>; campo: string | SQL<unknown> | Placeholder<string, any>; codigo: string | SQL<unknown> | Placeholder<string, any>; ... 8 more ...; creadoEn?: string | ... 2 more ... | undefined; }[]'.
+src/modules/monitoreo/version-agente-export.service.spec.ts(38,32): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'typeof PDFRawStream' is not assignable to parameter of type 'typeof PDFString'.
+      Property 'fromDate' is missing in type 'typeof PDFRawStream' but required in type 'typeof PDFString'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(48,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(49,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(50,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(51,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(52,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(53,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(54,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(55,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(56,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(57,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(58,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/plantillas-entregables/plantilla.model.spec.ts(59,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Type '{ orden: string[]; }' is not assignable to type 'string'.
+      Type '{ orden: string[]; }' is not assignable to type 'string'.
+        Type '{ titulo: string; }' is not assignable to type 'string'.
+          Type '{ titulo: string; }' is not assignable to type 'string'.
+            Type '{ textoLegal: string; }' is not assignable to type 'string'.
+              Type '{ omitirVacios: string; }' is not assignable to type 'string'.
+                Type '{ secciones: { desconocida: {}; }; }' is not assignable to type 'string'.
+                  Type '{ secciones: { legal: { visible: string; }; }; }' is not assignable to type 'string'.
+                    Type '{ secciones: { legal: { titulo: string; }; }; }' is not assignable to type 'string'.
+                      Type '{ tenantId: string; }' is not assignable to type 'string'.
+                        Type '{ constructor: string; }' is not assignable to type 'string'.
+                          Type '{ secciones: null; }' is not assignable to type 'string'.
+src/modules/upload/ss27-permisos.spec.ts(25,28): error TS2352: Conversion of type '{ getHandler: () => Function; getClass: () => ObjectConstructor; switchToHttp: () => { getRequest: () => { user: { rolNombre: string; permisos: string[]; permisosTenant: boolean; }; }; }; }' to type 'ExecutionContext' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ getHandler: () => Function; getClass: () => ObjectConstructor; switchToHttp: () => { getRequest: () => { user: { rolNombre: string; permisos: string[]; permisosTenant: boolean; }; }; }; }' is missing the following properties from type 'ExecutionContext': getArgs, getArgByIndex, switchToRpc, switchToWs, getType

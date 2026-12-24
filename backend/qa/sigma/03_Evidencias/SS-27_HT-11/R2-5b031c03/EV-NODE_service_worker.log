@@ -1,0 +1,15 @@
+✔ HT-11: el service worker no intercepta ni precarga /uploads/firmas/a.png (85.5455ms)
+✔ HT-11: el service worker no intercepta ni precarga /uploads/sustentos/a.pdf (3.3783ms)
+✔ HT-11: el service worker no intercepta ni precarga /uploads/firmas-usuarios/a.png (1.9951ms)
+✔ HT-11: el service worker no intercepta ni precarga /%75ploads/firmas/a.png (2.1561ms)
+✔ HT-11: el service worker no intercepta ni precarga /api/uploads/firmas/a.png (2.0961ms)
+✔ HT-11: al activar la actualización elimina las copias antiguas de firmas (7.3693ms)
+✔ HT-11: los recursos públicos estáticos conservan su caché (6.4311ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 476.9896

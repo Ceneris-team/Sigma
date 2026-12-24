@@ -1,0 +1,38 @@
+[
+  {
+    "k": "firma",
+    "status": 200,
+    "tipo": "image/png",
+    "cache": "private, no-store",
+    "nosniff": "nosniff",
+    "csp": "sandbox; default-src 'none'",
+    "adjunto": false
+  },
+  {
+    "k": "sustento",
+    "status": 200,
+    "tipo": "application/pdf",
+    "cache": "private, no-store",
+    "nosniff": "nosniff",
+    "csp": "sandbox; default-src 'none'",
+    "adjunto": true
+  },
+  {
+    "k": "foto",
+    "status": 200,
+    "tipo": "image/png",
+    "cache": "private, no-store",
+    "nosniff": "nosniff",
+    "csp": "sandbox; default-src 'none'",
+    "adjunto": false
+  },
+  {
+    "k": "informe",
+    "status": 200,
+    "tipo": "application/pdf",
+    "cache": "private, no-store",
+    "nosniff": "nosniff",
+    "csp": "sandbox; default-src 'none'",
+    "adjunto": true
+  }
+]

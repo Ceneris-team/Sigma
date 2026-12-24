@@ -1,0 +1,7 @@
+Commit: 5b031c03 · 24/12/2026 08:59
+$ grep ServeStatic / express.static / alias uploads
+(sin coincidencias: nada publica uploads como carpeta estática)
+$ rewrites y service worker
+HEAD:frontend/public/sw.js:16: * Qué NO guarda: /uploads/* (archivos privados), /api/* (los datos los maneja la app con su propio almacén
+HEAD:frontend/public/sw.js:23:const VERSION = 'sigma-sw-v2-uploads';
+HEAD:frontend/public/sw.js:56:  return ruta === '/uploads' || ruta.startsWith('/uploads/') ||

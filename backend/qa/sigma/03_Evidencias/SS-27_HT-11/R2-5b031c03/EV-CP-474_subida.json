@@ -1,0 +1,20 @@
+{
+  "vuelta 1": {
+    "subir": 201,
+    "guardar": 200,
+    "descargar": 200,
+    "mismosBytes": true,
+    "vigente": true,
+    "supervisor": 404,
+    "otroPrograma": 404
+  },
+  "vuelta 2": {
+    "subir": 201,
+    "guardar": 200,
+    "descargar": 200,
+    "mismosBytes": true,
+    "vigente": true,
+    "supervisor": 404,
+    "otroPrograma": 404
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "supervisor": {
+    "status": 403,
+    "sustentoReemplazado": false
+  },
+  "monitorista": {
+    "status": 403,
+    "sustentoReemplazado": false
+  },
+  "soporte_tecnico": {
+    "status": 403,
+    "sustentoReemplazado": false
+  },
+  "solo_lectura": {
+    "status": 403,
+    "sustentoReemplazado": false
+  }
+}

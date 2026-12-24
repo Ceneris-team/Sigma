@@ -1,0 +1,5 @@
+OK  Base migrada con roles y usuario de prueba
+OK  El backend arranca y llega a la base
+OK  El frontend arranca y sirve la página de login
+OK  Sin sesión o con clave incorrecta no deja entrar
+OK  Inicia sesión y la sesión es válida

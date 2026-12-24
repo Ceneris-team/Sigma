@@ -3,6 +3,7 @@
  * QA · SS-27 (HT-11): descarga protegida de /uploads y PDF desde almacenamiento seguro.
  * Login real, API, PostgreSQL con RLS, Redis y worker PDF. Datos: sembrar-ss27.cjs.
  * Entorno: SS27_API, SS27_WEB, SS27_DATOS, SS27_OUT, SS27_JWT y DATABASE_URL_ADMIN.
+ * Ronda 2: CP-473 a CP-478 y las variantes «ya guardada» de CP-421 y CP-426.
  * Cada prueba afirma lo ESPERADO por el ticket: si falla, el defecto sigue abierto.
  */
 const fs = require('node:fs');
@@ -73,7 +74,7 @@ async function colores(pdf, nombre) {
   return total;
 }
 const restaurar = async () => {
-  await sql`DELETE FROM proyecto_sustentos WHERE proyecto_id = ${A.proyecto} AND doc_url <> ${A.archivos.sustento}`;
+  await sql`DELETE FROM proyecto_sustentos WHERE proyecto_id = ${A.proyecto} AND doc_url NOT IN (${A.archivos.sustento}, ${A.archivos.sustentoAntiguo})`;
   await sql`UPDATE proyectos SET sustento_doc_url = ${A.archivos.sustento} WHERE id = ${A.proyecto}`;
 };
 const ponerSustento = (alias, url) => como(alias, `/cronograma/proyectos/${A.proyecto}/sustento`, {
@@ -335,4 +336,170 @@ test('CP-430 · quien no puede ver firmas tampoco las obtiene en el PDF de la fi
   }
   guardar('EV-CP-430_pdf_sin_permiso.json', res);
   expect(Object.entries(res).filter(([, r]) => r.pixelesDeLaFirma > 0)).toEqual([]);
+});
+
+test('CP-421 · una ruta ajena que ya estaba guardada tampoco da acceso', async () => {
+  const res = {};
+  try {
+    for (const tipo of ['sustento', 'firma', 'certificado']) {
+      await sql`UPDATE proyectos SET sustento_doc_url = ${B.archivos[tipo]} WHERE id = ${A.proyecto}`;
+      await sql`INSERT INTO proyecto_sustentos (proyecto_id, doc_url, doc_nombre, tenant_id) VALUES (${A.proyecto}, ${B.archivos[tipo]}, 'qa.pdf', ${A.programa})`;
+      res[tipo] = (await como('liderA', B.archivos[tipo])).status;
+      await restaurar();
+    }
+  } finally { await restaurar(); guardar('EV-CP-421_ya_guardada.json', res); }
+  expect(res).toEqual({ sustento: 404, firma: 404, certificado: 404 });
+});
+
+test('CP-426 · el PDF omite la firma y el gráfico de otro programa que ya estaban guardados', async () => {
+  const [antes] = await sql`SELECT datos_agente FROM fichas_monitoreo WHERE id = ${A.ficha}`;
+  try {
+    await sql`UPDATE fichas_monitoreo SET datos_agente = ${sql.json({ ...antes.datos_agente, graficoReferencialUrl: B.archivos.grafico })} WHERE id = ${A.ficha}`;
+    await sql`UPDATE ficha_firmas SET firma_imagen_url = ${B.archivos.firma} WHERE ficha_id = ${A.ficha}`;
+    const r = await como('adminA', `/monitoreo/fichas/${A.ficha}/ficha-campo/pdf`);
+    expect(r.status).toBe(200);
+    const c = await colores(r.b, 'EV-CP-426_pdf_ya_guardada');
+    const directo = [(await como('adminA', B.archivos.firma)).status, (await como('adminA', B.archivos.grafico)).status];
+    guardar('EV-CP-426_ya_guardada.json', { pdf: r.status, pixelesDelOtroPrograma: c.magenta, descargaDirecta: directo });
+    expect({ magenta: c.magenta, directo }).toEqual({ magenta: 0, directo: [404, 404] });
+  } finally {
+    await sql`UPDATE fichas_monitoreo SET datos_agente = ${sql.json(antes.datos_agente)} WHERE id = ${A.ficha}`;
+    await sql`UPDATE ficha_firmas SET firma_imagen_url = ${A.archivos.firma} WHERE ficha_id = ${A.ficha}`;
+  }
+});
+
+test('CP-473 · poner como portada propia la ruta de la portada de otro programa no da acceso', async () => {
+  const propia = disco(A.archivos.portada);
+  const res = { actor: `administrador de ${A.codigo}`, archivoDe: B.codigo };
+  try {
+    res.antes = (await como('adminA', B.archivos.portada)).status;
+    const g = await como('adminA', `/configuracion-espacio/${A.codigo}`, { method: 'PATCH', body: { imagenUrl: B.archivos.portada } });
+    res.guardarPortada = g.status;
+    const d = await como('adminA', B.archivos.portada);
+    res.despues = d.status;
+    res.bytesDelOtroPrograma = d.b.equals(disco(B.archivos.portada));
+    res.tambienLaVeSoloLectura = (await como('lecturaA', B.archivos.portada)).status;
+  } finally {
+    await sql`UPDATE programas SET imagen_url = ${A.archivos.portada} WHERE id = ${A.programa}`;
+    fs.writeFileSync(path.join(process.cwd(), A.archivos.portada), propia);
+    guardar('EV-CP-473_portada.json', res);
+  }
+  expect(res.antes).toBe(404);
+  expect({ despues: res.despues, fuga: res.bytesDelOtroPrograma }).toEqual({ despues: 404, fuga: false });
+});
+
+test('CP-474 · el sustento subido por la pantalla se registra, se descarga y se reemplaza', async ({ page }) => {
+  const res = {};
+  const pdf = (t) => Buffer.from(`%PDF-1.4\n% ${t}\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF`);
+  try {
+    await page.goto(`${WEB}/login`, { waitUntil: 'networkidle' });
+    await page.locator('input[type="email"]').fill(D.usuarios.liderA.email);
+    await page.locator('input[type="password"]').fill(D.clave);
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL((u) => !/login/.test(u.pathname), { timeout: 30_000 });
+    for (const n of [1, 2]) {
+      await page.goto(`${WEB}/espacios/${A.codigo.toLowerCase()}/cronograma/${A.proyecto}/activar`, { waitUntil: 'networkidle' });
+      const [sube] = await Promise.all([
+        page.waitForResponse((r) => /uploads\/sustento$/.test(r.url())),
+        page.locator('input[type="file"]').setInputFiles({ name: `qa-${n}.pdf`, mimeType: 'application/pdf', buffer: pdf('QA pantalla ' + n) }),
+      ]);
+      const { url } = await sube.json();
+      const boton = page.getByRole('button', { name: /Guardar sustento/ });
+      await expect(boton).toBeEnabled();
+      const [guarda] = await Promise.all([page.waitForResponse((r) => /\/sustento$/.test(r.url()) && /cronograma/.test(r.url())), boton.click()]);
+      const baja = await como('liderA', url);
+      const [p] = await sql`SELECT sustento_doc_url AS u FROM proyectos WHERE id = ${A.proyecto}`;
+      res[`vuelta ${n}`] = { subir: sube.status(), guardar: guarda.status(), descargar: baja.status, mismosBytes: baja.b.equals(pdf('QA pantalla ' + n)), vigente: p.u === url, supervisor: (await como('supervisorA', url)).status, otroPrograma: (await como('adminB', url)).status };
+      if (n === 2) {
+        await page.goto(`${WEB}/espacios/${A.codigo.toLowerCase()}/cronograma/${A.proyecto}/activar`, { waitUntil: 'networkidle' });
+        if (!test.info().repeatEachIndex) await page.screenshot({ path: path.join(OUT, 'EV-CP-474_pantalla.png'), fullPage: true });
+      }
+    }
+  } finally { await restaurar(); guardar('EV-CP-474_subida.json', res); }
+  const ok = { subir: 201, guardar: 200, descargar: 200, mismosBytes: true, vigente: true, supervisor: 404, otroPrograma: 404 };
+  expect(res).toEqual({ 'vuelta 1': ok, 'vuelta 2': ok });
+});
+
+test('CP-475 · un sustento anterior a la migración 0149 sigue disponible para el líder', async ({ page }) => {
+  const lista = JSON.parse((await como('liderA', `/cronograma/proyectos/${A.proyecto}/sustentos`)).b);
+  const res = { enElHistorialDelProyecto: lista.historial.some((h) => h.url === A.archivos.sustentoAntiguo), archivoEnDisco: disco(A.archivos.sustentoAntiguo).length > 0 };
+  for (const a of ['adminA', 'liderA']) res[D.usuarios[a].rol] = (await como(a, A.archivos.sustentoAntiguo)).status;
+  res.otroPrograma = (await como('adminB', A.archivos.sustentoAntiguo)).status;
+  guardar('EV-CP-475_sustento_antiguo.json', res);
+  // Lo mismo desde la pantalla: se abre el documento del historial.
+  await page.goto(`${WEB}/login`, { waitUntil: 'networkidle' });
+  await page.locator('input[type="email"]').fill(D.usuarios.liderA.email);
+  await page.locator('input[type="password"]').fill(D.clave);
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL((u) => !/login/.test(u.pathname), { timeout: 30_000 });
+  await page.goto(`${WEB}/espacios/${A.codigo.toLowerCase()}/cronograma/${A.proyecto}/activar`, { waitUntil: 'networkidle' });
+  if (!test.info().repeatEachIndex) await page.screenshot({ path: path.join(OUT, 'EV-CP-475_historial.png'), fullPage: true });
+  await page.goto(`${WEB}/api${encodeURI(A.archivos.sustentoAntiguo)}`).catch(() => {});
+  if (!test.info().repeatEachIndex) await page.screenshot({ path: path.join(OUT, 'EV-CP-475_abrir.png') });
+  expect(res).toEqual({ enElHistorialDelProyecto: true, archivoEnDisco: true, administrador: 200, lider_proyecto: 200, otroPrograma: 404 });
+});
+
+test('CP-476 · cronograma, exportaciones, cadena e informes: 403 sin permiso y 200 con él', async () => {
+  test.setTimeout(240_000);
+  const F = `/monitoreo/fichas/${A.ficha}`;
+  const informe = { method: 'POST', body: { proyectoId: A.proyecto, agenteId: A.agente } };
+  const lectura = [
+    ['ficha de campo PDF', `${F}/ficha-campo/pdf`], ['plantilla PDF', `${F}/export/iluminacion-plantilla-pdf`], ['plantilla Excel', `${F}/export/iluminacion-plantilla-excel`],
+    ['cadena', `/cadenas-custodia/${A.cadena}/descargar`], ['informe: descargar', `/informes/version/${A.version}/descargar`], ['informe: previsualizar', '/informes/previsualizar', informe],
+  ];
+  const res = {};
+  const probar = async (nombre, url, o, ok, exito = 200) => {
+    for (const a of ROLES) {
+      const r = await como(a, url, o);
+      res[`${nombre} · ${D.usuarios[a].rol}`] = { esperado: ok.includes(a) ? exito : 403, status: r.status, ...(r.status >= 400 && r.status !== 403 ? { error: r.b.toString().slice(0, 160) } : {}) };
+    }
+  };
+  // Reglas anteriores al arreglo: las plantillas Excel y su PDF son de CV (422 al rol autorizado de SM) y el monitorista no entra al módulo de cadenas.
+  for (const [n, u, o] of lectura) await probar(n, u, o, ROLES.slice(0, 6).filter((a) => n !== 'cadena' || a !== 'monitoristaA'), n.startsWith('plantilla') ? 422 : 200);
+  { const r = await como('adminB', `/monitoreo/fichas/${B.ficha}/export/iluminacion-plantilla-excel`); res['plantilla Excel de CV · administrador de CV'] = { esperado: 200, status: r.status, ...(r.status >= 400 ? { error: r.b.toString().slice(0, 160) } : {}) }; }
+  await probar('sustentos: listar', `/cronograma/proyectos/${A.proyecto}/sustentos`, undefined, ['adminA', 'liderA']);
+  for (const a of ['supervisorA', 'monitoristaA', 'gabineteA', 'aprobadorA', 'soporteA', 'lecturaA']) {
+    const r = await como(a, `/cronograma/proyectos/${A.proyecto}/activar`, { method: 'POST', body: { fecha_inicio: '2026-12-01', fecha_fin: '2026-12-31', dias_traslado: 1, dias_induccion: 1, sustento_doc_url: A.archivos.sustento, sustento_doc_nombre: 'qa.pdf' } });
+    res[`activar cronograma · ${D.usuarios[a].rol}`] = { esperado: 403, status: r.status };
+  }
+  for (const a of ['adminA', 'liderA']) { res[`cambiar sustento · ${D.usuarios[a].rol}`] = { esperado: 200, status: (await ponerSustento(a, A.archivos.sustento)).status }; }
+  for (const [n, u, o] of lectura) { const r = await como('adminB', u, o); res[`${n} · administrador del otro programa`] = { esperado: '403 o 404', status: r.status, ok: [403, 404].includes(r.status) }; }
+  await restaurar();
+  guardar('EV-CP-476_roles.json', res);
+  expect(Object.entries(res).filter(([, r]) => !(r.ok ?? r.status === r.esperado))).toEqual([]);
+});
+
+test('CP-477 · iluminación: guardar y volver a editar una ficha con su propio gráfico', async () => {
+  const verde = await sharp({ create: { width: 240, height: 90, channels: 3, background: { r: 0, g: 170, b: 80 } } }).png().toBuffer();
+  const base = { accion: 'borrador', proyectoId: A.proyecto, agenteId: A.agente, equipoId: A.equipo, fechaCampo: '2026-12-13', horaInicio: '08:00', horaFin: '09:00', puntoMonitoreo: 'QA' };
+  const enviar = async (extra, datosAgente) => { const r = await como('monitoristaA', '/monitoreo/fichas/iluminacion', { method: 'POST', body: { ...base, ...extra, datosAgente: { area: 'QA', resultados: [], ...datosAgente } } }); return { status: r.status, j: JSON.parse(r.b) }; };
+  const res = {}; let id;
+  try {
+    const alta = await enviar({}, { graficoReferencialImagen: `data:image/png;base64,${verde.toString('base64')}` });
+    id = alta.j.fichaId; const url = alta.j.graficoReferencialUrl;
+    res.crearConImagen = alta.status;
+    res.verGrafico = (await como('monitoristaA', url)).status;
+    res.volverAGuardar = (await enviar({ fichaId: id, codigoCadena: alta.j.codigoCadena }, { graficoReferencialUrl: url })).status;
+    const r = await como('monitoristaA', `/monitoreo/fichas/${id}/ficha-campo/pdf`);
+    res.pdf = r.status; res.graficoEnPdf = (await colores(r.b, 'EV-CP-477_pdf')).verde > 100;
+    res.graficoDeOtroPrograma = (await enviar({ fichaId: id }, { graficoReferencialUrl: B.archivos.grafico })).status;
+    res.graficoDeOtraFicha = (await enviar({ fichaId: id }, { graficoReferencialUrl: A.archivos.grafico })).status;
+    const img = `data:image/png;base64,${verde.toString('base64')}`;
+    res.firmar = (await como('monitoristaA', `/monitoreo/fichas/${id}/firmas`, { method: 'POST', body: { firmas: [{ rolFirmante: 'monitorista', imagenBase64: img, nombreFirmante: 'QA' }, { rolFirmante: 'cliente', imagenBase64: img, nombreFirmante: 'QA' }] } })).status;
+    const filas = await sql`SELECT firma_imagen_url AS u FROM ficha_firmas WHERE ficha_id = ${id} AND firma_imagen_url IS NOT NULL`;
+    res.verFirmasCapturadas = [];
+    for (const { u } of filas) res.verFirmasCapturadas.push((await como('monitoristaA', u)).status);
+  } finally { guardar('EV-CP-477_iluminacion.json', res); if (id) await sql`DELETE FROM fichas_monitoreo WHERE id = ${id}`; }
+  expect(res).toEqual({ crearConImagen: 201, verGrafico: 200, volverAGuardar: 201, pdf: 200, graficoEnPdf: true, graficoDeOtroPrograma: 400, graficoDeOtraFicha: 400, firmar: 200, verFirmasCapturadas: [200, 200] });
+});
+
+test('CP-478 · la firma predefinida solo sale en el PDF del programa de su dueño', async () => {
+  const res = {};
+  for (const [k, a] of [['A', 'adminA'], ['B', 'adminB']]) {
+    const r = await como(a, `/monitoreo/fichas/${D[k].fichaPredefinida}/ficha-campo/pdf`);
+    const c = r.status === 200 ? await colores(r.b, `EV-CP-478_pdf_${k}`) : {};
+    res[k] = { pdf: r.status, firmaEnPdf: c.magenta > 100, descargaDirecta: (await como(a, B.archivos.predefinida)).status };
+  }
+  guardar('EV-CP-478_predefinida.json', res);
+  expect(res).toEqual({ A: { pdf: 200, firmaEnPdf: false, descargaDirecta: 404 }, B: { pdf: 200, firmaEnPdf: true, descargaDirecta: 200 } });
 });

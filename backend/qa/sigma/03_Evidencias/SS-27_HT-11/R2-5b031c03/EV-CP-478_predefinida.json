@@ -1,0 +1,12 @@
+{
+  "A": {
+    "pdf": 200,
+    "firmaEnPdf": false,
+    "descargaDirecta": 404
+  },
+  "B": {
+    "pdf": 200,
+    "firmaEnPdf": true,
+    "descargaDirecta": 200
+  }
+}

@@ -1,0 +1,272 @@
+[
+  {
+    "tipo": "firma",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firma",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firma",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "grafico",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "grafico",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "grafico",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "sustentoAntiguo",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "sustentoAntiguo",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "sustentoAntiguo",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firmaUsuario",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firmaUsuario",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "firmaUsuario",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "sustento",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "sustento",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "sustento",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "certificado",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "certificado",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "certificado",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "headcount",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "headcount",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "headcount",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "ausencia",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "ausencia",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "ausencia",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "habilitacion",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "habilitacion",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "habilitacion",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "informe",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "informe",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "informe",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "foto",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "foto",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "foto",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "portada",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "portada",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "portada",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "datosEquipo",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "datosEquipo",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "datosEquipo",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "huerfano",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "huerfano",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "huerfano",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "cadena",
+    "origen": ":3128",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "cadena",
+    "origen": ":3127/api",
+    "status": 401,
+    "entregaArchivo": false
+  },
+  {
+    "tipo": "cadena",
+    "origen": ":3127",
+    "status": 404,
+    "entregaArchivo": false
+  }
+]

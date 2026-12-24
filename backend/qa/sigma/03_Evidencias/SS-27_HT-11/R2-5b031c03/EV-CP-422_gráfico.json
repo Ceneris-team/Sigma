@@ -1,0 +1,9 @@
+{
+  "actor": "monitorista de SM",
+  "archivoDe": "CV",
+  "antes": 404,
+  "guardarFicha": 400,
+  "respuesta": "{\"message\":\"El gráfico no pertenece a esta ficha.\",\"error\":\"Bad Request\",\"statusCode\":400}",
+  "despues": 404,
+  "bytesDelOtroPrograma": false
+}

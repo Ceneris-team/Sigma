@@ -1,0 +1,14 @@
+{
+  "crearConImagen": 201,
+  "verGrafico": 200,
+  "volverAGuardar": 201,
+  "pdf": 200,
+  "graficoEnPdf": true,
+  "graficoDeOtroPrograma": 400,
+  "graficoDeOtraFicha": 400,
+  "firmar": 200,
+  "verFirmasCapturadas": [
+    200,
+    200
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "ficha de campo PDF · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "ficha de campo PDF · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "ficha de campo PDF · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "ficha de campo PDF · monitorista": {
+    "esperado": 200,
+    "status": 200
+  },
+  "ficha de campo PDF · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "ficha de campo PDF · aprobador_firmante": {
+    "esperado": 200,
+    "status": 200
+  },
+  "ficha de campo PDF · soporte_tecnico": {
+    "esperado": 403,
+    "status": 403
+  },
+  "ficha de campo PDF · solo_lectura": {
+    "esperado": 403,
+    "status": 403
+  },
+  "plantilla PDF · administrador": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla PDF · lider_proyecto": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla PDF · supervisor": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla PDF · monitorista": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla PDF · gabinete": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla PDF · aprobador_firmante": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla PDF · soporte_tecnico": {
+    "esperado": 403,
+    "status": 403
+  },
+  "plantilla PDF · solo_lectura": {
+    "esperado": 403,
+    "status": 403
+  },
+  "plantilla Excel · administrador": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla Excel · lider_proyecto": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla Excel · supervisor": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla Excel · monitorista": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla Excel · gabinete": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla Excel · aprobador_firmante": {
+    "esperado": 422,
+    "status": 422,
+    "error": "{\"message\":\"San Martín usa el preset sm, que exporta PDF. La exportación en Excel no está disponible para este programa.\",\"error\":\"Unprocessable Entity\",\"status"
+  },
+  "plantilla Excel · soporte_tecnico": {
+    "esperado": 403,
+    "status": 403
+  },
+  "plantilla Excel · solo_lectura": {
+    "esperado": 403,
+    "status": 403
+  },
+  "cadena · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "cadena · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "cadena · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "cadena · monitorista": {
+    "esperado": 403,
+    "status": 403
+  },
+  "cadena · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "cadena · aprobador_firmante": {
+    "esperado": 200,
+    "status": 200
+  },
+  "cadena · soporte_tecnico": {
+    "esperado": 403,
+    "status": 403
+  },
+  "cadena · solo_lectura": {
+    "esperado": 403,
+    "status": 403
+  },
+  "informe: descargar · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: descargar · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: descargar · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: descargar · monitorista": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: descargar · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: descargar · aprobador_firmante": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: descargar · soporte_tecnico": {
+    "esperado": 403,
+    "status": 403
+  },
+  "informe: descargar · solo_lectura": {
+    "esperado": 403,
+    "status": 403
+  },
+  "informe: previsualizar · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: previsualizar · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: previsualizar · supervisor": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: previsualizar · monitorista": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: previsualizar · gabinete": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: previsualizar · aprobador_firmante": {
+    "esperado": 200,
+    "status": 200
+  },
+  "informe: previsualizar · soporte_tecnico": {
+    "esperado": 403,
+    "status": 403
+  },
+  "informe: previsualizar · solo_lectura": {
+    "esperado": 403,
+    "status": 403
+  },
+  "plantilla Excel de CV · administrador de CV": {
+    "esperado": 200,
+    "status": 200
+  },
+  "sustentos: listar · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "sustentos: listar · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "sustentos: listar · supervisor": {
+    "esperado": 403,
+    "status": 403
+  },
+  "sustentos: listar · monitorista": {
+    "esperado": 403,
+    "status": 403
+  },
+  "sustentos: listar · gabinete": {
+    "esperado": 403,
+    "status": 403
+  },
+  "sustentos: listar · aprobador_firmante": {
+    "esperado": 403,
+    "status": 403
+  },
+  "sustentos: listar · soporte_tecnico": {
+    "esperado": 403,
+    "status": 403
+  },
+  "sustentos: listar · solo_lectura": {
+    "esperado": 403,
+    "status": 403
+  },
+  "activar cronograma · supervisor": {
+    "esperado": 403,
+    "status": 403
+  },
+  "activar cronograma · monitorista": {
+    "esperado": 403,
+    "status": 403
+  },
+  "activar cronograma · gabinete": {
+    "esperado": 403,
+    "status": 403
+  },
+  "activar cronograma · aprobador_firmante": {
+    "esperado": 403,
+    "status": 403
+  },
+  "activar cronograma · soporte_tecnico": {
+    "esperado": 403,
+    "status": 403
+  },
+  "activar cronograma · solo_lectura": {
+    "esperado": 403,
+    "status": 403
+  },
+  "cambiar sustento · administrador": {
+    "esperado": 200,
+    "status": 200
+  },
+  "cambiar sustento · lider_proyecto": {
+    "esperado": 200,
+    "status": 200
+  },
+  "ficha de campo PDF · administrador del otro programa": {
+    "esperado": "403 o 404",
+    "status": 404,
+    "ok": true
+  },
+  "plantilla PDF · administrador del otro programa": {
+    "esperado": "403 o 404",
+    "status": 404,
+    "ok": true
+  },
+  "plantilla Excel · administrador del otro programa": {
+    "esperado": "403 o 404",
+    "status": 404,
+    "ok": true
+  },
+  "cadena · administrador del otro programa": {
+    "esperado": "403 o 404",
+    "status": 404,
+    "ok": true
+  },
+  "informe: descargar · administrador del otro programa": {
+    "esperado": "403 o 404",
+    "status": 404,
+    "ok": true
+  },
+  "informe: previsualizar · administrador del otro programa": {
+    "esperado": "403 o 404",
+    "status": 404,
+    "ok": true
+  }
+}

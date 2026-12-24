@@ -1,0 +1,9 @@
+{
+  "actor": "monitorista de SM",
+  "archivoDe": "CV",
+  "antes": 404,
+  "guardarFicha": 201,
+  "respuesta": "{\"fichaId\":\"c26d0b1a-4947-4c93-a4a8-7691e507ba64\",\"codigoCadena\":\"GLO.SM.03-08-26-002\",\"siguientePaso\":\"borrador\",\"estadoFicha\":\"borrador\"}",
+  "despues": 404,
+  "bytesDelOtroPrograma": false
+}

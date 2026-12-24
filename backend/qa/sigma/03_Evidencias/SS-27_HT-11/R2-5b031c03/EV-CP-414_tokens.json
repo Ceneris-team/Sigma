@@ -1,0 +1,14 @@
+{
+  "basura/cookie": 401,
+  "basura/bearer": 401,
+  "vacio/cookie": 401,
+  "vacio/bearer": 401,
+  "vencido/cookie": 401,
+  "vencido/bearer": 401,
+  "otraClave/cookie": 401,
+  "otraClave/bearer": 401,
+  "cargaAlterada/cookie": 401,
+  "cargaAlterada/bearer": 401,
+  "sinFirma/cookie": 401,
+  "sinFirma/bearer": 401
+}

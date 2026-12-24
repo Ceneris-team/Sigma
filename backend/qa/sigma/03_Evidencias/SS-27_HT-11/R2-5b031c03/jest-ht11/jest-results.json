@@ -1,0 +1,3509 @@
+{
+  "numFailedTestSuites": 0,
+  "numFailedTests": 0,
+  "numPassedTestSuites": 14,
+  "numPassedTests": 169,
+  "numPendingTestSuites": 0,
+  "numPendingTests": 0,
+  "numRuntimeErrorTestSuites": 0,
+  "numTodoTests": 0,
+  "numTotalTestSuites": 14,
+  "numTotalTests": 169,
+  "openHandles": [],
+  "snapshot": {
+    "added": 0,
+    "didUpdate": false,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0
+  },
+  "startTime": 1798121305904,
+  "success": true,
+  "testResults": [
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\pdf-worker\\renderizado.integration.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HT-44: renderizado real en Chromium y compatibilidad de adaptadores"
+          ],
+          "duration": 636,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-44: renderizado real en Chromium y compatibilidad de adaptadores HTML no accede a red y conserva imágenes inline",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "HTML no accede a red y conserva imágenes inline",
+          "startAt": 1798121309483
+        },
+        {
+          "ancestorTitles": [
+            "HT-44: renderizado real en Chromium y compatibilidad de adaptadores"
+          ],
+          "duration": 353,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-44: renderizado real en Chromium y compatibilidad de adaptadores genera una cadena HTML real y verifica tenant y SHA-256 de sus bytes",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "genera una cadena HTML real y verifica tenant y SHA-256 de sus bytes",
+          "startAt": 1798121310120
+        },
+        {
+          "ancestorTitles": [
+            "HT-44: renderizado real en Chromium y compatibilidad de adaptadores"
+          ],
+          "duration": 261,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-44: renderizado real en Chromium y compatibilidad de adaptadores renderiza una plantilla larga con paginación real en Playwright",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "renderiza una plantilla larga con paginación real en Playwright",
+          "startAt": 1798121310473
+        },
+        {
+          "ancestorTitles": [
+            "HT-44: renderizado real en Chromium y compatibilidad de adaptadores"
+          ],
+          "duration": 102,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-44: renderizado real en Chromium y compatibilidad de adaptadores conserva workbook, combinaciones, fotos y geometría de los formatos Excel existentes",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "conserva workbook, combinaciones, fotos y geometría de los formatos Excel existentes",
+          "startAt": 1798121310734
+        }
+      ],
+      "numPassingTests": 4,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121306268,
+        "end": 1798121311425
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\ss27-propiedad.integration.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-27 · autorización SQL sin tablas de negocio"
+          ],
+          "duration": 24,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · autorización SQL sin tablas de negocio CP-421/422/426 · una referencia en sustento, gráfico o notas no concede acceso",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-421/422/426 · una referencia en sustento, gráfico o notas no concede acceso",
+          "startAt": 1798121311679
+        },
+        {
+          "ancestorTitles": [
+            "SS-27 · autorización SQL sin tablas de negocio"
+          ],
+          "duration": 9,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · autorización SQL sin tablas de negocio solo permite asociar y descargar el PDF del programa que lo subió",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "solo permite asociar y descargar el PDF del programa que lo subió",
+          "startAt": 1798121311704
+        }
+      ],
+      "numPassingTests": 2,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121311444,
+        "end": 1798121311728
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\ss27-permisos.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-27 · permisos de archivos"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · permisos de archivos CP-429 · supervisor no reemplaza sustentos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 12,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-429 · supervisor no reemplaza sustentos",
+          "startAt": 1798121314138
+        },
+        {
+          "ancestorTitles": [
+            "SS-27 · permisos de archivos"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · permisos de archivos CP-429 · soporte_tecnico no reemplaza sustentos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 12,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-429 · soporte_tecnico no reemplaza sustentos",
+          "startAt": 1798121314142
+        },
+        {
+          "ancestorTitles": [
+            "SS-27 · permisos de archivos"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · permisos de archivos CP-429 · solo_lectura no reemplaza sustentos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 12,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-429 · solo_lectura no reemplaza sustentos",
+          "startAt": 1798121314145
+        },
+        {
+          "ancestorTitles": [
+            "SS-27 · permisos de archivos"
+          ],
+          "duration": 20,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · permisos de archivos CP-430 · soporte_tecnico no obtiene firmas por exportación",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 205,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-430 · soporte_tecnico no obtiene firmas por exportación",
+          "startAt": 1798121314147
+        },
+        {
+          "ancestorTitles": [
+            "SS-27 · permisos de archivos"
+          ],
+          "duration": 29,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · permisos de archivos CP-430 · solo_lectura no obtiene firmas por exportación",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 205,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-430 · solo_lectura no obtiene firmas por exportación",
+          "startAt": 1798121314168
+        },
+        {
+          "ancestorTitles": [
+            "SS-27 · permisos de archivos"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · permisos de archivos CP-421 · una firma nunca es un sustento",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-421 · una firma nunca es un sustento",
+          "startAt": 1798121314197
+        },
+        {
+          "ancestorTitles": [
+            "SS-27 · permisos de archivos"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · permisos de archivos CP-426 · rechaza la URL ajena antes de escribir la ficha",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-426 · rechaza la URL ajena antes de escribir la ficha",
+          "startAt": 1798121314199
+        },
+        {
+          "ancestorTitles": [
+            "SS-27 · permisos de archivos"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-27 · permisos de archivos CP-425/426 · solo admite imágenes generadas para esa ficha y ese uso",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CP-425/426 · solo admite imágenes generadas para esa ficha y ese uso",
+          "startAt": 1798121314203
+        }
+      ],
+      "numPassingTests": 8,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121311733,
+        "end": 1798121314206
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\cadenas-custodia\\integridad-custodia.integration.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HU-31 · integridad de cadenas de custodia"
+          ],
+          "duration": 470,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-31 · integridad de cadenas de custodia sella el PDF original, permite comprobarlo sin sesión y detecta una modificación posterior",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 11,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sella el PDF original, permite comprobarlo sin sesión y detecta una modificación posterior",
+          "startAt": 1798121315081
+        }
+      ],
+      "numPassingTests": 1,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121314215,
+        "end": 1798121315552
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\ss31-sql.integration.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 42,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado RLS real: otro tenant no puede leer ni insertar metadatos ajenos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "RLS real: otro tenant no puede leer ni insertar metadatos ajenos",
+          "startAt": 1798121315959
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 71,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado HTTP: las firmas en JSON pasan por el mismo análisis",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "HTTP: las firmas en JSON pasan por el mismo análisis",
+          "startAt": 1798121316002
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 41,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado mide archivos heredados, deduplica firmas y no suma originales de otro tenant",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "mide archivos heredados, deduplica firmas y no suma originales de otro tenant",
+          "startAt": 1798121316073
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 13,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado rechaza falta de contexto sin consultar datos de otro cliente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza falta de contexto sin consultar datos de otro cliente",
+          "startAt": 1798121316114
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 77,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado bloquea antes de escanear o invocar el negocio cuando no cabe la subida",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "bloquea antes de escanear o invocar el negocio cuando no cabe la subida",
+          "startAt": 1798121316127
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 68,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado registra solo el archivo limpio persistido; una importación temporal no consume almacenamiento",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "registra solo el archivo limpio persistido; una importación temporal no consume almacenamiento",
+          "startAt": 1798121316204
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 54,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado confirma la cuarentena aunque responda 422, sin publicar bytes ni procesar el lote",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 8,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "confirma la cuarentena aunque responda 422, sin publicar bytes ni procesar el lote",
+          "startAt": 1798121316272
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 27,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado no materializa ni guarda metadatos si el antivirus falla",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no materializa ni guarda metadatos si el antivirus falla",
+          "startAt": 1798121316326
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 30,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado elimina el archivo temporal y revierte el registro si falla el negocio",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "elimina el archivo temporal y revierte el registro si falla el negocio",
+          "startAt": 1798121316354
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 72,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado dos instancias no pueden consumir la misma cuota simultáneamente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "dos instancias no pueden consumir la misma cuota simultáneamente",
+          "startAt": 1798121316385
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 199,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado cambia cuotas con auditoría y prohíbe dejarlas por debajo del uso real",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "cambia cuotas con auditoría y prohíbe dejarlas por debajo del uso real",
+          "startAt": 1798121316458
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 85,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado HTTP: sin sesión 401; otro rol 403; administrador consulta pero solo owner amplía la cuota",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "HTTP: sin sesión 401; otro rol 403; administrador consulta pero solo owner amplía la cuota",
+          "startAt": 1798121316657
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 58,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado HTTP: Multer real no publica antes del análisis y conserva el contrato del archivo limpio",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "HTTP: Multer real no publica antes del análisis y conserva el contrato del archivo limpio",
+          "startAt": 1798121316742
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado"
+          ],
+          "duration": 55,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado HTTP: infección 422 y cuota 413 no dejan un archivo público",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "HTTP: infección 422 y cuota 413 no dejan un archivo público",
+          "startAt": 1798121316800
+        }
+      ],
+      "numPassingTests": 14,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121315559,
+        "end": 1798121316878
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\upload-ht11.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo sin permiso no consulta entidades de firmas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin permiso no consulta entidades de firmas",
+          "startAt": 1798121317140
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo sin permiso no consulta entidades de firmas-usuarios",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin permiso no consulta entidades de firmas-usuarios",
+          "startAt": 1798121317142
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo sin permiso no consulta entidades de firmas_monitoristas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin permiso no consulta entidades de firmas_monitoristas",
+          "startAt": 1798121317142
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo sin permiso no consulta entidades de sustentos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sin permiso no consulta entidades de sustentos",
+          "startAt": 1798121317143
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo otra entidad/programa se oculta también al owner: firmas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "otra entidad/programa se oculta también al owner: firmas",
+          "startAt": 1798121317144
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo otra entidad/programa se oculta también al owner: firmas-usuarios",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "otra entidad/programa se oculta también al owner: firmas-usuarios",
+          "startAt": 1798121317145
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo otra entidad/programa se oculta también al owner: sustentos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "otra entidad/programa se oculta también al owner: sustentos",
+          "startAt": 1798121317146
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo rechaza un owner sin programa activo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza un owner sin programa activo",
+          "startAt": 1798121317146
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: /uploads/../privado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza la ruta antes de consultar la base: /uploads/../privado",
+          "startAt": 1798121317147
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: /uploads/a%2fb",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza la ruta antes de consultar la base: /uploads/a%2fb",
+          "startAt": 1798121317147
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: /uploads/a\\b",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza la ruta antes de consultar la base: /uploads/a\\b",
+          "startAt": 1798121317147
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: /uploads/a:stream",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza la ruta antes de consultar la base: /uploads/a:stream",
+          "startAt": 1798121317148
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: /uploads/a?b",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza la ruta antes de consultar la base: /uploads/a?b",
+          "startAt": 1798121317148
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: /uploads/a//b",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza la ruta antes de consultar la base: /uploads/a//b",
+          "startAt": 1798121317149
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo respeta el permiso del rol personalizado del tenant sin volver al rol global",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "respeta el permiso del rol personalizado del tenant sin volver al rol global",
+          "startAt": 1798121317149
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo un rol de tenant sin permiso no lo hereda del rol global",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "un rol de tenant sin permiso no lo hereda del rol global",
+          "startAt": 1798121317150
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: permiso vigente y entidad del programa activo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: permiso vigente y entidad del programa activo continúa comprobando la suspensión de permisos del monitorista híbrido",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "continúa comprobando la suspensión de permisos del monitorista híbrido",
+          "startAt": 1798121317150
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada permite que GET llegue a la autorización de la entidad",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "permite que GET llegue a la autorización de la entidad",
+          "startAt": 1798121317151
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada permite que HEAD llegue a la autorización de la entidad",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "permite que HEAD llegue a la autorización de la entidad",
+          "startAt": 1798121317152
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada no permite POST por la excepción de descargas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no permite POST por la excepción de descargas",
+          "startAt": 1798121317152
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada no permite PUT por la excepción de descargas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no permite PUT por la excepción de descargas",
+          "startAt": 1798121317157
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada no permite DELETE por la excepción de descargas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no permite DELETE por la excepción de descargas",
+          "startAt": 1798121317158
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada el guard JWT rechaza la ausencia de usuario con 401",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el guard JWT rechaza la ausencia de usuario con 401",
+          "startAt": 1798121317159
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada sirve .pdf como adjunto con caché privada y contenido aislado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sirve .pdf como adjunto con caché privada y contenido aislado",
+          "startAt": 1798121317160
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada sirve .svg como adjunto con caché privada y contenido aislado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sirve .svg como adjunto con caché privada y contenido aislado",
+          "startAt": 1798121317161
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada sirve .html como adjunto con caché privada y contenido aislado",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sirve .html como adjunto con caché privada y contenido aislado",
+          "startAt": 1798121317162
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada conserva la visualización de imágenes autorizadas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "conserva la visualización de imágenes autorizadas",
+          "startAt": 1798121317163
+        },
+        {
+          "ancestorTitles": [
+            "HT-11: guard general y descarga autenticada"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HT-11: guard general y descarga autenticada una entidad no autorizada no envía bytes",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una entidad no autorizada no envía bytes",
+          "startAt": 1798121317164
+        }
+      ],
+      "numPassingTests": 28,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121316884,
+        "end": 1798121317165
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\cronograma\\cronograma.controller.hu15.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "GET /cronograma/proyectos/:id/bloques"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) GET /cronograma/proyectos/:id/bloques devuelve 200 con array de bloques",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 200 con array de bloques",
+          "startAt": 1798121317537
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "GET /cronograma/proyectos/:id/bloques"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) GET /cronograma/proyectos/:id/bloques devuelve 400 si proyectoId no es UUID válido",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 400 si proyectoId no es UUID válido",
+          "startAt": 1798121317542
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "POST /cronograma/proyectos/:id/dias-campo"
+          ],
+          "duration": 8,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) POST /cronograma/proyectos/:id/dias-campo devuelve 201 con insertados y dias al enviar fechas válidas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 201 con insertados y dias al enviar fechas válidas",
+          "startAt": 1798121317545
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "POST /cronograma/proyectos/:id/dias-campo"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) POST /cronograma/proyectos/:id/dias-campo devuelve 400 si fechas está vacío",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 400 si fechas está vacío",
+          "startAt": 1798121317554
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "POST /cronograma/proyectos/:id/dias-campo"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) POST /cronograma/proyectos/:id/dias-campo devuelve 400 si fechas no es array",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 400 si fechas no es array",
+          "startAt": 1798121317557
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "POST /cronograma/proyectos/:id/dias-campo"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) POST /cronograma/proyectos/:id/dias-campo devuelve 400 si una fecha no tiene formato YYYY-MM-DD",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 400 si una fecha no tiene formato YYYY-MM-DD",
+          "startAt": 1798121317560
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "POST /cronograma/proyectos/:id/dias-campo"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) POST /cronograma/proyectos/:id/dias-campo devuelve 400 si proyectoId no es UUID válido",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 400 si proyectoId no es UUID válido",
+          "startAt": 1798121317563
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "POST /cronograma/proyectos/:id/dias-campo"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) POST /cronograma/proyectos/:id/dias-campo acepta notas opcionales",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "acepta notas opcionales",
+          "startAt": 1798121317566
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "GET /cronograma/proyectos/:id/dias-campo"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) GET /cronograma/proyectos/:id/dias-campo devuelve 200 con total y dias",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 200 con total y dias",
+          "startAt": 1798121317570
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "GET /cronograma/proyectos/:id/dias-campo"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) GET /cronograma/proyectos/:id/dias-campo devuelve 400 si proyectoId no es UUID",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 400 si proyectoId no es UUID",
+          "startAt": 1798121317573
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "DELETE /cronograma/proyectos/:id/dias-campo/:diaId"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) DELETE /cronograma/proyectos/:id/dias-campo/:diaId devuelve 200 con mensaje y dias_restantes",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 200 con mensaje y dias_restantes",
+          "startAt": 1798121317575
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "DELETE /cronograma/proyectos/:id/dias-campo/:diaId"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) DELETE /cronograma/proyectos/:id/dias-campo/:diaId devuelve 400 si diaId no es UUID",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 400 si diaId no es UUID",
+          "startAt": 1798121317578
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaController — HU-15 (HTTP)",
+            "DELETE /cronograma/proyectos/:id/dias-campo/:diaId"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaController — HU-15 (HTTP) DELETE /cronograma/proyectos/:id/dias-campo/:diaId devuelve 400 si proyectoId no es UUID",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve 400 si proyectoId no es UUID",
+          "startAt": 1798121317581
+        }
+      ],
+      "numPassingTests": 13,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121317170,
+        "end": 1798121317587
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\informes\\services\\pdf-storage.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "Recursos privados en exportaciones PDF"
+          ],
+          "duration": 31,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Recursos privados en exportaciones PDF genera un informe legible con la firma leída del disco",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "genera un informe legible con la firma leída del disco",
+          "startAt": 1798121317884
+        },
+        {
+          "ancestorTitles": [
+            "Recursos privados en exportaciones PDF"
+          ],
+          "duration": 16,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Recursos privados en exportaciones PDF genera el informe sin intentar cargar el recurso inseguro o ausente: https://example.com/uploads/firma.png",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "genera el informe sin intentar cargar el recurso inseguro o ausente: https://example.com/uploads/firma.png",
+          "startAt": 1798121317915
+        },
+        {
+          "ancestorTitles": [
+            "Recursos privados en exportaciones PDF"
+          ],
+          "duration": 14,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Recursos privados en exportaciones PDF genera el informe sin intentar cargar el recurso inseguro o ausente: /uploads/../package.json",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "genera el informe sin intentar cargar el recurso inseguro o ausente: /uploads/../package.json",
+          "startAt": 1798121317931
+        },
+        {
+          "ancestorTitles": [
+            "Recursos privados en exportaciones PDF"
+          ],
+          "duration": 12,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Recursos privados en exportaciones PDF genera el informe sin intentar cargar el recurso inseguro o ausente: /uploads/ausente.png",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "genera el informe sin intentar cargar el recurso inseguro o ausente: /uploads/ausente.png",
+          "startAt": 1798121317945
+        },
+        {
+          "ancestorTitles": [
+            "Recursos privados en exportaciones PDF"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Recursos privados en exportaciones PDF incorpora en el workbook del PDF de Cerro Verde los bytes locales de la foto",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "incorpora en el workbook del PDF de Cerro Verde los bytes locales de la foto",
+          "startAt": 1798121317957
+        },
+        {
+          "ancestorTitles": [
+            "Recursos privados en exportaciones PDF"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Recursos privados en exportaciones PDF no incorpora rutas fuera de uploads en el workbook del PDF",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "no incorpora rutas fuera de uploads en el workbook del PDF",
+          "startAt": 1798121317959
+        }
+      ],
+      "numPassingTests": 6,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121317592,
+        "end": 1798121317961
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\upload-download.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 10,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas GET /uploads sin token devuelve 401 antes de consultar entidades",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "GET /uploads sin token devuelve 401 antes de consultar entidades",
+          "startAt": 1798121318187
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 11,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas descarga autenticada con permiso y entidad; impide caché compartida",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "descarga autenticada con permiso y entidad; impide caché compartida",
+          "startAt": 1798121318198
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 6,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas sesión válida sin entidad autorizada devuelve 404",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "sesión válida sin entidad autorizada devuelve 404",
+          "startAt": 1798121318209
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas rechaza tokens inválidos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza tokens inválidos",
+          "startAt": 1798121318215
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas rechaza archivos sin entidad del programa activo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza archivos sin entidad del programa activo",
+          "startAt": 1798121318219
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas permite leer del disco cuando la entidad pertenece al programa",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "permite leer del disco cuando la entidad pertenece al programa",
+          "startAt": 1798121318220
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas rechaza roles sin permiso aunque conozcan la URL",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza roles sin permiso aunque conozcan la URL",
+          "startAt": 1798121318222
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas exige un programa activo también al owner",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exige un programa activo también al owner",
+          "startAt": 1798121318222
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas rechaza rutas inseguras o ausentes: /uploads/../package.json",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza rutas inseguras o ausentes: /uploads/../package.json",
+          "startAt": 1798121318223
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas rechaza rutas inseguras o ausentes: /uploads/a/../../package.json",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza rutas inseguras o ausentes: /uploads/a/../../package.json",
+          "startAt": 1798121318227
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas rechaza rutas inseguras o ausentes: /uploads/%2e%2e/a",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza rutas inseguras o ausentes: /uploads/%2e%2e/a",
+          "startAt": 1798121318227
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas rechaza rutas inseguras o ausentes: /uploads/a\\b",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza rutas inseguras o ausentes: /uploads/a\\b",
+          "startAt": 1798121318228
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas rechaza rutas inseguras o ausentes: https://example.com/a",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza rutas inseguras o ausentes: https://example.com/a",
+          "startAt": 1798121318228
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas rechaza rutas inseguras o ausentes: /uploads/inexistente.png",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza rutas inseguras o ausentes: /uploads/inexistente.png",
+          "startAt": 1798121318229
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas",
+            "documento de salud /uploads/ausencias/certificado.pdf"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas documento de salud /uploads/ausencias/certificado.pdf quien solo ve personal o fichas no lo descarga",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "quien solo ve personal o fichas no lo descarga",
+          "startAt": 1798121318230
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas",
+            "documento de salud /uploads/ausencias/certificado.pdf"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas documento de salud /uploads/ausencias/certificado.pdf con personal:editar se busca su dueño entre ausencias y habilitaciones del programa activo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "con personal:editar se busca su dueño entre ausencias y habilitaciones del programa activo",
+          "startAt": 1798121318231
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas",
+            "documento de salud /uploads/ausencias/certificado.pdf"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas documento de salud /uploads/ausencias/certificado.pdf de otra organización devuelve 404",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "de otra organización devuelve 404",
+          "startAt": 1798121318231
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas",
+            "documento de salud /uploads/habilitaciones/anexo4.pdf"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas documento de salud /uploads/habilitaciones/anexo4.pdf quien solo ve personal o fichas no lo descarga",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "quien solo ve personal o fichas no lo descarga",
+          "startAt": 1798121318232
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas",
+            "documento de salud /uploads/habilitaciones/anexo4.pdf"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas documento de salud /uploads/habilitaciones/anexo4.pdf con personal:editar se busca su dueño entre ausencias y habilitaciones del programa activo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "con personal:editar se busca su dueño entre ausencias y habilitaciones del programa activo",
+          "startAt": 1798121318232
+        },
+        {
+          "ancestorTitles": [
+            "Descargas privadas",
+            "documento de salud /uploads/habilitaciones/anexo4.pdf"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Descargas privadas documento de salud /uploads/habilitaciones/anexo4.pdf de otra organización devuelve 404",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "de otra organización devuelve 404",
+          "startAt": 1798121318233
+        }
+      ],
+      "numPassingTests": 20,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121317965,
+        "end": 1798121318235
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\cronograma\\cronograma.service.hu15.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "HU-15 — esFechaEnRango (lógica pura)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — esFechaEnRango (lógica pura) devuelve TRUE para fecha dentro del rango (inicio exacto)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve TRUE para fecha dentro del rango (inicio exacto)",
+          "startAt": 1798121318325
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — esFechaEnRango (lógica pura)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — esFechaEnRango (lógica pura) devuelve TRUE para fecha dentro del rango (fin exacto)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve TRUE para fecha dentro del rango (fin exacto)",
+          "startAt": 1798121318326
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — esFechaEnRango (lógica pura)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — esFechaEnRango (lógica pura) devuelve TRUE para fecha en el medio del rango",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve TRUE para fecha en el medio del rango",
+          "startAt": 1798121318326
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — esFechaEnRango (lógica pura)"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — esFechaEnRango (lógica pura) devuelve FALSE para fecha anterior al inicio (CA #3)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve FALSE para fecha anterior al inicio (CA #3)",
+          "startAt": 1798121318326
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — esFechaEnRango (lógica pura)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — esFechaEnRango (lógica pura) devuelve FALSE para fecha posterior al fin (CA #3)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve FALSE para fecha posterior al fin (CA #3)",
+          "startAt": 1798121318327
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — esFechaEnRango (lógica pura)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — esFechaEnRango (lógica pura) devuelve FALSE para fecha en otro mes anterior",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve FALSE para fecha en otro mes anterior",
+          "startAt": 1798121318327
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — esFechaEnRango (lógica pura)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — esFechaEnRango (lógica pura) devuelve FALSE para fecha en otro mes posterior",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve FALSE para fecha en otro mes posterior",
+          "startAt": 1798121318327
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — procesarFechas (sin BD)",
+            "CA #3 — fecha fuera de rango"
+          ],
+          "duration": 6,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — procesarFechas (sin BD) CA #3 — fecha fuera de rango lanza BadRequestException con mensaje específico si una fecha está fuera del rango",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "lanza BadRequestException con mensaje específico si una fecha está fuera del rango",
+          "startAt": 1798121318327
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — procesarFechas (sin BD)",
+            "CA #3 — fecha fuera de rango"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — procesarFechas (sin BD) CA #3 — fecha fuera de rango el mensaje incluye \"fuera del rango del proyecto\"",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el mensaje incluye \"fuera del rango del proyecto\"",
+          "startAt": 1798121318333
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — procesarFechas (sin BD)",
+            "CA #3 — fecha fuera de rango"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — procesarFechas (sin BD) CA #3 — fecha fuera de rango lanza si al menos UNA fecha del array está fuera de rango",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "lanza si al menos UNA fecha del array está fuera de rango",
+          "startAt": 1798121318333
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — procesarFechas (sin BD)",
+            "CA #3 — fecha fuera de rango"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — procesarFechas (sin BD) CA #3 — fecha fuera de rango NO lanza si todas las fechas están dentro del rango",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "NO lanza si todas las fechas están dentro del rango",
+          "startAt": 1798121318334
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — procesarFechas (sin BD)",
+            "CA #4 — fechas duplicadas"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — procesarFechas (sin BD) CA #4 — fechas duplicadas detecta duplicados respecto a BD y los separa de las nuevas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "detecta duplicados respecto a BD y los separa de las nuevas",
+          "startAt": 1798121318334
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — procesarFechas (sin BD)",
+            "CA #4 — fechas duplicadas"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — procesarFechas (sin BD) CA #4 — fechas duplicadas si todas las fechas ya existen, fechasNuevas queda vacío",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "si todas las fechas ya existen, fechasNuevas queda vacío",
+          "startAt": 1798121318335
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — procesarFechas (sin BD)",
+            "CA #4 — fechas duplicadas"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — procesarFechas (sin BD) CA #4 — fechas duplicadas si no hay duplicados, fechasDuplicadas queda vacío",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "si no hay duplicados, fechasDuplicadas queda vacío",
+          "startAt": 1798121318335
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — procesarFechas (sin BD)",
+            "CA #4 — fechas duplicadas"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — procesarFechas (sin BD) CA #4 — fechas duplicadas deduplicados dentro del mismo payload — no inserta la misma fecha dos veces",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "deduplicados dentro del mismo payload — no inserta la misma fecha dos veces",
+          "startAt": 1798121318336
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — procesarFechas (sin BD)",
+            "CA #5 — resultado correcto para operación mixta"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — procesarFechas (sin BD) CA #5 — resultado correcto para operación mixta mezcla de nuevas + duplicadas + ordenadas correctamente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "mezcla de nuevas + duplicadas + ordenadas correctamente",
+          "startAt": 1798121318336
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #1 — inserta una fecha válida y la devuelve en la lista",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 4,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CA #1 — inserta una fecha válida y la devuelve en la lista",
+          "startAt": 1798121318336
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #1 — inserta múltiples fechas en una sola llamada (bulk)",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CA #1 — inserta múltiples fechas en una sola llamada (bulk)",
+          "startAt": 1798121318337
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #2 — los días devueltos tienen tipo_dia = \"campo\"",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CA #2 — los días devueltos tienen tipo_dia = \"campo\"",
+          "startAt": 1798121318339
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #3 — lanza BadRequestException si la fecha es anterior al inicio",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CA #3 — lanza BadRequestException si la fecha es anterior al inicio",
+          "startAt": 1798121318339
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #3 — lanza BadRequestException si la fecha es posterior al fin",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CA #3 — lanza BadRequestException si la fecha es posterior al fin",
+          "startAt": 1798121318340
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #3 — el mensaje de error menciona \"fuera del rango del proyecto\"",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CA #3 — el mensaje de error menciona \"fuera del rango del proyecto\"",
+          "startAt": 1798121318341
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #4 — no duplica una fecha ya registrada; la devuelve en \"duplicados\"",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CA #4 — no duplica una fecha ya registrada; la devuelve en \"duplicados\"",
+          "startAt": 1798121318341
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #4 — en un bulk, inserta las nuevas y marca las duplicadas",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "CA #4 — en un bulk, inserta las nuevas y marca las duplicadas",
+          "startAt": 1798121318342
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo lanza NotFoundException si el proyecto no existe",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "lanza NotFoundException si el proyecto no existe",
+          "startAt": 1798121318342
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "registrarDiasCampo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo la lista de días devuelta está ordenada por fecha ascendente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "la lista de días devuelta está ordenada por fecha ascendente",
+          "startAt": 1798121318343
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "getDiasCampo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) getDiasCampo devuelve lista vacía cuando no hay días registrados",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve lista vacía cuando no hay días registrados",
+          "startAt": 1798121318343
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "getDiasCampo"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) getDiasCampo devuelve la cantidad correcta de días registrados",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve la cantidad correcta de días registrados",
+          "startAt": 1798121318344
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "getDiasCampo"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) getDiasCampo lanza NotFoundException si el proyecto no existe",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "lanza NotFoundException si el proyecto no existe",
+          "startAt": 1798121318344
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "eliminarDiaCampo (CA #5)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) elimina un día registrado y reduce dias_restantes",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "elimina un día registrado y reduce dias_restantes",
+          "startAt": 1798121318345
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "eliminarDiaCampo (CA #5)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) el mensaje de confirmación menciona la fecha eliminada",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "el mensaje de confirmación menciona la fecha eliminada",
+          "startAt": 1798121318345
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "eliminarDiaCampo (CA #5)"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) después de eliminar, getDiasCampo ya no devuelve ese día",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "después de eliminar, getDiasCampo ya no devuelve ese día",
+          "startAt": 1798121318345
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "eliminarDiaCampo (CA #5)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) lanza NotFoundException si el diaId no existe",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "lanza NotFoundException si el diaId no existe",
+          "startAt": 1798121318346
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "eliminarDiaCampo (CA #5)"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) lanza NotFoundException si el diaId pertenece a otro proyecto",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "lanza NotFoundException si el diaId pertenece a otro proyecto",
+          "startAt": 1798121318346
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "eliminarDiaCampo (CA #5)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) lanza NotFoundException si el proyecto no existe",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "lanza NotFoundException si el proyecto no existe",
+          "startAt": 1798121318347
+        },
+        {
+          "ancestorTitles": [
+            "HU-15 — CronogramaServiceMock (flujo completo con doble de BD)",
+            "Flujo completo: registrar → listar → eliminar (CA #1 a #5)"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "HU-15 — CronogramaServiceMock (flujo completo con doble de BD) Flujo completo: registrar → listar → eliminar (CA #1 a #5) ciclo completo sin errores",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 7,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "ciclo completo sin errores",
+          "startAt": 1798121318348
+        }
+      ],
+      "numPassingTests": 36,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121318240,
+        "end": 1798121318350
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\cronograma\\cronograma.service.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "CronogramaService - lógica de cálculo (HU-47)",
+            "calcularBloques"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 1: traslado=1, induccion=2 → genera 3 bloques correctos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 16,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Escenario 1: traslado=1, induccion=2 → genera 3 bloques correctos",
+          "startAt": 1798121318437
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaService - lógica de cálculo (HU-47)",
+            "calcularBloques"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 2: traslado=0 → genera solo induccion + campo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 6,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Escenario 2: traslado=0 → genera solo induccion + campo",
+          "startAt": 1798121318438
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaService - lógica de cálculo (HU-47)",
+            "calcularBloques"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 3: induccion=0 → genera solo traslado + campo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Escenario 3: induccion=0 → genera solo traslado + campo",
+          "startAt": 1798121318439
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaService - lógica de cálculo (HU-47)",
+            "calcularBloques"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 4: traslado=0, induccion=0 → genera solo campo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Escenario 4: traslado=0, induccion=0 → genera solo campo",
+          "startAt": 1798121318440
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaService - lógica de cálculo (HU-47)",
+            "calcularBloques"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 5: rango insuficiente → lanza BadRequestException",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "Escenario 5: rango insuficiente → lanza BadRequestException",
+          "startAt": 1798121318440
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaService - lógica de cálculo (HU-47)",
+            "calcularAlertaFacturacion"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaService - lógica de cálculo (HU-47) calcularAlertaFacturacion devuelve TRUE cuando fecha_fin > 7 de diciembre",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve TRUE cuando fecha_fin > 7 de diciembre",
+          "startAt": 1798121318444
+        },
+        {
+          "ancestorTitles": [
+            "CronogramaService - lógica de cálculo (HU-47)",
+            "calcularAlertaFacturacion"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "CronogramaService - lógica de cálculo (HU-47) calcularAlertaFacturacion devuelve FALSE cuando fecha_fin <= 7 de diciembre",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "devuelve FALSE cuando fecha_fin <= 7 de diciembre",
+          "startAt": 1798121318444
+        }
+      ],
+      "numPassingTests": 7,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121318355,
+        "end": 1798121318445
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\common\\upload-path.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "Almacenamiento local de uploads"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Almacenamiento local de uploads resuelve archivos existentes con espacios sin recurrir a HTTP",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "resuelve archivos existentes con espacios sin recurrir a HTTP",
+          "startAt": 1798121318536
+        },
+        {
+          "ancestorTitles": [
+            "Almacenamiento local de uploads"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Almacenamiento local de uploads impide seguir un enlace que sale de uploads",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "impide seguir un enlace que sale de uploads",
+          "startAt": 1798121318538
+        },
+        {
+          "ancestorTitles": [
+            "Almacenamiento local de uploads"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Almacenamiento local de uploads rechaza directorios como si fueran archivos",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza directorios como si fueran archivos",
+          "startAt": 1798121318543
+        },
+        {
+          "ancestorTitles": [
+            "Almacenamiento local de uploads"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: /uploads/../package.json",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "omite recursos opcionales ausentes o inseguros: /uploads/../package.json",
+          "startAt": 1798121318544
+        },
+        {
+          "ancestorTitles": [
+            "Almacenamiento local de uploads"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: /uploads/%2e%2e/privado.png",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "omite recursos opcionales ausentes o inseguros: /uploads/%2e%2e/privado.png",
+          "startAt": 1798121318544
+        },
+        {
+          "ancestorTitles": [
+            "Almacenamiento local de uploads"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: https://example.com/uploads/firma.png",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "omite recursos opcionales ausentes o inseguros: https://example.com/uploads/firma.png",
+          "startAt": 1798121318545
+        },
+        {
+          "ancestorTitles": [
+            "Almacenamiento local de uploads"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: file:///etc/passwd",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "omite recursos opcionales ausentes o inseguros: file:///etc/passwd",
+          "startAt": 1798121318545
+        },
+        {
+          "ancestorTitles": [
+            "Almacenamiento local de uploads"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: /uploads/ausente.png",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "omite recursos opcionales ausentes o inseguros: /uploads/ausente.png",
+          "startAt": 1798121318545
+        },
+        {
+          "ancestorTitles": [
+            "Almacenamiento local de uploads"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: /uploads/a\\b.png",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "omite recursos opcionales ausentes o inseguros: /uploads/a\\b.png",
+          "startAt": 1798121318546
+        }
+      ],
+      "numPassingTests": 9,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121318456,
+        "end": 1798121318548
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\cuotas.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON permite completar la cuota exactamente",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "permite completar la cuota exactamente",
+          "startAt": 1798121318629
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza con 413 y motivo claro: 0, [ 2097153 ]",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza con 413 y motivo claro: 0, [ 2097153 ]",
+          "startAt": 1798121318629
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza con 413 y motivo claro: 0, [ 2097152, 2097152, 1 ]",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza con 413 y motivo claro: 0, [ 2097152, 2097152, 1 ]",
+          "startAt": 1798121318630
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza con 413 y motivo claro: 9437184, [ 1048577 ]",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza con 413 y motivo claro: 9437184, [ 1048577 ]",
+          "startAt": 1798121318630
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 4,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza una cuota inválida 0",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza una cuota inválida 0",
+          "startAt": 1798121318631
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza una cuota inválida -1",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza una cuota inválida -1",
+          "startAt": 1798121318635
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza una cuota inválida NaN",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza una cuota inválida NaN",
+          "startAt": 1798121318636
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza una cuota inválida Infinity",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza una cuota inválida Infinity",
+          "startAt": 1798121318637
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza una cuota inválida 1.5",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza una cuota inválida 1.5",
+          "startAt": 1798121318637
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza una cuota inválida 9007199254740992",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza una cuota inválida 9007199254740992",
+          "startAt": 1798121318638
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza lote menor que un archivo y límites que superan el techo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza lote menor que un archivo y límites que superan el techo",
+          "startAt": 1798121318638
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON extrae firmas y logos anidados sin descargar URLs",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "extrae firmas y logos anidados sin descargar URLs",
+          "startAt": 1798121318639
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 17,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON procesa una imagen grande sin desbordar la validación base64",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "procesa una imagen grande sin desbordar la validación base64",
+          "startAt": 1798121318639
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 0,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON incluye gráficos de monitoreo enviados como base64 puro",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "incluye gráficos de monitoreo enviados como base64 puro",
+          "startAt": 1798121318656
+        },
+        {
+          "ancestorTitles": [
+            "SS-31 / cuotas y archivos JSON"
+          ],
+          "duration": 3,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31 / cuotas y archivos JSON rechaza base64 malformado y cuerpos con profundidad excesiva",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "rechaza base64 malformado y cuerpos con profundidad excesiva",
+          "startAt": 1798121318656
+        }
+      ],
+      "numPassingTests": 15,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121318553,
+        "end": 1798121318660
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    },
+    {
+      "testFilePath": "C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\antivirus.spec.ts",
+      "testResults": [
+        {
+          "ancestorTitles": [
+            "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)"
+          ],
+          "duration": 5,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) envía bytes exactos, longitud big-endian y acepta solamente OK completo",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 5,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "envía bytes exactos, longitud big-endian y acepta solamente OK completo",
+          "startAt": 1798121318738
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) interpreta FOUND como infección sin confiar en la extensión",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "interpreta FOUND como infección sin confiar en la extensión",
+          "startAt": 1798121318743
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)"
+          ],
+          "duration": 1,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) una configuración inválida produce 503 y mensaje legible",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "una configuración inválida produce 503 y mensaje legible",
+          "startAt": 1798121318745
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) falla cerrado ante respuesta/error stream: size limit exceeded ERROR\u0000",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "falla cerrado ante respuesta/error stream: size limit exceeded ERROR\u0000",
+          "startAt": 1798121318746
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) falla cerrado ante respuesta/error unexpected OK\u0000",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "falla cerrado ante respuesta/error unexpected OK\u0000",
+          "startAt": 1798121318748
+        },
+        {
+          "ancestorTitles": [
+            "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)"
+          ],
+          "duration": 2,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) falla cerrado ante respuesta/error null",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "falla cerrado ante respuesta/error null",
+          "startAt": 1798121318750
+        }
+      ],
+      "numPassingTests": 6,
+      "numFailingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "failureMessage": "",
+      "perfStats": {
+        "start": 1798121318665,
+        "end": 1798121318753
+      },
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "skipped": false,
+      "leaks": false,
+      "openHandles": [],
+      "console": null
+    }
+  ],
+  "wasInterrupted": false
+}

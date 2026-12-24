@@ -1,0 +1,3650 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>jest-stare!</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet" type="text/css">
+    <link href="css/diff2html.min.css" rel="stylesheet" type="text/css">
+    <link href="css/jest-stare.css" rel="stylesheet" type="text/css">
+    <script src="js/jquery.min.js"></script>
+    <script src="js/holder.js"></script>
+    <script src="js/diff2html.min.js"></script>
+    <script src="js/bootstrap.min.js"></script>
+    <script src="js/view.js"></script>
+</head>
+
+<body>
+    <header>
+        <!-- Fixed navbar -->
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" id="navbar-title" href="#">jest-stare</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse"
+                aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+                    <li class="nav-item active">
+                        <a class="nav-link" href="#">Home
+                            <span class="sr-only">(current)</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a id="coverage-link" class="nav-link disabled" href="#">Coverage</a>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-passoff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-passoff-switch">
+                                <span class="pass off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-failoff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-failoff-switch">
+                                <span class="fail off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-pendingoff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-pendingoff-switch">
+                                <span class="pending off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-todooff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-todooff-switch">
+                                <span class="todo off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                </ul>
+                <!-- <form class="form-inline mt-2 mt-md-0">
+                    <input class="form-control mr-sm-2" type="text" placeholder="Search" aria-label="Search" disabled>
+                    <button class="btn btn-outline-success my-2 my-sm-0" type="submit" disabled>Search</button>
+                </form> -->
+            </div>
+        </nav>
+    </header>
+
+    <!-- Begin page content -->
+    <main role="main" class="container">
+
+        <h1 class="mt-5"></h1>
+
+        <!-- Three columns of text below the carousel -->
+        <div class="row">
+            <div class="col-lg-4">
+                <canvas id="test-suites-canvas" width="100" height="100"></canvas>
+                <h2>Test Suites</h2>
+                <div class="list-group">
+                    <p id="test-suites-results" class="list-group-item list-group-item-action">14 passed, 14 total</p>
+                </div>
+            </div>
+            <!-- /.col-lg-4 -->
+            <div class="col-lg-4">
+                <canvas id="tests-canvas" width="100" height="100"></canvas>
+                <h2>Tests</h2>
+                <div class="list-group">
+                    <p id="tests-results" class="list-group-item list-group-item-action">169 passed, 169 total</p>
+                </div>
+            </div>
+            <!-- /.col-lg-4 -->
+            <div class="col-lg-4" id="snapshots-group">
+                <canvas id="snapshots-canvas" width="100" height="100"></canvas>
+                <h2>Snapshots</h2>
+                <div class="list-group">
+                    <p id="snapshots-results" class="list-group-item list-group-item-action">0 passed, 0 total</p>
+                </div>
+            </div>
+            <!-- /.col-lg-4 -->
+        </div>
+
+        <div id="loading-info" class="progress">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="100" aria-valuemin="0"
+                aria-valuemax="100" style="width: 100%"></div>
+        </div>
+
+        <div class="d-none" id="test-summary"></div>
+        <div class="d-none" id="test-config">{
+  &quot;resultDir&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-27_HT-11\\R2-5b031c03\\jest-ht11&#x2F;&quot;,
+  &quot;reportTitle&quot;: &quot;SS-27 · HT-11 · uploads&quot;,
+  &quot;reportHeadline&quot;: &quot;SS-27 · HT-11 · uploads&quot;,
+  &quot;resultHtml&quot;: &quot;index.html&quot;,
+  &quot;resultJson&quot;: &quot;jest-results.json&quot;
+}</div>
+        <div id="accordion">
+            <div class="d-none" id="test-results">{
+  &quot;numFailedTestSuites&quot;: 0,
+  &quot;numFailedTests&quot;: 0,
+  &quot;numPassedTestSuites&quot;: 14,
+  &quot;numPassedTests&quot;: 169,
+  &quot;numPendingTestSuites&quot;: 0,
+  &quot;numPendingTests&quot;: 0,
+  &quot;numRuntimeErrorTestSuites&quot;: 0,
+  &quot;numTodoTests&quot;: 0,
+  &quot;numTotalTestSuites&quot;: 14,
+  &quot;numTotalTests&quot;: 169,
+  &quot;openHandles&quot;: [],
+  &quot;snapshot&quot;: {
+    &quot;added&quot;: 0,
+    &quot;didUpdate&quot;: false,
+    &quot;failure&quot;: false,
+    &quot;filesAdded&quot;: 0,
+    &quot;filesRemoved&quot;: 0,
+    &quot;filesRemovedList&quot;: [],
+    &quot;filesUnmatched&quot;: 0,
+    &quot;filesUpdated&quot;: 0,
+    &quot;matched&quot;: 0,
+    &quot;total&quot;: 0,
+    &quot;unchecked&quot;: 0,
+    &quot;uncheckedKeysByFile&quot;: [],
+    &quot;unmatched&quot;: 0,
+    &quot;updated&quot;: 0
+  },
+  &quot;startTime&quot;: 1798121305904,
+  &quot;success&quot;: true,
+  &quot;testResults&quot;: [
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\pdf-worker\\renderizado.integration.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-44: renderizado real en Chromium y compatibilidad de adaptadores&quot;
+          ],
+          &quot;duration&quot;: 636,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-44: renderizado real en Chromium y compatibilidad de adaptadores HTML no accede a red y conserva imágenes inline&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;HTML no accede a red y conserva imágenes inline&quot;,
+          &quot;startAt&quot;: 1798121309483
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-44: renderizado real en Chromium y compatibilidad de adaptadores&quot;
+          ],
+          &quot;duration&quot;: 353,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-44: renderizado real en Chromium y compatibilidad de adaptadores genera una cadena HTML real y verifica tenant y SHA-256 de sus bytes&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;genera una cadena HTML real y verifica tenant y SHA-256 de sus bytes&quot;,
+          &quot;startAt&quot;: 1798121310120
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-44: renderizado real en Chromium y compatibilidad de adaptadores&quot;
+          ],
+          &quot;duration&quot;: 261,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-44: renderizado real en Chromium y compatibilidad de adaptadores renderiza una plantilla larga con paginación real en Playwright&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;renderiza una plantilla larga con paginación real en Playwright&quot;,
+          &quot;startAt&quot;: 1798121310473
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-44: renderizado real en Chromium y compatibilidad de adaptadores&quot;
+          ],
+          &quot;duration&quot;: 102,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-44: renderizado real en Chromium y compatibilidad de adaptadores conserva workbook, combinaciones, fotos y geometría de los formatos Excel existentes&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;conserva workbook, combinaciones, fotos y geometría de los formatos Excel existentes&quot;,
+          &quot;startAt&quot;: 1798121310734
+        }
+      ],
+      &quot;numPassingTests&quot;: 4,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121306268,
+        &quot;end&quot;: 1798121311425
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\ss27-propiedad.integration.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · autorización SQL sin tablas de negocio&quot;
+          ],
+          &quot;duration&quot;: 24,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · autorización SQL sin tablas de negocio CP-421&#x2F;422&#x2F;426 · una referencia en sustento, gráfico o notas no concede acceso&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CP-421&#x2F;422&#x2F;426 · una referencia en sustento, gráfico o notas no concede acceso&quot;,
+          &quot;startAt&quot;: 1798121311679
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · autorización SQL sin tablas de negocio&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · autorización SQL sin tablas de negocio solo permite asociar y descargar el PDF del programa que lo subió&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;solo permite asociar y descargar el PDF del programa que lo subió&quot;,
+          &quot;startAt&quot;: 1798121311704
+        }
+      ],
+      &quot;numPassingTests&quot;: 2,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121311444,
+        &quot;end&quot;: 1798121311728
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\ss27-permisos.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · permisos de archivos&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · permisos de archivos CP-429 · supervisor no reemplaza sustentos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 12,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CP-429 · supervisor no reemplaza sustentos&quot;,
+          &quot;startAt&quot;: 1798121314138
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · permisos de archivos&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · permisos de archivos CP-429 · soporte_tecnico no reemplaza sustentos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 12,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CP-429 · soporte_tecnico no reemplaza sustentos&quot;,
+          &quot;startAt&quot;: 1798121314142
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · permisos de archivos&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · permisos de archivos CP-429 · solo_lectura no reemplaza sustentos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 12,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CP-429 · solo_lectura no reemplaza sustentos&quot;,
+          &quot;startAt&quot;: 1798121314145
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · permisos de archivos&quot;
+          ],
+          &quot;duration&quot;: 20,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · permisos de archivos CP-430 · soporte_tecnico no obtiene firmas por exportación&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 205,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CP-430 · soporte_tecnico no obtiene firmas por exportación&quot;,
+          &quot;startAt&quot;: 1798121314147
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · permisos de archivos&quot;
+          ],
+          &quot;duration&quot;: 29,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · permisos de archivos CP-430 · solo_lectura no obtiene firmas por exportación&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 205,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CP-430 · solo_lectura no obtiene firmas por exportación&quot;,
+          &quot;startAt&quot;: 1798121314168
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · permisos de archivos&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · permisos de archivos CP-421 · una firma nunca es un sustento&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CP-421 · una firma nunca es un sustento&quot;,
+          &quot;startAt&quot;: 1798121314197
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · permisos de archivos&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · permisos de archivos CP-426 · rechaza la URL ajena antes de escribir la ficha&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CP-426 · rechaza la URL ajena antes de escribir la ficha&quot;,
+          &quot;startAt&quot;: 1798121314199
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-27 · permisos de archivos&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-27 · permisos de archivos CP-425&#x2F;426 · solo admite imágenes generadas para esa ficha y ese uso&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 6,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CP-425&#x2F;426 · solo admite imágenes generadas para esa ficha y ese uso&quot;,
+          &quot;startAt&quot;: 1798121314203
+        }
+      ],
+      &quot;numPassingTests&quot;: 8,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121311733,
+        &quot;end&quot;: 1798121314206
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\cadenas-custodia\\integridad-custodia.integration.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-31 · integridad de cadenas de custodia&quot;
+          ],
+          &quot;duration&quot;: 470,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-31 · integridad de cadenas de custodia sella el PDF original, permite comprobarlo sin sesión y detecta una modificación posterior&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 11,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sella el PDF original, permite comprobarlo sin sesión y detecta una modificación posterior&quot;,
+          &quot;startAt&quot;: 1798121315081
+        }
+      ],
+      &quot;numPassingTests&quot;: 1,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121314215,
+        &quot;end&quot;: 1798121315552
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\ss31-sql.integration.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 42,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado RLS real: otro tenant no puede leer ni insertar metadatos ajenos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;RLS real: otro tenant no puede leer ni insertar metadatos ajenos&quot;,
+          &quot;startAt&quot;: 1798121315959
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 71,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado HTTP: las firmas en JSON pasan por el mismo análisis&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;HTTP: las firmas en JSON pasan por el mismo análisis&quot;,
+          &quot;startAt&quot;: 1798121316002
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 41,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado mide archivos heredados, deduplica firmas y no suma originales de otro tenant&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;mide archivos heredados, deduplica firmas y no suma originales de otro tenant&quot;,
+          &quot;startAt&quot;: 1798121316073
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 13,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado rechaza falta de contexto sin consultar datos de otro cliente&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza falta de contexto sin consultar datos de otro cliente&quot;,
+          &quot;startAt&quot;: 1798121316114
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 77,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado bloquea antes de escanear o invocar el negocio cuando no cabe la subida&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;bloquea antes de escanear o invocar el negocio cuando no cabe la subida&quot;,
+          &quot;startAt&quot;: 1798121316127
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 68,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado registra solo el archivo limpio persistido; una importación temporal no consume almacenamiento&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;registra solo el archivo limpio persistido; una importación temporal no consume almacenamiento&quot;,
+          &quot;startAt&quot;: 1798121316204
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 54,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado confirma la cuarentena aunque responda 422, sin publicar bytes ni procesar el lote&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 8,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;confirma la cuarentena aunque responda 422, sin publicar bytes ni procesar el lote&quot;,
+          &quot;startAt&quot;: 1798121316272
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 27,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado no materializa ni guarda metadatos si el antivirus falla&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no materializa ni guarda metadatos si el antivirus falla&quot;,
+          &quot;startAt&quot;: 1798121316326
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 30,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado elimina el archivo temporal y revierte el registro si falla el negocio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;elimina el archivo temporal y revierte el registro si falla el negocio&quot;,
+          &quot;startAt&quot;: 1798121316354
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 72,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado dos instancias no pueden consumir la misma cuota simultáneamente&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;dos instancias no pueden consumir la misma cuota simultáneamente&quot;,
+          &quot;startAt&quot;: 1798121316385
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 199,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado cambia cuotas con auditoría y prohíbe dejarlas por debajo del uso real&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;cambia cuotas con auditoría y prohíbe dejarlas por debajo del uso real&quot;,
+          &quot;startAt&quot;: 1798121316458
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 85,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado HTTP: sin sesión 401; otro rol 403; administrador consulta pero solo owner amplía la cuota&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 0,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;HTTP: sin sesión 401; otro rol 403; administrador consulta pero solo owner amplía la cuota&quot;,
+          &quot;startAt&quot;: 1798121316657
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 58,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado HTTP: Multer real no publica antes del análisis y conserva el contrato del archivo limpio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;HTTP: Multer real no publica antes del análisis y conserva el contrato del archivo limpio&quot;,
+          &quot;startAt&quot;: 1798121316742
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado&quot;
+          ],
+          &quot;duration&quot;: 55,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: SQL real, cupos concurrentes, cuarentena y consumo aislado HTTP: infección 422 y cuota 413 no dejan un archivo público&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;HTTP: infección 422 y cuota 413 no dejan un archivo público&quot;,
+          &quot;startAt&quot;: 1798121316800
+        }
+      ],
+      &quot;numPassingTests&quot;: 14,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121315559,
+        &quot;end&quot;: 1798121316878
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\upload-ht11.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo sin permiso no consulta entidades de firmas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin permiso no consulta entidades de firmas&quot;,
+          &quot;startAt&quot;: 1798121317140
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo sin permiso no consulta entidades de firmas-usuarios&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin permiso no consulta entidades de firmas-usuarios&quot;,
+          &quot;startAt&quot;: 1798121317142
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo sin permiso no consulta entidades de firmas_monitoristas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin permiso no consulta entidades de firmas_monitoristas&quot;,
+          &quot;startAt&quot;: 1798121317142
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo sin permiso no consulta entidades de sustentos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin permiso no consulta entidades de sustentos&quot;,
+          &quot;startAt&quot;: 1798121317143
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo otra entidad&#x2F;programa se oculta también al owner: firmas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;otra entidad&#x2F;programa se oculta también al owner: firmas&quot;,
+          &quot;startAt&quot;: 1798121317144
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo otra entidad&#x2F;programa se oculta también al owner: firmas-usuarios&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;otra entidad&#x2F;programa se oculta también al owner: firmas-usuarios&quot;,
+          &quot;startAt&quot;: 1798121317145
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo otra entidad&#x2F;programa se oculta también al owner: sustentos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;otra entidad&#x2F;programa se oculta también al owner: sustentos&quot;,
+          &quot;startAt&quot;: 1798121317146
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo rechaza un owner sin programa activo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza un owner sin programa activo&quot;,
+          &quot;startAt&quot;: 1798121317146
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;..&#x2F;privado&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;..&#x2F;privado&quot;,
+          &quot;startAt&quot;: 1798121317147
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a%2fb&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a%2fb&quot;,
+          &quot;startAt&quot;: 1798121317147
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a\\b&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a\\b&quot;,
+          &quot;startAt&quot;: 1798121317147
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a:stream&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a:stream&quot;,
+          &quot;startAt&quot;: 1798121317148
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a?b&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a?b&quot;,
+          &quot;startAt&quot;: 1798121317148
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a&#x2F;&#x2F;b&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza la ruta antes de consultar la base: &#x2F;uploads&#x2F;a&#x2F;&#x2F;b&quot;,
+          &quot;startAt&quot;: 1798121317149
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo respeta el permiso del rol personalizado del tenant sin volver al rol global&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;respeta el permiso del rol personalizado del tenant sin volver al rol global&quot;,
+          &quot;startAt&quot;: 1798121317149
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo un rol de tenant sin permiso no lo hereda del rol global&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un rol de tenant sin permiso no lo hereda del rol global&quot;,
+          &quot;startAt&quot;: 1798121317150
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: permiso vigente y entidad del programa activo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: permiso vigente y entidad del programa activo continúa comprobando la suspensión de permisos del monitorista híbrido&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;continúa comprobando la suspensión de permisos del monitorista híbrido&quot;,
+          &quot;startAt&quot;: 1798121317150
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada permite que GET llegue a la autorización de la entidad&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;permite que GET llegue a la autorización de la entidad&quot;,
+          &quot;startAt&quot;: 1798121317151
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada permite que HEAD llegue a la autorización de la entidad&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;permite que HEAD llegue a la autorización de la entidad&quot;,
+          &quot;startAt&quot;: 1798121317152
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 5,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada no permite POST por la excepción de descargas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no permite POST por la excepción de descargas&quot;,
+          &quot;startAt&quot;: 1798121317152
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada no permite PUT por la excepción de descargas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no permite PUT por la excepción de descargas&quot;,
+          &quot;startAt&quot;: 1798121317157
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada no permite DELETE por la excepción de descargas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no permite DELETE por la excepción de descargas&quot;,
+          &quot;startAt&quot;: 1798121317158
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada el guard JWT rechaza la ausencia de usuario con 401&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el guard JWT rechaza la ausencia de usuario con 401&quot;,
+          &quot;startAt&quot;: 1798121317159
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada sirve .pdf como adjunto con caché privada y contenido aislado&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 5,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sirve .pdf como adjunto con caché privada y contenido aislado&quot;,
+          &quot;startAt&quot;: 1798121317160
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada sirve .svg como adjunto con caché privada y contenido aislado&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 5,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sirve .svg como adjunto con caché privada y contenido aislado&quot;,
+          &quot;startAt&quot;: 1798121317161
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada sirve .html como adjunto con caché privada y contenido aislado&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 5,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sirve .html como adjunto con caché privada y contenido aislado&quot;,
+          &quot;startAt&quot;: 1798121317162
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada conserva la visualización de imágenes autorizadas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;conserva la visualización de imágenes autorizadas&quot;,
+          &quot;startAt&quot;: 1798121317163
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-11: guard general y descarga autenticada&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-11: guard general y descarga autenticada una entidad no autorizada no envía bytes&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;una entidad no autorizada no envía bytes&quot;,
+          &quot;startAt&quot;: 1798121317164
+        }
+      ],
+      &quot;numPassingTests&quot;: 28,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121316884,
+        &quot;end&quot;: 1798121317165
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\cronograma\\cronograma.controller.hu15.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;GET &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;bloques&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) GET &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;bloques devuelve 200 con array de bloques&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 200 con array de bloques&quot;,
+          &quot;startAt&quot;: 1798121317537
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;GET &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;bloques&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) GET &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;bloques devuelve 400 si proyectoId no es UUID válido&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 400 si proyectoId no es UUID válido&quot;,
+          &quot;startAt&quot;: 1798121317542
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&quot;
+          ],
+          &quot;duration&quot;: 8,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo devuelve 201 con insertados y dias al enviar fechas válidas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 201 con insertados y dias al enviar fechas válidas&quot;,
+          &quot;startAt&quot;: 1798121317545
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo devuelve 400 si fechas está vacío&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 400 si fechas está vacío&quot;,
+          &quot;startAt&quot;: 1798121317554
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo devuelve 400 si fechas no es array&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 400 si fechas no es array&quot;,
+          &quot;startAt&quot;: 1798121317557
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo devuelve 400 si una fecha no tiene formato YYYY-MM-DD&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 400 si una fecha no tiene formato YYYY-MM-DD&quot;,
+          &quot;startAt&quot;: 1798121317560
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo devuelve 400 si proyectoId no es UUID válido&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 400 si proyectoId no es UUID válido&quot;,
+          &quot;startAt&quot;: 1798121317563
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) POST &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo acepta notas opcionales&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;acepta notas opcionales&quot;,
+          &quot;startAt&quot;: 1798121317566
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;GET &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) GET &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo devuelve 200 con total y dias&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 200 con total y dias&quot;,
+          &quot;startAt&quot;: 1798121317570
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;GET &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) GET &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo devuelve 400 si proyectoId no es UUID&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 400 si proyectoId no es UUID&quot;,
+          &quot;startAt&quot;: 1798121317573
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;DELETE &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&#x2F;:diaId&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) DELETE &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&#x2F;:diaId devuelve 200 con mensaje y dias_restantes&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 200 con mensaje y dias_restantes&quot;,
+          &quot;startAt&quot;: 1798121317575
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;DELETE &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&#x2F;:diaId&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) DELETE &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&#x2F;:diaId devuelve 400 si diaId no es UUID&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 400 si diaId no es UUID&quot;,
+          &quot;startAt&quot;: 1798121317578
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaController — HU-15 (HTTP)&quot;,
+            &quot;DELETE &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&#x2F;:diaId&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaController — HU-15 (HTTP) DELETE &#x2F;cronograma&#x2F;proyectos&#x2F;:id&#x2F;dias-campo&#x2F;:diaId devuelve 400 si proyectoId no es UUID&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve 400 si proyectoId no es UUID&quot;,
+          &quot;startAt&quot;: 1798121317581
+        }
+      ],
+      &quot;numPassingTests&quot;: 13,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121317170,
+        &quot;end&quot;: 1798121317587
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\informes\\services\\pdf-storage.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Recursos privados en exportaciones PDF&quot;
+          ],
+          &quot;duration&quot;: 31,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Recursos privados en exportaciones PDF genera un informe legible con la firma leída del disco&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;genera un informe legible con la firma leída del disco&quot;,
+          &quot;startAt&quot;: 1798121317884
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Recursos privados en exportaciones PDF&quot;
+          ],
+          &quot;duration&quot;: 16,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Recursos privados en exportaciones PDF genera el informe sin intentar cargar el recurso inseguro o ausente: https:&#x2F;&#x2F;example.com&#x2F;uploads&#x2F;firma.png&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;genera el informe sin intentar cargar el recurso inseguro o ausente: https:&#x2F;&#x2F;example.com&#x2F;uploads&#x2F;firma.png&quot;,
+          &quot;startAt&quot;: 1798121317915
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Recursos privados en exportaciones PDF&quot;
+          ],
+          &quot;duration&quot;: 14,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Recursos privados en exportaciones PDF genera el informe sin intentar cargar el recurso inseguro o ausente: &#x2F;uploads&#x2F;..&#x2F;package.json&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;genera el informe sin intentar cargar el recurso inseguro o ausente: &#x2F;uploads&#x2F;..&#x2F;package.json&quot;,
+          &quot;startAt&quot;: 1798121317931
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Recursos privados en exportaciones PDF&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Recursos privados en exportaciones PDF genera el informe sin intentar cargar el recurso inseguro o ausente: &#x2F;uploads&#x2F;ausente.png&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;genera el informe sin intentar cargar el recurso inseguro o ausente: &#x2F;uploads&#x2F;ausente.png&quot;,
+          &quot;startAt&quot;: 1798121317945
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Recursos privados en exportaciones PDF&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Recursos privados en exportaciones PDF incorpora en el workbook del PDF de Cerro Verde los bytes locales de la foto&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;incorpora en el workbook del PDF de Cerro Verde los bytes locales de la foto&quot;,
+          &quot;startAt&quot;: 1798121317957
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Recursos privados en exportaciones PDF&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Recursos privados en exportaciones PDF no incorpora rutas fuera de uploads en el workbook del PDF&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no incorpora rutas fuera de uploads en el workbook del PDF&quot;,
+          &quot;startAt&quot;: 1798121317959
+        }
+      ],
+      &quot;numPassingTests&quot;: 6,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121317592,
+        &quot;end&quot;: 1798121317961
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\upload-download.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas GET &#x2F;uploads sin token devuelve 401 antes de consultar entidades&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;uploads sin token devuelve 401 antes de consultar entidades&quot;,
+          &quot;startAt&quot;: 1798121318187
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas descarga autenticada con permiso y entidad; impide caché compartida&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 0,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;descarga autenticada con permiso y entidad; impide caché compartida&quot;,
+          &quot;startAt&quot;: 1798121318198
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 6,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas sesión válida sin entidad autorizada devuelve 404&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 0,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sesión válida sin entidad autorizada devuelve 404&quot;,
+          &quot;startAt&quot;: 1798121318209
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas rechaza tokens inválidos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 0,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza tokens inválidos&quot;,
+          &quot;startAt&quot;: 1798121318215
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas rechaza archivos sin entidad del programa activo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza archivos sin entidad del programa activo&quot;,
+          &quot;startAt&quot;: 1798121318219
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas permite leer del disco cuando la entidad pertenece al programa&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;permite leer del disco cuando la entidad pertenece al programa&quot;,
+          &quot;startAt&quot;: 1798121318220
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas rechaza roles sin permiso aunque conozcan la URL&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza roles sin permiso aunque conozcan la URL&quot;,
+          &quot;startAt&quot;: 1798121318222
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas exige un programa activo también al owner&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;exige un programa activo también al owner&quot;,
+          &quot;startAt&quot;: 1798121318222
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;..&#x2F;package.json&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;..&#x2F;package.json&quot;,
+          &quot;startAt&quot;: 1798121318223
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;a&#x2F;..&#x2F;..&#x2F;package.json&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;a&#x2F;..&#x2F;..&#x2F;package.json&quot;,
+          &quot;startAt&quot;: 1798121318227
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;%2e%2e&#x2F;a&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;%2e%2e&#x2F;a&quot;,
+          &quot;startAt&quot;: 1798121318227
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;a\\b&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;a\\b&quot;,
+          &quot;startAt&quot;: 1798121318228
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas rechaza rutas inseguras o ausentes: https:&#x2F;&#x2F;example.com&#x2F;a&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza rutas inseguras o ausentes: https:&#x2F;&#x2F;example.com&#x2F;a&quot;,
+          &quot;startAt&quot;: 1798121318228
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;inexistente.png&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza rutas inseguras o ausentes: &#x2F;uploads&#x2F;inexistente.png&quot;,
+          &quot;startAt&quot;: 1798121318229
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;,
+            &quot;documento de salud &#x2F;uploads&#x2F;ausencias&#x2F;certificado.pdf&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas documento de salud &#x2F;uploads&#x2F;ausencias&#x2F;certificado.pdf quien solo ve personal o fichas no lo descarga&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;quien solo ve personal o fichas no lo descarga&quot;,
+          &quot;startAt&quot;: 1798121318230
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;,
+            &quot;documento de salud &#x2F;uploads&#x2F;ausencias&#x2F;certificado.pdf&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas documento de salud &#x2F;uploads&#x2F;ausencias&#x2F;certificado.pdf con personal:editar se busca su dueño entre ausencias y habilitaciones del programa activo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;con personal:editar se busca su dueño entre ausencias y habilitaciones del programa activo&quot;,
+          &quot;startAt&quot;: 1798121318231
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;,
+            &quot;documento de salud &#x2F;uploads&#x2F;ausencias&#x2F;certificado.pdf&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas documento de salud &#x2F;uploads&#x2F;ausencias&#x2F;certificado.pdf de otra organización devuelve 404&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;de otra organización devuelve 404&quot;,
+          &quot;startAt&quot;: 1798121318231
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;,
+            &quot;documento de salud &#x2F;uploads&#x2F;habilitaciones&#x2F;anexo4.pdf&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas documento de salud &#x2F;uploads&#x2F;habilitaciones&#x2F;anexo4.pdf quien solo ve personal o fichas no lo descarga&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;quien solo ve personal o fichas no lo descarga&quot;,
+          &quot;startAt&quot;: 1798121318232
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;,
+            &quot;documento de salud &#x2F;uploads&#x2F;habilitaciones&#x2F;anexo4.pdf&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas documento de salud &#x2F;uploads&#x2F;habilitaciones&#x2F;anexo4.pdf con personal:editar se busca su dueño entre ausencias y habilitaciones del programa activo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;con personal:editar se busca su dueño entre ausencias y habilitaciones del programa activo&quot;,
+          &quot;startAt&quot;: 1798121318232
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Descargas privadas&quot;,
+            &quot;documento de salud &#x2F;uploads&#x2F;habilitaciones&#x2F;anexo4.pdf&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Descargas privadas documento de salud &#x2F;uploads&#x2F;habilitaciones&#x2F;anexo4.pdf de otra organización devuelve 404&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;de otra organización devuelve 404&quot;,
+          &quot;startAt&quot;: 1798121318233
+        }
+      ],
+      &quot;numPassingTests&quot;: 20,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121317965,
+        &quot;end&quot;: 1798121318235
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\cronograma\\cronograma.service.hu15.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — esFechaEnRango (lógica pura)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — esFechaEnRango (lógica pura) devuelve TRUE para fecha dentro del rango (inicio exacto)&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve TRUE para fecha dentro del rango (inicio exacto)&quot;,
+          &quot;startAt&quot;: 1798121318325
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — esFechaEnRango (lógica pura)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — esFechaEnRango (lógica pura) devuelve TRUE para fecha dentro del rango (fin exacto)&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve TRUE para fecha dentro del rango (fin exacto)&quot;,
+          &quot;startAt&quot;: 1798121318326
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — esFechaEnRango (lógica pura)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — esFechaEnRango (lógica pura) devuelve TRUE para fecha en el medio del rango&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve TRUE para fecha en el medio del rango&quot;,
+          &quot;startAt&quot;: 1798121318326
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — esFechaEnRango (lógica pura)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — esFechaEnRango (lógica pura) devuelve FALSE para fecha anterior al inicio (CA #3)&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve FALSE para fecha anterior al inicio (CA #3)&quot;,
+          &quot;startAt&quot;: 1798121318326
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — esFechaEnRango (lógica pura)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — esFechaEnRango (lógica pura) devuelve FALSE para fecha posterior al fin (CA #3)&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve FALSE para fecha posterior al fin (CA #3)&quot;,
+          &quot;startAt&quot;: 1798121318327
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — esFechaEnRango (lógica pura)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — esFechaEnRango (lógica pura) devuelve FALSE para fecha en otro mes anterior&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve FALSE para fecha en otro mes anterior&quot;,
+          &quot;startAt&quot;: 1798121318327
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — esFechaEnRango (lógica pura)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — esFechaEnRango (lógica pura) devuelve FALSE para fecha en otro mes posterior&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve FALSE para fecha en otro mes posterior&quot;,
+          &quot;startAt&quot;: 1798121318327
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — procesarFechas (sin BD)&quot;,
+            &quot;CA #3 — fecha fuera de rango&quot;
+          ],
+          &quot;duration&quot;: 6,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — procesarFechas (sin BD) CA #3 — fecha fuera de rango lanza BadRequestException con mensaje específico si una fecha está fuera del rango&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;lanza BadRequestException con mensaje específico si una fecha está fuera del rango&quot;,
+          &quot;startAt&quot;: 1798121318327
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — procesarFechas (sin BD)&quot;,
+            &quot;CA #3 — fecha fuera de rango&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — procesarFechas (sin BD) CA #3 — fecha fuera de rango el mensaje incluye \&quot;fuera del rango del proyecto\&quot;&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el mensaje incluye \&quot;fuera del rango del proyecto\&quot;&quot;,
+          &quot;startAt&quot;: 1798121318333
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — procesarFechas (sin BD)&quot;,
+            &quot;CA #3 — fecha fuera de rango&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — procesarFechas (sin BD) CA #3 — fecha fuera de rango lanza si al menos UNA fecha del array está fuera de rango&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;lanza si al menos UNA fecha del array está fuera de rango&quot;,
+          &quot;startAt&quot;: 1798121318333
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — procesarFechas (sin BD)&quot;,
+            &quot;CA #3 — fecha fuera de rango&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — procesarFechas (sin BD) CA #3 — fecha fuera de rango NO lanza si todas las fechas están dentro del rango&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;NO lanza si todas las fechas están dentro del rango&quot;,
+          &quot;startAt&quot;: 1798121318334
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — procesarFechas (sin BD)&quot;,
+            &quot;CA #4 — fechas duplicadas&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — procesarFechas (sin BD) CA #4 — fechas duplicadas detecta duplicados respecto a BD y los separa de las nuevas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;detecta duplicados respecto a BD y los separa de las nuevas&quot;,
+          &quot;startAt&quot;: 1798121318334
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — procesarFechas (sin BD)&quot;,
+            &quot;CA #4 — fechas duplicadas&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — procesarFechas (sin BD) CA #4 — fechas duplicadas si todas las fechas ya existen, fechasNuevas queda vacío&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;si todas las fechas ya existen, fechasNuevas queda vacío&quot;,
+          &quot;startAt&quot;: 1798121318335
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — procesarFechas (sin BD)&quot;,
+            &quot;CA #4 — fechas duplicadas&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — procesarFechas (sin BD) CA #4 — fechas duplicadas si no hay duplicados, fechasDuplicadas queda vacío&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;si no hay duplicados, fechasDuplicadas queda vacío&quot;,
+          &quot;startAt&quot;: 1798121318335
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — procesarFechas (sin BD)&quot;,
+            &quot;CA #4 — fechas duplicadas&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — procesarFechas (sin BD) CA #4 — fechas duplicadas deduplicados dentro del mismo payload — no inserta la misma fecha dos veces&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;deduplicados dentro del mismo payload — no inserta la misma fecha dos veces&quot;,
+          &quot;startAt&quot;: 1798121318336
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — procesarFechas (sin BD)&quot;,
+            &quot;CA #5 — resultado correcto para operación mixta&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — procesarFechas (sin BD) CA #5 — resultado correcto para operación mixta mezcla de nuevas + duplicadas + ordenadas correctamente&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;mezcla de nuevas + duplicadas + ordenadas correctamente&quot;,
+          &quot;startAt&quot;: 1798121318336
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #1 — inserta una fecha válida y la devuelve en la lista&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CA #1 — inserta una fecha válida y la devuelve en la lista&quot;,
+          &quot;startAt&quot;: 1798121318336
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #1 — inserta múltiples fechas en una sola llamada (bulk)&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CA #1 — inserta múltiples fechas en una sola llamada (bulk)&quot;,
+          &quot;startAt&quot;: 1798121318337
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #2 — los días devueltos tienen tipo_dia &#x3D; \&quot;campo\&quot;&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CA #2 — los días devueltos tienen tipo_dia &#x3D; \&quot;campo\&quot;&quot;,
+          &quot;startAt&quot;: 1798121318339
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #3 — lanza BadRequestException si la fecha es anterior al inicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CA #3 — lanza BadRequestException si la fecha es anterior al inicio&quot;,
+          &quot;startAt&quot;: 1798121318339
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #3 — lanza BadRequestException si la fecha es posterior al fin&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CA #3 — lanza BadRequestException si la fecha es posterior al fin&quot;,
+          &quot;startAt&quot;: 1798121318340
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #3 — el mensaje de error menciona \&quot;fuera del rango del proyecto\&quot;&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CA #3 — el mensaje de error menciona \&quot;fuera del rango del proyecto\&quot;&quot;,
+          &quot;startAt&quot;: 1798121318341
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #4 — no duplica una fecha ya registrada; la devuelve en \&quot;duplicados\&quot;&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CA #4 — no duplica una fecha ya registrada; la devuelve en \&quot;duplicados\&quot;&quot;,
+          &quot;startAt&quot;: 1798121318341
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo CA #4 — en un bulk, inserta las nuevas y marca las duplicadas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;CA #4 — en un bulk, inserta las nuevas y marca las duplicadas&quot;,
+          &quot;startAt&quot;: 1798121318342
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo lanza NotFoundException si el proyecto no existe&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;lanza NotFoundException si el proyecto no existe&quot;,
+          &quot;startAt&quot;: 1798121318342
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;registrarDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) registrarDiasCampo la lista de días devuelta está ordenada por fecha ascendente&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;la lista de días devuelta está ordenada por fecha ascendente&quot;,
+          &quot;startAt&quot;: 1798121318343
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;getDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) getDiasCampo devuelve lista vacía cuando no hay días registrados&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve lista vacía cuando no hay días registrados&quot;,
+          &quot;startAt&quot;: 1798121318343
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;getDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) getDiasCampo devuelve la cantidad correcta de días registrados&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve la cantidad correcta de días registrados&quot;,
+          &quot;startAt&quot;: 1798121318344
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;getDiasCampo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) getDiasCampo lanza NotFoundException si el proyecto no existe&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;lanza NotFoundException si el proyecto no existe&quot;,
+          &quot;startAt&quot;: 1798121318344
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;eliminarDiaCampo (CA #5)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) elimina un día registrado y reduce dias_restantes&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;elimina un día registrado y reduce dias_restantes&quot;,
+          &quot;startAt&quot;: 1798121318345
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;eliminarDiaCampo (CA #5)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) el mensaje de confirmación menciona la fecha eliminada&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el mensaje de confirmación menciona la fecha eliminada&quot;,
+          &quot;startAt&quot;: 1798121318345
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;eliminarDiaCampo (CA #5)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) después de eliminar, getDiasCampo ya no devuelve ese día&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;después de eliminar, getDiasCampo ya no devuelve ese día&quot;,
+          &quot;startAt&quot;: 1798121318345
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;eliminarDiaCampo (CA #5)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) lanza NotFoundException si el diaId no existe&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;lanza NotFoundException si el diaId no existe&quot;,
+          &quot;startAt&quot;: 1798121318346
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;eliminarDiaCampo (CA #5)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) lanza NotFoundException si el diaId pertenece a otro proyecto&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;lanza NotFoundException si el diaId pertenece a otro proyecto&quot;,
+          &quot;startAt&quot;: 1798121318346
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;eliminarDiaCampo (CA #5)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) eliminarDiaCampo (CA #5) lanza NotFoundException si el proyecto no existe&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;lanza NotFoundException si el proyecto no existe&quot;,
+          &quot;startAt&quot;: 1798121318347
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD)&quot;,
+            &quot;Flujo completo: registrar → listar → eliminar (CA #1 a #5)&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HU-15 — CronogramaServiceMock (flujo completo con doble de BD) Flujo completo: registrar → listar → eliminar (CA #1 a #5) ciclo completo sin errores&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 7,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;ciclo completo sin errores&quot;,
+          &quot;startAt&quot;: 1798121318348
+        }
+      ],
+      &quot;numPassingTests&quot;: 36,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121318240,
+        &quot;end&quot;: 1798121318350
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\cronograma\\cronograma.service.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaService - lógica de cálculo (HU-47)&quot;,
+            &quot;calcularBloques&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 1: traslado&#x3D;1, induccion&#x3D;2 → genera 3 bloques correctos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 16,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;Escenario 1: traslado&#x3D;1, induccion&#x3D;2 → genera 3 bloques correctos&quot;,
+          &quot;startAt&quot;: 1798121318437
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaService - lógica de cálculo (HU-47)&quot;,
+            &quot;calcularBloques&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 2: traslado&#x3D;0 → genera solo induccion + campo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 6,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;Escenario 2: traslado&#x3D;0 → genera solo induccion + campo&quot;,
+          &quot;startAt&quot;: 1798121318438
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaService - lógica de cálculo (HU-47)&quot;,
+            &quot;calcularBloques&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 3: induccion&#x3D;0 → genera solo traslado + campo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 5,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;Escenario 3: induccion&#x3D;0 → genera solo traslado + campo&quot;,
+          &quot;startAt&quot;: 1798121318439
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaService - lógica de cálculo (HU-47)&quot;,
+            &quot;calcularBloques&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 4: traslado&#x3D;0, induccion&#x3D;0 → genera solo campo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 5,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;Escenario 4: traslado&#x3D;0, induccion&#x3D;0 → genera solo campo&quot;,
+          &quot;startAt&quot;: 1798121318440
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaService - lógica de cálculo (HU-47)&quot;,
+            &quot;calcularBloques&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaService - lógica de cálculo (HU-47) calcularBloques Escenario 5: rango insuficiente → lanza BadRequestException&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;Escenario 5: rango insuficiente → lanza BadRequestException&quot;,
+          &quot;startAt&quot;: 1798121318440
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaService - lógica de cálculo (HU-47)&quot;,
+            &quot;calcularAlertaFacturacion&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaService - lógica de cálculo (HU-47) calcularAlertaFacturacion devuelve TRUE cuando fecha_fin &gt; 7 de diciembre&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve TRUE cuando fecha_fin &gt; 7 de diciembre&quot;,
+          &quot;startAt&quot;: 1798121318444
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CronogramaService - lógica de cálculo (HU-47)&quot;,
+            &quot;calcularAlertaFacturacion&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CronogramaService - lógica de cálculo (HU-47) calcularAlertaFacturacion devuelve FALSE cuando fecha_fin &lt;&#x3D; 7 de diciembre&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve FALSE cuando fecha_fin &lt;&#x3D; 7 de diciembre&quot;,
+          &quot;startAt&quot;: 1798121318444
+        }
+      ],
+      &quot;numPassingTests&quot;: 7,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121318355,
+        &quot;end&quot;: 1798121318445
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\common\\upload-path.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Almacenamiento local de uploads&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Almacenamiento local de uploads resuelve archivos existentes con espacios sin recurrir a HTTP&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;resuelve archivos existentes con espacios sin recurrir a HTTP&quot;,
+          &quot;startAt&quot;: 1798121318536
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Almacenamiento local de uploads&quot;
+          ],
+          &quot;duration&quot;: 5,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Almacenamiento local de uploads impide seguir un enlace que sale de uploads&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;impide seguir un enlace que sale de uploads&quot;,
+          &quot;startAt&quot;: 1798121318538
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Almacenamiento local de uploads&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Almacenamiento local de uploads rechaza directorios como si fueran archivos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza directorios como si fueran archivos&quot;,
+          &quot;startAt&quot;: 1798121318543
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Almacenamiento local de uploads&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: &#x2F;uploads&#x2F;..&#x2F;package.json&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;omite recursos opcionales ausentes o inseguros: &#x2F;uploads&#x2F;..&#x2F;package.json&quot;,
+          &quot;startAt&quot;: 1798121318544
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Almacenamiento local de uploads&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: &#x2F;uploads&#x2F;%2e%2e&#x2F;privado.png&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;omite recursos opcionales ausentes o inseguros: &#x2F;uploads&#x2F;%2e%2e&#x2F;privado.png&quot;,
+          &quot;startAt&quot;: 1798121318544
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Almacenamiento local de uploads&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: https:&#x2F;&#x2F;example.com&#x2F;uploads&#x2F;firma.png&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;omite recursos opcionales ausentes o inseguros: https:&#x2F;&#x2F;example.com&#x2F;uploads&#x2F;firma.png&quot;,
+          &quot;startAt&quot;: 1798121318545
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Almacenamiento local de uploads&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: file:&#x2F;&#x2F;&#x2F;etc&#x2F;passwd&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;omite recursos opcionales ausentes o inseguros: file:&#x2F;&#x2F;&#x2F;etc&#x2F;passwd&quot;,
+          &quot;startAt&quot;: 1798121318545
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Almacenamiento local de uploads&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: &#x2F;uploads&#x2F;ausente.png&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;omite recursos opcionales ausentes o inseguros: &#x2F;uploads&#x2F;ausente.png&quot;,
+          &quot;startAt&quot;: 1798121318545
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Almacenamiento local de uploads&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Almacenamiento local de uploads omite recursos opcionales ausentes o inseguros: &#x2F;uploads&#x2F;a\\b.png&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;omite recursos opcionales ausentes o inseguros: &#x2F;uploads&#x2F;a\\b.png&quot;,
+          &quot;startAt&quot;: 1798121318546
+        }
+      ],
+      &quot;numPassingTests&quot;: 9,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121318456,
+        &quot;end&quot;: 1798121318548
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\cuotas.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON permite completar la cuota exactamente&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;permite completar la cuota exactamente&quot;,
+          &quot;startAt&quot;: 1798121318629
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza con 413 y motivo claro: 0, [ 2097153 ]&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza con 413 y motivo claro: 0, [ 2097153 ]&quot;,
+          &quot;startAt&quot;: 1798121318629
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza con 413 y motivo claro: 0, [ 2097152, 2097152, 1 ]&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza con 413 y motivo claro: 0, [ 2097152, 2097152, 1 ]&quot;,
+          &quot;startAt&quot;: 1798121318630
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza con 413 y motivo claro: 9437184, [ 1048577 ]&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza con 413 y motivo claro: 9437184, [ 1048577 ]&quot;,
+          &quot;startAt&quot;: 1798121318630
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza una cuota inválida 0&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza una cuota inválida 0&quot;,
+          &quot;startAt&quot;: 1798121318631
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza una cuota inválida -1&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza una cuota inválida -1&quot;,
+          &quot;startAt&quot;: 1798121318635
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza una cuota inválida NaN&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza una cuota inválida NaN&quot;,
+          &quot;startAt&quot;: 1798121318636
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza una cuota inválida Infinity&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza una cuota inválida Infinity&quot;,
+          &quot;startAt&quot;: 1798121318637
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza una cuota inválida 1.5&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza una cuota inválida 1.5&quot;,
+          &quot;startAt&quot;: 1798121318637
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza una cuota inválida 9007199254740992&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza una cuota inválida 9007199254740992&quot;,
+          &quot;startAt&quot;: 1798121318638
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza lote menor que un archivo y límites que superan el techo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza lote menor que un archivo y límites que superan el techo&quot;,
+          &quot;startAt&quot;: 1798121318638
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON extrae firmas y logos anidados sin descargar URLs&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;extrae firmas y logos anidados sin descargar URLs&quot;,
+          &quot;startAt&quot;: 1798121318639
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 17,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON procesa una imagen grande sin desbordar la validación base64&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;procesa una imagen grande sin desbordar la validación base64&quot;,
+          &quot;startAt&quot;: 1798121318639
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON incluye gráficos de monitoreo enviados como base64 puro&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;incluye gráficos de monitoreo enviados como base64 puro&quot;,
+          &quot;startAt&quot;: 1798121318656
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31 &#x2F; cuotas y archivos JSON&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31 &#x2F; cuotas y archivos JSON rechaza base64 malformado y cuerpos con profundidad excesiva&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza base64 malformado y cuerpos con profundidad excesiva&quot;,
+          &quot;startAt&quot;: 1798121318656
+        }
+      ],
+      &quot;numPassingTests&quot;: 15,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121318553,
+        &quot;end&quot;: 1798121318660
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\upload\\antivirus.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)&quot;
+          ],
+          &quot;duration&quot;: 5,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) envía bytes exactos, longitud big-endian y acepta solamente OK completo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 5,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;envía bytes exactos, longitud big-endian y acepta solamente OK completo&quot;,
+          &quot;startAt&quot;: 1798121318738
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) interpreta FOUND como infección sin confiar en la extensión&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;interpreta FOUND como infección sin confiar en la extensión&quot;,
+          &quot;startAt&quot;: 1798121318743
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) una configuración inválida produce 503 y mensaje legible&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;una configuración inválida produce 503 y mensaje legible&quot;,
+          &quot;startAt&quot;: 1798121318745
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) falla cerrado ante respuesta&#x2F;error stream: size limit exceeded ERROR\u0000&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;falla cerrado ante respuesta&#x2F;error stream: size limit exceeded ERROR\u0000&quot;,
+          &quot;startAt&quot;: 1798121318746
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) falla cerrado ante respuesta&#x2F;error unexpected OK\u0000&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;falla cerrado ante respuesta&#x2F;error unexpected OK\u0000&quot;,
+          &quot;startAt&quot;: 1798121318748
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware) falla cerrado ante respuesta&#x2F;error null&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;falla cerrado ante respuesta&#x2F;error null&quot;,
+          &quot;startAt&quot;: 1798121318750
+        }
+      ],
+      &quot;numPassingTests&quot;: 6,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798121318665,
+        &quot;end&quot;: 1798121318753
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    }
+  ],
+  &quot;wasInterrupted&quot;: false
+}</div>
+        </div>
+        <div class="d-none" id="test-global-config"></div>
+
+    </main>
+    <hr>
+    <footer class="footer">
+        <div class="container">
+            <span class="text-muted">jest-stare 2022</span>
+        </div>
+    </footer>
+</body>
+
+</html>
+
