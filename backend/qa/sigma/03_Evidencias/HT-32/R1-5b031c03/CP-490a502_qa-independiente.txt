@@ -1,0 +1,46 @@
+### node qa/sigma/scripts_ss55/qa-ss55-pdf-unificado.mjs
+PASA  CP-494 · validarSolicitud rechaza métodos y sobres fuera del contrato
+       esperado: 11 rechazos
+       obtenido: 11 rechazos
+PASA  CP-494 · un sobre mayor que MAX_ENTRADA (12 MiB) se rechaza
+       esperado: error "Solicitud PDF demasiado grande"
+       obtenido: Solicitud PDF demasiado grande.
+PASA  CP-494 · un sobre legítimo de los 17 métodos de cadena se acepta
+       esperado: 17 métodos y sobre válido aceptado
+       obtenido: 17 métodos · aceptado
+PASA  CP-490 · renderizarHtml llamado desde la API falla antes de abrir Chromium
+       esperado: error de contexto de worker
+       obtenido: El renderizado HTML solo se ejecuta en el worker PDF independiente.
+PASA  CP-491 · el renderizador rechaza entradas inválidas y mayores de 8 MiB sin abrir el navegador
+       esperado: 2 rechazos con "HTML inválido"
+       obtenido: 2 rechazos
+PASA  CP-498 · el escáner AST detecta cada forma de generar PDF en el navegador
+       esperado: 10 detecciones
+       obtenido: 10 detecciones
+PASA  CP-498 · el escáner no marca lectura con pdf.js ni descargas del backend
+       esperado: 0 falsos positivos
+       obtenido: 0 falsos positivos
+PASA  CP-502 · veinte éxitos rápidos cumplen el criterio de ADR-007
+       esperado: cumple=true con 20 muestras
+       obtenido: cumple=true muestras=20 p95=1018
+PASA  CP-502 · una muestra inválida en memoria impide el aprobado
+       esperado: cumple=false con 1 inválida
+       obtenido: cumple=false invalidas=1
+PASA  CP-502 · diecinueve éxitos no alcanzan el mínimo exigido
+       esperado: cumple=false
+       obtenido: cumple=false exitos=19
+PASA  CP-502 · la CLI no aprueba un JSONL con líneas truncadas o ilegibles
+       esperado: cumple=false y salida distinta de 0
+       obtenido: cumple=false invalidas=1 muestras=20 exit=1
+PASA  CP-495 · sin REDIS_URL la generación falla con 503 y no abre Chromium en la API
+       esperado: ServiceUnavailableException (503)
+       obtenido: ServiceUnavailableException: Configura REDIS_URL y ejecuta el worker PDF independiente.
+PASA  CP-495 · sin contexto de organización la generación se rechaza (aislamiento)
+       esperado: error de contexto de organización
+       obtenido: La generación PDF requiere el contexto de una organización.
+PASA  CP-496 · cada método "generar*" del servicio de cadenas está en la lista blanca del sobre
+       esperado: 0 métodos fuera del contrato
+       obtenido: 0 métodos fuera
+
+Resumen QA SS-55: 14 de 14 comprobaciones pasan.
+EXIT=0

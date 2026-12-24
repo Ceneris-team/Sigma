@@ -1,0 +1,72 @@
+### CP-503 · ADR-009 en develop
+  docs/adr/0115-jornada-gases-borrador-y-cierre.md
+  docs/adr/SIGMA_ADR001RLS_v1.0.md
+  docs/adr/SIGMA_ADR002Formularios_v1.0.md
+  docs/adr/SIGMA_ADR003PDF_v1.0.md
+  docs/adr/SIGMA_ADR004Colas_v1.0.md
+  docs/adr/SIGMA_ADR005Pasarela_v1.0.md
+  docs/adr/SIGMA_ADR006RLSTenant_v1.0.md
+  docs/adr/SIGMA_ADR007PDFWorker_v1.0.md
+  docs/adr/SIGMA_ADR008EsquemasHigiene_v1.0.md
+  docs/adr/SIGMA_ADR009PDFUnificado_v1.0.md
+  docs/adr/SIGMA_EvidenciaArquitectura_v1.0.json
+  docs/adr/SIGMA_IndiceADR_v1.0.md
+  docs/adr/SIGMA_RelevamientoArquitectura_v1.0.md
+  --- indice ---
+  20:| ADR-009 | [PDF oficial unificado](SIGMA_ADR009PDFUnificado_v1.0.md) - SS-55 / HT-32 | Implementada observada; ratificación y medición operativa pendientes. | Frontera del renderizador, inventario AST, medición de una/dos réplicas y CI hacia develop/main. | Complementa ADR-007; concreta ADR-003. |
+
+### CP-501 · interceptor montado en el endpoint
+    @Get(':id')
+    obtener(@Param('id', ParseUUIDPipe) id: string) {
+      return this.service.obtener(id);
+    }
+  
+    @Post('generar')
+    @UseInterceptors(MedirCadenaPdfInterceptor)
+    @HttpCode(HttpStatus.CREATED)
+    async generar(
+      @Body() body: { proyectoId: string; agenteId: string; periodoInicio: string; periodoFin: string },
+      @Request() req: any,
+    ) {
+      const usuarioId = req.user?.sub ?? null;
+      return this.service.generar({
+        proyectoId: body.proyectoId,
+        agenteId: body.agenteId,
+        periodoInicio: body.periodoInicio,
+        periodoFin: body.periodoFin,
+        usuarioId,
+
+### CP-504 · workflows en develop vs el commit del ticket
+  -- workflows en el commit del ticket e08dd6fc:
+     .github/workflows/aislamiento-tenants.yml
+     .github/workflows/archivos-seguridad.yml
+     .github/workflows/ci.yml
+     .github/workflows/containers.yml
+     .github/workflows/frontend-unificado.yml
+     .github/workflows/pdf-worker.yml
+     .github/workflows/proteccion-uploads.yml
+     .github/workflows/reporte-dependencias.yml
+     .github/workflows/secretos.yml
+     .github/workflows/tenant-organizaciones.yml
+  -- workflows en la punta de develop 5b031c03:
+     .github/workflows/ci.yml
+  -- commit que los borro:
+     80c2086a ci: un solo job que compila, migra, arranca e inicia sesión
+     
+      .github/workflows/aislamiento-tenants.yml   |  78 --------
+      .github/workflows/archivos-seguridad.yml    |  71 -------
+      .github/workflows/ci.yml                    | 292 ++++++++--------------------
+      .github/workflows/containers.yml            | 101 ----------
+      .github/workflows/frontend-unificado.yml    |  45 -----
+      .github/workflows/pdf-worker.yml            |  62 ------
+      .github/workflows/proteccion-uploads.yml    |  21 --
+      .github/workflows/reporte-dependencias.yml  |  92 ---------
+      .github/workflows/secretos.yml              |  68 -------
+      .github/workflows/tenant-organizaciones.yml |  92 ---------
+      10 files changed, 76 insertions(+), 846 deletions(-)
+  -- pasos de HT-32 presentes en el ci.yml vigente:
+     verificar-pdf-frontend -> 0 coincidencias
+     test:ht32 -> 0 coincidencias
+     test:ht44 -> 0 coincidencias
+     HT44_CHROMIUM_TEST -> 0 coincidencias
+     SS55 -> 0 coincidencias

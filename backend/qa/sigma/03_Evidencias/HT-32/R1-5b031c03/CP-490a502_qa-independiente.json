@@ -1,0 +1,107 @@
+{
+  "historia": "SS-55 / HT-32",
+  "ronda": 1,
+  "fecha": "2026-12-24T15:15:49.379Z",
+  "node": "v24.19.0",
+  "resultados": [
+    {
+      "cp": "CP-494",
+      "titulo": "validarSolicitud rechaza métodos y sobres fuera del contrato",
+      "ok": true,
+      "esperado": "11 rechazos",
+      "obtenido": "11 rechazos"
+    },
+    {
+      "cp": "CP-494",
+      "titulo": "un sobre mayor que MAX_ENTRADA (12 MiB) se rechaza",
+      "ok": true,
+      "esperado": "error \"Solicitud PDF demasiado grande\"",
+      "obtenido": "Solicitud PDF demasiado grande."
+    },
+    {
+      "cp": "CP-494",
+      "titulo": "un sobre legítimo de los 17 métodos de cadena se acepta",
+      "ok": true,
+      "esperado": "17 métodos y sobre válido aceptado",
+      "obtenido": "17 métodos · aceptado"
+    },
+    {
+      "cp": "CP-490",
+      "titulo": "renderizarHtml llamado desde la API falla antes de abrir Chromium",
+      "ok": true,
+      "esperado": "error de contexto de worker",
+      "obtenido": "El renderizado HTML solo se ejecuta en el worker PDF independiente."
+    },
+    {
+      "cp": "CP-491",
+      "titulo": "el renderizador rechaza entradas inválidas y mayores de 8 MiB sin abrir el navegador",
+      "ok": true,
+      "esperado": "2 rechazos con \"HTML inválido\"",
+      "obtenido": "2 rechazos"
+    },
+    {
+      "cp": "CP-498",
+      "titulo": "el escáner AST detecta cada forma de generar PDF en el navegador",
+      "ok": true,
+      "esperado": "10 detecciones",
+      "obtenido": "10 detecciones"
+    },
+    {
+      "cp": "CP-498",
+      "titulo": "el escáner no marca lectura con pdf.js ni descargas del backend",
+      "ok": true,
+      "esperado": "0 falsos positivos",
+      "obtenido": "0 falsos positivos"
+    },
+    {
+      "cp": "CP-502",
+      "titulo": "veinte éxitos rápidos cumplen el criterio de ADR-007",
+      "ok": true,
+      "esperado": "cumple=true con 20 muestras",
+      "obtenido": "cumple=true muestras=20 p95=1018"
+    },
+    {
+      "cp": "CP-502",
+      "titulo": "una muestra inválida en memoria impide el aprobado",
+      "ok": true,
+      "esperado": "cumple=false con 1 inválida",
+      "obtenido": "cumple=false invalidas=1"
+    },
+    {
+      "cp": "CP-502",
+      "titulo": "diecinueve éxitos no alcanzan el mínimo exigido",
+      "ok": true,
+      "esperado": "cumple=false",
+      "obtenido": "cumple=false exitos=19"
+    },
+    {
+      "cp": "CP-502",
+      "titulo": "la CLI no aprueba un JSONL con líneas truncadas o ilegibles",
+      "ok": true,
+      "esperado": "cumple=false y salida distinta de 0",
+      "obtenido": "cumple=false invalidas=1 muestras=20 exit=1"
+    },
+    {
+      "cp": "CP-495",
+      "titulo": "sin REDIS_URL la generación falla con 503 y no abre Chromium en la API",
+      "ok": true,
+      "esperado": "ServiceUnavailableException (503)",
+      "obtenido": "ServiceUnavailableException: Configura REDIS_URL y ejecuta el worker PDF independiente."
+    },
+    {
+      "cp": "CP-495",
+      "titulo": "sin contexto de organización la generación se rechaza (aislamiento)",
+      "ok": true,
+      "esperado": "error de contexto de organización",
+      "obtenido": "La generación PDF requiere el contexto de una organización."
+    },
+    {
+      "cp": "CP-496",
+      "titulo": "cada método \"generar*\" del servicio de cadenas está en la lista blanca del sobre",
+      "ok": true,
+      "esperado": "0 métodos fuera del contrato",
+      "obtenido": "0 métodos fuera"
+    }
+  ],
+  "fallos": 0
+}

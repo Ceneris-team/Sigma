@@ -1,0 +1,71 @@
+### CP-499 · conservacion de bytes y firma (asserts de los specs que pasaron)
+-- src/modules/informes/services/pdf-storage.spec.ts
+35:  it('genera un informe legible con la firma leída del disco', async () => {
+38:    expect((await PdfReader.load(buffer)).getPageCount()).toBeGreaterThan(0);
+39:    expect(image.mock.calls.some(([ruta]) => ruta === realpathSync(join(carpeta, 'firma.png')))).toBe(true);
+46:      expect((await PdfReader.load(buffer)).getPageCount()).toBeGreaterThan(0);
+47:      expect(image).not.toHaveBeenCalled();
+51:  it('incorpora en el workbook del PDF de Cerro Verde los bytes locales de la foto', () => {
+56:    expect(ws.getImages()).toHaveLength(1);
+57:    expect(wb.getImage(Number(ws.getImages()[0].imageId)).buffer).toEqual(imagen);
+60:  it('no incorpora rutas fuera de uploads en el workbook del PDF', () => {
+65:    expect(ws.getImages()).toHaveLength(0);
+
+-- src/modules/plantillas-entregables/entregable-pdf.service.spec.ts
+34:  it('conserva el orden, cero, No y omite solo vacíos', async () => {
+44:    expect(html).toContain('DATOS FICTICIOS');
+45:    expect(html).toContain('<th>Valor cero</th><td>0</td>');
+46:    expect(html).toContain('<th>Bandera</th><td>No</td>');
+47:    expect(html).not.toContain('Campo vacío');
+48:    expect(html.indexOf('Texto legal de ejemplo')).toBeLessThan(
+52:  it('incluye vacíos solicitados y oculta secciones; escapa texto del tenant', async () => {
+64:    expect(html).toContain('<th>Opcional</th><td>Sin registrar</td>');
+65:    expect(html).not.toContain('Texto legal de ejemplo');
+66:    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+68:  it('conserva textos largos y condiciones de paginación HTML', async () => {
+72:    expect(html).toContain(p.configuracion.textoLegal);
+73:    expect(html).toContain('break-inside:avoid');
+74:    expect(html).toContain('base v1 | agente v2');
+76:  it('adjunta snapshot, metadatos y versión a todas las páginas tras el renderizado', async () => {
+85:    expect(result.getPageCount()).toBe(2);
+86:    expect(result.getSubject()).toContain('base v1 | agente v2');
+87:    expect(result.catalog.has(PDFName.of('Names'))).toBe(true);
+
+-- renderizado.integration.spec.ts (tenant y sha256)
+          doc
+            .getPage(0)
+            .node.Resources()!
+            .lookup(PDFName.of('XObject'), PDFDict)
+            .keys().length,
+        ).toBeGreaterThan(0);
+      } finally {
+        await new Promise<void>((r) => server.close(() => r()));
+      }
+    }, 30000);
+    it('genera una cadena HTML real y verifica tenant y SHA-256 de sus bytes', async () => {
+      const s = sobre('cadena', 'generar', [
+        {
+          codigo: 'QA-HT44',
+          proyectoCodigo: 'P-QA',
+          proyectoNombre: 'Proyecto ficticio',
+          sedeNombre: 'Sede',
+          agenteNombre: 'Ruido',
+          periodoInicio: '2026-11-01',
+          periodoFin: '2026-11-24',
+          items: Array.from({ length: 80 }, (_, i) => ({
+            numeroMuestra: i + 1,
+            fechaMuestra: '2026-11-24',
+            nombreTrabajador: 'Persona QA ' + i,
+            valorTwa: '0',
+            unidad: 'dB(A)',
+          })),
+        },
+      ]);
+      const result = await procesarPdf(s);
+      const bytes = Buffer.from(result.pdf, 'base64');
+      expect(result.tenantId).toBe(s.tenantId);
+      expect(result.sha256).toBe(
+        createHash('sha256').update(bytes).digest('hex'),
+      );
+      expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
+    }, 30000);

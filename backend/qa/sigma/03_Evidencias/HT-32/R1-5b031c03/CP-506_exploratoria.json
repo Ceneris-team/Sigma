@@ -1,0 +1,34 @@
+{
+  "historia": "SS-55 / HT-32",
+  "caso": "CP-506",
+  "charter": "Datos hostiles o degenerados en la cadena de custodia renderizada por el worker",
+  "fecha": "2026-12-24T15:18:02.667Z",
+  "resultados": [
+    {
+      "caso": "inyección HTML en los datos",
+      "ok": true,
+      "detalle": "44074 bytes · sha256 6347f0cf07922e86… · 993 ms · marca %PDF-: true · sin script crudo: true"
+    },
+    {
+      "caso": "tildes, ñ y emojis",
+      "ok": true,
+      "detalle": "98617 bytes · sha256 06180eec58f31fb1… · 422 ms · marca %PDF-: true · sin script crudo: true"
+    },
+    {
+      "caso": "cadena sin ítems",
+      "ok": true,
+      "detalle": "42225 bytes · sha256 504f3004265d1f34… · 265 ms · marca %PDF-: true · sin script crudo: true"
+    },
+    {
+      "caso": "campos nulos",
+      "ok": true,
+      "detalle": "40762 bytes · sha256 540a8cdc1656831f… · 273 ms · marca %PDF-: true · sin script crudo: true"
+    },
+    {
+      "caso": "texto de 20 000 caracteres y 200 muestras",
+      "ok": true,
+      "detalle": "59827 bytes · sha256 c7902eaa6c5168dc… · 1277 ms · marca %PDF-: true · sin script crudo: true"
+    }
+  ],
+  "fallos": 0
+}

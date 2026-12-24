@@ -1,0 +1,43 @@
+PASS src/modules/plantillas-entregables/plantilla.model.spec.ts (6.413 s)
+PASS src/modules/informes/avance-evaluaciones.util.spec.ts
+PASS src/modules/monitoreo/plantilla-rutas-ss50.spec.ts (33.97 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/plantilla-export-ss50.spec.ts (11.25 s)
+PASS src/modules/informes/services/pdf-storage.spec.ts (12.308 s)
+[33m[Nest] 39552  - [39m24/12/2026, 10:59:49 a. m. [33m   WARN[39m [38;5;3m[DosimetriaExportService] [39m[33mFoto no disponible en almacenamiento: /uploads/../package.json[39m
+[33m[Nest] 39552  - [39m24/12/2026, 10:59:49 a. m. [33m   WARN[39m [38;5;3m[DosimetriaExportService] [39m[33mFoto no disponible en almacenamiento: /uploads/../package.json[39m
+PASS src/modules/monitoreo/version-agente-export.service.spec.ts (7.65 s)
+PASS src/modules/plantillas-entregables/entregable-pdf.service.spec.ts
+PASS src/pdf-worker/contrato.spec.ts
+PASS src/modules/monitoreo/extraccion-pdf.spec.ts
+PASS src/pdf-worker/cliente.spec.ts
+  ● Console
+
+    console.info
+      {"evento":"pdf_finalizado","tipo":"html","metodo":"renderizar","ms":0.7641999999905238,"renderMs":1,"workerId":"qa"}
+
+      at ClientePdf.generar (pdf-worker/cliente.ts:98:15)
+
+PASS src/pdf-worker/delegacion.spec.ts
+PASS src/pdf-worker/medir-cadena.interceptor.spec.ts
+PASS src/modules/monitoreo/calculos-ficha.util.spec.ts
+PASS src/modules/monitoreo/monitoreo-ficha-dinamica.service.spec.ts
+PASS src/modules/monitoreo/exportacion-excel.util.spec.ts
+PASS src/modules/monitoreo/qa-ht07-datos-prueba.spec.ts
+PASS src/pdf-worker/html.spec.ts
+PASS src/modules/monitoreo/ficha-completitud.util.spec.ts
+PASS src/modules/monitoreo/ficha-dinamica-export.util.spec.ts
+
+Test Suites: 19 passed, 19 total
+Tests:       182 passed, 182 total
+Snapshots:   0 total
+Time:        95.058 s
+Ran all test suites matching src/(pdf-worker|modules/(cadenas-custodia|informes|monitoreo|analisis-gases/reporte|plantillas-entregables))/.*\.spec\.ts$.
+Test results written to: qa\sigma\03_Evidencias\HT-32\R1-5b031c03\CP-505_regresion-impacto.json
+EXIT=0

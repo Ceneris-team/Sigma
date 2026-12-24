@@ -1,0 +1,16 @@
+### Borde CP-502: 20 exitos + 2 lineas truncadas (sin muestras invalidas parseables)
+--- archivo ---
+{"evento": "cadena_pdf_generada", "ms": 1019, "exito": true}
+{"evento":"cadena_pdf_generada","ms":98
+{"evento":"cadena_pdf_generada","ms":9999,"exito":fals
+--- salida de resumir-p95-cadenas.mjs ---
+{
+  "alcance": "Caso de uso completo de generación de cadena en API",
+  "muestras": 20,
+  "exitos": 20,
+  "errores": 0,
+  "invalidas": 0,
+  "p95Ms": 1018,
+  "cumple": true
+}
+EXIT=0

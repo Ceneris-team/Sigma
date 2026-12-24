@@ -1,0 +1,11 @@
+### npm run test:ht32 (benchmark renderer 1 y 2 replicas)
+
+> backend@0.0.1 test:ht32
+> npm run build && node dist/scripts/qa-ss55-pdf.js
+
+
+> backend@0.0.1 build
+> nest build
+
+{"estado":"correcta","fases":[{"replicas":1,"muestras":40,"p95Ms":1254.539999999999,"cadenasPorSegundo":1.9450834664977996,"porProceso":{"7592":40},"mediciones":40},{"replicas":2,"muestras":40,"p95Ms":800.9449999999997,"cadenasPorSegundo":3.832807531229166,"porProceso":{"7592":20,"23992":20},"mediciones":40}],"continuaConUnaReplica":true}
+EXIT=0

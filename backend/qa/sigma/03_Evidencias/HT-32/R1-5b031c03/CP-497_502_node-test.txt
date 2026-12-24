@@ -1,0 +1,18 @@
+### node --test scripts/verificar-pdf-frontend.test.mjs scripts/resumir-p95-cadenas.test.mjs
+✔ p95 usa rango más cercano, no el máximo; requiere veinte casos (3.6832ms)
+✔ 10 segundos exactos incumplen el criterio estricto (0.5498ms)
+✔ los fallos no se ocultan detrás de un p95 favorable (2.2036ms)
+✔ un archivo vacío o métricas ajenas no demuestran rendimiento (0.2996ms)
+✔ SS-55: las métricas inválidas de cadenas no se omiten para dar un aprobado (0.5068ms)
+✔ SS-55: bloquea imports, exports, subrutas e importaciones dinámicas de generadores (19.8548ms)
+✔ SS-55: bloquea impresión y constructores conocidos (4.199ms)
+✔ SS-55: permite lectores, descargas y texto de documentación (2.593ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 817.4623
+EXIT=0

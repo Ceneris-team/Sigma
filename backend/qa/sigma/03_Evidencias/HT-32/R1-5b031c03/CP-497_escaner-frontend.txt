@@ -1,0 +1,3 @@
+### node scripts/verificar-pdf-frontend.mjs
+{"archivos":461,"correcto":true,"hallazgos":[]}
+EXIT=0

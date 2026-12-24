@@ -1,0 +1,75 @@
+### CP-492b · el worker existe como servicio desplegable (compose y Dockerfile)
+-- archivos compose en develop:
+   compose.yaml
+-- servicio pdf-worker en compose:
+backend/docker/healthcheck-pdf.cjs:17:      ':pdf-worker:' +
+-- target pdf-worker en el Dockerfile del backend:
+4:FROM ${NODE_IMAGE} AS native-dependencies
+12:FROM native-dependencies AS dependencies
+15:FROM dependencies AS build
+24:FROM native-dependencies AS production-dependencies
+27:FROM ${NODE_IMAGE} AS runtime
+53:FROM runtime AS pdf-worker
+55:ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright PDF_CHROMIUM_SANDBOX=false
+56:RUN npx playwright install --with-deps chromium && chmod -R a+rX /ms-playwright
+60:CMD ["dist/src/pdf-worker/main.js"]
+63:FROM runtime AS final
+-- servicio pdf-worker en compose.yaml:
+100:      pdf-worker:
+101-        condition: service_healthy
+102-      redis:
+103-        condition: service_healthy
+104-      clamav:
+105-        condition: service_healthy
+106-    read_only: true
+107-    cap_drop: [ALL]
+108-    security_opt: ["no-new-privileges:true"]
+109-
+110:  pdf-worker:
+111:    image: sigma-pdf-worker:local
+112-    build:
+113-      context: .
+114-      dockerfile: backend/Dockerfile
+115:      target: pdf-worker
+116-    init: true
+117-    environment:
+118-      REDIS_URL: redis://redis:6379
+119-      PDF_WORKER_CONCURRENCIA: "2"
+120-    volumes:
+121-      - uploads:/app/uploads:ro
+122-    tmpfs: [/tmp]
+123-    shm_size: 256mb
+124-    depends_on:
+125-      redis:
+126-        condition: service_healthy
+127-    restart: unless-stopped
+128-    stop_grace_period: 60s
+129-    read_only: true
+-- healthcheck del worker:
+const Redis = require('ioredis');
+const { hostname } = require('node:os');
+const client = new Redis(process.env.REDIS_URL, {
+  maxRetriesPerRequest: 0,
+  enableOfflineQueue: false,
+  connectTimeout: 1500,
+});
+const timer = setTimeout(() => {
+  client.disconnect();
+  process.exit(1);
+}, 2500);
+client.on('error', () => {});
+client.once('ready', async () => {
+  try {
+    const key =
+      (process.env.COLA_TRABAJOS_PREFIJO || 'sigma') +
+      ':pdf-worker:' +
+      (process.env.PDF_WORKER_ID || hostname());
+    const value = await client.get(key);
+    process.exitCode = value ? 0 : 1;
+  } catch {
+    process.exitCode = 1;
+  } finally {
+    clearTimeout(timer);
+    client.disconnect();
+  }
+});

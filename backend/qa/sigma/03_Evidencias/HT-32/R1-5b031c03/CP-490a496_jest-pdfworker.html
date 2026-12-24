@@ -1,0 +1,277 @@
+<html><head><meta charset="utf-8"/><title>Reporte de ejecución de pruebas - Plataforma San Martín</title><style type="text/css">:root {
+  --text-primary: #111;
+  --text-secondary: #4f4f4f;
+  --success: #006633;
+  --success-bright: #80ffbf;
+  --danger: #cc071e;
+  --danger-bright: #fbdfe0;
+  --warning: #995c00;
+  --warning-bright: #ffeea8;
+  --panel: #eee;
+  --border: #949494;
+  --disabled: #6b6b6b;
+}
+
+html,
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+}
+body {
+  padding: 2rem 1rem;
+}
+.jesthtml-content {
+  margin: 0 auto;
+  max-width: 70rem;
+}
+header {
+  display: flex;
+  align-items: center;
+}
+#title {
+  margin: 0;
+  flex-grow: 1;
+}
+#logo {
+  height: 4rem;
+}
+#timestamp {
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+#metadata-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.additional-information-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+
+/** SUMMARY */
+#summary {
+  color: var(--text-primary);
+  display: flex;
+  font-family: monospace;
+  font-size: 1rem;
+}
+#summary > div {
+  margin-right: 0.5rem;
+  background: var(--panel);
+  padding: 1rem;
+  min-width: 15rem;
+}
+#summary > div:last-child {
+  margin-right: 0;
+}
+@media only screen and (max-width: 720px) {
+  #summary {
+    flex-direction: column;
+  }
+  #summary > div {
+    margin-right: 0;
+    margin-top: 1rem;
+  }
+  #summary > div:first-child {
+    margin-top: 0;
+  }
+}
+
+.summary-total {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+.summary-passed {
+  color: var(--success);
+  border-left: 0.4rem solid var(--success);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-failed,
+.summary-obsolete-snapshots {
+  color: var(--danger);
+  border-left: 0.4rem solid var(--danger);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-pending {
+  color: var(--warning);
+  border-left: 0.4rem solid var(--warning);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-empty {
+  color: var(--disabled);
+  border-left: 0.4rem solid var(--disabled);
+  margin-bottom: 0.15rem;
+}
+
+.test-result {
+  padding: 1rem;
+  margin-bottom: 0.25rem;
+}
+.test-result:last-child {
+  border: 0;
+}
+.test-result.passed {
+  background-color: var(--success-bright);
+  color: var(--success);
+}
+.test-result.failed {
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.test-result.pending {
+  background-color: var(--warning-bright);
+  color: var(--warning);
+}
+
+.test-info {
+  display: flex;
+  justify-content: space-between;
+}
+.test-suitename {
+  width: 20%;
+  text-align: left;
+  font-weight: bold;
+  word-break: break-word;
+}
+.test-title {
+  width: 40%;
+  text-align: left;
+  font-style: italic;
+}
+.test-status {
+  width: 20%;
+  text-align: right;
+}
+.test-duration {
+  width: 10%;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.failureMessages {
+  padding: 0 1rem;
+  margin-top: 1rem;
+  border-top: 1px dashed var(--danger);
+}
+.failureMessages.suiteFailure {
+  border-top: none;
+}
+.failureMsg {
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+
+.suite-container {
+  margin-bottom: 1rem;
+}
+.suite-info {
+  padding: 1rem;
+  background-color: var(--panel);
+  color: var(--text-secondary);
+  border: 0.15rem solid;
+  border-color: var(--panel);
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+.suite-info:hover {
+  border-color: var(--border);
+  cursor: pointer;
+}
+.suite-info .suite-path {
+  word-break: break-all;
+  flex-grow: 1;
+  font-family: monospace;
+  font-size: 1rem;
+}
+.suite-info .suite-time {
+  margin-left: 1rem;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.85rem;
+}
+.suite-info .suite-time.warn {
+  background-color: var(--danger);
+  color: #fff;
+}
+.suite-info:before {
+  content: "\2303";
+  display: inline-block;
+  margin-right: 1rem;
+  transform: rotate(180deg) translateY(0.15rem);
+}
+.suite-container[open] .suite-info:before {
+  transform: rotate(0deg) translateY(0.15rem);
+}
+
+/* CONSOLE LOGS */
+.suite-consolelog {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--panel);
+}
+.suite-consolelog-header {
+  font-weight: bold;
+}
+.suite-consolelog-item {
+  padding: 0.5rem;
+}
+.suite-consolelog-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-consolelog-item-origin {
+  color: var(--text-secondary);
+  font-weight: bold;
+}
+.suite-consolelog-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+
+/* OBSOLETE SNAPSHOTS */
+.suite-obsolete-snapshots {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.suite-obsolete-snapshots-header {
+  font-weight: bold;
+}
+.suite-obsolete-snapshots-item {
+  padding: 0.5rem;
+}
+.suite-obsolete-snapshots-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-obsolete-snapshots-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+</style></head><body><main class="jesthtml-content"><header><h1 id="title">Reporte de ejecución de pruebas - Plataforma San Martín</h1></header><section id="metadata-container"><div id="timestamp">Started: 24/12/2026 10:11</div><div id="summary"><div id="suite-summary"><div class="summary-total">Suites (8)</div><div class="summary-passed ">8 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div><div id="test-summary"><div class="summary-total">Tests (75)</div><div class="summary-passed ">75 passed</div><div class="summary-failed  summary-empty">0 failed</div><div class="summary-pending  summary-empty">0 pending</div></div></div></section><details id="suite-1" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\pdf-worker\renderizado.integration.spec.ts</div><div class="suite-time warn">18.309s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: renderizado real en Chromium y compatibilidad de adaptadores</div><div class="test-title">HTML no accede a red y conserva imágenes inline</div><div class="test-status">passed</div><div class="test-duration">1.181s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: renderizado real en Chromium y compatibilidad de adaptadores</div><div class="test-title">genera una cadena HTML real y verifica tenant y SHA-256 de sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.453s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: renderizado real en Chromium y compatibilidad de adaptadores</div><div class="test-title">renderiza una plantilla larga con paginación real en Playwright</div><div class="test-status">passed</div><div class="test-duration">0.565s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: renderizado real en Chromium y compatibilidad de adaptadores</div><div class="test-title">conserva workbook, combinaciones, fotos y geometría de los formatos Excel existentes</div><div class="test-status">passed</div><div class="test-duration">0.208s</div></div></div></div></details><details id="suite-2" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\pdf-worker\cliente.spec.ts</div><div class="suite-time">0.979s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: transporte, aislamiento y fallos de la API</div><div class="test-title">recupera solo el resultado del trabajo propio y elimina los datos al entregar</div><div class="test-status">passed</div><div class="test-duration">0.046s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: transporte, aislamiento y fallos de la API</div><div class="test-title">rechaza una respuesta con tenantId alterado</div><div class="test-status">passed</div><div class="test-duration">0.004s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: transporte, aislamiento y fallos de la API</div><div class="test-title">rechaza una respuesta con id alterado</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: transporte, aislamiento y fallos de la API</div><div class="test-title">rechaza una respuesta con sha256 alterado</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: transporte, aislamiento y fallos de la API</div><div class="test-title">devuelve 503 si el worker falla, sin renderizado local</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: transporte, aislamiento y fallos de la API</div><div class="test-title">devuelve 503 si falla Redis al encolar</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div></div></details><details id="suite-3" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\modules\informes\services\pdf-storage.spec.ts</div><div class="suite-time">2.572s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">Recursos privados en exportaciones PDF</div><div class="test-title">genera un informe legible con la firma leída del disco</div><div class="test-status">passed</div><div class="test-duration">0.105s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Recursos privados en exportaciones PDF</div><div class="test-title">genera el informe sin intentar cargar el recurso inseguro o ausente: https://example.com/uploads/firma.png</div><div class="test-status">passed</div><div class="test-duration">0.082s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Recursos privados en exportaciones PDF</div><div class="test-title">genera el informe sin intentar cargar el recurso inseguro o ausente: /uploads/../package.json</div><div class="test-status">passed</div><div class="test-duration">0.039s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Recursos privados en exportaciones PDF</div><div class="test-title">genera el informe sin intentar cargar el recurso inseguro o ausente: /uploads/ausente.png</div><div class="test-status">passed</div><div class="test-duration">0.036s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Recursos privados en exportaciones PDF</div><div class="test-title">incorpora en el workbook del PDF de Cerro Verde los bytes locales de la foto</div><div class="test-status">passed</div><div class="test-duration">0.006s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">Recursos privados en exportaciones PDF</div><div class="test-title">no incorpora rutas fuera de uploads en el workbook del PDF</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div></div></details><details id="suite-4" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\modules\plantillas-entregables\entregable-pdf.service.spec.ts</div><div class="suite-time">1.501s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">HU-29: contrato HTML y evidencia de versión para el worker HT-44</div><div class="test-title">conserva el orden, cero, No y omite solo vacíos</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HU-29: contrato HTML y evidencia de versión para el worker HT-44</div><div class="test-title">incluye vacíos solicitados y oculta secciones; escapa texto del tenant</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HU-29: contrato HTML y evidencia de versión para el worker HT-44</div><div class="test-title">conserva textos largos y condiciones de paginación HTML</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HU-29: contrato HTML y evidencia de versión para el worker HT-44</div><div class="test-title">adjunta snapshot, metadatos y versión a todas las páginas tras el renderizado</div><div class="test-status">passed</div><div class="test-duration">0.112s</div></div></div></div></details><details id="suite-5" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\pdf-worker\contrato.spec.ts</div><div class="suite-time">1.273s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generar</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarDosimetria</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarAgentesQuimicos</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarHumosMetalicos</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarGases</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarBiologicos</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarBiologicosAire</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarEstresTermicoCalor</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarEstresTermicoFrio</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarDisergonomicos</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarUsoPantallas</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarPsicosocial</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarIluminacion</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarRadiacionUv</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarSonometria</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarVibracionManoBrazo</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">permite únicamente el método de cadena generarVibracionCuerpoCompleto</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">rechaza sobres inválidos {"version":2}</div><div class="test-status">passed</div><div class="test-duration">0.043s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">rechaza sobres inválidos {"tenantId":""}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">rechaza sobres inválidos {"id":"../archivo"}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">rechaza sobres inválidos {"tipo":"constructor"}</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">rechaza sobres inválidos {"metodo":"__proto__"}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">rechaza sobres inválidos {"metodo":"_drawHeader"}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">rechaza sobres inválidos {"argumentos":null}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">rechaza sobres inválidos {"venceEn":0}</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">limita el tamaño de datos antes de encolar</div><div class="test-status">passed</div><div class="test-duration">0.048s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">no devuelve PDF ni intenta renderizar sin contexto</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">no usa fallback local sin Redis</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">el permiso de renderizar es local al trabajo y se restaura</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">HT-44: contrato cerrado y API sin renderizado local</div><div class="test-title">escapa todos los datos y declara CSP sin red ni scripts</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div></div></details><details id="suite-6" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\pdf-worker\html.spec.ts</div><div class="suite-time">0.15s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: HTML solo se renderiza dentro del worker</div><div class="test-title">la API no puede lanzar Chromium directamente</div><div class="test-status">passed</div><div class="test-duration">0.011s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: HTML solo se renderiza dentro del worker</div><div class="test-title">rechaza entradas grandes antes de abrir el navegador</div><div class="test-status">passed</div><div class="test-duration">0.014s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: HTML solo se renderiza dentro del worker</div><div class="test-title">dos trabajos comparten navegador y utilizan contextos aislados que se cierran</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div></div></details><details id="suite-7" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\pdf-worker\delegacion.spec.ts</div><div class="suite-time">0.96s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generar envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.003s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarDosimetria envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarAgentesQuimicos envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarHumosMetalicos envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarGases envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarBiologicos envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarBiologicosAire envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarEstresTermicoCalor envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarEstresTermicoFrio envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarDisergonomicos envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarUsoPantallas envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarPsicosocial envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarIluminacion envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarRadiacionUv envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarSonometria envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarVibracionManoBrazo envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration"> </div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">cadena generarVibracionCuerpoCompleto envía datos al worker y conserva sus bytes</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">informe delega antes de ejecutar el layout local</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: la API delega las generaciones oficiales al servicio independiente</div><div class="test-title">la hoja Excel se envía serializada al worker</div><div class="test-status">passed</div><div class="test-duration">0.001s</div></div></div></div></details><details id="suite-8" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">C:\Proyectos\Plataforma_San_Martin\backend\src\pdf-worker\medir-cadena.interceptor.spec.ts</div><div class="suite-time">0.871s</div></summary><div class="suite-tests"><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: medición del caso de uso completo de cadena</div><div class="test-title">registra éxito una sola vez después de completar el caso de uso</div><div class="test-status">passed</div><div class="test-duration">0.006s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: medición del caso de uso completo de cadena</div><div class="test-title">un error no se registra como una cadena exitosa</div><div class="test-status">passed</div><div class="test-duration">0.04s</div></div></div><div class="test-result passed"><div class="test-info"><div class="test-suitename">SS-55: medición del caso de uso completo de cadena</div><div class="test-title">la cancelación tampoco acredita una generación correcta</div><div class="test-status">passed</div><div class="test-duration">0.002s</div></div></div></div></details></main></body></html>
