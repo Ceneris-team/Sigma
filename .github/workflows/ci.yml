@@ -60,7 +60,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- infra .github/workflows/ci.yml; then
             echo "validar=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         if: steps.infra.outputs.validar == 'true'
         with:
           terraform_version: 1.11.4
@@ -125,9 +125,9 @@ jobs:
         if: steps.alcance.outputs.codigo == 'true'
         working-directory: frontend
         run: npm ci
-      # Los dos builds revisan también los tipos.
       - name: Contratos del pipeline
         run: node --test scripts/ci/*.test.mjs
+      # Solo bloquean los errores nuevos respecto de la rama base.
       - name: Lint de los archivos del PR
         if: steps.alcance.outputs.codigo == 'true'
         run: node scripts/ci/lint-pr.mjs
@@ -161,6 +161,13 @@ jobs:
         if: steps.alcance.outputs.codigo == 'true'
         run: node scripts/ci/smoke.mjs
       - name: Pruebas backend sobre PostgreSQL temporal
-        if: steps.alcance.outputs.codigo == 'true'
+        if: steps.alcance.outputs.codigo == 'true' && steps.alcance.outputs.backend == 'true'
         working-directory: backend
-        run: npm run test:ci
+        # github-actions anota en el PR qué prueba falló.
+        run: npm run test:ci -- --reporters=default --reporters=github-actions
+      # PR de solo frontend: bastan las pruebas del backend que leen su código.
+      # Si la búsqueda no encuentra ninguna, Jest corre todas.
+      - name: Pruebas backend que usan el frontend
+        if: steps.alcance.outputs.codigo == 'true' && steps.alcance.outputs.backend == 'false'
+        working-directory: backend
+        run: npm run test:ci -- $(git grep -l frontend -- 'src/*.spec.ts') --reporters=default --reporters=github-actions

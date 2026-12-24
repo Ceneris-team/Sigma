@@ -118,7 +118,7 @@ describeSql(
             INSERT INTO agentes_monitoreo (nombre, clave, programa_id)
             VALUES ('Dosimetría', ${`dosimetria-qa-${sufijo}`}, ${p.id}) RETURNING id`);
             const [rol] = await tx.execute<{ id: string }>(sql`
-            INSERT INTO roles (nombre, etiqueta) VALUES (${`qa-hu35-${sufijo}`}, 'QA HU35') RETURNING id`);
+            INSERT INTO roles (nombre, etiqueta) VALUES (${`qa_hu35_${sufijo}`}, 'QA HU35') RETURNING id`);
             const [usuario] = await tx.execute<{ id: string }>(sql`
             INSERT INTO usuarios (rol_id, nombres, apellidos, email, password_hash, programa_id)
             VALUES (${rol.id}, 'Gabinete', 'HU35', ${`qa-hu35-${sufijo}@sigma.test`}, 'inutilizable-qa', ${p.id})

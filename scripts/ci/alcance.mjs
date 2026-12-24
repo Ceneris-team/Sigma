@@ -2,6 +2,7 @@
 // Decide qué pasos del CI necesita un PR. Escribe en GITHUB_OUTPUT:
 //   codigo=true|false        false si solo cambian documentos
 //   dependencias=true|false  true si cambia un package-lock.json o .trivyignore
+//   backend=true|false       false si solo cambia el frontend (y documentos)
 // Ante cualquier duda (ejecución manual, git falla) responde true a todo.
 //
 // En un pull_request, actions/checkout deja el commit de fusión del PR: su
@@ -9,10 +10,11 @@
 // ambos son exactamente los cambios del PR. Requiere fetch-depth >= 2.
 import { appendFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { cambiaDependencias, esSoloDocumentacion } from "./controles.mjs";
+import { cambiaDependencias, esSoloDocumentacion, esSoloFrontend } from "./controles.mjs";
 
 let codigo = true;
 let dependencias = true;
+let backend = true;
 if (process.env.GITHUB_EVENT_NAME === "pull_request") {
   try {
     const archivos = execFileSync(
@@ -24,16 +26,15 @@ if (process.env.GITHUB_EVENT_NAME === "pull_request") {
       .filter(Boolean);
     codigo = !esSoloDocumentacion(archivos);
     dependencias = cambiaDependencias(archivos);
+    backend = !esSoloFrontend(archivos);
   } catch {
-    codigo = dependencias = true;
+    codigo = dependencias = backend = true;
   }
 }
-console.log(`codigo=${codigo}\ndependencias=${dependencias}`);
+const salida = `codigo=${codigo}\ndependencias=${dependencias}\nbackend=${backend}`;
+console.log(salida);
 if (process.env.GITHUB_OUTPUT)
-  appendFileSync(
-    process.env.GITHUB_OUTPUT,
-    `codigo=${codigo}\ndependencias=${dependencias}\n`,
-  );
+  appendFileSync(process.env.GITHUB_OUTPUT, `${salida}\n`);
 if (!codigo && process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,

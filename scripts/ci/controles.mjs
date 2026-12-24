@@ -23,6 +23,21 @@ export function cambiaDependencias(archivos) {
   return archivos.some((f) => /(^|\/)package-lock\.json$|^\.trivyignore$/.test(f));
 }
 
+/**
+ * true si el PR solo toca el frontend (y documentos): basta con las pruebas del
+ * backend que leen código del frontend. frontend/public queda fuera porque el
+ * backend usa sus imágenes en los PDF. Una lista vacía o rara, false.
+ */
+export function esSoloFrontend(archivos) {
+  if (!Array.isArray(archivos) || esSoloDocumentacion(archivos)) return false;
+  return (
+    archivos.length > 0 &&
+    archivos.every(
+      (f) => esSoloDocumentacion([f]) || /^frontend\/(?!public\/)/.test(f),
+    )
+  );
+}
+
 /** Comprueba protección clásica efectiva leída de GitHub; no aplica cambios. */
 export function evaluarProteccion(p) {
   const contextos = new Set([

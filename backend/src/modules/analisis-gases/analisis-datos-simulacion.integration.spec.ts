@@ -87,7 +87,7 @@ describeSql(
             .returning()) as Programa[];
           const [rol] =
             (await tx.execute(sql`INSERT INTO roles (nombre, etiqueta)
-          VALUES (${`qa-hu18-${randomUUID().slice(0, 8)}`}, 'QA HU18') RETURNING id`)) as Fila[];
+          VALUES (${`qa_hu18_${randomUUID().slice(0, 8)}`}, 'QA HU18') RETURNING id`)) as Fila[];
           const [usuario] =
             (await tx.execute(sql`INSERT INTO usuarios (rol_id,nombres,apellidos,email,password_hash,programa_id)
           VALUES (${rol.id}, 'Higienista', 'HU18', ${`qa-hu18-${randomUUID()}@sigma.test`}, 'inutilizable-qa', ${p.id}) RETURNING id`)) as Fila[];
