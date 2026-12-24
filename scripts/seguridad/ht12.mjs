@@ -20,8 +20,21 @@ export function git(repo, args, input) {
 }
 export function esReservado(ruta) {
   return (
+    /(^|\/)main-data-[^/]*\.sql$/i.test(ruta) ||
     /(^|\/)uploads(\/|$)/i.test(ruta) || /^\.artifacts\/ht12(\/|$)/i.test(ruta)
   );
+}
+// Prioridad de revisión, nunca una autorización para publicar o borrar.
+export function clasificarRuta(ruta) {
+  if (esReservado(ruta)) return "RESTRINGIDO";
+  if (!/\.(?:pdf|png|jpe?g|tiff?|gif|webp|docx?|xlsx?|pptx?|od[ts]|sql|csv|tsv|dump|bak|sqlite3?|db|zip|7z|rar|tar|gz|jsonl?|xml|txt)$/i.test(ruta))
+    return null;
+  if (/firma|sustento|padron|personal|trabajador|monitorista|paciente|certificado|dni|nomina|headcount|backup|respaldo/i.test(ruta))
+    return "POSIBLES_DATOS_PERSONALES";
+  if (/\.(?:zip|7z|rar|tar|gz)$/i.test(ruta)) return "CONTENEDOR_REVISAR";
+  if (/\.(?:sql|csv|tsv|dump|bak|sqlite3?|db|jsonl?|xml|txt)$/i.test(ruta))
+    return "DATOS_REVISAR";
+  return "DOCUMENTO_REVISAR";
 }
 export function cambiosRaw(texto) {
   const partes = texto.split("\0"),
@@ -142,8 +155,8 @@ export function auditarHistorial(repo, conocidos = []) {
       registros
         .filter(
           (a) =>
-            !esReservado(a.ruta) &&
-            /\.(?:pdf|png|jpe?g|tiff?|docx?|xlsx?)$/i.test(a.ruta),
+            !/(^|\/)uploads(\/|$)|^\.artifacts\/ht12\//i.test(a.ruta) &&
+            clasificarRuta(a.ruta),
         )
         .map((a) => a.ruta),
     ),
@@ -158,6 +171,13 @@ export function auditarHistorial(repo, conocidos = []) {
       .split("\n"),
   );
   const presentes = [...blobs].filter((id) => alcanzables.has(id)).sort();
+  const restringidas = new Set(rutas);
+  const clasificacion = candidatosFueraUploads.map((ruta) => ({
+    ruta,
+    grupo: restringidas.has(ruta) ? "RESTRINGIDO" : clasificarRuta(ruta),
+  }));
+  const resumen = {};
+  for (const { grupo } of clasificacion) resumen[grupo] = (resumen[grupo] ?? 0) + 1;
   return {
     ticket: "SS-28",
     fecha: new Date().toISOString(),
@@ -170,6 +190,8 @@ export function auditarHistorial(repo, conocidos = []) {
     blobs: presentes,
     blobsBase: conocidos.length,
     candidatosFueraUploads,
+    clasificacion,
+    resumen,
     commitsConArchivos: [...new Set(vinculados.map((a) => a.commit))].filter(
       Boolean,
     ).length,
@@ -320,6 +342,7 @@ export function main(args) {
         rutas: informe.rutas.length,
         blobs: informe.blobs.length,
         candidatosFueraUploads: informe.candidatosFueraUploads.length,
+        resumen: informe.resumen,
         commitsConArchivos: informe.commitsConArchivos,
         estado: informe.estado,
         alcance: informe.alcance,

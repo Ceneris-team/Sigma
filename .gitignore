@@ -120,3 +120,13 @@ __pycache__/
 !**/uploads/.gitkeep
 **/.sigma-quarantine/**
 /.artifacts/ht12/
+**/main-data-*.sql
+
+# HT-19 · estado y planes locales
+**/.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+*.tfvars.json
+*.tfbackend
+crash*.log
