@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-const BACK = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const BACK = process.env.QA_RAIZ ? join(process.env.QA_RAIZ, "backend") : resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const req = createRequire(join(BACK, "package.json"));
 process.env.DATABASE_URL ??= "postgresql://nadie@127.0.0.1:1/ninguna";
 process.env.JWT_SECRET ??= "qa-ss28-solo-pruebas-sin-uso-en-ningun-otro-sitio";

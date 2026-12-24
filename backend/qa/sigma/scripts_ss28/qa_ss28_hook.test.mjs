@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const RAIZ = process.env.QA_RAIZ ?? resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const exec = promisify(execFile);
 const correr = async (cmd, args, cwd) => {
   try {
