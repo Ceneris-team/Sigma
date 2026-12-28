@@ -1,0 +1,55 @@
+== CA-01 · Los tres ambientes se definen con Terraform ==
+  PASA  CA-01  existe dev/main.tf
+  PASA  CA-01  dev instancia modules/ambiente con ambiente="dev"
+  PASA  CA-01  existe staging/main.tf
+  PASA  CA-01  staging instancia modules/ambiente con ambiente="staging"
+  PASA  CA-01  existe prod/main.tf
+  PASA  CA-01  prod instancia modules/ambiente con ambiente="prod"
+  PASA  CA-01  el modulo rechaza un ambiente fuera de dev/staging/prod
+  PASA  CA-01  misma version de Terraform fijada en las 6 configuraciones -> >= 1.11.4, < 2.0
+  PASA  CA-01  misma version exacta del proveedor AWS -> aws 5.100.0
+
+== CA-02 · Red, base de datos y almacenamiento separados por ambiente ==
+  PASA  CA-02  un CIDR distinto por ambiente -> {"dev":"10.20.0.0/16","staging":"10.30.0.0/16","prod":"10.40.0.0/16"}
+  PASA  CA-02  los tres rangos /16 no se solapan -> 10.20 10.30 10.40
+  PASA  CA-02  las subredes se derivan del CIDR del ambiente
+  PASA  CA-02  dos subredes privadas en dos zonas
+  PASA  CA-02  ninguna subred asigna IP publica
+  PASA  CA-02  identificador y nombre de base por ambiente
+  PASA  CA-02  bucket de archivos propio por ambiente
+  PASA  CA-02  el bucket de estado es distinto del de archivos
+  PASA  CA-02  la base solo acepta 5432 desde el grupo de aplicacion
+  PASA  CA-02  la base no es publica
+
+== CA-03 · PostgreSQL administrado con alta disponibilidad en produccion ==
+  PASA  CA-03  motor PostgreSQL administrado (RDS) version fijada
+  PASA  CA-03  Multi-AZ solo en produccion
+  PASA  CA-03  proteccion de borrado solo en produccion
+  PASA  CA-03  retencion de respaldos 14 dias en produccion
+  PASA  CA-03  snapshot final en produccion
+  PASA  CA-03  almacenamiento cifrado y clave maestra administrada
+  PASA  CA-03  clase de instancia mayor en produccion
+
+== CA-04 · Estado remoto con bloqueo y ambientes reproducibles ==
+  PASA  CA-04  dev: backend S3 con bloqueo y cifrado
+  PASA  CA-04  staging: backend S3 con bloqueo y cifrado
+  PASA  CA-04  prod: backend S3 con bloqueo y cifrado
+  PASA  CA-04  una clave de estado distinta por ambiente -> sigma/dev/terraform.tfstate sigma/staging/terraform.tfstate sigma/prod/terraform.tfstate
+  PASA  CA-04  el bucket de estado es privado, versionado, cifrado y protegido
+  PASA  CA-04  los 5 ficheros de bloqueo son identicos
+  PASA  CA-04  cada bloqueo trae huella de linux y de windows
+  PASA  CA-04  el bloqueo fija la misma version del proveedor que el codigo -> aws 5.100.0
+  FALLA CA-04  el bucket del backend esta versionado en el repo (init reproducible sin parametros) -> ningun .tfbackend versionado y .gitignore excluye *.tfbackend
+
+== Riesgos operativos revisados por QA (fuera del texto literal de los CA) ==
+  FALLA R-5  produccion con autoescalado de almacenamiento
+  FALLA R-5  base con exportacion de registros a CloudWatch
+  FALLA R-5  base con Performance Insights
+  FALLA R-5  TLS obligatorio hacia PostgreSQL (grupo de parametros con rds.force_ssl)
+  FALLA R-5  etiquetas de ambiente en los recursos (default_tags o tags)
+  FALLA R-6  zonas de disponibilidad resueltas por data source
+  FALLA R-3  el estado de bootstrap se migra al bucket que crea
+
+== Resumen ==
+  comprobaciones: 42  ·  pasan: 34  ·  fallan: 8
+  Nota: todo es verificacion estatica del codigo. Ningun ambiente fue aprovisionado en AWS.

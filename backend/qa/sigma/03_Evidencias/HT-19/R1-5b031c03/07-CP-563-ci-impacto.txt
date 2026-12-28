@@ -1,0 +1,25 @@
+### CP-563 - el paso de infra en PR posteriores que NO tocan infra/
+--- PR 205  run 51610884312
+SS-32 ci: dejar en verde el CI de develop
+conclusion=success
+  paso 6 Detectar cambios de infraestructura: success
+  paso 7 Run hashicorp/setup-terraform@v4: success
+  paso 8 HT-19 · validar sin credenciales ni despliegue: success
+  duracion job: 2026-12-24T15:05:10Z -> 2026-12-24T15:11:05Z
+  archivos infra tocados: 0
+--- PR 207  run 51628570692
+build(deps): bump the acciones group across 1 directory with 3 updates
+conclusion=failure
+  paso 6 Detectar cambios de infraestructura: success
+  paso 7 Run hashicorp/setup-terraform@v4: success
+  paso 8 HT-19 · validar sin credenciales ni despliegue: success
+  duracion job: 2026-12-24T16:51:10Z -> 2026-12-24T16:57:57Z
+  archivos infra tocados: 0
+--- PR 208  run 51629033293
+build(deps): bump the backend-menores group across 1 directory with 22 updates
+conclusion=failure
+  paso 6 Detectar cambios de infraestructura: success
+  paso 7 Run hashicorp/setup-terraform@v3: skipped
+  paso 8 HT-19 · validar sin credenciales ni despliegue: skipped
+  duracion job: 2026-12-24T16:54:07Z -> 2026-12-24T16:59:47Z
+  archivos infra tocados: 0

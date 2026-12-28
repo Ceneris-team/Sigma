@@ -1,0 +1,22 @@
+### paso 8 del CI (extracto)
+CI aprobado	UNKNOWN STEP	2026-12-23T21:55:54.9029685Z ℹ tests 5
+CI aprobado	UNKNOWN STEP	2026-12-23T21:55:54.9032946Z ℹ pass 5
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:01.1293630Z ^[[0m^[[1m^[[32mTerraform has been successfully initialized!^[[0m^[[32m^[[0m
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:02.9754117Z ^[[32m^[[1mSuccess!^[[0m The configuration is valid.
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:04.4484800Z ^[[0m^[[1m^[[32mTerraform has been successfully initialized!^[[0m^[[32m^[[0m
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:06.2733965Z ^[[32m^[[1mSuccess!^[[0m The configuration is valid.
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:07.7520279Z ^[[0m^[[1m^[[32mTerraform has been successfully initialized!^[[0m^[[32m^[[0m
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:09.5733613Z ^[[32m^[[1mSuccess!^[[0m The configuration is valid.
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:11.0637759Z ^[[0m^[[1m^[[32mTerraform has been successfully initialized!^[[0m^[[32m^[[0m
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:12.9294055Z ^[[32m^[[1mSuccess!^[[0m The configuration is valid.
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:14.3933979Z ^[[0m^[[1m^[[32mTerraform has been successfully initialized!^[[0m^[[32m^[[0m
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:16.1332817Z ^[[32m^[[1mSuccess!^[[0m The configuration is valid.
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:18.1127800Z ^[[0m  run "dev"... ^[[32mpass^[[0m^[[0m
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:18.4664142Z ^[[0m  run "prod"... ^[[32mpass^[[0m^[[0m
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:18.8263034Z ^[[0m  run "staging"... ^[[32mpass^[[0m^[[0m
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:19.9825088Z ℹ tests 16
+CI aprobado	UNKNOWN STEP	2026-12-23T21:56:19.9825710Z ℹ pass 16
+CI aprobado	UNKNOWN STEP	2026-12-23T21:57:34.5930311Z ℹ tests 14
+CI aprobado	UNKNOWN STEP	2026-12-23T21:57:34.5930913Z ℹ pass 14
+CI aprobado	UNKNOWN STEP	2026-12-23T21:58:11.0518744Z ℹ tests 136
+CI aprobado	UNKNOWN STEP	2026-12-23T21:58:11.0519102Z ℹ pass 136

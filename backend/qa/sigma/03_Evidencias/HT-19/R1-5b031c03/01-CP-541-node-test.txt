@@ -1,0 +1,13 @@
+✔ SS-35: los cinco directorios conservan los hashes de Linux y Windows (17.2734ms)
+✔ SS-35: estado aislado y bloqueado para dev (1.128ms)
+✔ SS-35: estado aislado y bloqueado para staging (1.0203ms)
+✔ SS-35: estado aislado y bloqueado para prod (1.0428ms)
+✔ SS-35: estado y archivos privados con versiones (2.3423ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 185.6402

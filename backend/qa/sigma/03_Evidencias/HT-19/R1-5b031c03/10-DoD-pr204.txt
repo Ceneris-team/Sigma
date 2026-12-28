@@ -1,0 +1,39 @@
+### Evidencia del DoD · PR #204 y su ejecucion de CI
+PR #204 Feat/ht 19
+estado=MERGED merge=2026-12-23T21:55:32Z rama=feat/ht-19 -> develop
+revisiones=0 decision=""
+https://github.com/Ceneris-team/Sigma/pull/204
+
+--- check obligatorio:
+CI aprobado: FAILURE  2026-12-23T21:55:26Z -> 2026-12-23T22:02:33Z
+https://github.com/Ceneris-team/Sigma/actions/runs/51447279031/job/158979506853
+
+--- pasos del job (run 51447279031):
+  1 Set up job: success
+  2 Initialize containers: success
+  3 Run actions/checkout@v5: success
+  4 Run actions/setup-node@v5: success
+  5 ¿Qué cambia el PR?: success
+  6 Detectar cambios de infraestructura: success
+  7 Run hashicorp/setup-terraform@v3: success
+  8 HT-19 · validar sin credenciales ni despliegue: success
+  9 Sin claves ni contraseñas: success
+  10 Sin archivos privados subidos: success
+  11 Pruebas del inventario y pre-commit HT-12: success
+  12 Dependencias sin vulnerabilidades críticas: skipped
+  13 Instalar backend: success
+  14 Instalar frontend: success
+  15 Contratos del pipeline: success
+  16 Lint de los archivos del PR: success
+  17 Tipos backend: success
+  18 Tipos frontend: success
+  19 Pruebas frontend: success
+  20 Compilar backend: success
+  21 Compilar frontend: success
+  22 Migrar una base vacía: success
+  23 Arrancar SIGMA e iniciar sesión: success
+  24 Pruebas backend sobre PostgreSQL temporal: failure
+  46 Post Run actions/setup-node@v5: skipped
+  47 Post Run actions/checkout@v5: success
+  48 Stop containers: success
+  49 Complete job: success

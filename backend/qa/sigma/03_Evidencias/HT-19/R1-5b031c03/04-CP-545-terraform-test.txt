@@ -1,0 +1,14 @@
+tests\dev.tftest.hcl... [37min progress[0m
+[0m  run "dev"... [32mpass[0m[0m
+tests\dev.tftest.hcl... [37mtearing down[0m
+[0mtests\dev.tftest.hcl... [32mpass[0m[0m
+tests\prod.tftest.hcl... [37min progress[0m
+[0m  run "prod"... [32mpass[0m[0m
+tests\prod.tftest.hcl... [37mtearing down[0m
+[0mtests\prod.tftest.hcl... [32mpass[0m[0m
+tests\staging.tftest.hcl... [37min progress[0m
+[0m  run "staging"... [32mpass[0m[0m
+tests\staging.tftest.hcl... [37mtearing down[0m
+[0mtests\staging.tftest.hcl... [32mpass[0m[0m
+
+[32mSuccess![0m[0m 3 passed, 0 failed.

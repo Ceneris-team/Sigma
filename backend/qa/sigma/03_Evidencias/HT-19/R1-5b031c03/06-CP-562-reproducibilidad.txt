@@ -1,0 +1,31 @@
+### CP-562 - reproducir un ambiente SOLO con lo versionado en el repo
+$ terraform -chdir=infra/dev init -input=false   (sin -backend-config)
+[0m[1mInitializing the backend...[0m
+[0m[1mInitializing modules...[0m
+- ambiente in ..\modules\ambiente
+- ambiente.archivos in ..\modules\bucket
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mMissing Required Value[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m  on main.tf line 12, in terraform:
+[31m│[0m [0m  12:   backend "s3" [4m{[0m[0m
+[31m│[0m [0m
+[31m│[0m [0mThe attribute "bucket" is required by the backend.
+[31m│[0m [0m
+[31m│[0m [0mRefer to the backend documentation for additional information which
+[31m│[0m [0mattributes are required.
+[31m╵[0m[0m
+exit=0
+
+### ficheros de backend versionados en el repo:
+(ninguno)
+### .gitignore - reglas que los excluyen:
+
+# HT-19 · estado y planes locales
+**/.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+*.tfvars.json
+*.tfbackend
+crash*.log

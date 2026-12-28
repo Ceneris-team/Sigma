@@ -1,0 +1,33 @@
+### Pruebas QA que deben pasar
+tests-qa\qa-ss35.tftest.hcl... [37min progress[0m
+[0m  run "cp546_ambiente_invalido"... [32mpass[0m[0m
+  run "cp548_red_separada"... [32mpass[0m[0m
+  run "cp553_prod_continuidad"... [32mpass[0m[0m
+  run "cp554_dev_sin_ha"... [32mpass[0m[0m
+  run "cp551_acceso_base"... [32mpass[0m[0m
+  run "cp555_motor"... [32mpass[0m[0m
+  run "cp550_bucket_ambiente"... [32mpass[0m[0m
+tests-qa\qa-ss35.tftest.hcl... [37mtearing down[0m
+[0mtests-qa\qa-ss35.tftest.hcl... [32mpass[0m[0m
+
+[32mSuccess![0m[0m 7 passed, 0 failed.
+
+### Comprobaciones de riesgo R-5 (se espera que fallen)
+tests-qa\qa-ss35-riesgos.tftest.hcl... [37min progress[0m
+[0m  run "qa_prod_almacenamiento"... [31mfail[0m[0m
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mOperation failed[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m  on tests-qa\qa-ss35-riesgos.tftest.hcl line 13, in run "qa_prod_almacenamiento":
+[31m│[0m [0m  13:     condition     = [4maws_db_instance.db.max_allocated_storage > aws_db_instance.db.allocated_storage[0m[0m
+[31m│[0m [0m    [90m├────────────────[0m
+[31m│[0m [0m[0m    [90m│[0m [1maws_db_instance.db.allocated_storage[0m is 20
+[31m│[0m [0m[0m    [90m│[0m [1maws_db_instance.db.max_allocated_storage[0m is null
+[31m│[0m [0m[0m
+[31m│[0m [0mError during operation: argument must not be null.
+[31m╵[0m[0m
+  run "qa_prod_etiquetas"... [37mskip[0m[0m
+tests-qa\qa-ss35-riesgos.tftest.hcl... [37mtearing down[0m
+[0mtests-qa\qa-ss35-riesgos.tftest.hcl... [31mfail[0m[0m
+
+[31mFailure![0m[0m 0 passed, 1 failed, 1 skipped.

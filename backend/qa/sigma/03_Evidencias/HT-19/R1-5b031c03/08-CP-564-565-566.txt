@@ -1,0 +1,55 @@
+### CP-564 - secretos y datos sensibles en infra/
+-- cuentas AWS de 12 digitos, ARNs, claves AKIA, IPs publicas:
+infra/README.md:29:3. Repetir por separado para dev, staging y prod con su sesión y cuenta verificadas. Detenerse ante errores, sustituciones o borrados inesperados. No publicar planes, secretos ni estados como evidencia.
+-- gitleaks y trivy del run 51447279031:
+  Sin claves ni contraseñas: success
+  Sin archivos privados subidos: success
+  Dependencias sin vulnerabilidades críticas: skipped
+
+### CP-557/558 - backend remoto y bucket de estado
+infra/dev/main.tf:13:    key          = "sigma/dev/terraform.tfstate"
+infra/dev/main.tf:15:    use_lockfile = true
+infra/dev/main.tf:16:    encrypt      = true
+infra/staging/main.tf:13:    key          = "sigma/staging/terraform.tfstate"
+infra/staging/main.tf:15:    use_lockfile = true
+infra/staging/main.tf:16:    encrypt      = true
+infra/prod/main.tf:13:    key          = "sigma/prod/terraform.tfstate"
+infra/prod/main.tf:15:    use_lockfile = true
+infra/prod/main.tf:16:    encrypt      = true
+-- bucket de estado (bootstrap -> modules/bucket):
+14:  force_destroy = false
+15:  lifecycle { prevent_destroy = true }
+19:  block_public_acls       = true
+20:  block_public_policy     = true
+26:  versioning_configuration { status = "Enabled" }
+31:    apply_server_side_encryption_by_default { sse_algorithm = "AES256" }
+
+### CP-565 - documentacion
+-- docs/ci.md menciona terraform/infra?:
+0
+-- filas de la tabla 'Que comprueba' en docs/ci.md:
+14
+-- infra/README.md existe:
+54 infra/README.md
+
+### CP-566 - alcance real del diff (regresion base)
+ infra/prod/.terraform.lock.hcl                  | 26 ++++++++
+ infra/prod/main.tf                              | 36 ++++++++++
+ infra/staging/.terraform.lock.hcl               | 26 ++++++++
+ infra/staging/main.tf                           | 36 ++++++++++
+ 19 files changed, 578 insertions(+)
+-- archivos de aplicacion (backend/ frontend/) tocados:
+0
+0
+-- pasos de aplicacion en el run del PR 204:
+  13 Instalar backend: success
+  14 Instalar frontend: success
+  15 Contratos del pipeline: success
+  16 Lint de los archivos del PR: success
+  17 Tipos backend: success
+  18 Tipos frontend: success
+  19 Pruebas frontend: success
+  20 Compilar backend: success
+  21 Compilar frontend: success
+  22 Migrar una base vacía: success
+  23 Arrancar SIGMA e iniciar sesión: success
