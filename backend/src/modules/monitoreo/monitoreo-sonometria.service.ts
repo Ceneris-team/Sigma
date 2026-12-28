@@ -68,6 +68,11 @@ export class MonitoreoSonometriaService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
+      .innerJoin(proyectos, and(
+        eq(proyectos.id, proyectoId),
+        eq(proyectos.programaId, agentesMonitoreo.programaId),
+        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+      ))
       .where(eq(agentesMonitoreo.nombre, AGENTE_SONOMETRIA))
       .limit(1);
     if (!agente)

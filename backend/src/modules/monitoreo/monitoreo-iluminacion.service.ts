@@ -99,6 +99,11 @@ export class MonitoreoIluminacionService {
 
       .from(agentesMonitoreo)
 
+      .innerJoin(proyectos, and(
+        eq(proyectos.id, proyectoId),
+        eq(proyectos.programaId, agentesMonitoreo.programaId),
+        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+      ))
       .where(eq(agentesMonitoreo.nombre, AGENTE_ILUMINACION))
 
       .limit(1);

@@ -66,6 +66,11 @@ export class MonitoreoEstresTermicoCalorService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
+      .innerJoin(proyectos, and(
+        eq(proyectos.id, proyectoId),
+        eq(proyectos.programaId, agentesMonitoreo.programaId),
+        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+      ))
       .where(eq(agentesMonitoreo.nombre, AGENTE_ET_CALOR))
       .limit(1);
     if (!agente)
