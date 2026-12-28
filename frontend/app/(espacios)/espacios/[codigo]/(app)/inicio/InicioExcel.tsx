@@ -1,12 +1,10 @@
 'use client';
 
-import Link from 'next/link';
-import { IconClipboardList, IconLink, IconArrowRight } from '@tabler/icons-react';
+import { QuickAccessCard } from './QuickAccessCard';
+import { IconClipboardList, IconLink } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import { PorCompletarWidget } from '@/components/fichas-plantilla/PorCompletarWidget';
-import { acento } from '@/modules/theme/acento';
-import { useTheme } from '@/modules/theme/ThemeContext';
 import type { ModuloEspacioId } from '@/modules/espacios/types';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { PanoramaFichas } from './PanoramaFichas';
@@ -14,6 +12,7 @@ import { PanoramaGases } from './PanoramaGases';
 
 interface ModuloCard {
   href: string;
+  foto: string;
   titulo: string;
   descripcion: string;
   icon: React.ReactNode;
@@ -24,6 +23,7 @@ interface ModuloCard {
 const MODULOS: ModuloCard[] = [
   {
     href: '/cadenas',
+    foto: '/espacios/san-martin.jpg',
     titulo: 'Fichas de campo',
     descripcion: 'Registrar una ficha de campo por agente de higiene',
     icon: <IconClipboardList size={24} />,
@@ -31,6 +31,7 @@ const MODULOS: ModuloCard[] = [
   },
   {
     href: '/cadena-multiple',
+    foto: '/espacios/cerro-verde.jpg',
     titulo: 'Cadena múltiple',
     descripcion: 'Generar una cadena de custodia para varias muestras',
     icon: <IconLink size={24} />,
@@ -43,9 +44,6 @@ export default function InicioExcelPage() {
   const esMonitorista = usuario?.rol?.nombre === 'monitorista';
   const espacio = useEspacioActivo();
 
-  const { theme } = useTheme();
-  const color = acento(espacio.colorRgb, theme === 'light');
-  const ACENTO = color.solido;
   // Mismo criterio que el menú: módulos encendidos en el espacio y visibles para el rol.
   const tiene = (modulo: ModuloEspacioId) => espacio.modulosActivos.includes(modulo) && espacio.modulos.some((v) => v.clave === modulo);
   const modulos = MODULOS.filter((m) => tiene(m.modulo));
@@ -55,47 +53,23 @@ export default function InicioExcelPage() {
       {esMonitorista && <PorCompletarWidget />}
       {/* Módulos */}
       {modulos.length > 0 && (
-      <section>
-        <h3 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
-          Accesos rápidos
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {modulos.map((m) => (
-            <Link
-              key={m.href}
-              href={enEspacio(m.href)}
-              className="group relative overflow-hidden flex items-center justify-between gap-3 rounded-2xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] p-6 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--lg-overlay-medium)]"
-              style={{ boxShadow: '0 4px 14px rgba(0,0,0,0.10)' }}
-            >
-              <div
-                className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl opacity-0 transition-opacity group-hover:opacity-100"
-                style={{ background: color.alfa(0.1) }}
+        <section>
+          <h2 className="mb-3 px-0.5 text-lg font-semibold tracking-tight text-gray-900 dark:text-slate-100">
+            Accesos rápidos
+          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {modulos.map((m) => (
+              <QuickAccessCard
+                key={m.href}
+                href={enEspacio(m.href)}
+                icon={m.icon}
+                title={m.titulo}
+                subtitle={m.descripcion}
+                foto={m.foto}
               />
-              <div className="relative flex items-center gap-4">
-                <div
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl"
-                  style={{
-                    color: ACENTO,
-                    background: color.alfa(0.1),
-                    border: `1px solid ${color.alfa(0.3)}`,
-                  }}
-                >
-                  {m.icon}
-                </div>
-                <div>
-                  <p className="text-[16px] font-semibold text-[var(--lg-on-surface)]">{m.titulo}</p>
-                  <p className="mt-0.5 text-[13px] text-[var(--lg-on-surface-variant)]">{m.descripcion}</p>
-                </div>
-              </div>
-              <IconArrowRight
-                size={18}
-                className="relative shrink-0 text-[var(--lg-on-surface-variant)] transition-transform duration-200 group-hover:translate-x-1"
-                style={{ color: ACENTO }}
-              />
-            </Link>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Cada resumen depende de su módulo: los endpoints responderían 403 sin él.

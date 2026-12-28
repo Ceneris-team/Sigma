@@ -17,7 +17,6 @@ interface AccesoRapido {
   icon: React.ReactNode;
   title: string;
   subtitle: string;
-  accent: keyof typeof ACCENTS;
   /** La tarjeta solo sale si el espacio tiene el módulo encendido y el rol lo ve. */
   modulo: ModuloEspacioId;
 }
@@ -28,7 +27,6 @@ const ACCESOS: AccesoRapido[] = [
     icon: <IconClipboardList size={22} />,
     title: 'Fichas de campo',
     subtitle: 'Registrar y dar seguimiento por agente',
-    accent: 'blue',
     modulo: 'campo',
   },
   {
@@ -36,27 +34,23 @@ const ACCESOS: AccesoRapido[] = [
     icon: <IconTools size={22} />,
     title: 'Equipos',
     subtitle: 'Inventario de equipos importados',
-    accent: 'emerald',
     modulo: 'equipos',
   },
 ];
 
-const ESTILO_ETIQUETA = {
-  azul: 'bg-[#185FA5]/10 dark:bg-[#185FA5]/20 text-[#185FA5] dark:text-[#5ba3d9]',
-  naranja: 'bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300',
-  verde: 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400',
-} as const;
-
-function Etiqueta({ tono, children }: { tono: keyof typeof ESTILO_ETIQUETA; children: React.ReactNode }) {
+function Metrica({ cantidad, children }: { cantidad: number; children: React.ReactNode }) {
   return (
-    <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${ESTILO_ETIQUETA[tono]}`}>{children}</span>
+    <span className="flex items-baseline gap-2 text-sm font-medium">
+      <strong className="text-4xl tracking-tight tabular-nums">{cantidad}</strong>
+      {children}
+    </span>
   );
 }
 
 function ConteoEquipos() {
   const { resumen } = useResumenCalibracion();
   if (!resumen) return null;
-  return <Etiqueta tono="verde">{resumen.total} {resumen.total === 1 ? 'equipo' : 'equipos'}</Etiqueta>;
+  return <Metrica cantidad={resumen.total}> {resumen.total === 1 ? 'equipo' : 'equipos'}</Metrica>;
 }
 
 // ── Página de inicio ──────────────────────────────────────────────────────────
@@ -75,8 +69,8 @@ export default function InicioPage() {
   const etiquetas: Partial<Record<ModuloEspacioId, React.ReactNode>> = {
     campo: (
       <>
-        {porRevisar > 0 && <Etiqueta tono="azul">{porRevisar} por revisar</Etiqueta>}
-        {observadas > 0 && <Etiqueta tono="naranja">{observadas} {observadas === 1 ? 'observada' : 'observadas'}</Etiqueta>}
+        {porRevisar > 0 && <Metrica cantidad={porRevisar}> por revisar</Metrica>}
+        {observadas > 0 && <Metrica cantidad={observadas}> {observadas === 1 ? 'observada' : 'observadas'}</Metrica>}
       </>
     ),
     equipos: <ConteoEquipos />,
@@ -88,21 +82,29 @@ export default function InicioPage() {
       {/* Accesos rápidos */}
       {accesos.length > 0 && (
         <section>
-          <h2 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
+          <h2 className="mb-3 px-0.5 text-xs font-bold tracking-[0.14em] text-gray-900 dark:text-slate-300">
             Accesos rápidos
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {accesos.map((a) => (
-              <QuickAccessCard
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {accesos.map((a, index) => (
+              <Link
                 key={a.href}
                 href={enEspacio(a.href)}
-                icon={a.icon}
-                title={a.title}
-                subtitle={a.subtitle}
-                accent={a.accent}
+                style={{ animationDelay: `${80 + index * 70}ms` }}
+                className={`group flex flex-col justify-between gap-7 rounded-2xl border border-black/10 bg-white p-6 outline-offset-4 focus-visible:outline-2 focus-visible:outline-amber-500 dark:border-white/10 dark:bg-white/[0.04] motion-safe:animate-fade-in-up motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:border-current hover:shadow-[0_4px_24px_color-mix(in_srgb,currentColor_10%,transparent)] ${
+                  a.modulo === 'campo' ? 'text-amber-800 dark:text-[#ffca60]' : 'text-emerald-800 dark:text-emerald-300'
+                }`}
               >
-                {etiquetas[a.modulo]}
-              </QuickAccessCard>
+                <div className="flex items-start gap-3">
+                  <span className="rounded-xl bg-current/10 p-3">{a.icon}</span>
+                  <div className="flex-1">
+                    <h3 className="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">{a.title}</h3>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{a.subtitle}</p>
+                  </div>
+                  <IconArrowRight className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+                </div>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">{etiquetas[a.modulo]}</div>
+              </Link>
             ))}
           </div>
         </section>
@@ -112,69 +114,5 @@ export default function InicioPage() {
       {tiene('analisis_datos') && <PanoramaGases />}
 
     </div>
-  );
-}
-
-// ── Tarjeta de acceso rápido (solo visual) ────────────────────────────────────
-
-const ACCENTS = {
-  emerald: {
-    border: 'border-emerald-600/20 dark:border-emerald-500/25 hover:border-emerald-600/45 dark:hover:border-emerald-500/50',
-    glow: 'bg-emerald-400/[0.07]',
-    iconWrap: 'bg-emerald-600/10 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-400 ring-emerald-600/15',
-    arrow: 'text-emerald-700 dark:text-emerald-400',
-  },
-  blue: {
-    border: 'border-[#185FA5]/20 dark:border-[#5ba3d9]/25 hover:border-[#185FA5]/45 dark:hover:border-[#5ba3d9]/50',
-    glow: 'bg-[#185FA5]/[0.07]',
-    iconWrap: 'bg-[#185FA5]/10 dark:bg-[#185FA5]/20 text-[#185FA5] dark:text-[#5ba3d9] ring-[#185FA5]/15',
-    arrow: 'text-[#185FA5] dark:text-[#5ba3d9]',
-  },
-} as const;
-
-function QuickAccessCard({
-  href,
-  icon,
-  title,
-  subtitle,
-  accent,
-  children,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  accent: keyof typeof ACCENTS;
-  /** Conteos de lo que espera en el módulo. */
-  children?: React.ReactNode;
-}) {
-  const a = ACCENTS[accent];
-  return (
-    <Link
-      href={href}
-      className={`group relative overflow-hidden flex items-center justify-between gap-3 px-5 py-3.5 rounded-2xl border bg-white dark:bg-[#0e1c2f] shadow-[0_1px_2px_rgba(11,35,65,0.04)] hover:shadow-[0_10px_30px_rgba(11,35,65,0.10)] hover:-translate-y-0.5 transition-all duration-200 ${a.border}`}
-    >
-      <div className={`pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl ${a.glow}`} />
-      <div className="relative flex min-w-0 items-center gap-3.5">
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${a.iconWrap}`}>
-          {icon}
-        </div>
-        <div className="min-w-0">
-          <p className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
-            {title}
-          </p>
-          <p className="text-[12px] text-gray-500 dark:text-[#6f90a8]">
-            {subtitle}
-          </p>
-        </div>
-      </div>
-      <div className="relative flex shrink-0 flex-wrap items-center justify-end gap-2">
-        {children}
-        <IconArrowRight
-          size={18}
-          className={`shrink-0 transition-transform duration-200 group-hover:translate-x-1 ${a.arrow}`}
-        />
-      </div>
-    </Link>
   );
 }
