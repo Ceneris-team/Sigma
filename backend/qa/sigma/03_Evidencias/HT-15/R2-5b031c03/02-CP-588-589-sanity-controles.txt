@@ -1,0 +1,57 @@
+### SANITY · CP-588 y CP-589 · develop 5b031c03 · 2026-12-28T15:27:33-05:00
+Rama de origen: qa-matias · HEAD ed43cacb
+
+CP-588 · Lint de los archivos del PR
+Switched to a new branch 'qa-ss32-sanity-r2'
+warning: in the working copy of 'backend/src/qa-ss32-r2.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/modules/qa-ss32-r2.ts', LF will be replaced by CRLF the next time Git touches it
+OK  lint-pr.mjs con error de lint en backend y frontend · salida 1 · debía detener el PR
+      2:3  error  Unexpected 'debugger' statement  no-debugger
+      ✖ 1 problem (1 error, 0 warnings)
+      1:24  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+      ✖ 1 problem (1 error, 0 warnings)
+warning: in the working copy of 'backend/src/qa-ss32-r2.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/modules/qa-ss32-r2.ts', LF will be replaced by CRLF the next time Git touches it
+OK  lint-pr.mjs con los mismos archivos ya corregidos · salida 0 · debía dejar pasar
+
+CP-589 · el contrato SS-32 detecta la pérdida de un control
+MAL quitar las pruebas del frontend: la mutación no se aplicó
+MAL quitar las pruebas del backend: la mutación no se aplicó
+MAL quitar el lint del PR: la mutación no se aplicó
+OK  contrato tras subir el límite a 15 minutos · salida 1 · debía detener el PR
+OK  contrato con ci.yml intacto · salida 0 · debía dejar pasar
+Switched to branch 'qa-matias'
+
+Rama temporal eliminada. De vuelta en qa-matias.
+
+Conclusión: al menos un control no se comporta como el ticket promete.
+salida=1
+
+### SANITY · segunda corrida, mutaciones corregidas (CRLF) · 2026-12-28T15:28:39-05:00
+Rama de origen: qa-matias · HEAD ed43cacb
+
+CP-588 · Lint de los archivos del PR
+Switched to a new branch 'qa-ss32-sanity-r2'
+warning: in the working copy of 'backend/src/qa-ss32-r2.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/modules/qa-ss32-r2.ts', LF will be replaced by CRLF the next time Git touches it
+OK  lint-pr.mjs con error de lint en backend y frontend · salida 1 · debía detener el PR
+      2:3  error  Unexpected 'debugger' statement  no-debugger
+      ✖ 1 problem (1 error, 0 warnings)
+      1:24  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+      ✖ 1 problem (1 error, 0 warnings)
+warning: in the working copy of 'backend/src/qa-ss32-r2.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/modules/qa-ss32-r2.ts', LF will be replaced by CRLF the next time Git touches it
+OK  lint-pr.mjs con los mismos archivos ya corregidos · salida 0 · debía dejar pasar
+
+CP-589 · el contrato SS-32 detecta la pérdida de un control
+OK  contrato tras quitar las pruebas del frontend · salida 1 · debía detener el PR
+OK  contrato tras quitar las pruebas del backend · salida 1 · debía detener el PR
+OK  contrato tras quitar el lint del PR · salida 1 · debía detener el PR
+OK  contrato tras subir el límite a 15 minutos · salida 1 · debía detener el PR
+OK  contrato con ci.yml intacto · salida 0 · debía dejar pasar
+Switched to branch 'qa-matias'
+
+Rama temporal eliminada. De vuelta en qa-matias.
+
+Conclusión: los controles nuevos detienen el PR y el contrato no pasa en vacío.
+salida=0

@@ -1,0 +1,29 @@
+Consulta: 2026-12-28T20:30:13.403Z · Ceneris-team/Sigma · gh api (solo lectura)
+
+GET /rulesets
+  26709676 «Proteger main» active · creada 2026-11-06T11:50:01.666-05:00 · modificada 2026-11-06T11:50:01.909-05:00
+
+GET /rulesets/26709676
+  bypass_actors: []
+  current_user_can_bypass: never
+  ref_name.include: ["refs/heads/main"]
+
+GET /rulesets/26709676/history → 1 versión(es)
+  v56658796 2026-11-06T11:50:02.250-05:00
+
+GET /rules/branches/main (reglas efectivas)
+  - deletion
+  - non_fast_forward
+  - pull_request
+  - required_status_checks
+  revisiones exigidas: 1
+  invalida aprobaciones antiguas: false · aprobación del último push: false · resolver conversaciones: false
+  checks exigidos:
+    · Backend (lint, tipos, pruebas y build) (app 15368)
+    · Frontend (lint, tipos, pruebas y build) (app 15368)
+
+GET /rules/branches/develop: 0 reglas → develop SIGUE SIN REGLA
+
+Checks que generan las ejecuciones en verde posteriores al arreglo: Backend (lint, tipos, pruebas y build), Seguridad (análisis estático), Frontend (lint, tipos, pruebas y build), Seguridad (dependencias críticas), CI aprobado
+  EXISTE    Backend (lint, tipos, pruebas y build)
+  EXISTE    Frontend (lint, tipos, pruebas y build)

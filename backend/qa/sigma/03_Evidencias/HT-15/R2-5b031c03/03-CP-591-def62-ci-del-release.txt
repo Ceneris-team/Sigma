@@ -1,0 +1,24 @@
+﻿### CP-591 - DEF-62 - que ci.yml resultaria de un release develop -> main - 2026-12-28T15:31:50
+
+arbol de la fusion: cb675258f0522e74dfb5bd6764fe84964b254a4b
+sha de ci.yml en main:     dc77539f1645d0ace89c26915a7a4d9b26bd17da
+sha de ci.yml en develop:  0dd136ebaa58d26bf644e2dbc73730aa58090de6
+sha de ci.yml tras fusion: 0dd136ebaa58d26bf644e2dbc73730aa58090de6
+
+--- nombres de job del ci.yml resultante de la fusion ---
+name: CI
+  contents: read
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  ci:
+    name: CI aprobado
+
+--- nombres de job del ci.yml de main ---
+    name: Backend (lint, tipos, pruebas y build)
+    name: Frontend (lint, tipos, pruebas y build)
+    name: Seguridad (dependencias críticas)
+    name: Seguridad (análisis estático)
+          name: semgrep-sarif
+
+Conclusion: el PR de release develop->main ejecutaria un unico job 'CI aprobado'.
+La regla de main exige 'Backend (lint, tipos, pruebas y build)' y 'Frontend (lint, tipos, pruebas y build)',
+que ese PR no genera: el release queda bloqueado indefinidamente. DEF-62 sigue abierto.

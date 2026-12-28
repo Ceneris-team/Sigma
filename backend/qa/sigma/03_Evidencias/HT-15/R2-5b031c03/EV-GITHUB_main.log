@@ -1,0 +1,34 @@
+GET /activity?ref=refs/heads/main
+  2026-12-24T16:49:59Z pr_merge c5553ed1..05354bf4 serujos
+  2026-12-15T21:09:13Z push 60cb2ae9..c5553ed1 serujos
+  2026-12-15T20:32:45Z push fc07bac3..60cb2ae9 serujos
+  2026-12-15T17:57:34Z push 15e483b0..fc07bac3 serujos
+  2026-12-15T16:29:15Z push 9cee498f..15e483b0 serujos
+  2026-11-13T16:31:28Z pr_merge 078b5c6c..9cee498f DEV-Ceneris
+  2026-11-09T17:36:54Z pr_merge 583ac245..078b5c6c matias1605
+  2026-11-06T19:57:07Z pr_merge ab088a1e..583ac245 matias1605
+  2026-11-06T17:54:12Z pr_merge 586c21fa..ab088a1e matias1605
+  2026-11-06T16:36:02Z pr_merge 2c4b8f7b..586c21fa matias1605
+  2026-10-15T14:39:13Z pr_merge ac1dcb02..2c4b8f7b ElliotDvp
+  2026-10-14T20:07:32Z push 58dd06e4..ac1dcb02 ElliotDvp
+  2026-09-30T21:14:23Z push bc212702..58dd06e4 ElliotDvp
+  2026-09-30T20:43:00Z push 59ff1e21..bc212702 ElliotDvp
+  2026-09-30T16:33:56Z push ec414947..59ff1e21 ElliotDvp
+  2026-09-30T16:16:20Z push 7af34393..ec414947 ElliotDvp
+  2026-09-30T15:51:27Z push ee49c2eb..7af34393 ElliotDvp
+  2026-09-30T15:51:27Z push ee49c2eb..7af34393 ElliotDvp
+  2026-09-30T14:03:12Z push 33f31123..ee49c2eb ElliotDvp
+  2026-09-29T17:44:41Z push 903fcb54..33f31123 ElliotDvp
+  2026-09-29T16:14:06Z push fa8fe99a..903fcb54 ElliotDvp
+  2026-09-29T15:01:14Z push eab0d2d7..fa8fe99a ElliotDvp
+  2026-09-29T14:00:59Z push d97cb49c..eab0d2d7 ElliotDvp
+  2026-09-29T13:49:03Z push 7cc3dedf..d97cb49c ElliotDvp
+  2026-09-28T22:03:02Z push f98bfd08..7cc3dedf ElliotDvp
+  2026-09-28T20:25:50Z push c560edb0..f98bfd08 ElliotDvp
+  2026-09-28T20:20:37Z push 642d7843..c560edb0 ElliotDvp
+  2026-09-28T20:15:55Z push 108760b6..642d7843 ElliotDvp
+  2026-09-28T19:47:56Z push 30d2e30e..108760b6 ElliotDvp
+  2026-09-28T19:24:16Z push 34a53704..30d2e30e ElliotDvp
+
+Actividad de tipo push en main: 23 · la más reciente: 2026-12-15T21:09:13Z
+Posteriores al arreglo: 0

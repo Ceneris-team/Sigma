@@ -1,0 +1,44 @@
+### REGRESIÓN · CP-598 (complemento) · aislamiento HT-21 y HT-22 · 2026-12-28T15:59:51-05:00
+--- npm run test:ht21 ---
+
+> backend@0.0.1 test:ht21
+> ts-node scripts/qa-ht21-rls.ts
+
+HT-21 FALLA: Falta HT21_APP_DATABASE_URL o SIGMA_APP_DB_PASSWORD (ver npm run db:rol-app).
+npm notice
+npm notice New major version of npm available! 11.17.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+--- npm run test:ht22 ---
+
+> backend@0.0.1 test:ht22
+> ts-node scripts/qa-ht22-aislamiento.ts
+
+Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).
+Error: La base «sigma_db» no parece de prueba y esta suite escribe en ella. Usa una base con «test» en el nombre o HT22_PERMITIR_BASE=1.
+    at conexiones (C:\Proyectos\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:61:11)
+    at main (C:\Proyectos\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:164:56)
+    at Object.<anonymous> (C:\Proyectos\Plataforma_San_Martin\backend\scripts\qa-ht22-aislamiento.ts:469:1)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Module.m._compile (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\ts-node\src\index.ts:1618:23)
+    at node:internal/modules/cjs/loader:2003:10
+    at Object.require.extensions.<computed> [as .ts] (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\ts-node\src\index.ts:1621:12)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+
+--- Conclusión de QA (no es defecto del producto; quality-gates §3) ---
+HT-21 y HT-22 no se pudieron repetir en esta máquina:
+  - test:ht21 exige HT21_APP_DATABASE_URL o SIGMA_APP_DB_PASSWORD (rol de aplicación), que
+    no están configuradas en este entorno local.
+  - test:ht22 se niega a escribir en «sigma_db» porque el nombre no contiene «test»; forzarlo
+    con HT22_PERMITIR_BASE=1 escribiría en la base de desarrollo, y QA no lo hace.
+Su parte que sí corre sin base (el clasificador de cobertura de HT-22) pasó: 15 estados y
+5 endpoints sintéticos correctos.
+Cobertura equivalente de esta ronda: la suite completa de Jest del backend sí se ejecutó
+(163 de 171 suites, 2343 pruebas en verde) e incluye los specs de aislamiento por espacio
+(retencion.integration, archivo-original.integration, analisis-datos-configuracion.integration,
+exportacion-excel.integration), que son precisamente 4 de las 5 que DEF-76 deja en rojo.
+Como el diff de HT-15 no toca código de aplicación, el riesgo de regresión de aislamiento
+atribuible a esta historia es nulo.

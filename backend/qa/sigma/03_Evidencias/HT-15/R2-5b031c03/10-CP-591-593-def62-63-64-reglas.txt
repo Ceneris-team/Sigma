@@ -1,0 +1,53 @@
+### CP-591 a CP-593 · DEF-62, DEF-63 y DEF-64 · reglas vivas de GitHub · 2026-12-28T15:37:28-05:00
+
+== CP-591 · DEF-62 · checks exigidos por la regla de main ==
+GET /rules/branches/main (reglas efectivas)
+  - deletion
+  - non_fast_forward
+  - pull_request
+  - required_status_checks
+  revisiones exigidas: 1
+  invalida aprobaciones antiguas: false · aprobación del último push: false · resolver conversaciones: false
+  checks exigidos:
+    · Backend (lint, tipos, pruebas y build) (app 15368)
+    · Frontend (lint, tipos, pruebas y build) (app 15368)
+
+Ruleset 26709676 modificado por ultima vez: 2026-11-06 (1 sola version en el historial).
+VEREDICTO: la regla NO se toco tras la ronda 1. SIGUE ABIERTO.
+
+== CP-592 · DEF-63 · excepciones, push directos y aprobaciones en main ==
+  bypass_actors: []
+  current_user_can_bypass: never
+Actividad de tipo push en main: 23 · la más reciente: 2026-12-15T21:09:13Z
+Posteriores al arreglo: 0
+PR 206 → main · 2026-12-24T16:49:59Z · aprobaciones: 1 · CI: #194 success   [posterior al arreglo]
+PR 139 → main · 2026-11-13T16:31:28Z · aprobaciones: 0 · CI: fuera de las 100 últimas ejecuciones
+VEREDICTO: sin excepciones en la regla, 0 push directos tras el arreglo y el unico PR a main posterior llevo 1 aprobacion. CERRADO.
+
+== CP-593 · DEF-64 · regla de develop ==
+GET /rules/branches/develop: 0 reglas → develop SIGUE SIN REGLA
+PR fusionados: aprobaciones y estado del CI al momento de fusionar
+38 PR fusionados · 37 sin ninguna aprobación · 14 fusionados sin un CI en verde previo
+Posteriores al arreglo: 2 sin aprobación · 2 sin CI en verde previo
+PR 204 → develop · 2026-12-23T21:55:32Z · aprobaciones: 0 · CI: #190 failure (terminó DESPUÉS de fusionar)   [posterior al arreglo]
+PR 202 → develop · 2026-12-23T20:54:45Z · aprobaciones: 0 · CI: #188 failure (terminó DESPUÉS de fusionar)   [posterior al arreglo]
+VEREDICTO: develop sigue sin regla; el propio PR #202 del arreglo se fusiono sin aprobacion y con su CI en rojo. SIGUE ABIERTO.
+
+== CP-592 (ampliacion) · DEF-63 · la regla viva frente a la plantilla versionada ==
+Plantilla docs/ci/ruleset-main.json (lo que el ticket declara):
+    required_approving_review_count = 1
+    dismiss_stale_reviews_on_push = True
+    require_code_owner_review = False
+    require_last_push_approval = True
+    required_review_thread_resolution = True
+    bypass_actors = []
+Regla viva GET /rules/branches/main:
+    dismiss_stale_reviews_on_push = false
+    require_last_push_approval = false
+    required_approving_review_count = 1
+    required_review_thread_resolution = false
+
+VEREDICTO CP-592 / DEF-63: la regla NO se modifico (1 sola version, 06/11) y sigue mas debil que la plantilla
+versionada en tres parametros. No hubo push directos tras el arreglo y el PR 206 llevo 1 aprobacion,
+pero la ausencia de intentos no prueba que el control bloquee: sin cambio en la regla y sin prueba
+controlada (no se hacen push de prueba a ramas compartidas), el defecto NO se puede cerrar. SIGUE ABIERTO.

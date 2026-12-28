@@ -1,0 +1,27 @@
+### CP-594 · DEF-65 · documentación y evidencia · develop 5b031c03 · 2026-12-28T15:32:00-05:00
+
+--- 1. ¿El límite de 600 s está en la guía vigente (docs/ci.md)? ---
+5:concentrar el resultado de las dos aplicaciones. El límite del job es **600 segundos**
+6:(`timeout-minutes: 10`). En cada PR se debe registrar el enlace a Actions y
+
+--- 2. Controles nuevos documentados en docs/ci.md ---
+18:| Contratos de CI y pruebas HT-12 | Regresiones en el pipeline y el control de archivos | Siempre |
+19:| ESLint sin modificar archivos | Errores JS y TS en backend y frontend respecto del primer padre de la fusión | Si cambia código |
+20:| `npm run typecheck` en ambos proyectos | Errores TypeScript | Si cambia código |
+21:| `npm test` en frontend | Fallos en las pruebas de la web | Si cambia código |
+22:| `npm run test:ci` en backend | Fallos de Jest con PostgreSQL temporal migrado | Si cambia código |
+40:| Jest | `npm run test:ci` en `backend/` · `npm test` en `frontend/` |
+
+--- 3. Scripts citados por la evidencia del 03/12 vs. el repo ---
+scripts/ci/verificar-main.mjs          EXISTE
+scripts/ci/verificar-ejecucion.mjs     NO EXISTE
+scripts/ci/pipeline.test.mjs           EXISTE
+scripts/ci/resumir-jest.test.mjs       NO EXISTE
+
+--- 4. Aviso de documento histórico ---
+# HT-15 / SS-32 — Evidencia del pipeline y entrega a QA
+
+> Registro histórico. Los scripts, resultados y comandos de esta entrega no describen el pipeline vigente. Ver [revisión SS-260](../SS-32-pre-qa.md).
+
+--- 5. Revisión pre-QA versionada ---
+-rw-r--r-- 1 ceneris 197121 1827 Dec 28 12:41 docs/evidencias/SS-32-pre-qa.md

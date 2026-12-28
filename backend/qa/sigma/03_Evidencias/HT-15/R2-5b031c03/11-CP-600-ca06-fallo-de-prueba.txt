@@ -1,0 +1,17 @@
+### CP-600 · CA-06 y CA-08 · el control de pruebas del CI detecta un fallo de una prueba acordada · 2026-12-28T15:40:29-05:00
+
+--- A. Con la prueba acordada fallando (paso «Pruebas frontend» del ci.yml: npm test) ---
+ℹ tests 137
+ℹ pass 136
+ℹ fail 1
+test at modules\qa-ss32-r2-ca06.test.mjs:4:1
+      at TestContext.<anonymous> (file:///C:/Proyectos/Plataforma_San_Martin/frontend/modules/qa-ss32-r2-ca06.test.mjs:5:10)
+CÓDIGO DE SALIDA de npm test = 1  (distinto de 0 => el paso del CI se detiene)
+
+--- B. Retirada la prueba acordada, el mismo control vuelve a verde ---
+CÓDIGO DE SALIDA de npm test = 0
+
+--- C. ¿Ese check rojo impide integrar? (CA-08) ---
+develop: GET /rules/branches/develop = 0 reglas -> un check rojo NO impide fusionar.
+Prueba en vivo: PR #202 (el propio arreglo) y PR #204 se fusionaron con su CI en rojo.
+main: la regla exige «Backend (...)» y «Frontend (...)», que el ci.yml de develop no genera.

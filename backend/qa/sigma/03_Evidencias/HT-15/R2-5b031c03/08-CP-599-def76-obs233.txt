@@ -1,0 +1,33 @@
+### CP-599 · DEF-76 y OBS-233 · estado rojo del paso nuevo y conflictos develop->main · 2026-12-28T15:36:25-05:00
+
+--- A. Paso «Pruebas backend sobre PostgreSQL temporal» en Actions ---
+2026-12-28T20:01:08.4465447Z FAIL src/modules/analisis-gases/qa-cp-registro.spec.ts
+2026-12-28T20:01:08.4493555Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+2026-12-28T20:04:08.2622262Z FAIL src/modules/monitoreo/exportacion-excel.integration.spec.ts
+2026-12-28T20:04:08.2643581Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+2026-12-28T20:04:21.9243120Z FAIL src/modules/retencion/retencion.integration.spec.ts
+2026-12-28T20:04:21.9269924Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+2026-12-28T20:04:23.2208892Z FAIL src/modules/analisis-gases/archivo-original.integration.spec.ts
+2026-12-28T20:04:23.2242832Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+2026-12-28T20:04:35.0821660Z FAIL src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts
+2026-12-28T20:04:35.0845187Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+--- B. Resumen del run #188 (el propio arreglo de HT-15) ---
+CI aprobado	UNKNOWN STEP	2026-12-23T20:58:02.4509087Z FAIL src/modules/analisis-gases/qa-cp-registro.spec.ts
+CI aprobado	UNKNOWN STEP	2026-12-23T20:58:02.4535028Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+CI aprobado	UNKNOWN STEP	2026-12-23T20:59:40.7601035Z FAIL src/modules/monitoreo/exportacion-excel.integration.spec.ts
+CI aprobado	UNKNOWN STEP	2026-12-23T20:59:40.7620410Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+CI aprobado	UNKNOWN STEP	2026-12-23T20:59:49.4460906Z FAIL src/modules/retencion/retencion.integration.spec.ts
+CI aprobado	UNKNOWN STEP	2026-12-23T20:59:49.4486402Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+CI aprobado	UNKNOWN STEP	2026-12-23T20:59:50.2855159Z FAIL src/modules/analisis-gases/archivo-original.integration.spec.ts
+CI aprobado	UNKNOWN STEP	2026-12-23T20:59:50.2882364Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+CI aprobado	UNKNOWN STEP	2026-12-23T20:59:57.7939360Z FAIL src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts
+CI aprobado	UNKNOWN STEP	2026-12-23T20:59:57.7966311Z         PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+CI aprobado	UNKNOWN STEP	2026-12-23T21:00:35.9169297Z  2026-12-23 20:58:02.191 UTC [385] ERROR:  new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+CI aprobado	UNKNOWN STEP	2026-12-23T21:00:35.9200823Z  2026-12-23 20:59:40.652 UTC [567] ERROR:  new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+--- C. OBS-233 · conflictos de develop a main ---
+CONFLICT (content): Merge conflict in .gitignore
+CONFLICT (content): Merge conflict in frontend/app/(espacios)/espacios/[codigo]/(app)/equipos/page.tsx
+CONFLICT (content): Merge conflict in frontend/modules/equipos/hooks.ts
+CONFLICT (add/add): Merge conflict in frontend/modules/equipos/inventario.test.mjs

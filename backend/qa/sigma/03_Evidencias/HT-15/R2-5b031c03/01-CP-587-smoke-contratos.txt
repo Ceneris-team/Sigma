@@ -1,0 +1,23 @@
+### SMOKE · contratos del pipeline · develop 5b031c03 · 2026-12-28T15:26:27-05:00
+✔ lint mantiene el archivo base al mover un servicio con cambios (4.0582ms)
+✔ archivos nuevos mantienen su nombre y los borrados no se lintean (0.576ms)
+✔ un renombre acepta espacios, tabuladores y acentos sin partir el nombre (0.4291ms)
+✔ una salida incompleta falla en vez de omitir el archivo (1.2513ms)
+✔ SS-32: el PR comprueba ambos proyectos dentro de 600 segundos (9.3046ms)
+✔ SS-32: reglas sin excepciones, con aprobación y un único check vigente (12.2234ms)
+✔ alcance: un PR solo de documentos omite pruebas y build (0.7433ms)
+✔ alcance: código, JSON o configuración obligan a correr todo (0.2889ms)
+✔ alcance: Trivy corre solo si cambia un lockfile o sus excepciones (0.4767ms)
+✔ el job del CI se llama igual que el check obligatorio de los rulesets (7.8571ms)
+✔ SS-32: protección efectiva exige CI, revisión, actualización y protección de administradores (0.6342ms)
+✔ SS-32: un check parecido u opcional no satisface la protección (0.4143ms)
+✔ SS-32: el payload versionado exige una revisión y el check final sin forzar publicaciones (4.2316ms)
+✔ SS-32: valida el repositorio antes de construir rutas de API (2.4597ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 310.6856

@@ -1,0 +1,104 @@
+Ejecuciones de ci.yml posteriores al arreglo (2026-12-23T20:54:45Z) · límite 600 s · inicio a fin
+
+#199 fix/hu-19 5164920a failure 523 s < 600 s · jobs: CI aprobado=failure
+      Pruebas del inventario y pre-commit HT-12 :: success
+      Contratos del pipeline :: success
+      Lint de los archivos del PR :: success
+      Tipos backend :: success
+      Tipos frontend :: success
+      Pruebas frontend :: success
+      Compilar backend :: success
+      Compilar frontend :: success
+      Migrar una base vacía :: success
+      Arrancar SIGMA e iniciar sesión :: success
+      Pruebas backend sobre PostgreSQL temporal :: failure
+#198 dependabot/npm_and_yarn/backend/develop/backend-menores-9e698a2d12 b6f0f5d1 failure 350 s < 600 s · jobs: CI aprobado=failure
+      Pruebas del inventario y pre-commit HT-12 :: success
+      Contratos del pipeline :: success
+      Lint de los archivos del PR :: success
+      Tipos backend :: success
+      Tipos frontend :: success
+      Pruebas frontend :: success
+      Compilar backend :: success
+      Compilar frontend :: success
+      Migrar una base vacía :: success
+      Arrancar SIGMA e iniciar sesión :: success
+      Pruebas backend sobre PostgreSQL temporal :: failure
+#197 dependabot/npm_and_yarn/frontend/develop/frontend-menores-b3862a4013 852d394b failure 430 s < 600 s · jobs: CI aprobado=failure
+      Pruebas del inventario y pre-commit HT-12 :: success
+      Contratos del pipeline :: success
+      Lint de los archivos del PR :: success
+      Tipos backend :: success
+      Tipos frontend :: success
+      Pruebas frontend :: success
+      Compilar backend :: success
+      Compilar frontend :: success
+      Migrar una base vacía :: success
+      Arrancar SIGMA e iniciar sesión :: success
+      Pruebas backend sobre PostgreSQL temporal :: failure
+#196 dependabot/npm_and_yarn/develop/raiz-menores-a4997f5d20 a9edd92f failure 522 s < 600 s · jobs: CI aprobado=failure
+      Pruebas del inventario y pre-commit HT-12 :: success
+      Contratos del pipeline :: success
+      Lint de los archivos del PR :: success
+      Tipos backend :: success
+      Tipos frontend :: success
+      Pruebas frontend :: success
+      Compilar backend :: success
+      Compilar frontend :: success
+      Migrar una base vacía :: success
+      Arrancar SIGMA e iniciar sesión :: success
+      Pruebas backend sobre PostgreSQL temporal :: failure
+#195 dependabot/github_actions/develop/acciones-bd5a2004d3 9cb2fb05 failure 415 s < 600 s · jobs: CI aprobado=failure
+      Pruebas del inventario y pre-commit HT-12 :: success
+      Contratos del pipeline :: success
+      Lint de los archivos del PR :: success
+      Tipos backend :: success
+      Tipos frontend :: success
+      Pruebas frontend :: success
+      Compilar backend :: success
+      Compilar frontend :: success
+      Migrar una base vacía :: success
+      Arrancar SIGMA e iniciar sesión :: success
+      Pruebas backend sobre PostgreSQL temporal :: failure
+#194 ci-main-limpieza 156cde24 success 321 s < 600 s · jobs: Backend (lint, tipos, pruebas y build)=success | Seguridad (análisis estático)=success | Frontend (lint, tipos, pruebas y build)=success | Seguridad (dependencias críticas)=success
+#193 ci-main-limpieza e559b01d failure 264 s < 600 s · jobs: Seguridad (dependencias críticas)=success | Backend (lint, tipos, pruebas y build)=failure | Seguridad (análisis estático)=success | Frontend (lint, tipos, pruebas y build)=success
+#192 ci-main-limpieza 8388c5e2 cancelled 258 s < 600 s · jobs: Frontend (lint, tipos, pruebas y build)=success | Backend (lint, tipos, pruebas y build)=cancelled | Seguridad (dependencias críticas)=success | Seguridad (análisis estático)=success
+#191 ci-develop-en-verde 6a9bb5c9 success 366 s < 600 s · jobs: CI aprobado=success
+      Pruebas del inventario y pre-commit HT-12 :: success
+      Contratos del pipeline :: success
+      Lint de los archivos del PR :: success
+      Tipos backend :: success
+      Tipos frontend :: success
+      Pruebas frontend :: success
+      Compilar backend :: success
+      Compilar frontend :: success
+      Migrar una base vacía :: success
+      Arrancar SIGMA e iniciar sesión :: success
+      Pruebas backend sobre PostgreSQL temporal :: success
+      Pruebas backend que usan el frontend :: skipped
+#190 feat/ht-19 8bf98296 failure 435 s < 600 s · jobs: CI aprobado=failure
+      Pruebas del inventario y pre-commit HT-12 :: success
+      Contratos del pipeline :: success
+      Lint de los archivos del PR :: success
+      Tipos backend :: success
+      Tipos frontend :: success
+      Pruebas frontend :: success
+      Compilar backend :: success
+      Compilar frontend :: success
+      Migrar una base vacía :: success
+      Arrancar SIGMA e iniciar sesión :: success
+      Pruebas backend sobre PostgreSQL temporal :: failure
+#189 feat/ht-19 a77f5574 failure 46 s < 600 s · jobs: CI aprobado=failure
+      Pruebas del inventario y pre-commit HT-12 :: skipped
+      Contratos del pipeline :: skipped
+      Lint de los archivos del PR :: skipped
+      Tipos backend :: skipped
+      Tipos frontend :: skipped
+      Pruebas frontend :: skipped
+      Compilar backend :: skipped
+      Compilar frontend :: skipped
+      Migrar una base vacía :: skipped
+      Arrancar SIGMA e iniciar sesión :: skipped
+      Pruebas backend sobre PostgreSQL temporal :: skipped
+
+«CI aprobado»: 8 ejecuciones · mín 46 s · máx 523 s · todas < 600 s

@@ -1,0 +1,13 @@
+### REGRESIÓN · CP-597 · typecheck de los dos proyectos · 2026-12-28T15:32:49-05:00
+--- backend: npm run typecheck ---
+
+> backend@0.0.1 typecheck
+> tsc --project tsconfig.build.json --noEmit
+
+backend salida=0
+--- frontend: npm run typecheck ---
+
+> frontend@0.1.0 typecheck
+> tsc --noEmit
+
+frontend salida=0

@@ -1,0 +1,21 @@
+### CP-602 · CA-07 · suite extensa de navegador y publicación de su informe · 2026-12-28T15:42:02-05:00
+
+--- A. Workflows en develop ---
+ci.yml
+
+--- B. ¿Alguna suite de navegador en el CI? ---
+grep -ilE 'playwright|puppeteer|chromium|browser' .github/workflows/ :
+   (ninguna coincidencia)
+
+--- C. ¿Se publica algún informe (artefacto) desde ci.yml? ---
+   (ningún upload-artifact en ci.yml)
+
+--- D. Carpeta e2e del repositorio ---
+   no existe backend/.. /e2e
+
+--- E. Estado de SS-192 (HT-39-T03), referencia del CA-07 ---
+   SS-192 · HT-39-T03 - Ejecutar la suite en CI contra staging y publicar sus reportes
+   Estado en Jira: Por hacer · Sprint: SS Sprint 2 · sin responsable
+
+VEREDICTO CP-602 / CA-07: no hay suite de navegador en el CI ni publicación de informe.
+La referencia SS-192 sigue «Por hacer». El criterio NO se cumple.

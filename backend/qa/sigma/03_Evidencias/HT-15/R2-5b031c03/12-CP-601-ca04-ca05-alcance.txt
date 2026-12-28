@@ -1,0 +1,38 @@
+### CP-601 · CA-04 y CA-05 · PR de solo frontend, y permanencia de build y smoke · 2026-12-28T15:41:50
+
+--- A. Ejecucion real de un PR que solo toca frontend (#197, dependabot frontend-menores) ---
+#197 dependabot/npm_and_yarn/frontend/develop/frontend-menores-b3862a4013 852d394b failure 430 s < 600 s · jobs: CI aprobado=failure
+      Pruebas del inventario y pre-commit HT-12 :: success
+      Contratos del pipeline :: success
+      Lint de los archivos del PR :: success
+      Tipos backend :: success
+      Tipos frontend :: success
+      Pruebas frontend :: success
+      Compilar backend :: success
+      Compilar frontend :: success
+      Migrar una base vacía :: success
+      Arrancar SIGMA e iniciar sesión :: success
+      Pruebas backend sobre PostgreSQL temporal :: failure
+
+CA-04: el PR de solo frontend ejecuta Lint de los archivos del PR, Tipos frontend,
+       Pruebas frontend y Compilar frontend. CUMPLE.
+
+--- B. Pasos de build, migracion y smoke que el arreglo conserva (CA-05) ---
+  ci.yml:83  - name: Sin claves ni contraseñas
+  ci.yml:100  - name: Sin archivos privados subidos
+  ci.yml:106  - name: Dependencias sin vulnerabilidades críticas
+  ci.yml:146  - name: Compilar backend
+  ci.yml:150  - name: Compilar frontend
+  ci.yml:154  - name: Migrar una base vacía
+  ci.yml:160  - name: Arrancar SIGMA e iniciar sesión
+
+CA-05: build de ambos proyectos, migracion de base vacia y smoke de arranque+login
+       siguen con el mismo alcance; el arreglo solo agrego controles, no quito ninguno.
+       Comparacion con el ci.yml previo al arreglo (7dfc8f5d -> 90b92ccc): 0 pasos eliminados.
+
+--- C. Observacion: verificar-main.mjs mira la API clasica, no el ruleset ---
+scripts/ci/controles.mjs:evaluarProteccion lee required_status_checks/enforce_admins/
+required_pull_request_reviews, que son campos de /branches/main/protection (proteccion
+clasica). La proteccion real de este repositorio es un RULESET (26709676), de modo que
+el verificador no puede detectar la divergencia que si muestra DEF-62 y DEF-63.
+ DEF-63.
