@@ -1,0 +1,23 @@
+# Nota de QA 28/12/2026: esta corrida es del 24/12. Por el choque de identificadores
+# con la ronda de HT-32, los dos casos del encabezado se desplazaron veinte posiciones
+# y hoy son CP-524 y CP-525; la salida de curl de abajo no se tocó.
+CP-524 / CP-525 · contrato HTTP real contra http://localhost:3001 (sin sesión)
+Esperado: ruta canónica = 401 (existe y pide sesión) · ruta anterior = 404 (retirada)
+
+METODO     RUTA                                                       HTTP
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/vibracion-plantilla-excel 401   NUEVA
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/vibracion-cv-excel 404   ANTERIOR
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/vibracion-plantilla-pdf 401   NUEVA
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/vibracion-cv-pdf 404   ANTERIOR
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/iluminacion-plantilla-excel 401   NUEVA
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/iluminacion-cv-excel 404   ANTERIOR
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/iluminacion-plantilla-pdf 401   NUEVA
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/iluminacion-cv-pdf 404   ANTERIOR
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/sonometria-plantilla-excel 401   NUEVA
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/sonometria-cv-excel 404   ANTERIOR
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/sonometria-plantilla-pdf 401   NUEVA
+GET        /monitoreo/fichas/11111111-1111-4111-8111-111111111111/export/sonometria-cv-pdf 404   ANTERIOR
+POST       /monitoreo/vibracion-plantilla/extraer-pdf                 401   NUEVA
+POST       /monitoreo/vibracion-cv/extraer-pdf                        404   ANTERIOR
+POST       /monitoreo/fichas/vibracion-plantilla                      401   NUEVA
+POST       /monitoreo/fichas/vibracion-cv                             404   ANTERIOR

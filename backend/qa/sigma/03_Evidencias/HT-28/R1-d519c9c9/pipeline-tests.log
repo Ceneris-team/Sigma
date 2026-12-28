@@ -1,0 +1,15 @@
+### node --test scripts/ci/*.test.mjs
+✔ alcance: Trivy corre solo si cambia un lockfile o sus excepciones (0.6377ms)
+✔ el job del CI se llama igual que el check obligatorio de los rulesets (6.948ms)
+✔ SS-32: protección efectiva exige CI, revisión, actualización y protección de administradores (0.6944ms)
+✔ SS-32: un check parecido u opcional no satisface la protección (0.3561ms)
+✔ SS-32: el payload versionado exige una revisión y el check final sin forzar publicaciones (2.0936ms)
+✔ SS-32: valida el repositorio antes de construir rutas de API (1.4798ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 271.3564

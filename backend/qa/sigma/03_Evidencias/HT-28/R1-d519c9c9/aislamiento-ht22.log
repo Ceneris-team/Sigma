@@ -1,0 +1,48 @@
+
+> backend@0.0.1 test:ht22
+> ts-node scripts/qa-ht22-aislamiento.ts
+
+Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+SIG-270: 463 endpoints registrados (0 fuera de controladores); 84/84 tablas con tenant sembradas para A y B.
+{"evento":"cadena_pdf_generada","ms":99.83909999998286,"exito":false}
+[31m[Nest] 11380  - [39m24/12/2026, 11:04:45 a. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarArchivoEquipo (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\monitoreo\monitoreo.service.ts:2306:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+[31m[Nest] 11380  - [39m24/12/2026, 11:04:49 a. m. [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: No values to set
+    at mapUpdateSet (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\utils.ts:128:9)
+    at PgUpdateBuilder.set (C:\Proyectos\Plataforma_San_Martin\backend\node_modules\[4msrc[24m\pg-core\query-builders\update.ts:98:4)
+    at MonitoreoService.actualizarFotoFicha (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\monitoreo\monitoreo.service.ts:4568:8)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+  · A se quedó sin filas en cronograma_dias: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en exportacion_columnas_agente: se resiembra
+  · A se quedó sin filas en jornadas_campo: se resiembra
+  · A se quedó sin filas en proyecto_headcounts: se resiembra
+  · A se quedó sin filas en roles_tenant_asignaciones: se resiembra
+
+SIG-271 (rls): 463/463 endpoints, 495 intentos (255 lecturas, 240 escrituras); 419 endpoints pasaron validación y permisos. Fugas: 0.
+Evidencias en C:\Proyectos\Plataforma_San_Martin\backend\reportes\ht22
+COBERTURA INCOMPLETA: 16 endpoints no llegan al servicio ni con los recursos de A (400/401/403/422/429, 5xx o sin respuesta) y no están en EXCEPCIONES:
+  - POST /auth/me/firma
+  - POST /catalogos/importar
+  - POST /equipos/importar
+  - POST /monitoreo/analisis-datos/importar
+  - POST /monitoreo/analisis-datos/importar-lote
+  - POST /monitoreo/analisis-datos/revisar-detectores
+  - POST /monitoreo/dosimetria/extraer-pdf
+  - POST /monitoreo/plantillas-extraccion-pdf/extraer
+  - POST /monitoreo/sonometria/extraer-pdf
+  - POST /monitoreo/vibracion-plantilla/extraer-pdf
+  - POST /personal/import
+  - POST /personal/sap/importar-excel
+  - POST /uploads/portada-espacio
+  - POST /uploads/sustento
+  - POST /usuarios/personal-maestro/importar
+  - PUT /almacenamiento/cuotas
+Agrega su fixture en scripts/ht22/fixtures.ts o justifícalo en EXCEPCIONES.

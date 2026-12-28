@@ -1,0 +1,16 @@
+PASS src/modules/monitoreo/plantilla-export-ss50.spec.ts (7.324 s)
+PASS src/modules/monitoreo/plantilla-rutas-ss50.spec.ts (16.783 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+
+Test Suites: 2 passed, 2 total
+Tests:       10 passed, 10 total
+Snapshots:   0 total
+Time:        24.858 s
+Ran all test suites matching ss50.spec.ts.
+Test results written to: qa\sigma\03_Evidencias\HT28\R1-d519c9c9\jest-ss50.json

@@ -1,0 +1,32 @@
+### npm --prefix frontend run test:ht28
+
+> frontend@0.1.0 test:ht28
+> node --test lib/menu-tenant.test.mjs lib/ss50-unificacion.test.mjs
+
+(node:17332) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/lib/menu-tenant.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ menú por módulos encendidos y visibles, sin depender del código de cliente (6.3086ms)
+✔ orden del tenant, duplicados, módulo desconocido y motor descriptor (0.6652ms)
+✔ se retira la redirección de cliente y se conservan rutas genéricas y 14 agentes (1.0945ms)
+✔ no quedan rutas o componentes con nombre de cliente ni sus imports antiguos (3503.6678ms)
+✔ conserva contratos del inventario con las rutas canónicas de SS-50 (461.371ms)
+✔ conserva claves persistidas y colección cifrada de fichas pendientes (6.3622ms)
+(node:31816) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Proyectos/Plataforma_San_Martin/frontend/modules/fichas-plantilla/endpoints-pendientes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Proyectos\Plataforma_San_Martin\frontend\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ SS-50: las quince plantillas auditadas conservan exactamente sus bytes (49.5112ms)
+✔ SS-50: los servicios y las ocho rutas de exportación/importación son por formato (3.9054ms)
+✔ SS-50: un borrador antiguo conserva su destino al retirar la ruta anterior (0.6902ms)
+✔ SS-50: sincroniza una ficha antigua y reintenta fotos sin duplicar la ficha ni perder datos (366.9473ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4894.1899
+exit=0

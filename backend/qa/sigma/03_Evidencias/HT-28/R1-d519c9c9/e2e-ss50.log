@@ -1,0 +1,37 @@
+
+> frontend@0.1.0 test:ht28:e2e
+> node ../scripts/qa/ss50-e2e.mjs
+
+E2E: compilando el frontend de producción con API aislada
+E2E: SS-16 / HU-09 · CA1 · las cinco rutas abren desde sus pestañas y por URL
+E2E: SS-16 / HU-09 · CA2 · Importar envía un CSV de Crowcon y muestra el lote
+E2E: SS-16 / HU-09 · CA3 · Ayuda y glosario funciona en las cinco rutas
+E2E: formulario dosimetria: captura y regreso al espacio
+E2E: formulario vibracion: captura y regreso al espacio
+E2E: formulario polvo: captura y regreso al espacio
+E2E: formulario arsenico: captura y regreso al espacio
+E2E: formulario humos-metalicos: captura y regreso al espacio
+E2E: formulario plomo: captura y regreso al espacio
+E2E: formulario neblina-acida: captura y regreso al espacio
+E2E: formulario metales-pesados: captura y regreso al espacio
+E2E: formulario gases-voc: captura y regreso al espacio
+E2E: formulario gases-voc-blackline: captura y regreso al espacio
+E2E: formulario gases-so2-h2s: captura y regreso al espacio
+E2E: formulario acido-inorganico-volatil: captura y regreso al espacio
+E2E: formulario iluminacion: captura y regreso al espacio
+E2E: formulario sonometria: captura y regreso al espacio
+E2E: menú por flags en CV
+E2E: menú por flags en OTRO-TENANT
+E2E: proxy bloquea URL de módulo apagado
+E2E: gabinete conserva revisión, sin pestañas de monitorista
+E2E: informes apagado se oculta también dentro de Cadenas
+E2E: guardar borrador de polvo mantiene DTO, endpoint y navegación
+E2E: borrador offline cifrado con API desconectada y recuperación
+E2E: descargas desde Informes (respuesta de API fixture, no generación PDF)
+E2E: SS-50: vibracion descarga por rutas genéricas
+E2E: SS-50: iluminacion descarga por rutas genéricas
+E2E: SS-50: sonometria descarga por rutas genéricas
+E2E: SS-50: vibración guarda por endpoint de plantilla
+E2E: versiones históricas conservan lectura sin shell ni botones de guardado
+E2E: las rutas del dashboard por cliente se retiran
+E2E: 31/31 correctas.

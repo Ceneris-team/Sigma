@@ -1,0 +1,30 @@
+warning: in the working copy of 'backend/src/modules/monitoreo/vibracion-plantilla-export.service.ts', LF will be replaced by CRLF the next time Git touches it
+mutacion en f0bf3ceb
+  src/modules/monitoreo/plantilla-export-ss50.spec.ts: 0 → 0 errores
+  src/modules/monitoreo/plantilla-rutas-ss50.spec.ts: 0 → 0 errores
+  src/modules/monitoreo/plomo-export.service.ts: 51 → 51 errores
+  src/modules/monitoreo/polvo-export.service.ts: 50 → 50 errores
+  src/modules/monitoreo/sonometria-plantilla-export.service.ts: 47 → 47 errores
+  src/modules/monitoreo/sonometria-plantilla-pdf-export.service.ts: 6 → 3 errores
+  src/modules/monitoreo/version-agente-export.service.ts: 0 → 0 errores
+  src/modules/monitoreo/vibracion-plantilla-export.service.ts: 48 → 49 errores  (1 NUEVOS)
+  src/modules/monitoreo/vibracion-plantilla-pdf-export.service.ts: 6 → 3 errores
+  src/modules/roles-tenant/rol-tenant-permisos.guard.ts: 0 → 4 errores  (4 NUEVOS)
+  src/modules/upload/lectura-ficha.decorator.ts: 0 → 0 errores
+  src/modules/upload/propiedad-upload.ts: 0 → 0 errores
+  src/modules/upload/ss27-permisos.spec.ts: 0 → 11 errores  (11 NUEVOS)
+  src/modules/upload/ss27-propiedad.integration.spec.ts: 0 → 1 errores  (1 NUEVOS)
+  src/modules/upload/upload-download.service.ts: 0 → 0 errores
+  src/pdf-worker/cadena-html.ts: 0 → 0 errores
+  src/pdf-worker/delegacion.spec.ts: 0 → 0 errores
+  src/pdf-worker/html.spec.ts: 0 → 0 errores
+  src/pdf-worker/html.ts: 0 → 0 errores
+  src/pdf-worker/main.ts: 0 → 0 errores
+  src/pdf-worker/medir-cadena.interceptor.spec.ts: 0 → 0 errores
+  src/pdf-worker/procesar.ts: 0 → 0 errores
+  src/pdf-worker/renderizado.integration.spec.ts: 0 → 0 errores
+
+✖ 203 error(es) nuevo(s). Los errores que ya existían en la base no bloquean.
+EXIT=0
+
+[exited with code 0]

@@ -1,0 +1,13 @@
+### npm --prefix backend run typecheck
+
+> backend@0.0.1 typecheck
+> tsc --project tsconfig.build.json --noEmit
+
+exit=0
+
+### npm --prefix backend run build
+
+> backend@0.0.1 build
+> nest build
+
+exit=0

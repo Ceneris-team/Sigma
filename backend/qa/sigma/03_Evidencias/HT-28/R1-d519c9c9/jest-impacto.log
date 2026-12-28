@@ -1,0 +1,102 @@
+FAIL src/modules/monitoreo/exportacion-excel.integration.spec.ts (10.075 s)
+  ● HU-35 · exportación Excel por agente (PostgreSQL, rollback) › OBS-44 · la base rechaza una exportación con el agente de otro espacio y acepta la del propio o sin agente
+
+    Failed query: insert into "programas" ("tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at") values (NULL::uuid, default, $1, $2, default, default, default, $3, default, default, default, default, default, default, default, default, default, default, default, default, default) returning "tenant_id", "id", "nombre", "codigo", "responsable_usuario_id", "ubicacion", "activo", "es_demo", "ia_habilitada", "norma_gases", "plantilla_codigo", "preset_ficha", "preset_ficha_id", "formato_codigo_proyecto", "personal_sin_programa", "icono", "color_rgb", "imagen_url", "estado", "created_at", "updated_at"
+    params: HU-35 otro espacio,QA35B-f1305515,true
+
+    [0m [90m 414 |[39m           )[33m;[39m
+     [90m 415 |[39m
+    [31m[1m>[22m[39m[90m 416 |[39m         [36mconst[39m [otro] [33m=[39m [36mawait[39m t
+     [90m     |[39m                        [31m[1m^[22m[39m
+     [90m 417 |[39m           [33m.[39minsert(schema[33m.[39mprogramas)
+     [90m 418 |[39m           [33m.[39mvalues({
+     [90m 419 |[39m             codigo[33m:[39m [32m`QA35B-${randomUUID().slice(0, 8)}`[39m[33m,[39m[0m
+
+      at PostgresJsPreparedQuery.queryWithCache (../node_modules/src/pg-core/session.ts:73:11)
+      at ../node_modules/src/postgres-js/session.ts:58:17
+      at modules/monitoreo/exportacion-excel.integration.spec.ts:416:24
+      at modules/monitoreo/exportacion-excel.integration.spec.ts:184:15
+      at modules/monitoreo/exportacion-excel.integration.spec.ts:102:11
+      at scope (../node_modules/postgres/cjs/src/index.js:260:18)
+      at sql.begin (../node_modules/postgres/cjs/src/index.js:243:14)
+      at escenario (modules/monitoreo/exportacion-excel.integration.spec.ts:86:9)
+      at Object.<anonymous> (modules/monitoreo/exportacion-excel.integration.spec.ts:406:7)
+
+    Cause:
+        PostgresError: new row for relation "roles_tenant" violates check constraint "roles_tenant_nombre_check"
+
+          at ErrorResponse (../node_modules/postgres/cjs/src/connection.js:815:30)
+          at handle (../node_modules/postgres/cjs/src/connection.js:489:6)
+          at Socket.data (../node_modules/postgres/cjs/src/connection.js:324:9)
+
+PASS src/modules/monitoreo/extraccion-pdf.integration.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/configuracion-espacio/politica-modulos.integration.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 6 other objects',
+        detail: 'drop cascades to table qa_ht25_d7955ec7d481419593d112b19567addb.organizaciones\n' +
+          'drop cascades to table qa_ht25_d7955ec7d481419593d112b19567addb.modulos\n' +
+          'drop cascades to table qa_ht25_d7955ec7d481419593d112b19567addb.modulo_dependencias\n' +
+          'drop cascades to table qa_ht25_d7955ec7d481419593d112b19567addb.programa_modulos\n' +
+          'drop cascades to table qa_ht25_d7955ec7d481419593d112b19567addb.auditoria_acciones\n' +
+          'drop cascades to table qa_ht25_d7955ec7d481419593d112b19567addb.programas',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/modules/monitoreo/conflictos-sync.integration.spec.ts
+PASS src/modules/monitoreo/plantilla-rutas-ss50.spec.ts (6.058 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/configuracion-espacio/preset-export.guard.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/plantilla-export-ss50.spec.ts (5.193 s)
+PASS src/modules/monitoreo/version-agente-export.service.spec.ts
+PASS src/modules/monitoreo/monitoreo-ficha-dinamica.service.spec.ts
+PASS src/modules/configuracion-espacio/segmentos-reservados.spec.ts
+PASS src/modules/monitoreo/calculos-ficha.util.spec.ts
+PASS src/modules/monitoreo/exportacion-excel.util.spec.ts
+PASS src/modules/monitoreo/extraccion-pdf.spec.ts
+PASS src/modules/monitoreo/ficha-completitud.util.spec.ts
+PASS src/modules/monitoreo/qa-ht07-datos-prueba.spec.ts
+PASS src/modules/configuracion-espacio/reglas-configuracion.spec.ts
+PASS src/modules/monitoreo/ficha-dinamica-export.util.spec.ts
+PASS src/modules/configuracion-espacio/politica-modulos.spec.ts
+
+Test Suites: 1 failed, 1 skipped, 17 passed, 18 of 19 total
+Tests:       1 failed, 6 skipped, 147 passed, 154 total
+Snapshots:   0 total
+Time:        40.108 s, estimated 98 s
+Ran all test suites matching modules/monitoreo|modules/configuracion-espacio.
+Test results written to: qa\sigma\03_Evidencias\HT28\R1-d519c9c9\jest-impacto.json

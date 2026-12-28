@@ -1,0 +1,11 @@
+EXIT=0
+    at Array.forEach (<anonymous>)
+    at C:\Proyectos\Plataforma_San_Martin\backend\node_modules\jest-html-reporter\dist\index.js:1:9633
+
+Node.js v24.19.0
+
+Reporte HTML:  C:\Proyectos\Plataforma_San_Martin\backend\reportes\reporte-qa.html
+Reporte texto: C:\Proyectos\Plataforma_San_Martin\backend\reportes\reporte-qa.txt
+94 pruebas, 88 aprobadas, 0 fallidas, 0 defectos abiertos
+
+[exited with code 0]

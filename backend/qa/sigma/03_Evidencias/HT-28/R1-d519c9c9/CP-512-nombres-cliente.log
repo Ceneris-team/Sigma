@@ -1,0 +1,56 @@
+CP-512 · nombres de cliente en codigo de produccion (HEAD d519c9c9)
+
+=== 1. NOMBRES DE ARCHIVO / RUTA con nombre de cliente ===
+frontend/public/espacios/cerro-verde.jpg
+frontend/public/espacios/san-martin.jpg
+
+=== 2. RUTAS HTTP o de pagina con nombre de cliente ===
+backend/src/modules/monitoreo/monitoreo-dosimetria.service.ts:532:    // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
+backend/src/modules/monitoreo/monitoreo-polvo.service.ts:331:    // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
+backend/src/modules/monitoreo/monitoreo-vibracion-plantilla.service.ts:264:    // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/acido-inorganico-volatil/page.tsx:1221:                    <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/acido-inorganico-volatil/page.tsx:1231:                            list="cv-controles-implementados"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/arsenico/page.tsx:1387:              <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/arsenico/page.tsx:1411:                        list="cv-controles-implementados"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/arsenico/page.tsx:1468:              <datalist id="cv-consideraciones-arsenico">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/arsenico/page.tsx:1483:                      list="cv-consideraciones-arsenico"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-so2-h2s/page.tsx:1003:                    <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-so2-h2s/page.tsx:1013:                            list="cv-controles-implementados"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc-blackline/page.tsx:1116:            <datalist id="cv-modelos-blackline">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc-blackline/page.tsx:1125:                  <input className={`${inputCls} text-center`} list="cv-modelos-blackline"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc-blackline/page.tsx:1262:                <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc-blackline/page.tsx:1287:                          list="cv-controles-implementados"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc/page.tsx:1316:                <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/gases-voc/page.tsx:1350:                            list="cv-controles-implementados"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/humos-metalicos/FormularioExcel.tsx:1347:              <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/humos-metalicos/FormularioExcel.tsx:1371:                        list="cv-controles-implementados"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/metales-pesados/page.tsx:1384:              <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/metales-pesados/page.tsx:1408:                        list="cv-controles-implementados"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/neblina-acida/page.tsx:1353:                    <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/neblina-acida/page.tsx:1372:                              list="cv-controles-implementados"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/plomo/page.tsx:1388:              <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/plomo/page.tsx:1412:                        list="cv-controles-implementados"
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/polvo/page.tsx:1332:              <datalist id="cv-controles-implementados">
+frontend/app/(espacios)/espacios/[codigo]/(app)/campo/polvo/page.tsx:1356:                        list="cv-controles-implementados"
+frontend/modules/fichas-plantilla/endpoints-pendientes.ts:5:  return endpoint === '/monitoreo/fichas/vibracion-cv'
+frontend/modules/fichas-plantilla/plantilla-offline.ts:142:const COLECCION_PLANTILLA = 'campo-cv-fichas';
+frontend/modules/fichas-plantilla/plantilla-offline.ts:554:      ? await locks.request('sigma-sync-campo-cv', { ifAvailable: true }, async (lock) => (lock ? tarea() : vacio))
+frontend/modules/theme/ThemeContext.tsx:34: * - 'cerro-verde-theme' ('light' | 'dark'): la barra de Cerro Verde.
+frontend/modules/theme/ThemeContext.tsx:40:  const cv = storage.getItem('cerro-verde-theme');
+frontend/modules/theme/ThemeContext.tsx:49:  for (const k of ['cerro-verde-theme', 'lumina-modo-claro', ...porDemo]) storage.removeItem(k);
+
+=== 3. IDENTIFICADORES (variables, clases, props) con codigo de cliente ===
+backend/src/db/schema/proyectos.ts:105:	catalogoSanMartin: boolean("catalogo_san_martin").default(false).notNull(),
+backend/src/modules/monitoreo/monitoreo.service.ts:3359:    // modal "Visualizar" de Cerro Verde (ver CvRevisionFichaModal.tsx): cada
+frontend/components/offline/IndicadorOffline.tsx:67:  const familia = !motor ? null : motor === 'excel_plantilla' ? 'cv' : 'sm';
+
+=== 4. COMENTARIOS / JSDoc que nombran al cliente · total de ocurrencias ===
+247
+archivos distintos:
+125
+
+=== 5. datalist con id de cliente: declaraciones e ids distintos ===
+12
+cv-consideraciones-arsenico
+cv-controles-implementados
+cv-modelos-blackline

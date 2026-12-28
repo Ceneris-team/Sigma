@@ -1,0 +1,549 @@
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[LimiteLogin] [39m[32mLímite de login por IP en memoria del proceso (sin REDIS_URL): con varias instancias cada una cuenta aparte.[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPdfWorkerClienteModule dependencies initialized[39m[38;5;3m +18ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mDrizzleModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPassportModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mLimiteLoginModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mColaTrabajosModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mMulterModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigHostModule dependencies initialized[39m[38;5;3m +9ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mIdentidadModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mDiscoveryModule dependencies initialized[39m[38;5;3m +0ms[39m
+[33m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [33m   WARN[39m [38;5;3m[AusenciasEmailService] [39m[33mSMTP_USER / SMTP_PASS no configurados (ni en el secreto ni en el .env): los correos no se enviarán[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +2ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mThrottlerModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mScheduleModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mScheduleModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mCenerisModule dependencies initialized[39m[38;5;3m +6ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mJwtModule dependencies initialized[39m[38;5;3m +8ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mSedesMinérasModule dependencies initialized[39m[38;5;3m +5ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mReportesCampoModule dependencies initialized[39m[38;5;3m +4ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mProyectosModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mClientesModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPlantillasEntregablesModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mOrganizacionesModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mCronogramaModule dependencies initialized[39m[38;5;3m +2ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mCatalogosModule dependencies initialized[39m[38;5;3m +3ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mCadenasCustodiaModule dependencies initialized[39m[38;5;3m +4ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mRolesTenantModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mHeadcountsModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mEquiposModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mUsuariosModule dependencies initialized[39m[38;5;3m +2ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAusenciasModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mUploadModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPushNotificationsModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAppModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mNotificacionesOrganizacionModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mProgramasModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAnalisisGasesModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfiguracionEspacioModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mInformesModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPersonalModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mRetencionModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAuthModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mMonitoreoModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAppController {/}:[39m[38;5;3m +22ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/, GET} route[39m[38;5;3m +7ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/health, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mRolesTenantController {/configuracion-espacio/:codigo/roles-tenant}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/roles-tenant, GET} route[39m[38;5;3m +2ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/roles-tenant, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/roles-tenant/:id, PATCH} route[39m[38;5;3m +2ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/roles-tenant/:id/usuarios/:usuarioId, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/roles-tenant/:id/historial, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAuthController {/auth}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/login, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/refresh, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/cambiar-programa, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/logout, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/sesiones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/sesiones/cerrar-todas, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/recuperar-contrasena, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/restablecer-contrasena, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/me, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/perfil, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/permisos, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/me/firma, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/me/firma, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAceptarInvitacionController {/auth/invitaciones}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/invitaciones/consultar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/auth/invitaciones/aceptar, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mMonitoristasController {/usuarios/monitoristas}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/monitoristas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/monitoristas, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/monitoristas/:id, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/monitoristas/:id, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/monitoristas/:id/firma, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/monitoristas/:id/firma, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mUsuariosController {/usuarios}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/personal-maestro/exportar, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/personal-maestro/importar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/invitaciones, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/invitaciones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/invitaciones/:id/reenviar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/invitaciones/:id, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/:id, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/:id/rol, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/:id/contrasena, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/usuarios/:id, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mEquipoTrabajoController {/equipo-trabajo}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipo-trabajo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipo-trabajo/:id/hibrido, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPersonalController {/}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/trabajadores, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/usuarios-panel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/proyectos-asignables, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/usuarios-panel/:usuarioId/proyecto, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/resumen, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/disponibilidad, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/ceneris, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/export, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/import, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/simple, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/simple, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/simple/:id/asignar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/simple/:id/asignar/:proyectoId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/simple/:id, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/sap/importar-excel, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/sap, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/sap/catalogos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/sap/plantilla-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/sap/:codSap, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/sap/:codSap, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/sap/:codSap, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/dni/:dni, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/:id, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/jornadas-campo, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/ajustes-descanso, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/:id/jornadas/:proyectoId, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/:id/jornadas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/personal/:id/saldo-descanso, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mSedesMinérasController {/sedes-mineras}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras/sembrar-catalogo, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras/:id, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras/:id/historial-mensual, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras/:id/config-mes, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras/:id/plantilla-excel, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras/:id, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras/:id/config-mensual, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras/:id, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/sedes-mineras/:id/importar-excel, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mProyectosController {/proyectos}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/completados, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/resumen-cliente, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/programa/:codigo, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/programa/:codigo, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/personal/disponible, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/personal, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/headcount, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/basico/preview, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/basico, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/sede, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/personal/encargado, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/personal, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/cerrar, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/puntaje-lider, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/estado, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:id/historial, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mMetasMonitoreoController {/api/proyectos}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/proyectos/agentes/monitoreo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/proyectos/:id/metas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/api/proyectos/:id/metas, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mCronogramaController {/cronograma}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/preview-bloques, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/activar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/bloques, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/bloques, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/preview-reprogramacion, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/sustentos, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/sustento, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-campo, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-campo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-campo/:diaId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-traslado, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-traslado, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-traslado/:diaId, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-induccion, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-induccion, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-induccion/:diaId, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-gabinete, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-gabinete, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-gabinete/:diaId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/regimenes-laborales, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-descanso, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-descanso, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/dias-descanso/:diaId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/proyectos/:proyectoId/cronograma-completo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cronograma/vista-general, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mProgramasController {/programas}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/programas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/programas, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/programas/demo, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/programas/:codigo, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/programas/:codigo, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/programas/:codigo, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mConfiguracionEspacioController {/configuracion-espacio}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/identidad, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/identidad, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/identidad/previsualizar/:formato, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/editor-agentes, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/editor-agentes/biblioteca, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/editor-agentes/validar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/editor-agentes/clonar, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/editor-agentes, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/editor-agentes/:id, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/editor-agentes/:id/publicar, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/agentes/:id/versiones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/agentes/:id/versiones, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/presets, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/normas-gases, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/modulos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/marca, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/navegacion, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/modulos, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/modulos/:clave, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/politica-modulos, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/politica-modulos, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/roles-modulos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/roles-modulos, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/notificaciones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/notificaciones/:id/leida, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/agentes, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/agentes, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mClientesController {/clientes}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/clientes, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/clientes/admin, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/clientes/:id, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/clientes, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/clientes/:id, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/clientes/:id, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mUploadController {/uploads}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/uploads/*archivo, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/uploads/sustento, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/uploads/portada-espacio, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAlmacenamientoController {/almacenamiento}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/almacenamiento, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/almacenamiento/cuotas, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mEquiposController {/equipos}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/calibracion/resumen, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/tipos, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/ubicaciones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/buscar-serial/:numeroSerie, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/serie/:numeroSerie, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/exportar, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/importar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/:id, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/:id/certificados, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/:id/certificados/vigente, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/:id/certificados, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/:id/ultimo-uso, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/:id/historial-usos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/alertas/calibracion, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/:id/estado, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/:id, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/:id/historial-estado, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/equipos/alertas/calibracion/:id/leer, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mProyectoEquiposController {/proyectos/:proyectoId/equipos}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/equipos/disponibles, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/equipos, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/equipos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/equipos/:asignacionId/devolver, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAusenciasController {/ausencias}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/ausencias/sync, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/ausencias/personal/:id/saldo-vacaciones, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/ausencias/personal/:id/asignaciones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/ausencias/personal/:id/bloques-cronograma, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/ausencias/personal/:id, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mInformesController {/informes}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/proyecto/:proyectoId, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/agentes, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/proyecto/:proyectoId/agentes, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/generar, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/previsualizar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/aprobar, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/version/:versionId/descargar, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/version/:versionId, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/proyecto/:proyectoId/agente/:agenteId/resultados, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/proyecto/:proyectoId/agente/:agenteId/resultados/export/word, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/proyecto/:proyectoId/programados, GET} route[39m[38;5;3m +2ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/proyecto/:proyectoId/programados, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/uso-por-proyecto, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/proyecto/:proyectoId/avance, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/informes/proyecto/:proyectoId/avance/export, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPlantillasEntregablesController {/plantillas-entregables}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/plantillas-entregables/:codigo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/plantillas-entregables/:codigo/historial, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/plantillas-entregables/:codigo, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/plantillas-entregables/:codigo/vista-previa, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mLmpController {/lmp}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/lmp/normas, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/lmp/normas, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/lmp/normas/:id, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/lmp/configuracion, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/lmp/agentes/:id, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/lmp/reporte, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mMonitoreoController {/monitoreo}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/agentes, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/agentes/:id/definicion, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/equipos, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/personal/buscar, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/personal/:dni, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/headcount/:dni, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/proyectos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/personal-proyecto, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/dosimetria/codigo-cadena, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/dosimetria/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/ficha-dinamica-excel, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/dosimetria-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/vibracion-plantilla-excel, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/dosimetria-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/vibracion-plantilla-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/polvo-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/polvo-pdf, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/arsenico-excel, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/arsenico-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/gases-voc-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/gases-voc-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/gases-so2-h2s-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/gases-so2-h2s-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/acido-inorganico-volatil-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/acido-inorganico-volatil-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/gases-voc-blackline-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/gases-voc-blackline-pdf, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/iluminacion-plantilla-excel, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/iluminacion-plantilla-pdf, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/sonometria-plantilla-excel, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/sonometria-plantilla-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/humos-metalicos-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/humos-metalicos-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/plomo-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/plomo-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/neblina-acida-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/metales-pesados-excel, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/metales-pesados-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/export/neblina-acida-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/dosimetria/extraer-pdf, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/sonometria/extraer-pdf, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/vibracion-plantilla/extraer-pdf, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/dosimetria, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/silice/prefill, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/particulas-respirables/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/particulas-inhalables/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/silice, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/particulas-respirables, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/particulas-inhalables, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/humos-metalicos/prefill, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/humos-metalicos, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/gases/prefill, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/gases, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/biologicos/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/biologicos, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/estres-termico-calor/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/estres-termico-calor, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/estres-termico-frio/catalogos, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/estres-termico-frio/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/estres-termico-frio, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/disergonomicos/catalogo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/disergonomicos/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/disergonomicos, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/uso-pantallas/prefill, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/dinamica, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/conflictos-sync, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/conflictos-sync/:id, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/conflictos-sync/:id/resolver, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/uso-pantallas, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/psicosocial/catalogo, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/psicosocial/prefill, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/psicosocial, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/iluminacion/catalogo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/iluminacion/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/iluminacion, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/radiacion-uv/catalogo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/radiacion-uv/equipos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/radiacion-uv/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/radiacion-uv, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/sonometria/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/sonometria, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/vibracion-mano-brazo/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/vibracion-mano-brazo, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/vibracion-cuerpo-completo/prefill, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/vibracion-cuerpo-completo/equipos-fuente, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/vibracion-cuerpo-completo, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/vibracion-plantilla, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/polvo, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/cadena/regenerar-pdf, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/ficha-campo/pdf, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/resumen, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/borradores, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/pendientes-oficina, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/observadas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/monitoristas-con-observadas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/monitoristas-con-borradores, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/carga-data/lista, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/export, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/firmas-pendientes, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/pendientes-revision, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/completitud, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/enviar-a-informes, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/revisadas-mias, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/aprobadas-por-mi, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/aprobadas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/:id, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/export, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/aprobadas-para-firmar, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/firma-final, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/firmar-admin-contrato, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/quitar-firma-final, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/quitar-firma-admin-contrato, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/revision, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/marcar-origen-offline, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/enviar-revision, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/aprobar, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/aprobar-informe, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/quitar-aprobado-informe, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/observar, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/anular, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/campos-generales, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/esquema-tablas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/sustento, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/archivos-equipo, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/archivos-equipo, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/fotos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/fotos, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/fotos/:fotoId, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/fotos/:fotoId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:fichaId/archivos-equipo/:archivoId/procesar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:fichaId/archivos-equipo/:archivoId/serie, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:fichaId/archivos-equipo/:archivoId, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/firmas/contexto, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/firmas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/firmas, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/firmas/monitorista/actualizar, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/firmas/pendiente, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/:id/firmas/:rol, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/fichas/sync, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mExportacionExcelController {/monitoreo/base-datos}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/exportacion/opciones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/columnas/:agenteId, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/columnas/:agenteId, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/columnas/:agenteId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/exportaciones, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/exportaciones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/exportaciones/:id/aviso-visto, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/base-datos/exportaciones/:id/descargar, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPlantillasExtraccionPdfController {/monitoreo/plantillas-extraccion-pdf}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/plantillas-extraccion-pdf, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/plantillas-extraccion-pdf, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/plantillas-extraccion-pdf/:id, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/plantillas-extraccion-pdf/extraer, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mCadenasCustodiaController {/cadenas-custodia}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cadenas-custodia/proyecto/:proyectoId, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cadenas-custodia/:id, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cadenas-custodia/generar, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cadenas-custodia/:id/firmar, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/cadenas-custodia/:id/descargar, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mVerificarDocumentoController {/verificar-documento}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/verificar-documento/:token, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mReportesCampoController {/reportes-campo}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/reportes-campo/proyectos, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/reportes-campo/proyectos/:proyectoId/avance-monitoristas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mPushTokensController {/push-tokens}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/push-tokens, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/push-tokens, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mAnalisisDatosController {/monitoreo/analisis-datos}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/detectores, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/detectores, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/detectores-inventario/:id/desactivar-duplicado, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/detectores/:id, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/flota, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/resumen, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/serie, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/reporte, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/jornadas/agrupadas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/jornadas, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/seguridad, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/alarmas, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/seguridad, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/asistente/estado, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/asistente, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/asistente/chat, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/importar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/revisar-detectores, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/importar-lote, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/estado-gases, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/cobertura, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/importaciones, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/importaciones/historial, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/importaciones/:id/original, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/importaciones/:id, DELETE} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/umbrales/:gas, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/umbrales/:gas/historial, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/configuracion/historial, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/configuracion/deriva, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/justificaciones, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/monitoreo/analisis-datos/alarmas/justificaciones, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mNotificacionesOrganizacionController {/notificaciones-organizacion}:[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/notificaciones-organizacion/mis-preferencias, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/notificaciones-organizacion/mis-preferencias/:evento, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/notificaciones-organizacion/:codigo/configuracion, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/notificaciones-organizacion/:codigo/configuracion/:evento, PUT} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/notificaciones-organizacion/:codigo/historial, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/notificaciones-organizacion/integracion/emo, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/notificaciones-organizacion/integracion/rebote, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mHeadcountsController {/proyectos/:proyectoId/headcounts}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/headcounts/import, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/headcounts, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/headcounts/resumen, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/headcounts/importaciones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/headcounts/sincronizar-personal, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/headcounts/importaciones/:importacionId/preview, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/headcounts/importaciones/:importacionId/descargar, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/proyectos/:proyectoId/headcounts/:headcountId, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mCatalogosController {/catalogos}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/catalogos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/catalogos/exportar, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/catalogos/importar, POST} route[39m[38;5;3m +2ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/catalogos/:campo, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/catalogos/:campo, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/catalogos/opciones/:id, PATCH} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/catalogos/opciones/:id, DELETE} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mRetencionController {/configuracion-espacio/:codigo/retencion}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/retencion, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/retencion/recursos, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/retencion/politicas/:tipo, PUT} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/retencion/bloqueos, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/retencion/bloqueos/:id/liberar, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/configuracion-espacio/:codigo/retencion/ejecutar, POST} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mOrganizacionesController {/organizaciones}:[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/organizaciones, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/organizaciones/indicadores, GET} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/organizaciones/:id/auditoria, GET} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/organizaciones/:id/plan, PATCH} route[39m[38;5;3m +1ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/organizaciones/:id/suspender, POST} route[39m[38;5;3m +0ms[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/organizaciones/:id/reactivar, POST} route[39m[38;5;3m +0ms[39m
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+[33m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+[32m[Nest] 35384  - [39m24/12/2026, 10:56:10 a. m. [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m[38;5;3m +60ms[39m
+API listening on http://localhost:3001

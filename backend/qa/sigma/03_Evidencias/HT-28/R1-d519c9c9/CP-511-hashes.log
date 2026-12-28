@@ -1,0 +1,20 @@
+CP-511 · hash independiente: bytes del commit base ca868be3 (ruta anterior) vs archivo actual (ruta nueva)
+
+archivo nuevo                                                  sha256 base      sha256 actual    igual
+cadena-acido-inorganico-volatil-plantilla.xlsx                 6991dc4cab70daea 6991dc4cab70daea SI
+cadena-arsenico-plantilla.xlsx                                 76ff3b4867a0e730 76ff3b4867a0e730 SI
+cadena-dosimetria-plantilla.xlsx                               67ea4a77e9023eb8 67ea4a77e9023eb8 SI
+cadena-gases-so2-h2s-plantilla.xlsx                            7dbd645cc7fb1e26 7dbd645cc7fb1e26 SI
+cadena-gases-voc-blackline-plantilla.xlsx                      dcd7002ad6813ff8 dcd7002ad6813ff8 SI
+cadena-gases-voc-plantilla.xlsx                                114466c673e1adde 114466c673e1adde SI
+cadena-humos-metalicos-plantilla.xlsx                          3e938bd6e39addbb 3e938bd6e39addbb SI
+cadena-iluminacion-plantilla.xlsx                              d86aad28e2031992 d86aad28e2031992 SI
+cadena-metales-pesados-plantilla.xlsx                          940262e65af921b4 940262e65af921b4 SI
+cadena-neblina-acida-plantilla.xlsx                            9888e8ad32cc655c 9888e8ad32cc655c SI
+cadena-plomo-plantilla.xlsx                                    cc457993c96a0ea9 cc457993c96a0ea9 SI
+cadena-polvo-plantilla-equipo.xlsx                             d9c97ce7f54e1a18 d9c97ce7f54e1a18 SI
+cadena-polvo-plantilla-sin-equipo.xlsx                         a64f8f093f569741 a64f8f093f569741 SI
+cadena-sonometria-plantilla.xlsx                               79335688a481fb85 79335688a481fb85 SI
+cadena-vibracion-plantilla.xlsx                                e803c3835e89e25b e803c3835e89e25b SI
+
+Total: 15 idénticas, 0 con diferencia. El sha256 declarado en el inventario también se comparó.
