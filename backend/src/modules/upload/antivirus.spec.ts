@@ -63,9 +63,13 @@ describe('SS-31: protocolo ClamD INSTREAM (daemon simulado, sin malware)', () =>
       new AntivirusService().escanear(Buffer.from('prueba!')),
     ).rejects.toMatchObject({ status: 503 });
   });
-  it.each(['stream: size limit exceeded ERROR\0', 'unexpected OK\0', null])(
-    'falla cerrado ante respuesta/error %s',
-    async (respuesta) => {
+  it.each([
+    { caso: 'límite de tamaño excedido', respuesta: 'stream: size limit exceeded ERROR\0' },
+    { caso: 'OK inesperado', respuesta: 'unexpected OK\0' },
+    { caso: 'conexión cerrada sin respuesta', respuesta: null },
+  ])(
+    'falla cerrado ante $caso',
+    async ({ respuesta }) => {
       await daemon(respuesta);
       await expect(
         new AntivirusService().escanear(Buffer.from('prueba!')),
