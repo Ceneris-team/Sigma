@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PATH_METADATA } from '@nestjs/common/constants';
-import { PERMISOS_KEY } from '../../common/guards/permisos.guard';
+import { PERMISOS_KEY, permisosAceptados, type PermisoRequerido } from '../../common/guards/permisos.guard';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 
 /** Un perfil reducido nunca hereda una operación que solo compruebe el nombre funcional. */
@@ -16,12 +16,12 @@ export class RolTenantPermisosGuard implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
     const { user } = ctx.switchToHttp().getRequest<{ user?: JwtPayload }>();
     if (!user?.permisosTenant || user.rolNombre === 'owner') return true;
-    const requerido = this.reflector.getAllAndOverride<{
-      modulo: string;
-      accion: string;
-    }>(PERMISOS_KEY, [ctx.getHandler(), ctx.getClass()]);
+    const requerido = this.reflector.getAllAndOverride<PermisoRequerido>(
+      PERMISOS_KEY, [ctx.getHandler(), ctx.getClass()],
+    );
     if (requerido) {
-      if (user.permisos.includes(requerido.modulo + ':' + requerido.accion))
+      if (permisosAceptados(requerido).some(({ modulo, accion }) =>
+        user.permisos.includes(`${modulo}:${accion}`)))
         return true;
       throw new ForbiddenException(
         'El rol de tu organización no permite esta operación.',

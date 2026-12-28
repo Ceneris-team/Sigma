@@ -1,3 +1,4 @@
+import { imagenDeFicha } from '../upload/propiedad-upload';
 import {
   BadRequestException,
   Inject,
@@ -318,6 +319,10 @@ export class MonitoreoIluminacionService {
 
     const graficoUrlEnviada = datosAgente['graficoReferencialUrl'];
 
+    if (graficoUrlEnviada != null && graficoUrlEnviada !== '' &&
+        (!dto.fichaId || !imagenDeFicha(graficoUrlEnviada, dto.fichaId, 'grafico'))) {
+      throw new BadRequestException('El gráfico no pertenece a esta ficha.');
+    }
     delete datosAgente['graficoReferencialImagen'];
 
     delete datosAgente['graficoReferencialNotas'];

@@ -78,14 +78,18 @@ export function BarraFiltros({
   onHasta: (v: string) => void;
   onEscala: (v: EleccionEje) => void;
 }) {
+  const idEquipo = useId();
   const idGas = useId();
   const origen = ORIGEN[serieActual?.origen ?? "blackline"];
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className={labelCls}>
-          Equipo
+        <div>
+          <label className={labelCls} htmlFor={idEquipo}>
+            Equipo
+          </label>
           <select
+            id={idEquipo}
             className={inputCls}
             value={equipo}
             onChange={(e) => onEquipo(e.target.value)}
@@ -97,7 +101,7 @@ export function BarraFiltros({
               </option>
             ))}
           </select>
-        </label>
+        </div>
         <div>
           <label className={labelCls} htmlFor={idGas}>
             Gas

@@ -1,18 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { verificarAccesos } from './verificar-accesos-rotacion.mjs';
 const tiempo = Date.parse('2026-12-02T12:00:00Z');
 const jwt = id => `cabecera.${Buffer.from(JSON.stringify({ sub: id, exp: tiempo / 1000 + 3600 })).toString('base64url')}.firma`;
 const prefijo = 'SS26_STAGING_';
 const env = datos => Object.fromEntries(Object.entries(datos).map(([k, v]) => [prefijo + k, v]));
-const credenciales = env({ POSTGRES_ACTUAL: 'postgresql://nuevo:prueba-nueva@example.invalid/base', POSTGRES_ANTERIOR: 'postgresql://viejo:prueba-vieja@example.invalid/base' });
+function postgresDePrueba(usuario, base = 'base') {
+  const url = new URL('postgresql://example.invalid');
+  url.username = usuario;
+  url.password = randomUUID();
+  url.pathname = base;
+  return url.href;
+}
+const credenciales = env({
+  POSTGRES_ACTUAL: postgresDePrueba('nuevo'),
+  POSTGRES_ANTERIOR: postgresDePrueba('viejo'),
+});
 
 test('SQL acepta la nueva y exige rechazo explícito de contraseña de la anterior', async () => {
   const r = await verificarAccesos(['staging', 'postgres'], credenciales, { postgres: url => url.includes('nuevo:') ? Promise.resolve(true) : Promise.reject({ code: '28P01' }) }, tiempo);
   assert.equal(r.codigo, 0); assert.equal(r.informe.accesoAnterior, 'RECHAZADA');
   assert.equal(r.informe.continuidadFuncional, 'PENDIENTE_DE_VERIFICAR');
   const texto = JSON.stringify(r);
-  for (const valor of Object.values(credenciales)) assert(!texto.includes(valor));
+  for (const valor of Object.values(credenciales)) {
+    assert(!texto.includes(valor));
+    assert(!texto.includes(new URL(valor).password));
+  }
 });
 test('contraseña anterior aún válida impide acreditar la revocación', async () => {
   const r = await verificarAccesos(['staging', 'postgres'], credenciales, { postgres: async () => true }, tiempo);
@@ -23,7 +37,7 @@ for (const code of ['ETIMEDOUT', 'ENOTFOUND', '28000', '3D000', '42501']) test(`
   assert.equal(r.codigo, 1); assert.equal(r.informe.accesoAnterior, 'INCONCLUSA');
 });
 test('no compara credenciales de bases distintas', async () => {
-  await assert.rejects(verificarAccesos(['staging', 'postgres'], { ...credenciales, SS26_STAGING_POSTGRES_ACTUAL: 'postgresql://nuevo:prueba@example.invalid/otra' }), /NO_COMPARABLE/);
+  await assert.rejects(verificarAccesos(['staging', 'postgres'], { ...credenciales, SS26_STAGING_POSTGRES_ACTUAL: postgresDePrueba('nuevo', 'otra') }), /NO_COMPARABLE/);
 });
 test('no usa variables de staging para producción', async () => {
   await assert.rejects(verificarAccesos(['production', 'postgres'], credenciales), /INCOMPLETA/);
@@ -52,7 +66,7 @@ test('SMTP exige autenticación nueva y rechazo 535 de la anterior, sin enviar c
   assert.equal(red.codigo, 1);
 });
 test('EMOs retirado solo comprueba rechazo del acceso histórico, nunca inventa proveedor nuevo', async () => {
-  const r = await verificarAccesos(['staging', 'emos-retirado'], env({ EMOS_ANTERIOR: 'postgresql://historico:prueba@example.invalid/base' }), { postgres: () => Promise.reject({ code: '28P01' }) }, tiempo);
+  const r = await verificarAccesos(['staging', 'emos-retirado'], env({ EMOS_ANTERIOR: postgresDePrueba('historico') }), { postgres: () => Promise.reject({ code: '28P01' }) }, tiempo);
   assert.equal(r.codigo, 0); assert.equal(r.informe.accesoNuevo, 'NO_APLICA');
 });
 

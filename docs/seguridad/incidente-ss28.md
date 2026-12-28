@@ -1,5 +1,23 @@
 # SS-28 · HT-12 — Registro de incidente de archivos operativos en Git
 
+## Revisión del 23/12/2026 · SS-259
+
+**Incidente abierto.** QA reportó acceso anónimo al repositorio y un padrón SQL de 122 personas. Se solicita al administrador restringir el acceso de inmediato, preservar las evidencias bajo control de acceso y coordinar la purga con el responsable de datos. No se ha confirmado la contención remota.
+
+El inventario local en `fix/ht-12` revisó 1480 commits de 140 referencias locales. Detectó ocho rutas restringidas y 15 blobs alcanzables, incluidas versiones del padrón. Resultado `PURGA_PENDIENTE`. El retiro del SQL está preparado en el índice y se conserva la copia local. El informe privado permanece en la carpeta ignorada de HT-12.
+
+De 2180 candidatos externos, uno quedó restringido, 45 se priorizaron por posibles datos personales, 15 son contenedores, 1401 requieren revisión de datos y 718 revisión documental. Es una clasificación preliminar por ruta y coincidencia de blobs. Falta revisar el contenido y las copias modificadas en un entorno autorizado.
+
+Pasaron 16 de 16 pruebas locales de `npm run test:ht12`, incluido el hook real. Se añadió la suite al workflow de CI. Pendientes la ejecución remota y la revisión del PR.
+
+### Decisiones pendientes de registro
+
+- PO — identificación del responsable de datos y fecha de designación.
+- Responsable designado — decisión sobre exposición, notificación, clasificación y alcance de purga. Registrar fecha, destino aprobado, retención, acceso y enlace al acta privada.
+- Administrador GitHub — evidencia de purga de ramas y etiquetas, tratamiento de referencias de PR y cachés y verificación desde un clon nuevo.
+
+## Antecedentes
+
 **Estado:** abierto; registro de desarrollo pendiente de validación con el responsable de datos. No se ha enviado una notificación externa ni se afirma su aceptación.
 
 **Actualización de verificación 03/12/2026:** el árbol de HEAD pasa `node scripts/seguridad/ht12.mjs --arbol`: no contiene uploads privados versionados. El inventario histórico local revisa 1.378 commits desde 92 referencias y sigue detectando siete rutas históricas, cinco blobs y 684 candidatos externos para clasificar; estado `PURGA_PENDIENTE`. Se conserva la distinción entre retirar archivos del árbol y purgar el historial. Los resultados del 01/12 que siguen son antecedentes, no el estado actual del árbol.

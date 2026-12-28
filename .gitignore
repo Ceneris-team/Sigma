@@ -123,3 +123,14 @@ __pycache__/
 
 # Resultados locales de pruebas y compilaciones; no forman parte del despliegue.
 /.artifacts/
+
+**/main-data-*.sql
+
+# HT-19 · estado y planes locales
+**/.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+*.tfvars.json
+*.tfbackend
+crash*.log

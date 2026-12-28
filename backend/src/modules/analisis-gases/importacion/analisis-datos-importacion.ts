@@ -232,8 +232,16 @@ export class AnalisisDatosImportacion {
       });
 
       let importadas = 0;
-      for (let i = 0; i < filas.length; i += LOTE_INSERT) {
-        const lote = filas.slice(i, i + LOTE_INSERT).map((f) => ({
+      for (let i = 0; i < filas.length;) {
+        // Dos alias del mismo equipo pueden converger en una lectura. PostgreSQL
+        // admite enriquecerla en sentencias distintas, pero no dos veces en una.
+        const hashes = new Set<string>();
+        let fin = i;
+        while (fin < filas.length && fin - i < LOTE_INSERT && !hashes.has(filas[fin].hash)) {
+          hashes.add(filas[fin].hash);
+          fin++;
+        }
+        const lote = filas.slice(i, fin).map((f) => ({
           programaId,
           importacionId: imp.id,
           gas: f.gas,
@@ -269,6 +277,7 @@ export class AnalisisDatosImportacion {
         // guardó "Peak reading" a las 06:39:24 y otro "Location". El principal
         // se recalcula por prioridad (en orden "C", el mismo que el sort de
         // JS), así que el resultado es igual se suban en el orden que sea.
+        i = fin;
         const nuevoPrincipal = prioridadEventoSql(sql`EXCLUDED.evento`);
         const viejoPrincipal = prioridadEventoSql(sql`gas_lecturas.evento`);
         const escritas = await tx

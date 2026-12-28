@@ -15,7 +15,7 @@ import {
   sqlAgrupacionJornadas,
   type ConsultaAgrupacionJornadas,
 } from './jornadas/agrupacion-jornadas';
-import { fechasCalendarioDeJornadas } from '../../../../frontend/modules/monitoreo/rango-agrupacion';
+import { fechasCalendarioDeJornadas, paginaDeJornadas } from '../../../../frontend/modules/monitoreo/rango-agrupacion';
 
 const conBase = process.env.DATABASE_URL ? describe : describe.skip;
 conBase(
@@ -30,7 +30,10 @@ conBase(
     (${programa}::uuid,'A','CO',timestamp '2026-02-01 05:59:59',false),
     (${programa}::uuid,'A','CO',timestamp '2026-02-01 06:00:00',false),
     ('00000000-0000-4000-8000-000000000002'::uuid,'AJENO','CO',timestamp '2026-01-31 18:00:00',false)
-  ) datos(programa_id,equipo,gas,fecha_local,es_prueba)`;
+  ) datos(programa_id,equipo,gas,fecha_local,es_prueba)
+  UNION ALL
+  SELECT ${programa}::uuid, 'CP410', 'CO', fecha, false
+  FROM generate_series(timestamp '2026-01-01 06:00', timestamp '2026-05-01 06:00', interval '1 day') fecha`;
     beforeAll(async () => {
       cx = postgres(process.env.DATABASE_URL!, { max: 1 });
       const db = drizzle(cx);
@@ -67,6 +70,25 @@ conBase(
     afterAll(async () => {
       if (app) await app.close();
       if (cx) await cx.end();
+    });
+    it.each(['dia', 'turno12', 'turno8'])('CP-410: 121 jornadas en dos páginas (%s)', async (modo) => {
+      const inicios = new Set<string>();
+      for (const indice of [0, 1]) {
+        const { desde, hasta } = paginaDeJornadas('2026-01-01', '2026-05-01T23:59', indice);
+        const respuesta = await request(app.getHttpServer() as Server)
+          .get('/monitoreo/analisis-datos/jornadas/agrupadas')
+          .query({ desde, hasta, equipo: 'CP410', gas: 'CO',
+            agrupacion: modo === 'dia' ? 'dia' : 'turno',
+            horasTurno: modo === 'turno8' ? 8 : 12, inicioTurno: '06:00' })
+          .expect(200);
+        const filas = respuesta.body as Array<{ inicio: string; lecturas: number }>;
+        expect(filas).toHaveLength(indice === 0 ? 93 : 28);
+        for (const fila of filas) {
+          expect(fila.lecturas).toBe(1);
+          inicios.add(fila.inicio.slice(0, 10));
+        }
+      }
+      expect(inicios.size).toBe(121);
     });
     it.each([
       ['dia', 12],

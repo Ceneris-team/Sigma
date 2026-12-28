@@ -17,11 +17,54 @@ function cargar(nombre, mocks = {}) {
   return modulo.exports;
 }
 const { DetectoresDuplicados } = cargar('DetectoresDuplicados');
+const { BarraFiltros } = cargar('BarraFiltros', {
+  './ui': {},
+  './formato': { ORIGEN: { blackline: {} }, fmtEntero: String, gasLabel: String },
+});
 const { IdentificarDetectores } = cargar('IdentificarDetectores', {
   './DetectoresDuplicados': { DetectoresDuplicados },
   './formato': { ORIGEN: { blackline: { nombre: 'Blackline' }, crowcon: { nombre: 'Crowcon' }, hanwei: { nombre: 'Hanwei' } } },
 });
 const a = { id: 'a', numeroSerie: 'SS21-X-AMB', marca: 'Blackline', nombreModelo: 'G7-A', activo: true };
+
+function verificarEtiqueta(html, nombre, cantidad) {
+  const etiquetas = [...html.matchAll(/<label[^>]* for="([^"]+)"[^>]*>([^<]+)<\/label>/g)]
+    .filter(([, , texto]) => texto.trim() === nombre);
+  assert.equal(etiquetas.length, cantidad);
+  const ids = etiquetas.map(([, id]) => id);
+  assert.equal(new Set(ids).size, cantidad);
+  return ids.map(id => {
+    const campos = html.match(/<select\b[^>]*>/g).filter(campo => campo.includes(`id="${id}"`));
+    assert.equal(campos.length, 1);
+    assert.doesNotMatch(campos[0], /aria-label(?:ledby)?=/);
+    return campos[0];
+  });
+}
+
+test('SS-16 CP-440: Equipo y Gas conservan su rótulo al cambiar las opciones', () => {
+  for (const equipo of ['QA-SS16-CROWCON-001', 'BL-002']) {
+    const html = renderToStaticMarkup(createElement(BarraFiltros, {
+      equipo, equipos: [{ equipo }], gas: 'CO', gases: [{ gas: 'CO', lecturas: 360 }],
+    }));
+    verificarEtiqueta(html, 'Equipo', 1);
+    verificarEtiqueta(html, 'Gas', 1);
+  }
+});
+
+test('SS-16 CP-440: cada selector de catálogo describe su propio archivo en un lote', () => {
+  const archivos = ['turno1.csv', 'turno2.csv'];
+  const pendientes = archivos.map((archivo, i) => ({
+    clave: `archivo:${i}`, origen: 'crowcon', numeroSerie: null, archivos: [archivo],
+  }));
+  const html = renderToStaticMarkup(createElement(IdentificarDetectores, {
+    revision: { pendientes, catalogo: [{ ...a, marca: 'Crowcon' }] }, elecciones: {},
+  }));
+  verificarEtiqueta(html, 'Detector del catálogo', 2).forEach((campo, i) => {
+    const [, id] = campo.match(/aria-describedby="([^"]+)"/);
+    const descripcion = html.match(/<p\b[^>]*>[^<]*<\/p>/g).find(p => p.includes(`id="${id}"`));
+    assert.ok(descripcion?.endsWith(`>${archivos[i]}</p>`));
+  });
+});
 const b = { ...a, id: 'b', numeroSerie: 'ss21-x-amb ', nombreModelo: 'G7-B' };
 const props = { detectores: [a, b], puedeEditar: true, deshabilitado: false, onDesactivar() {}, onRevisar() {} };
 function elementos(n) {

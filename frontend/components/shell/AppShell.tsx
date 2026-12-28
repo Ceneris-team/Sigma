@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -9,9 +9,11 @@ import {
   IconChevronLeft,
   IconDevices,
   IconLogout,
+  IconMenu2,
   IconMoon,
   IconSettings,
   IconSun,
+  IconX,
 } from '@tabler/icons-react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { IndicadorOffline } from '@/components/offline/IndicadorOffline';
@@ -62,7 +64,11 @@ function CampanaPendientes() {
   );
 }
 
-function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMenuTenant[] }) {
+function BarraLateral({ espacio, menu, cerrar }: {
+  espacio: EspacioActivo;
+  menu: ItemMenuTenant[];
+  cerrar?: () => void;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const ruta = useRutaEspacio();
@@ -88,7 +94,9 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
   return (
     <aside
       style={{ visibility: espacio.resuelta ? 'visible' : 'hidden' }}
-      className="fixed left-0 top-0 bottom-0 z-40 flex w-[250px] flex-col border-r border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/95 backdrop-blur-xl"
+      className={cerrar
+        ? 'flex h-full min-h-0 w-full flex-col bg-[var(--lg-surface)]'
+        : 'fixed inset-y-0 left-0 z-40 hidden w-[250px] flex-col border-r border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/95 backdrop-blur-xl lg:flex'}
     >
       <div className="flex items-center gap-3 px-5 h-[74px] border-b border-[var(--lg-overlay-border)]">
         <div
@@ -108,9 +116,15 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
             Gestión operativa
           </p>
         </div>
+        {cerrar && (
+          <button type="button" onClick={cerrar} aria-label="Cerrar menú principal"
+            className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-lg hover:bg-[var(--lg-overlay-medium)]">
+            <IconX size={20} />
+          </button>
+        )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Módulos del espacio" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
         <span className="block px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-on-surface-variant)]">
           Módulos
         </span>
@@ -143,7 +157,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
 
             if (!item.subItems) {
               return (
-                <Link key={item.clave} href={ruta(item.href)} className={claseItem(activo)} style={estiloActivo}>
+                <Link key={item.clave} href={ruta(item.href)} onNavigate={cerrar} className={claseItem(activo)} style={estiloActivo}>
                   {marcaActiva}
                   {icono}
                   <span className="flex-1 truncate">{item.label}</span>
@@ -182,6 +196,7 @@ function BarraLateral({ espacio, menu }: { espacio: EspacioActivo; menu: ItemMen
                         <Link
                           key={sub.href}
                           href={ruta(sub.href)}
+                          onNavigate={cerrar}
                           className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
                             esActivo
                               ? 'font-semibold'
@@ -297,6 +312,8 @@ export function AppShell({
   const espacio = useEspacioActivo();
   const { theme, toggleTheme } = useTheme();
   const menu = useMemo(() => construirMenuTenant(espacio), [espacio]);
+  const menuMovil = useRef<HTMLDialogElement>(null);
+  const [menuAbierto, setMenuAbierto] = useState(false);
 
   const clave = moduloDeRuta(pathname);
   const titulo =
@@ -307,6 +324,19 @@ export function AppShell({
   useEffect(() => {
     if (titulo) document.title = `${titulo} | SIGMA`;
   }, [titulo]);
+
+  useEffect(() => { menuMovil.current?.close(); }, [pathname]);
+  useEffect(() => {
+    if (menuAbierto && !menuMovil.current?.open) menuMovil.current?.showModal();
+  }, [menuAbierto]);
+  useEffect(() => {
+    const escritorio = window.matchMedia('(min-width: 64rem)');
+    const cerrarEnEscritorio = () => {
+      if (escritorio.matches) menuMovil.current?.close();
+    };
+    escritorio.addEventListener('change', cerrarEnEscritorio);
+    return () => escritorio.removeEventListener('change', cerrarEnEscritorio);
+  }, []);
 
   const hex = espacio.identidadVisual?.primario;
   const brandRgb = hex && /^#[0-9a-f]{6}$/i.test(hex) ? [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)).join(', ') : espacio.colorRgb;
@@ -323,14 +353,39 @@ export function AppShell({
   return (
     <div className="min-h-screen w-full" style={estilo}>
       <BarraLateral espacio={espacio} menu={menu} />
+      <dialog
+        ref={menuMovil}
+        id="menu-espacio-movil"
+        aria-label="Menú principal"
+        onClose={() => setMenuAbierto(false)}
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[calc(100%_-_2rem)] p-0 text-[var(--lg-on-surface)] backdrop:bg-black/50 lg:hidden"
+      >
+        {menuAbierto && <BarraLateral espacio={espacio} menu={menu} cerrar={() => menuMovil.current?.close()} />}
+      </dialog>
 
-      <div className="flex min-h-screen flex-col ml-[250px]">
+      <div className="flex min-h-screen min-w-0 flex-col lg:ml-[250px]">
         <header
           style={{ visibility: espacio.resuelta ? 'visible' : 'hidden' }}
-          className="sticky top-0 z-30 flex h-[74px] items-center justify-between border-b border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/90 px-8 backdrop-blur-xl"
+          className="sticky top-0 z-30 flex h-[74px] items-center justify-between gap-2 border-b border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/90 px-3 backdrop-blur-xl lg:px-8"
         >
-          <div><h1 className="text-lg font-semibold text-[var(--lg-on-surface)]">{titulo}</h1>{espacio.identidadVisual?.encabezado && <p className="text-xs">{espacio.identidadVisual.encabezado}</p>}</div>
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <button
+              type="button"
+              aria-label="Abrir menú principal"
+              aria-haspopup="dialog"
+              aria-controls="menu-espacio-movil"
+              aria-expanded={menuAbierto}
+              onClick={() => setMenuAbierto(true)}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-[var(--lg-overlay-border)] lg:hidden"
+            >
+              <IconMenu2 size={20} />
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold text-[var(--lg-on-surface)] lg:text-lg">{titulo}</h1>
+              {espacio.identidadVisual?.encabezado && <p className="truncate text-xs">{espacio.identidadVisual.encabezado}</p>}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2 lg:gap-4">
             <IndicadorOffline motor={espacio.resuelta ? espacio.motor : null} />
             {conPendientes && <CampanaPendientes />}
             <button
@@ -344,7 +399,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className={contenidoClassName ?? (espacio.motor === 'excel_plantilla' ? 'flex-1 p-6 md:p-10' : 'flex-1 p-6')}>
+        <main className={`min-w-0 ${contenidoClassName ?? (espacio.motor === 'excel_plantilla' ? 'flex-1 p-3 sm:p-6 md:p-10' : 'flex-1 p-3 sm:p-6')}`}>
           {children}
         </main>
         {espacio.identidadVisual?.pie && <footer className="px-8 py-3 text-white" style={{ background: espacio.identidadVisual.secundario }}>{espacio.identidadVisual.pie}</footer>}

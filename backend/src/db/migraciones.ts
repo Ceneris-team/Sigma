@@ -185,6 +185,8 @@ export const MIGRACIONES: readonly string[] = [
   '0148_ss17_fuente_o2_lenguaje_claro.sql', // SS-17 / DEF-43: cita pública sin códigos de QA
   '0149_ss31_cuotas_seguridad_archivos.sql', // SS-31: metadatos de subidas y cuarentena con RLS
   '0150_ss57_motor_calculos.sql', // HT-33: fórmulas declarativas versionadas
+  '0151_ss307_consulta_gases.sql', // HU-15: consulta de gases sin revisión de fichas
+  '0152_ss21_importar_gases.sql',
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */

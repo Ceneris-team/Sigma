@@ -1,5 +1,20 @@
 # HT-06 — Jornadas por día o turno en rangos largos
 
+## SS-18 · Ronda 2 · DEF-53 y OBS-224
+
+El resumen divide los rangos largos en periodos de hasta 93 fechas de inicio y abre el más reciente. **Fechas anteriores** y **Fechas posteriores** recorren el historial. El selector de día o turno conserva el periodo visible. El detalle horario y el registro de seguridad usan el rango original. Si Desde supera Hasta, la página muestra un único aviso antes de pedir la agrupación.
+
+| Criterio | Evidencia local |
+| --- | --- |
+| CA-01 | Reglas de calendario, inicio incluido y fin excluido descritas abajo. |
+| CA-02 · CP-410 | Del 01/01/2026 al 01/05/2026, una lectura diaria a las 06:00. La consulta HTTP con PostgreSQL devolvió 93 fechas del 29/01 al 01/05 y 28 del 01/01 al 28/01. Se comprobaron 121 fechas distintas en día y turnos de 8 y 12 horas. |
+| CA-03 | La prueba del componente y el cliente HTTP verifica el periodo inicial, la navegación hacia atrás y el cambio de detector. El resumen identifica las fechas visibles y el número de periodo. |
+| CA-04 | Se verificaron el cambio de turno, medianoche, año bisiesto, fechas con hora y límites de 93 y 94 días. |
+
+Pasaron 134 pruebas del frontend y 42 de backend en tres suites con PostgreSQL local. El componente se probó con hooks controlados y el controlador con autenticación simulada. Queda pendiente la reprueba de QA en navegador con sesión real.
+
+Desde frontend se ejecuta `npm test`. Desde backend, con PostgreSQL local configurado, se ejecuta `node -r dotenv/config node_modules/jest/bin/jest.js --runInBand "analisis-datos-ss18-http|analisis-datos-agrupacion-jornadas|exposicion-jornadas"`.
+
 Actualización 02/12/2026: [SS-18 — corrección de DEF-48 / SS-303](ss-18-correccion-ronda1.md) documenta la adaptación de los rangos con fecha y hora al contrato de calendario y las comprobaciones de la ronda 1. La evidencia inicial que sigue es histórica.
 
 Implementación para revisión de QA; la aprobación funcional y la revisión del PR siguen pendientes.

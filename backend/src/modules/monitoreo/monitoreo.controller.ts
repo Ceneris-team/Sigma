@@ -1,3 +1,4 @@
+import { LecturaFicha } from '../upload/lectura-ficha.decorator';
 import { IdentidadService } from '../identidad/identidad.service';
 ﻿import {
   BadRequestException,
@@ -296,7 +297,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/ficha-dinamica-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarFichaDinamicaExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -313,7 +314,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/dosimetria-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarDosimetriaExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -331,7 +332,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/vibracion-plantilla-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarVibracionPlantillaExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -349,7 +350,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/dosimetria-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarDosimetriaPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -364,7 +365,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/vibracion-plantilla-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarVibracionPlantillaPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -379,7 +380,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/polvo-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarPolvoExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -397,7 +398,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/polvo-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarPolvoPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -412,7 +413,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/arsenico-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarArsenicoExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -430,7 +431,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/arsenico-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarArsenicoPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -445,7 +446,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/gases-voc-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarGasesVocExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -463,7 +464,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/gases-voc-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarGasesVocPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -478,7 +479,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/gases-so2-h2s-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarGasesSo2H2sExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -496,7 +497,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/gases-so2-h2s-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarGasesSo2H2sPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -511,7 +512,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/acido-inorganico-volatil-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarAcidoInorganicoVolatilExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -529,7 +530,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/acido-inorganico-volatil-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarAcidoInorganicoVolatilPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -544,7 +545,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/gases-voc-blackline-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarGasesVocBlacklineExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -562,7 +563,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/gases-voc-blackline-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarGasesVocBlacklinePdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -577,7 +578,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/iluminacion-plantilla-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarIluminacionPlantillaExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -595,7 +596,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/iluminacion-plantilla-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarIluminacionPlantillaPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -610,7 +611,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/sonometria-plantilla-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarSonometriaPlantillaExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -628,7 +629,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/sonometria-plantilla-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarSonometriaPlantillaPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -643,7 +644,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/humos-metalicos-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarHumosMetalicosExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -661,7 +662,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/humos-metalicos-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarHumosMetalicosPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -676,7 +677,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/plomo-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarPlomoExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -694,7 +695,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/plomo-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarPlomoPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -709,7 +710,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/neblina-acida-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarNeblinaAcidaExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -733,7 +734,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/metales-pesados-excel')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarMetalesPesadosExcel(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -752,7 +753,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/metales-pesados-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarMetalesPesadosPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -768,7 +769,7 @@ export class MonitoreoController {
   @Get('fichas/:id/export/neblina-acida-pdf')
   @FormatoExport('excel')
   @RequiereAuth()
-  @UseGuards(JwtAuthGuard)
+  @LecturaFicha()
   async exportarNeblinaAcidaPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
@@ -1294,6 +1295,7 @@ export class MonitoreoController {
 
   /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetrÃ­a. */
   @Post('fichas/:id/cadena/regenerar-pdf')
+  @LecturaFicha()
   @HttpCode(HttpStatus.OK)
   regenerarPdfCadenaDosimetria(@Param('id') fichaId: string) {
     return this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
@@ -1301,6 +1303,7 @@ export class MonitoreoController {
 
   /** Descarga la FICHA DE CAMPO (plantilla 2 pÃ¡ginas). Siempre regenera antes de enviar. */
   @Get('fichas/:id/ficha-campo/pdf')
+  @LecturaFicha()
   async descargarFichaCampoPdf(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Request() req: { user?: { email?: string } },

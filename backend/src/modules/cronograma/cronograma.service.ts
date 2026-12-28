@@ -1,3 +1,4 @@
+import { exigirSustentoPropio } from '../upload/propiedad-upload';
 import { filtroPrograma } from '../../common/programa-contexto';
 // src/modules/cronograma/cronograma.service.ts
 import {
@@ -302,12 +303,13 @@ export class CronogramaService {
     const [proyecto] = await db
       .select()
       .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroPrograma(proyectos.programaId)))
       .limit(1);
 
     if (!proyecto) {
       throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
     }
+    await exigirSustentoPropio(dto.sustento_doc_url, proyecto.programaId);
 
     // 2. Verificar que no tenga bloques ya generados (idempotencia)
     const bloquesExistentes = await db
@@ -852,12 +854,13 @@ export class CronogramaService {
     const [proyecto] = await db
       .select()
       .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroPrograma(proyectos.programaId)))
       .limit(1);
 
     if (!proyecto) {
       throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
     }
+    await exigirSustentoPropio(dto.sustento_doc_url, proyecto.programaId);
 
     const bloquesExistentes = await db
       .select({ id: cronogramaBloques.id })
@@ -917,7 +920,7 @@ export class CronogramaService {
         sustentoDocNombre: proyectos.sustentoDocNombre,
       })
       .from(proyectos)
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroPrograma(proyectos.programaId)))
       .limit(1);
 
     if (!proyecto) {

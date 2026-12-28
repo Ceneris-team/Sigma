@@ -58,7 +58,7 @@ Comprobaciones locales del 02/12/2026:
 - `npx.cmd jest --runInBand --runTestsByPath src/config/cargar-secretos.spec.ts`: 9/9 aprobadas, con simulación del gestor.
 - Sintaxis del nuevo script, lectura del YAML del workflow y `git diff --check`: correctos. Los adaptadores PostgreSQL y SMTP están disponibles en las dependencias locales.
 
-El workflow `secretos.yml` incluye las tres suites del verificador y su simulación. No se ejecutó el escaneo Gitleaks ni el CI remoto en esta sesión. Estas comprobaciones locales no son evidencia de acceso real, rotación, revocación o continuidad en staging/producción.
+Las tres suites del verificador se ejecutan en local. El workflow vigente `ci.yml` ejecuta Gitleaks en PR fuera de borrador y por despacho manual.
 
 El archivo [ss-26-reporte-prueba.json](ss-26-reporte-prueba.json) es una **SIMULACIÓN**, generada con `node scripts/simular-evidencia-ss26.mjs`. No tiene conexiones reales ni acredita CP-391, CP-395 a CP-398, CP-402 o el cierre de SS-26. Puede adjuntarse como evidencia del verificador, nunca como comprobante de revocación del proveedor.
 
@@ -68,4 +68,4 @@ El supervisor y el administrador autorizado deben registrar, por ambiente y fami
 
 Si staging no existe, conservar OBS-217 pendiente. El cierre también requiere PR/revisión y CI general en verde (OBS-215 y OBS-218). Las pruebas sintéticas del verificador no acreditan CP-395 a CP-398 ni CP-402.
 
-**Estado:** retiro técnico de EMOs identificado, confirmación operativa pendiente; despliegue y staging pendientes; rotación/revocación reales no ejecutadas ni acreditadas; escaneo conservado sin excepciones nuevas; aprobación de QA pendiente.
+**Ronda 2 de SS-257.** QA cerró SS-304 y SS-305 con las evidencias históricas de HT-16. La verificación del cargador tras el despliegue corresponde a DevSecOps (OBS-216). Sigue pendiente la decisión del PO sobre staging (OBS-217) y sobre las pruebas en CI (OBS-215).

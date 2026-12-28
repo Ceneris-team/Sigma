@@ -34,13 +34,13 @@ describe('HU-03 · identificación antes de importar', () => {
     expect((await detectores.planificar([excel()], []))[0]).toMatchObject({ numeroSerie: blackline.numeroSerie, nuevo: null });
   });
   it('un Blackline desconocido se ofrece una sola vez aunque llegue en tres exports', async () => {
-    const archivos = [excel('NUEVO', 'a.xlsx'), excel('NUEVO', 'b.xlsx'), excel('NUEVO', 'c.xlsx')];
+    const archivos = [excel('NUE-VO', 'a.xlsx'), excel('NUE VO', 'b.xlsx'), excel('NUEVO', 'c.xlsx')];
     expect((await detectores.revisar(archivos)).pendientes).toEqual([
-      { clave: 'blackline:NUEVO', origen: 'blackline', numeroSerie: 'NUEVO', archivos: ['a.xlsx', 'b.xlsx', 'c.xlsx'] }]);
+      { clave: 'blackline:NUE-VO', origen: 'blackline', numeroSerie: 'NUE-VO', archivos: ['a.xlsx', 'b.xlsx', 'c.xlsx'] }]);
     await expect(detectores.planificar(archivos, [])).rejects.toBeInstanceOf(ConflictException);
-    const plan = await detectores.planificar(archivos, [{ clave: 'blackline:NUEVO', registrar: true }]);
+    const plan = await detectores.planificar(archivos, [{ clave: 'blackline:NUE-VO', registrar: true }]);
     expect(plan).toHaveLength(3);
-    expect(plan.every((p) => p.nuevo?.numeroSerie === 'NUEVO')).toBe(true);
+    expect(plan.every((p) => p.nuevo?.numeroSerie === 'NUE-VO')).toBe(true);
   });
   it('conserva separados varios detectores dentro de un export Blackline', async () => {
     const archivo = excel();

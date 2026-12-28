@@ -568,6 +568,7 @@ function CampanaGases({
 }
 
 export function SeguridadJornadas({
+  soloConsulta = false,
   equipo,
   gas,
   gases,
@@ -576,6 +577,7 @@ export function SeguridadJornadas({
   onGas,
   onAlarmas,
 }: {
+  soloConsulta?: boolean;
   equipo: string;
   /** Gas elegido arriba: el que filtra las alarmas que se listan. */
   gas: string;
@@ -1009,6 +1011,7 @@ export function SeguridadJornadas({
                   <>
                     <fieldset
                       disabled={
+                        soloConsulta ||
                         guardando !== null ||
                         guardandoAlarma ||
                         j.registro?.estado === "cerrada"
@@ -1237,7 +1240,7 @@ export function SeguridadJornadas({
                         <Aviso tono="red">{errorGuardar.texto}</Aviso>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-3">
+                      {!soloConsulta && <div className="flex flex-wrap items-center gap-3">
                         <button
                           type="button"
                           onClick={() => guardar(j, "borrador")}
@@ -1277,7 +1280,7 @@ export function SeguridadJornadas({
                             Última edición: {fmtDia(j.registro.actualizadoEn)}
                           </span>
                         )}
-                      </div>
+                      </div>}
                     </fieldset>
                   </>
                 )}

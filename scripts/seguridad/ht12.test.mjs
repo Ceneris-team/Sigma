@@ -13,6 +13,7 @@ import { join, resolve, sep } from "node:path";
 import {
   git,
   esReservado,
+  clasificarRuta,
   cambiosRaw,
   revisarArbol,
   auditarHistorial,
@@ -48,6 +49,32 @@ function repositorio(t) {
   });
   return { repo, escribir };
 }
+test("SS-94: clasifica candidatos fuera de uploads sin aprobar su publicación", () => {
+  assert.equal(clasificarRuta("personal.csv"), "POSIBLES_DATOS_PERSONALES");
+  assert.equal(clasificarRuta("datos.SQL"), "DATOS_REVISAR");
+  assert.equal(clasificarRuta("export.zip"), "CONTENEDOR_REVISAR");
+  assert.equal(clasificarRuta("imagen.png"), "DOCUMENTO_REVISAR");
+  assert.equal(clasificarRuta("src/main.ts"), null);
+});
+
+test("SS-94/95: el padrón y sus copias permanecen detectables tras borrar la ruta", (t) => {
+  const { repo, escribir } = repositorio(t);
+  const ruta = "backend/scripts/main-data-tarma.sql";
+  escribir(".gitignore", readFileSync(resolve(".gitignore")));
+  escribir(ruta, "fixture sintetica");
+  git(repo, ["check-ignore", ruta]);
+  git(repo, ["add", "-f", ruta]);
+  assert.equal(revisarArbol(repo, true).length, 1);
+  git(repo, ["commit", "-m", "simular carga"]);
+  assert.equal(revisarArbol(repo).length, 1);
+  git(repo, ["mv", ruta, "copia.csv"]);
+  git(repo, ["commit", "-m", "renombrar"]);
+  const informe = auditarHistorial(repo);
+  assert.equal(informe.resumen.RESTRINGIDO, 2);
+  assert.equal(informe.blobs.length, 1);
+  assert.equal(informe.estado, "PURGA_PENDIENTE");
+});
+
 test("HT-12: detecta uploads anidados y sus variantes de mayúsculas", () => {
   for (const ruta of [
     "uploads/a.pdf",

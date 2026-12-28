@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { getErrorMessage } from "@/lib/api";
+import { paginaDeJornadas } from "@/modules/monitoreo/rango-agrupacion";
 import {
   obtenerJornadasAgrupadas,
   type GrupoJornada,
@@ -11,8 +12,8 @@ import { inputCls, labelCls } from "./ui";
 
 /** HT-06: resumen por ventanas completas; el rango elige la fecha de inicio. */
 export function JornadasAgrupadas({
-  desde,
-  hasta,
+  desde: inicioRango,
+  hasta: finRango,
   equipo,
   gas,
 }: {
@@ -30,6 +31,10 @@ export function JornadasAgrupadas({
     filas: GrupoJornada[];
     error?: string;
   } | null>(null);
+  const filtro = JSON.stringify([codigo, inicioRango, finRango, equipo, gas]);
+  const [seleccion, setSeleccion] = useState({ filtro, indice: 0 });
+  const indice = seleccion.filtro === filtro ? seleccion.indice : 0;
+  const { desde, hasta, paginas } = paginaDeJornadas(inicioRango, finRango, indice);
   const clave = JSON.stringify([
     codigo,
     desde,
@@ -76,9 +81,9 @@ export function JornadasAgrupadas({
     >
       <h2 className="text-base font-semibold">Registros por jornada</h2>
       <p className="mt-1 text-sm text-[var(--lg-on-surface-variant)]">
-        El rango selecciona fechas de inicio de jornada (hasta 93 días). Cada
-        lectura pertenece a una sola jornada del detector. En este resumen se usa
-        la fecha del rango; la hora del filtro no recorta la jornada ni su turno nocturno.
+        El rango selecciona las fechas de inicio de jornada. Cada lectura
+        pertenece a una sola jornada del detector. La hora del filtro no recorta
+        la jornada ni su turno nocturno.
       </p>
       <div className="my-3 flex flex-wrap gap-3">
         <label className={labelCls}>
@@ -130,6 +135,23 @@ export function JornadasAgrupadas({
         el registro de seguridad que aparecen debajo mantienen su cálculo
         diario.
       </p>
+      {paginas > 1 && (
+        <nav aria-label="Periodos de jornadas" className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+          <button type="button" className="rounded-lg border px-3 py-2 disabled:opacity-50"
+            disabled={indice >= paginas - 1}
+            onClick={() => setSeleccion({ filtro, indice: indice + 1 })}>
+            Fechas anteriores
+          </button>
+          <span aria-live="polite">
+            {desde} al {hasta} · Periodo {paginas - indice} de {paginas} · Hasta 93 días por periodo
+          </span>
+          <button type="button" className="rounded-lg border px-3 py-2 disabled:opacity-50"
+            disabled={indice === 0}
+            onClick={() => setSeleccion({ filtro, indice: indice - 1 })}>
+            Fechas posteriores
+          </button>
+        </nav>
+      )}
       {!desde || !hasta ? (
         <p>Selecciona el rango de fechas.</p>
       ) : !actual ? (

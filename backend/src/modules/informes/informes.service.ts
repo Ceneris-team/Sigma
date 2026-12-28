@@ -1,3 +1,5 @@
+import { imagenDeFicha } from '../upload/propiedad-upload';
+import { uploadPath } from '../../common/upload-path';
 import { IdentidadService } from '../identidad/identidad.service';
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -146,7 +148,7 @@ export class InformesService {
   private async firmasParaInforme(proyectoId: string, agenteId: string) {
     const rows = await this.monitoreoService.listarFirmasInforme(proyectoId, agenteId);
     return rows
-      .filter((r) => r.firmaImagenUrl)
+      .filter((r) => imagenDeFicha(r.firmaImagenUrl, r.fichaId, 'firma'))
       .map((r) => {
         const datos = (r.datosAgente ?? {}) as Record<string, unknown>;
         return {
@@ -1039,7 +1041,7 @@ export class InformesService {
     }
 
     try {
-      const buffer = await fs.readFile(filePath);
+      const buffer = await fs.readFile(uploadPath(`/uploads/informes/${fileName}`));
       return { buffer, fileName, contentType: 'application/pdf' };
     } catch {
       throw new NotFoundException('Archivo PDF no encontrado en el servidor');

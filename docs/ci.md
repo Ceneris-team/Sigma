@@ -2,7 +2,10 @@
 
 El CI responde una pregunta por cada PR: **¿SIGMA se puede instalar, arrancar y usar?**
 Es un solo workflow (`.github/workflows/ci.yml`) con un solo job, `CI aprobado`, para
-gastar pocos minutos de Actions. Las pruebas de lógica las corre QA en local.
+concentrar el resultado de las dos aplicaciones. El límite del job es **600 segundos**
+(`timeout-minutes: 10`). En cada PR se debe registrar el enlace a Actions y
+la duración desde el inicio hasta la finalización del job, sin la cola.
+Un timeout es un fallo. Configurar el límite no demuestra que se cumpla.
 
 ## Qué comprueba
 
@@ -12,6 +15,11 @@ gastar pocos minutos de Actions. Las pruebas de lógica las corre QA en local.
 | Sin archivos privados subidos | Contenido de `uploads/` versionado | Siempre |
 | Dependencias sin vulnerabilidades críticas (Trivy) | Paquetes con fallos CRITICAL | Si cambia un `package-lock.json` o `.trivyignore` |
 | Instalar backend y frontend (`npm ci`) | Dependencias faltantes o lockfile desincronizado | Si cambia código |
+| Contratos de CI y pruebas HT-12 | Regresiones en el pipeline y el control de archivos | Siempre |
+| ESLint sin modificar archivos | Errores JS y TS en backend y frontend respecto del primer padre de la fusión | Si cambia código |
+| `npm run typecheck` en ambos proyectos | Errores TypeScript | Si cambia código |
+| `npm test` en frontend | Fallos en las pruebas de la web | Si cambia código |
+| `npm run test:ci` en backend | Fallos de Jest con PostgreSQL temporal migrado | Si cambia código |
 | Compilar backend y frontend | Errores de tipos e imports | Si cambia código |
 | Migrar una base vacía | Migraciones rotas o con número repetido | Si cambia código |
 | Arrancar SIGMA e iniciar sesión (`scripts/ci/smoke.mjs`) | La app no levanta, no llega a la base o no deja entrar | Si cambia código |
@@ -24,9 +32,8 @@ gastar pocos minutos de Actions. Las pruebas de lógica las corre QA en local.
 
 ## Qué no comprueba
 
-Jest, lint, aislamiento entre organizaciones, PDF, antivirus, E2E, contenedores y
-Semgrep **no corren en el CI**. Los ejecuta QA en local, por ticket y en la regresión de
-cierre de sprint. Un error de lógica puede entrar a `develop` y detectarse en esa ronda.
+Las suites dedicadas de aislamiento, PDF, antivirus, E2E, contenedores y
+Semgrep se ejecutan por separado. QA conserva la regresión por ticket.
 
 | Qué | Comando |
 |---|---|
@@ -57,8 +64,8 @@ controlador de Nest, donde llega por parámetros con `@Query`, `@Body`,
 con texto o un SQL crudo con datos de la petición pasaban sin bloquear.
 `.semgrep/nestjs.yml` sigue ese dato hasta esos usos (comandos, `eval`, HTML y
 SQL crudo con `sql.raw` o `unsafe`). Sus casos de prueba están en
-`.semgrep/nestjs.ts` (líneas marcadas `ruleid` y `ok`) y el job los corre antes
-del escaneo con `semgrep --test`; ese archivo se excluye del escaneo. Para una
+`.semgrep/nestjs.ts` (líneas marcadas `ruleid` y `ok`). Se ejecutan localmente
+con `semgrep --test`. Para una
 regla nueva, se agrega al `.yml` con al menos un caso `ruleid` y uno `ok`.
 
 Para aceptar una vulnerabilidad sin arreglo disponible, se añade su CVE o GHSA

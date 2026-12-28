@@ -1,8 +1,29 @@
 # SS-26 · HT-10-T03 — Rotación de credenciales y escaneo
 
-Actualización 02/12/2026: [seguimiento de la ronda 1 y verificación de acceso/rechazo](ss-26-evidencia-operativa.md). La evidencia operativa sigue pendiente; no se declara rotación real por aprobar pruebas sintéticas.
+## Ronda 2 · SS-257 · Corrección de DEF-54
 
-## Estado de esta entrega
+| Criterio | Evidencia y alcance |
+| --- | --- |
+| CA-01 · Inventario | [Inventario de seguridad](../../docs/seguridad/inventario-secretos.md) de JWT, PostgreSQL, SMTP y la integración retirada de EMOs. QA cerró SS-304. |
+| CA-02 · Gestor | QA aceptó la evidencia histórica de producción. DevSecOps debe comprobar el cargador después del despliegue. El PO debe resolver la ausencia de staging. |
+| CA-03 · Rotación | QA cerró SS-305 con la evidencia de HT-16. Esta revisión usó datos sintéticos. |
+| CA-04 · Escaneo | Gitleaks 8.21.2 detectó cuatro URL de prueba antes del cambio. Con las tres huellas históricas revisadas, el rango de release (139 commits) y el historial de HEAD (969 commits) terminaron con cero hallazgos. El control detectó y redactó la muestra sintética y aceptó la limpia. |
+
+Verificación en `fix/ht-10` sobre `c125b03e`. Se revisaron también las líneas añadidas y el archivo de pruebas actualizado. Pasaron las 30 pruebas de los verificadores y las 15 de Jest de carga y validación del entorno. Quedan pendientes PR revisado, CI y reprueba de QA.
+
+Para reproducir desde la raíz en Windows, se usa `--no-textconv` porque el conversor local de Git para documentos requiere `docx2txt.exe`. Estas ejecuciones leen los parches de Git sin ese conversor.
+
+```powershell
+gitleaks git --config .gitleaks.toml --redact --exit-code 1 --log-opts="--no-textconv origin/main..origin/develop" .
+gitleaks git --config .gitleaks.toml --redact --exit-code 1 --log-opts="--no-textconv HEAD" .
+node scripts/verificar-escaneo-secretos.mjs
+```
+
+## Antecedentes de la ronda 1
+
+[Seguimiento y verificación de acceso y rechazo](ss-26-evidencia-operativa.md).
+
+### Estado al 01/12/2026
 
 Desarrollo local del 01/12/2026. No se han leído ni modificado secretos reales de AWS, cambiado contraseñas de proveedores, reiniciado staging/producción ni ejecutado Actions desde esta sesión. La tarea **no está cerrada operativamente** hasta adjuntar la evidencia de rotación, revocación y continuidad en los entornos correspondientes. Los registros históricos de HT-16 se conservan como antecedentes; no certifican el estado actual.
 
@@ -58,7 +79,7 @@ Códigos de salida: **0**, captura correcta o cambios de las credenciales config
 
 ## Escaneo activo
 
-`.github/workflows/secretos.yml` mantiene el escaneo completo del historial en push, PR y ejecución manual. Añade revisión semanal y un control positivo/negativo con la configuración real de Gitleaks: debe detectar una credencial PostgreSQL sintética, redactarla en el informe y aceptar después un archivo limpio. Las muestras y reportes temporales se eliminan al terminar; no se usan credenciales operativas.
+El paso **Sin claves ni contraseñas** de `.github/workflows/ci.yml` usa Gitleaks 8.21.2. En PR fuera de borrador revisa los commits entre la base y la punta del PR. La ejecución manual revisa el historial de la referencia seleccionada. Los eventos configurados son `pull_request` y `workflow_dispatch`. Un hallazgo bloquea el job con código 1.
 
 El control se ejecuta desde la raíz con Gitleaks instalado:
 
@@ -66,13 +87,13 @@ El control se ejecuta desde la raíz con Gitleaks instalado:
 node scripts/verificar-escaneo-secretos.mjs
 ```
 
-Se conserva el código de salida que bloquea el workflow ante hallazgos. No se añadieron excepciones al inventario, a `.gitleaksignore` ni a `.gitleaks.toml`. Los hallazgos reales requieren revocación en su proveedor; aprobar el escaneo no prueba que una credencial histórica esté revocada. La ejecución semanal de GitHub usa el workflow de la rama predeterminada; push y PR cubren las ramas donde se publique este cambio, incluido develop.
+El control local comprueba detección, redacción y aceptación de una muestra limpia. El inventario de seguridad documenta las tres huellas históricas de DEF-54. Las pruebas construyen las URL de PostgreSQL en memoria con una contraseña aleatoria por muestra.
 
 ## Verificación de desarrollo y evidencia pendiente
 
 ```powershell
 cd backend
-node --test scripts/verificar-rotacion-secretos.test.mjs
+node --test scripts/verificar-rotacion-secretos.test.mjs scripts/verificar-accesos-rotacion.test.mjs scripts/simular-evidencia-ss26.test.mjs
 npx.cmd jest --runInBand --reporters=default --runTestsByPath src/config/cargar-secretos.spec.ts src/config/validar-entorno.spec.ts
 npm.cmd run typecheck
 ```

@@ -12,6 +12,7 @@ import {
   Post,
   Query,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import { RequiereModulo } from '../../common/guards/modulo-activo.guard';
 import type { Request } from 'express';
@@ -27,9 +28,8 @@ import { RegistrarDiasInduccionDto } from './dto/registrar-dias-induccion.dto';
 import { RegistrarDiasGabineteDto } from './dto/registrar-dias-gabinete.dto';
 import { RegistrarDiasDescansoDto } from './dto/registrar-dias-descanso.dto';
 
-// TODO: descomentar cuando auth esté listo
-// import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-// import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
 
 @RequiereModulo('cronograma')
 @Controller('cronograma')
@@ -48,7 +48,8 @@ export class CronogramaController {
   // ─── HU-47: Activar cronograma ─────────────────────────────────────────────
 
   @Post('proyectos/:proyectoId/activar')
-  // @RequierePermiso('cronograma', 'registrar_dias')
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('cronograma', 'registrar_dias')
   @HttpCode(HttpStatus.CREATED)
   activarCronograma(
     @Param('proyectoId', ParseUUIDPipe) proyectoId: string,
@@ -97,12 +98,16 @@ export class CronogramaController {
   // ─── Sustento documental ───────────────────────────────────────────────────
 
   @Get('proyectos/:proyectoId/sustentos')
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('cronograma', 'registrar_dias')
   @HttpCode(HttpStatus.OK)
   listarSustentos(@Param('proyectoId', ParseUUIDPipe) proyectoId: string) {
     return this.cronogramaService.listarSustentos(proyectoId);
   }
 
   @Post('proyectos/:proyectoId/sustento')
+  @UseGuards(JwtAuthGuard, PermisosGuard)
+  @RequierePermiso('cronograma', 'registrar_dias')
   @HttpCode(HttpStatus.OK)
   actualizarSustento(
     @Param('proyectoId', ParseUUIDPipe) proyectoId: string,

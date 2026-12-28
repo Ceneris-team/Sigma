@@ -4,11 +4,11 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../../db/schema';
 import { equipos, tiposEquipo } from '../../../db/schema/equipos';
-import { gasDetectores } from '../../../db/schema/monitoreo';
+import { gasDetectores, gasLecturas } from '../../../db/schema/monitoreo';
 import { auditoriaAcciones } from '../../../db/schema/auth';
 import {
   filtroPrograma,
@@ -55,6 +55,13 @@ export interface AsignacionDetector {
 
 const normalizar = (s: string) => s.trim().toLocaleLowerCase('en');
 
+export function claveDeSerie(serie: string): string {
+  const normalizada = normalizar(serie);
+  return normalizada.replace(/[\s-]+/g, '') || normalizada;
+}
+const claveDeSerieSql = (columna: typeof equipos.numeroSerie) =>
+  sql`coalesce(nullif(regexp_replace(lower(btrim(${columna})), '[[:space:]-]+', '', 'g'), ''), lower(btrim(${columna})))`;
+
 /** Un equipo del inventario sin marca, o con la del fabricante del archivo. */
 export function marcaCompatible(
   marca: string | null,
@@ -94,7 +101,7 @@ export class DetectoresImportacion {
         .where(
           and(
             eq(equipos.programaId, programaId),
-            sql`lower(btrim(${equipos.numeroSerie})) = ${normalizar(inicial.numeroSerie)}`,
+            sql`${claveDeSerieSql(equipos.numeroSerie)} = ${claveDeSerie(inicial.numeroSerie)}`,
           ),
         )
         .orderBy(equipos.id)
@@ -177,9 +184,9 @@ export class DetectoresImportacion {
     // inventario legado. Conservarlas para detectar ambigüedad, no elegir la primera.
     const catalogo: DetectorCatalogo[] = [...inventario];
     for (const detector of detectores) {
-      const clave = normalizar(detector.numeroSerie);
+      const clave = claveDeSerie(detector.numeroSerie);
       const indices = catalogo.flatMap((e, i) =>
-        normalizar(e.numeroSerie) === clave ? [i] : [],
+        claveDeSerie(e.numeroSerie) === clave ? [i] : [],
       );
       if (!indices.length) catalogo.push({ ...detector, activo: true });
       else
@@ -218,16 +225,19 @@ export class DetectoresImportacion {
         const clave = serieEnArchivo
           ? `${origen}:${numeroSerie}`
           : `archivo:${indice}`;
-        const solicitud = solicitudes.get(clave) ?? {
+        const grupo = numeroSerie === null ? clave : `${origen}:${claveDeSerie(numeroSerie)}`;
+        const solicitud = solicitudes.get(grupo) ?? {
           clave,
           origen,
           numeroSerie,
           archivos: [],
           indices: [],
         };
-        solicitud.archivos.push(a.nombreArchivo);
-        solicitud.indices.push(indice);
-        solicitudes.set(clave, solicitud);
+        if (!solicitud.indices.includes(indice)) {
+          solicitud.archivos.push(a.nombreArchivo);
+          solicitud.indices.push(indice);
+        }
+        solicitudes.set(grupo, solicitud);
       }
     });
     return [...solicitudes.values()];
@@ -243,7 +253,7 @@ export class DetectoresImportacion {
             s.numeroSerie === null ||
             catalogo.filter(
               (e) =>
-                normalizar(e.numeroSerie) === normalizar(s.numeroSerie!) &&
+                claveDeSerie(e.numeroSerie) === claveDeSerie(s.numeroSerie!) &&
                 e.activo &&
                 marcaCompatible(e.marca, s.origen),
             ).length !== 1,
@@ -256,7 +266,7 @@ export class DetectoresImportacion {
           ...(numeroSerie !== null &&
           catalogo.filter(
             (e) =>
-              normalizar(e.numeroSerie) === normalizar(numeroSerie) &&
+              claveDeSerie(e.numeroSerie) === claveDeSerie(numeroSerie) &&
               e.activo &&
               marcaCompatible(e.marca, origen),
           ).length > 1
@@ -315,7 +325,7 @@ export class DetectoresImportacion {
           (eleccion?.numeroSerie ? serieDetector(eleccion.numeroSerie) : null);
         if (numeroSerie) {
           const iguales = catalogo.filter(
-            (e) => normalizar(e.numeroSerie) === normalizar(numeroSerie!),
+            (e) => claveDeSerie(e.numeroSerie) === claveDeSerie(numeroSerie!),
           );
           existente =
             iguales.find(
@@ -332,7 +342,7 @@ export class DetectoresImportacion {
       if (
         catalogo.filter(
           (e) =>
-            normalizar(e.numeroSerie) === normalizar(numeroSerie!) &&
+            claveDeSerie(e.numeroSerie) === claveDeSerie(numeroSerie!) &&
             e.activo &&
             marcaCompatible(e.marca, s.origen),
         ).length > 1
@@ -354,18 +364,36 @@ export class DetectoresImportacion {
           code: 'DETECTOR_NO_REGISTRADO',
           message: `El detector ${numeroSerie} no existe en el catálogo. Confirma su registro para importar.`,
         });
-      if (existente) numeroSerie = serieDetector(existente.numeroSerie);
-      else {
-        const claveSerie = normalizar(numeroSerie);
+      if (existente) {
+        const vigente = serieDetector(existente.numeroSerie);
+        const variantes = catalogo
+          .filter((e) => !e.activo && marcaCompatible(e.marca, s.origen)
+            && claveDeSerie(e.numeroSerie) === claveDeSerie(vigente))
+          .map((e) => serieDetector(e.numeroSerie))
+          .filter((serie) => serie !== vigente);
+        numeroSerie = vigente;
+        if (variantes.length) {
+          const historial = await this.db.selectDistinct({ equipo: gasLecturas.equipo })
+            .from(gasLecturas)
+            .where(and(
+              filtroPrograma(gasLecturas.programaId),
+              eq(gasLecturas.origen, s.origen),
+              inArray(gasLecturas.equipo, [vigente, ...variantes]),
+            ));
+          // Conservar el único historial del detector mantiene deduplicados los exports.
+          if (historial.length === 1) numeroSerie = historial[0].equipo;
+        }
+      } else {
+        const claveSerie = claveDeSerie(numeroSerie);
         numeroSerie = seriesNuevas.get(claveSerie) ?? numeroSerie;
         seriesNuevas.set(claveSerie, numeroSerie);
       }
-      const anteriorOrigen = marcasNuevas.get(normalizar(numeroSerie));
+      const anteriorOrigen = marcasNuevas.get(claveDeSerie(numeroSerie));
       if (anteriorOrigen && anteriorOrigen !== s.origen)
         throw new BadRequestException(
           `La serie ${numeroSerie} no puede pertenecer a dos marcas.`,
         );
-      marcasNuevas.set(normalizar(numeroSerie), s.origen);
+      marcasNuevas.set(claveDeSerie(numeroSerie), s.origen);
       for (const indice of s.indices)
         plan.push({
           indice,
@@ -384,7 +412,7 @@ export class DetectoresImportacion {
     usuarioId: string | null,
   ) {
     const unicos = [
-      ...new Map(nuevos.map((n) => [normalizar(n.numeroSerie), n])).values(),
+      ...new Map(nuevos.map((n) => [claveDeSerie(n.numeroSerie), n])).values(),
     ].sort((a, b) => a.numeroSerie.localeCompare(b.numeroSerie));
     if (!unicos.length) return;
     const programaId = programaIdParaNuevo();
@@ -395,7 +423,7 @@ export class DetectoresImportacion {
     const catalogo = await this.catalogo(db);
     for (const n of unicos) {
       const registrado = catalogo.find(
-        (d) => normalizar(d.numeroSerie) === normalizar(n.numeroSerie),
+        (d) => claveDeSerie(d.numeroSerie) === claveDeSerie(n.numeroSerie),
       );
       if (registrado) {
         if (!registrado.activo || !marcaCompatible(registrado.marca, n.origen))
@@ -414,7 +442,7 @@ export class DetectoresImportacion {
         .where(
           and(
             filtroPrograma(equipos.programaId),
-            sql`lower(trim(${equipos.numeroSerie})) = ${normalizar(n.numeroSerie)}`,
+            sql`${claveDeSerieSql(equipos.numeroSerie)} = ${claveDeSerie(n.numeroSerie)}`,
           ),
         );
       if (existente) {

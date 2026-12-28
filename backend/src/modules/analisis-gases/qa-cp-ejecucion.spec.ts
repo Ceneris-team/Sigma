@@ -397,9 +397,9 @@ describe('CP-036 · sin sesión ningún endpoint del módulo queda abierto', () 
     console.log('    endpoints:', rutas.join(', '));
     expect(rutas.length).toBe(31);
     expect(rutas).toContain('desactivarDetectorDuplicado');
-    // HU-08: el veredicto por jornada hereda el permiso de lectura de la clase.
+    // El veredicto admite el permiso de consulta de gases.
     expect(rutas).toContain('jornadas');
-    expect(permisoDe(proto.jornadas)).toBeUndefined();
+    expect(permisoDe(proto.jornadas)).toMatchObject({ modulo: 'campo', accion: 'gases_consultar' });
     // HU-12: la pantalla de Configuración solo se alimenta con gases_configurar.
     for (const r of ['historialConfiguracion', 'derivaCero'])
       expect(permisoDe(proto[r])).toEqual({

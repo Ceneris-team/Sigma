@@ -23,7 +23,7 @@ configura cada job está en [`docs/ci.md`](../ci.md#seguridad-ht-31).
 | Dependencias desactualizadas y vulnerables | `npm outdated` + Trivy | Lunes 08:30 (Lima), workflow `Reporte semanal de dependencias` | No bloquea (informativo) | Issue *Reporte semanal de dependencias*, resumen de la ejecución y artifact `reporte-dependencias` |
 | Alertas de dependencias | Dependabot alerts | Continuo | No bloquea | GitHub → Security → Dependabot |
 | Actualizaciones | Dependabot version updates (`.github/dependabot.yml`) | Lunes 08:00 (Lima) | No bloquea; abre PR a `develop` que pasan por el CI | PR de Dependabot |
-| Secretos en el código | gitleaks (`secretos.yml`, HT-16) | Cada PR | Un secreto detectado | Log del job |
+| Secretos en el código | Gitleaks (`ci.yml`, paso Sin claves ni contraseñas) | Commits del PR fuera de borrador e historial por ejecución manual | Un secreto detectado | Log del job |
 
 Se usa Semgrep en lugar de CodeQL porque, en un repositorio privado, CodeQL requiere GitHub Code Security
 (de pago). El workflow «CodeQL» que aparece en Actions es GitHub Code Quality y está inactivo desde julio

@@ -1,9 +1,6 @@
 name: CI
 
-# Un solo job por PR: comprueba que SIGMA instala, compila, migra, arranca y
-# deja iniciar sesión. Las pruebas (Jest, lint, aislamiento, PDF, Semgrep) las
-# corre QA en local; ver docs/ci.md. No corre en push: a develop y a main solo
-# se llega por PR. Antes de un release se lanza a mano sobre develop.
+# Un único check obligatorio en ambas ramas. Ver docs/ci.md.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -24,7 +21,7 @@ jobs:
     name: CI aprobado
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:18
@@ -57,6 +54,29 @@ jobs:
       - name: ¿Qué cambia el PR?
         id: alcance
         run: node scripts/ci/alcance.mjs
+      - name: Detectar cambios de infraestructura
+        id: infra
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- infra .github/workflows/ci.yml; then
+            echo "validar=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.infra.outputs.validar == 'true'
+        with:
+          terraform_version: 1.11.4
+          terraform_wrapper: false
+      - name: HT-19 · validar sin credenciales ni despliegue
+        if: steps.infra.outputs.validar == 'true'
+        run: |
+          export TF_PLUGIN_CACHE_DIR="$RUNNER_TEMP/terraform-plugins"
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          node --test infra/ht19.test.mjs
+          terraform fmt -check -recursive infra
+          for dir in bootstrap dev staging prod modules/ambiente; do
+            terraform -chdir="infra/$dir" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="infra/$dir" validate
+          done
+          terraform -chdir=infra/modules/ambiente test
 
       # Siempre, también en PR de solo documentos. Binario oficial con versión
       # fija y checksum verificado.
@@ -79,6 +99,8 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --exit-code 1 "$@" .
       - name: Sin archivos privados subidos
         run: node scripts/seguridad/ht12.mjs --arbol
+      - name: Pruebas del inventario y pre-commit HT-12
+        run: node --test scripts/seguridad/ht12.test.mjs
 
       # Solo si cambia un package-lock.json. Excepciones: .trivyignore.
       - name: Dependencias sin vulnerabilidades críticas
@@ -104,6 +126,23 @@ jobs:
         working-directory: frontend
         run: npm ci
       # Los dos builds revisan también los tipos.
+      - name: Contratos del pipeline
+        run: node --test scripts/ci/*.test.mjs
+      - name: Lint de los archivos del PR
+        if: steps.alcance.outputs.codigo == 'true'
+        run: node scripts/ci/lint-pr.mjs
+      - name: Tipos backend
+        if: steps.alcance.outputs.codigo == 'true'
+        working-directory: backend
+        run: npm run typecheck
+      - name: Tipos frontend
+        if: steps.alcance.outputs.codigo == 'true'
+        working-directory: frontend
+        run: npm run typecheck
+      - name: Pruebas frontend
+        if: steps.alcance.outputs.codigo == 'true'
+        working-directory: frontend
+        run: npm test
       - name: Compilar backend
         if: steps.alcance.outputs.codigo == 'true'
         working-directory: backend
@@ -121,3 +160,7 @@ jobs:
       - name: Arrancar SIGMA e iniciar sesión
         if: steps.alcance.outputs.codigo == 'true'
         run: node scripts/ci/smoke.mjs
+      - name: Pruebas backend sobre PostgreSQL temporal
+        if: steps.alcance.outputs.codigo == 'true'
+        working-directory: backend
+        run: npm run test:ci

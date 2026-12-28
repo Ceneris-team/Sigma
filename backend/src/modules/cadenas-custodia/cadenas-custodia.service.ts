@@ -1,3 +1,5 @@
+import { programaActual } from '../../common/programa-contexto';
+import { firmaPredefinidaPropia, imagenDeFicha } from '../upload/propiedad-upload';
 import { IdentidadService } from '../identidad/identidad.service';
 import {
   nombreAgenteDeFicha,
@@ -10,8 +12,6 @@ import { EntregablePdfService, datosCadena } from '../plantillas-entregables/ent
 import { eq, and, asc, desc, sql, inArray, isNull } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as fs from 'fs/promises';
-import { existsSync } from 'fs';
-import { join } from 'path';
 import { parsearArchivoEquipo } from '../monitoreo/equipo-data.parser';
 import { generarGraficaExposicionSvg } from '../monitoreo/grafica-exposicion.util';
 import * as path from 'path';
@@ -29,7 +29,7 @@ import { equipos } from '../../db/schema/equipos';
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { proyectoDelPrograma } from '../../common/programa-contexto';
-import { uploadPath } from '../../common/upload-path';
+import { optionalUploadPath, uploadPath } from '../../common/upload-path';
 import { comoPlataforma } from '../../db/contexto-rls';
 import { crearEnlaceVerificacion, incluirVerificacion, sha256 } from './integridad-pdf';
 import {
@@ -940,7 +940,7 @@ export class CadenasCustodiaService {
         datos['informacionAdicional'] ?? datos['actividadesMedicion'] ?? ficha.notasCampo ?? '—',
       ),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
           rol: f.rolFirmante,
           etiqueta:
@@ -950,7 +950,7 @@ export class CadenasCustodiaService {
                 ? 'Monitorista'
                 : 'Jefe SSOMAC / Representante SM',
           nombre: f.nombreFirmante,
-          firmaImagenUrl: f.firmaImagenUrl,
+          firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
         })),
         nombreMonitorista,
       ),
@@ -1002,9 +1002,8 @@ export class CadenasCustodiaService {
       return tokensPredefinido.every((t) => tokensReal.has(t));
     });
     if (!match) return null;
-    const filePath = join(process.cwd(), 'uploads', 'firmas_monitoristas', match.archivo);
-    if (!existsSync(filePath)) return null;
-    return `/uploads/firmas_monitoristas/${match.archivo}`;
+    const url = `/uploads/firmas_monitoristas/${match.archivo}`;
+    return optionalUploadPath(url) ? url : null;
   }
 
   /** Nombre del monitorista que llenó la ficha, resuelto desde el usuario que la
@@ -1057,15 +1056,17 @@ export class CadenasCustodiaService {
    *  Cubre tanto el caso en que ya existe una fila de firma sin imagen, como el caso
    *  en que aún no existe ninguna fila (el monitorista solo fue seleccionado en el
    *  desplegable pero nunca se guardó la firma desde el panel de captura). */
-  private _aplicarFirmaPredefinidaMonitorista<
+  private async _aplicarFirmaPredefinidaMonitorista<
     T extends { rol: string; nombre: string | null; firmaImagenUrl: string | null },
-  >(firmas: T[], monitoristaNombre: string | null): T[] {
+  >(firmas: T[], monitoristaNombre: string | null): Promise<T[]> {
     const idx = firmas.findIndex((f) => f.rol === 'monitorista');
     // El nombre real del monitorista que firmó (capturado en ficha_firmas) tiene prioridad
     // sobre el campo de ficha, que a veces guarda el usuario del sistema (p. ej. "Monitorista Uno").
     const nombreParaResolver = idx !== -1 ? firmas[idx].nombre ?? monitoristaNombre : monitoristaNombre;
     const urlPredefinida = this._resolverFirmaPredefinidaMonitorista(nombreParaResolver);
-    if (!urlPredefinida) return firmas;
+    const programa = programaActual();
+    if (!urlPredefinida || !programa || firmas[idx]?.firmaImagenUrl ||
+        !(await firmaPredefinidaPropia(urlPredefinida, programa.id))) return firmas;
 
     if (idx === -1) {
       const sintetica = {
@@ -1076,7 +1077,6 @@ export class CadenasCustodiaService {
       } as unknown as T;
       return [...firmas, sintetica];
     }
-    if (firmas[idx].firmaImagenUrl) return firmas;
 
     const copia = [...firmas];
     copia[idx] = { ...copia[idx], firmaImagenUrl: urlPredefinida };
@@ -1136,8 +1136,11 @@ export class CadenasCustodiaService {
 
     if (!archivo) return null;
 
-    const rutaAbs = join(process.cwd(), archivo.archivoUrl.replace(/^\//, ''));
-    if (!existsSync(rutaAbs)) return archivo.graficaUrl ?? null;
+    const rutaAbs = archivo.archivoUrl.startsWith('/uploads/monitoreo-data/')
+      ? optionalUploadPath(archivo.archivoUrl) : '';
+    const previa = archivo.graficaUrl === `/uploads/monitoreo-graficas/${archivo.id}.svg`
+      ? archivo.graficaUrl : null;
+    if (!rutaAbs) return previa;
 
     try {
       const [ficha] = await this.db
@@ -1168,7 +1171,7 @@ export class CadenasCustodiaService {
 
       return graficaUrl;
     } catch {
-      return archivo.graficaUrl ?? null;
+      return previa;
     }
   }
 
@@ -1724,7 +1727,7 @@ export class CadenasCustodiaService {
         datos['medidasControl'] ?? datos['observaciones'] ?? ficha.notasCampo ?? '—',
       ),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -1734,7 +1737,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Responsable SOMA',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -1934,7 +1937,7 @@ export class CadenasCustodiaService {
       detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -1944,7 +1947,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Responsable SOMA',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -2197,7 +2200,7 @@ export class CadenasCustodiaService {
       medicionesLabor: this._parseZonaMediciones(datos['medicionesLabor']),
       medicionesDescanso: this._parseZonaMediciones(datos['medicionesDescanso']),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -2207,7 +2210,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Responsable SOMA',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -2359,7 +2362,7 @@ export class CadenasCustodiaService {
       mediciones: mediciones.slice(0, 6),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -2369,7 +2372,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Responsable SOMA',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -2522,7 +2525,7 @@ export class CadenasCustodiaService {
       manipulacionCarga,
       mobiliarioHerramientas: mobiliarioHerramientas.slice(0, 4),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -2532,7 +2535,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -2719,7 +2722,7 @@ export class CadenasCustodiaService {
       observaciones: String(datos['observaciones'] ?? '—'),
       evaluacion,
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -2729,7 +2732,7 @@ export class CadenasCustodiaService {
               ? 'Proyectista'
               : 'Cliente',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -2856,7 +2859,7 @@ export class CadenasCustodiaService {
       observaciones: String(datos['observaciones'] ?? '—'),
       evaluacion,
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -2866,7 +2869,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -2988,7 +2991,7 @@ export class CadenasCustodiaService {
       cambiosPuesto: String(datos['cambiosPuesto'] ?? ''),
       observacionesCuestionario: String(datos['observacionesCuestionario'] ?? ''),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -2998,7 +3001,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -3158,9 +3161,9 @@ export class CadenasCustodiaService {
         observaciones: String(ambRaw['observaciones'] ?? '—'),
       },
       graficoReferencialUrl:
-        typeof datos['graficoReferencialUrl'] === 'string' ? datos['graficoReferencialUrl'] : null,
+        imagenDeFicha(datos['graficoReferencialUrl'], fichaId, 'grafico'),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -3170,7 +3173,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -3290,7 +3293,7 @@ export class CadenasCustodiaService {
         { grupo: 'ojosYCara', titulo: 'Protección para ojos y cara' },
       ]),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -3300,7 +3303,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Jefe SSOMAC/Representante SM',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -3442,7 +3445,7 @@ export class CadenasCustodiaService {
       fuenteExposicion: String(datos['fuenteExposicion'] ?? ficha.puntoMonitoreo ?? '—'),
       medidasControl: String(datos['medidasControl'] ?? ficha.notasCampo ?? '—'),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -3452,7 +3455,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Responsable SOMA',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -3724,7 +3727,7 @@ export class CadenasCustodiaService {
       descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -3734,7 +3737,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Responsable SOMA',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -3912,7 +3915,7 @@ export class CadenasCustodiaService {
       observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       epp: this._eppCatalogoDesdeDatos(datos, [{ grupo: 'manos', titulo: 'Protección para manos' }]),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -3922,7 +3925,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Responsable SOMA',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
@@ -4101,7 +4104,7 @@ export class CadenasCustodiaService {
         { grupo: 'pies', titulo: 'Protección para pies' },
       ]),
       monitorista: nombreMonitorista,
-      firmas: this._aplicarFirmaPredefinidaMonitorista(
+      firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
         rol: f.rolFirmante,
         etiqueta:
@@ -4111,7 +4114,7 @@ export class CadenasCustodiaService {
               ? 'Monitorista'
               : 'Responsable SOMA',
         nombre: f.nombreFirmante,
-        firmaImagenUrl: f.firmaImagenUrl,
+        firmaImagenUrl: imagenDeFicha(f.firmaImagenUrl, fichaId, 'firma'),
       })),
         nombreMonitorista,
       ),
