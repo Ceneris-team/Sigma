@@ -4,6 +4,7 @@
 // Tres cifras de cabecera y la evolución de los últimos meses en una tabla:
 // con seis filas se lee mejor que una curva. Las definiciones están en
 // backend/src/modules/organizaciones/organizaciones-indicadores.logic.ts.
+import styles from './IndicadoresNegocio.module.css';
 import { useEffect, useState } from 'react';
 import { getErrorMessage } from '@/lib/api';
 import {
@@ -23,10 +24,12 @@ interface Props {
 
 function Tarjeta({ titulo, valor, detalle }: { titulo: string; valor: string; detalle: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container)] p-5">
-      <p className="text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)]">{titulo}</p>
-      <p className="mt-1 text-3xl font-semibold tabular-nums text-[var(--lg-on-surface)]">{valor}</p>
-      <div className="mt-1 text-xs text-[var(--lg-on-surface-variant)]">{detalle}</div>
+    <div className="min-w-0 rounded-2xl border border-white/20 p-5 text-[#f6f8fc] [overflow-wrap:anywhere]">
+      <p className="w-fit rounded-2xl border border-white/20 bg-[#041922e8] px-3 py-1.5 text-[13px] font-semibold">
+        {titulo}
+      </p>
+      <p className="mt-6 text-4xl font-bold tracking-tight tabular-nums">{valor}</p>
+      <div className="mt-3 border-t border-white/20 pt-3 text-[13px] leading-5 text-[#dce7f5]">{detalle}</div>
     </div>
   );
 }
@@ -77,7 +80,7 @@ export function IndicadoresNegocio({ version }: Props) {
         Indicadores del negocio
       </h2>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={styles.indicadores}>
         <Tarjeta
           titulo="Organizaciones activas"
           valor={String(actual.tenantsActivos)}
@@ -88,11 +91,11 @@ export function IndicadoresNegocio({ version }: Props) {
           valor={mrr(actual.mrr)}
           detalle={
             datos.configuracionInvalida ? (
-              <span className="text-[var(--lg-error)]">PRECIOS_PLANES_MENSUALES no es válido en el servidor.</span>
+              <span className="text-[#ffb4ac]">PRECIOS_PLANES_MENSUALES no es válido en el servidor.</span>
             ) : !datos.preciosConfigurados ? (
               'Faltan los precios de los planes en el servidor.'
             ) : datos.planesSinPrecio.length > 0 ? (
-              <span className="text-[var(--lg-error)]">
+              <span className="text-[#ffb4ac]">
                 No suma {datos.planesSinPrecio.map(etiquetaPlan).join(', ')}: plan sin precio.
               </span>
             ) : (
@@ -107,7 +110,7 @@ export function IndicadoresNegocio({ version }: Props) {
             <>
               {detalleChurn(actual.churnUltimoMesCerrado)}
               <br />
-              Mes en curso: {formatoPorcentaje(actual.churnMesActual.tasa)} ({detalleChurn(actual.churnMesActual)})
+              <span className="font-semibold text-[#ffca60]">Mes en curso:</span> {formatoPorcentaje(actual.churnMesActual.tasa)} ({detalleChurn(actual.churnMesActual)})
             </>
           }
         />
