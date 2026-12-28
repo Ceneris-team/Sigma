@@ -1,0 +1,2 @@
+### tsc --noEmit (frontend)
+### eslint de la pantalla de flota

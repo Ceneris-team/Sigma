@@ -1,0 +1,32 @@
+
+Running 26 tests using 1 worker
+
+  ok  1 ss23.spec.js:27:3 › CP-578 · CA-03: cada fila muestra el motivo de su excepción › la flota filtrada nombra el motivo y su detalle (12.0s)
+  ok  2 ss23.spec.js:45:3 › CP-578 · CA-03: cada fila muestra el motivo de su excepción › los detectores conformes no aparecen con el filtro puesto (8.8s)
+  ok  3 ss23.spec.js:51:3 › CP-578 · CA-03: cada fila muestra el motivo de su excepción › la cabecera resume cuántos de cuántos y el periodo (10.9s)
+  ok  4 ss23.spec.js:60:3 › CP-579 · CA-03: un detector con varias condiciones muestra todos sus motivos › SS23-MULTI lleva alarmas, fuera de límite, sin registro y calibración vencida (10.3s)
+  ok  5 ss23.spec.js:71:3 › CP-580 · CA-02: la casilla «Solo excepciones» › la vista abre con el filtro activado (9.9s)
+  ok  6 ss23.spec.js:76:3 › CP-580 · CA-02: la casilla «Solo excepciones» › al desactivarla aparece toda la flota y la URL lo refleja (10.5s)
+  ok  7 ss23.spec.js:90:3 › CP-580 · CA-02: la casilla «Solo excepciones» › volver a activarla recorta la lista sin cambiar los contadores (10.5s)
+  ok  8 ss23.spec.js:101:3 › CP-581 · CA-03: del detector a su serie › el enlace conserva espacio, detector, gas y rango completo (13.5s)
+  ok  9 ss23.spec.js:114:3 › CP-581 · CA-03: del detector a su serie › «Volver al análisis» sale del módulo sin perder el espacio (7.8s)
+  ok 10 ss23.spec.js:122:3 › CP-576 y CP-577 · CA-02: los dos estados vacíos se distinguen › un periodo conforme dice que ningún detector requiere atención (6.5s)
+  ok 11 ss23.spec.js:131:3 › CP-576 y CP-577 · CA-02: los dos estados vacíos se distinguen › un periodo sin lecturas dice que no hay mediciones válidas (6.6s)
+  ok 12 ss23.spec.js:141:3 › CP-586 · CA-02: detector parado con la calibración vencida › SS23-PARADO no sale como excepción ni en la flota completa (6.8s)
+  ok 13 ss23.spec.js:151:3 › CP-586 · CA-02: detector parado con la calibración vencida › el mismo detector sí está registrado en el módulo, con el certificado vencido (6.3s)
+  ok 14 ss23.spec.js:160:3 › CP-586 · CA-02: detector parado con la calibración vencida › la pantalla de registro de detectores sí lo muestra (7.3s)
+  ok 15 ss23.spec.js:170:3 › CP-584 · usabilidad y accesibilidad de la vista › U9: la tabla se recorre con el teclado y el foco se ve (6.8s)
+  ok 16 ss23.spec.js:181:3 › CP-584 · usabilidad y accesibilidad de la vista › U10: la tabla tiene título accesible y encabezados de columna (6.4s)
+  ok 17 ss23.spec.js:196:3 › CP-584 · usabilidad y accesibilidad de la vista › U4: la ayuda desplegable explica qué cuenta como excepción (7.5s)
+  ok 18 ss23.spec.js:205:3 › CP-584 · usabilidad y accesibilidad de la vista › U7: a 375 px la tabla sigue siendo utilizable (6.3s)
+  ok 19 ss23.spec.js:214:3 › CP-584 · usabilidad y accesibilidad de la vista › U8: la casilla no refleja su estado hasta que termina la navegación (6.8s)
+  ok 20 ss23.spec.js:224:3 › CP-584 · usabilidad y accesibilidad de la vista › U5: editar las fechas sin consultar y marcar la casilla aplica el rango no confirmado (6.9s)
+  ok 21 ss23.spec.js:239:3 › CP-584 · usabilidad y accesibilidad de la vista › U6: el campo «Hasta» no impide pedir más de 31 días; el error llega del servidor (6.8s)
+  ok 22 ss23.spec.js:251:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › sin sesión responde 401 (12ms)
+  ok 23 ss23.spec.js:255:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › valores aceptados del parámetro responden 200 y filtran (6.4s)
+  ok 24 ss23.spec.js:272:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › omitir el parámetro conserva el contrato previo (6.5s)
+  ok 25 ss23.spec.js:278:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › entradas inválidas responden 400 y no 500 (6.7s)
+  ok 26 ss23.spec.js:292:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › cada equipo devuelto con el filtro trae al menos un motivo (6.5s)
+
+  26 passed (3.4m)
+EXIT=0

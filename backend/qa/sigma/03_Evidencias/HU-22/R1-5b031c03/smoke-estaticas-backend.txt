@@ -1,0 +1,42 @@
+### npm run typecheck (backend)
+
+> backend@0.0.1 typecheck
+> tsc --project tsconfig.build.json --noEmit
+
+
+### npm run lint:check (backend)
+  592:35   error    Replace `·apellidos:·usuarios.apellidos,·email:·usuarios.email,·personalId:·usuarios.personalId` with `␍⏎········apellidos:·usuarios.apellidos,␍⏎········email:·usuarios.email,␍⏎········personalId:·usuarios.personalId,␍⏎·····`                                                                                                                        prettier/prettier
+  597:19   error    Replace `·db·===·this.db·?·await·consulta` with `␍⏎······db·===·this.db␍⏎········?·await·consulta␍⏎·······`                                                                                                                                                                                                                                              prettier/prettier
+  600:11   error    Replace `fila.programaId·!==·programaActual()?.id·||·fila.rolNombre·!==·ROL_REQUIERE_PERSONAL` with `␍⏎········fila.programaId·!==·programaActual()?.id·||␍⏎········fila.rolNombre·!==·ROL_REQUIERE_PERSONAL␍⏎······`                                                                                                                                    prettier/prettier
+  606:9    error    Replace `fila.rolNombre·===·ROL_OWNER·||·!fila.programaId·||·!puedeAdministrarPrograma(actor,·fila.programaId)` with `␍⏎······fila.rolNombre·===·ROL_OWNER·||␍⏎······!fila.programaId·||␍⏎······!puedeAdministrarPrograma(actor,·fila.programaId)␍⏎····`                                                                                                 prettier/prettier
+  607:36   error    Replace `'Solo·puedes·gestionar·usuarios·de·tu·propio·proyecto.'` with `␍⏎········'Solo·puedes·gestionar·usuarios·de·tu·propio·proyecto.',␍⏎······`                                                                                                                                                                                                      prettier/prettier
+  612:43   error    Replace `email:·string,·excluirId?:·string,·db:·UsuariosDb·|·UsuariosTransaction·=·this.db` with `␍⏎····email:·string,␍⏎····excluirId?:·string,␍⏎····db:·UsuariosDb·|·UsuariosTransaction·=·this.db,␍⏎··`                                                                                                                                                prettier/prettier
+  616:33   error    Replace `.select({·id:·usuarios.id·}).from(usuarios).where(condicion)` with `␍⏎······.select({·id:·usuarios.id·})␍⏎······.from(usuarios)␍⏎······.where(condicion)␍⏎······`                                                                                                                                                                               prettier/prettier
+  617:19   error    Replace `·throw·new·ConflictException(`Ya·existe·un·usuario·con·el·email·${email}.`` with `␍⏎······throw·new·ConflictException(␍⏎········`Ya·existe·un·usuario·con·el·email·${email}.`,␍⏎······`                                                                                                                                                         prettier/prettier
+  628:19   error    Replace `·throw·new·NotFoundException(`Programa·con·código·${codigo}·no·encontrado`` with `␍⏎······throw·new·NotFoundException(␍⏎········`Programa·con·código·${codigo}·no·encontrado`,␍⏎······`                                                                                                                                                         prettier/prettier
+  633:32   error    Replace `.select({·id:·roles.id·}).from(roles).where(eq(roles.nombre,·rolNombre))` with `␍⏎······.select({·id:·roles.id·})␍⏎······.from(roles)␍⏎······.where(eq(roles.nombre,·rolNombre))␍⏎······`                                                                                                                                                       prettier/prettier
+  662:27   error    Replace `·apellidos:·fila.personalApellidos,·nombres:·fila.personalNombres` with `␍⏎············apellidos:·fila.personalApellidos,␍⏎············nombres:·fila.personalNombres,␍⏎·········`                                                                                                                                                               prettier/prettier
+
+✖ 10707 problems (10416 errors, 291 warnings)
+  8927 errors and 6 warnings potentially fixable with the `--fix` option.
+
+### ESLint solo en los archivos de HU-22 (backend)
+
+C:\Proyectos\Plataforma_San_Martin\backend\src\modules\analisis-gases\analisis-datos.controller.ts
+  53:36  error  Insert `␍⏎·`                                               prettier/prettier
+  54:3   error  Replace `modulo:·'campo',` with `··modulo:·'campo',␍⏎···`  prettier/prettier
+  55:1   error  Insert `··`                                                prettier/prettier
+  57:36  error  Insert `␍⏎·`                                               prettier/prettier
+  58:3   error  Replace `modulo:·'campo',` with `··modulo:·'campo',␍⏎···`  prettier/prettier
+  59:1   error  Insert `··`                                                prettier/prettier
+
+C:\Proyectos\Plataforma_San_Martin\backend\src\modules\analisis-gases\flota-gases.ts
+   4:31  error  Replace `·desde:·string;·hasta:·string;·soloExcepciones?:·boolean·` with `␍⏎··desde:·string;␍⏎··hasta:·string;␍⏎··soloExcepciones?:·boolean;␍⏎`                                                prettier/prettier
+   6:14  error  Replace `·DetectorFlota,·FlotaGases,·MotivoFlota·` with `␍⏎··DetectorFlota,␍⏎··FlotaGases,␍⏎··MotivoFlota,␍⏎`                                                                                  prettier/prettier
+  42:49  error  Insert `␍⏎···`                                                                                                                                                                                 prettier/prettier
+  47:26  error  Replace `programaId:·string,·inicio:·string,·fin:·string,·hasta:·string,·alarmas:·SQL` with `␍⏎··programaId:·string,␍⏎··inicio:·string,␍⏎··fin:·string,␍⏎··hasta:·string,␍⏎··alarmas:·SQL,␍⏎`  prettier/prettier
+
+✖ 10 problems (10 errors, 0 warnings)
+  10 errors and 0 warnings potentially fixable with the `--fix` option.
+
+exit=0
