@@ -1,1 +1,255 @@
-import { randomUUID } from 'node:crypto';\r\nimport { config } from 'dotenv';\r\nimport { sql } from 'drizzle-orm';\r\nimport postgres from 'postgres';\r\nimport { drizzle } from 'drizzle-orm/postgres-js';\r\nimport { plainToInstance } from 'class-transformer';\r\nimport { validate } from 'class-validator';\r\nimport * as schema from '../../db/schema';\r\nimport { programaContextoStorage } from '../../common/programa-contexto';\r\nimport { AnalisisDatosService, type Umbral } from './analisis-datos.service';\r\nimport { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';\r\n\r\nconfig({ quiet: true });\r\nconst url = process.env.DATABASE_URL;\r\nconst local =\r\n  url && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);\r\nconst describeSql = local ? describe : describe.skip;\r\ntype Programa = { id: string; codigo: string };\r\ntype Fila = { id: string };\r\nclass Deshacer extends Error {\r\n  constructor(readonly resultado: unknown) {\r\n    super('Rollback HU-12');\r\n  }\r\n}\r\n// Tres lecturas de SO2 bajo cero (-0.3, -1.2 y -0.1) entre lecturas normales: deriva de cero.\r\nconst csv = Buffer.from(\r\n  'Time,SO2 (ppm)\r\n28/10/2026 06:00:00,0.4\r\n28/10/2026 06:01:00,-0.3\r\n28/10/2026 06:02:00,-1.2\r\n' +\r\n    '28/10/2026 06:03:00,-0.1\r\n28/10/2026 06:04:00,0.8\r\n',\r\n  'utf8',\r\n);\r\nconst eleccion = [\r\n  { clave: 'archivo:0', numeroSerie: 'CW-DERIVA-QA', registrar: true },\r\n];\r\n\r\n/** Lo editable de un umbral, para reenviarlo cambiando solo lo que la prueba toca. */\r\nconst editables = (u: Umbral) => ({\r\n  limiteInferior: u.limiteInferior,\r\n  limiteSuperior: u.limiteSuperior,\r\n  evacuacion: u.evacuacion,\r\n  holgura: u.holgura,\r\n  stel: u.stel,\r\n  twa: u.twa,\r\n  umbralCambio: u.umbralCambio,\r\n  fuenteNorma: u.fuenteNorma,\r\n});\r\n\r\ndescribeSql('HU-12 · configuración de gases en PostgreSQL (rollback)', () => {\r\n  let cx: ReturnType<typeof postgres>;\r\n  let db: ReturnType<typeof drizzle<typeof schema>>;\r\n  type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];\r\n  beforeAll(() => {\r\n    cx = postgres(url!, { max: 1, connect_timeout: 5 });\r\n    db = drizzle(cx, { schema });\r\n  });\r\n  afterAll(async () => {\r\n    await cx?.end();\r\n  });\r\n  jest.setTimeout(60000);\r\n  async function escenario<T>(\r\n    fn: (\r\n      s: AnalisisDatosService,\r\n      tx: Tx,\r\n      programaId: string,\r\n      usuarioId: string,\r\n    ) => Promise<T>,\r\n  ): Promise<T> {\r\n    try {\r\n      await db.transaction(async (tx) => {\r\n        const [p] = (await tx\r\n          .insert(schema.programas)\r\n          .values({\r\n            codigo: `QA-HU12-${randomUUID().slice(0, 8)}`,\r\n            nombre: 'HU12 rollback',\r\n            esDemo: true,\r\n          })\r\n          .returning()) as Programa[];\r\n        const [rol] = (await tx.execute(sql`INSERT INTO roles (nombre, etiqueta)\r\n          VALUES (${`qa_hu12_${randomUUID().slice(0, 8)}`}, 'QA HU12') RETURNING id`)) as Fila[];\r\n        const [usuario] =\r\n          (await tx.execute(sql`INSERT INTO usuarios (rol_id,nombres,apellidos,email,password_hash,programa_id)\r\n          VALUES (${rol.id}, 'Técnico', 'HU12', ${`qa-hu12-${randomUUID()}@sigma.test`}, 'inutilizable-qa', ${p.id}) RETURNING id`)) as Fila[];\r\n        await programaContextoStorage.run(\r\n          { id: p.id, codigo: p.codigo, esDemo: true, plantillaCodigo: null },\r\n          async () => {\r\n            throw new Deshacer(\r\n              await fn(\r\n                new AnalisisDatosService(tx),\r\n                tx,\r\n                p.id,\r\n                String(usuario.id),\r\n              ),\r\n            );\r\n          },\r\n        );\r\n      });\r\n    } catch (e) {\r\n      if (e instanceof Deshacer) return e.resultado as T;\r\n      throw e;\r\n    }\r\n    throw new Error('La prueba debe terminar con rollback.');\r\n  }\r\n  const so2 = async (s: AnalisisDatosService) =>\r\n    (await s.resumen()).umbrales.find((u) => u.gas === 'SO2')!;\r\n\r\n  it('con tolerancia 0 toda lectura negativa es deriva, y el umbral la expone en 0', async () => {\r\n    await escenario(async (s, _tx, _p, usuarioId) => {\r\n      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);\r\n      expect((await so2(s)).toleranciaDeriva).toBe(0);\r\n      const [d] = await s.derivaCero({});\r\n      expect(d).toMatchObject({\r\n        gas: 'SO2',\r\n        tolerancia: 0,\r\n        lecturas: 5,\r\n        negativas: 3,\r\n        conDeriva: 3,\r\n      });\r\n      expect(d.minimo).toEqual({ valor: -1.2, hora: '2026-10-28T06:02:00' });\r\n    });\r\n  });\r\n\r\n  it('subir la tolerancia deja fuera las negativas pequeñas y el cambio queda auditado con su autor', async () => {\r\n    await escenario(async (s, tx, programaId, usuarioId) => {\r\n      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);\r\n      const guardado = await s.guardarUmbral(\r\n        'SO2',\r\n        { ...editables(await so2(s)), toleranciaDeriva: 0.5 },\r\n        usuarioId,\r\n        '203.0.113.12',\r\n      );\r\n      expect(guardado.toleranciaDeriva).toBe(0.5);\r\n      const [d] = await s.derivaCero({});\r\n      expect(d).toMatchObject({ tolerancia: 0.5, negativas: 3, conDeriva: 1 });\r\n\r\n      const auditoria =\r\n        await tx.execute(sql`SELECT usuario_id, ip_origen, datos_antes, datos_despues FROM auditoria_acciones\r\n        WHERE accion = 'gas_umbral.actualizar' AND datos_despues->>'programaId' = ${programaId}`);\r\n      expect(auditoria).toHaveLength(1);\r\n      expect(auditoria[0]).toMatchObject({\r\n        usuario_id: usuarioId,\r\n        ip_origen: '203.0.113.12',\r\n      });\r\n      expect(\r\n        (auditoria[0].datos_antes as { toleranciaDeriva: number })\r\n          .toleranciaDeriva,\r\n      ).toBe(0);\r\n      expect(\r\n        (auditoria[0].datos_despues as { toleranciaDeriva: number })\r\n          .toleranciaDeriva,\r\n      ).toBe(0.5);\r\n\r\n      const [cambio] = await s.historialConfiguracion();\r\n      expect(cambio).toMatchObject({ gas: 'SO2', usuario: 'Técnico HU12' });\r\n      expect(cambio.cambios).toEqual([\r\n        { campo: 'toleranciaDeriva', antes: 0, despues: 0.5 },\r\n      ]);\r\n    });\r\n  });\r\n\r\n  it('sin enviar la tolerancia se conserva la guardada y guardar sin cambios no audita', async () => {\r\n    await escenario(async (s, tx, programaId, usuarioId) => {\r\n      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);\r\n      await s.guardarUmbral(\r\n        'SO2',\r\n        { ...editables(await so2(s)), toleranciaDeriva: 1 },\r\n        usuarioId,\r\n      );\r\n      // El editor de límites de la vista anterior no manda la tolerancia.\r\n      const sinTolerancia = await s.guardarUmbral(\r\n        'SO2',\r\n        editables(await so2(s)),\r\n        usuarioId,\r\n      );\r\n      expect(sinTolerancia.toleranciaDeriva).toBe(1);\r\n      const [{ n }] =\r\n        await tx.execute(sql`SELECT COUNT(*)::int AS n FROM auditoria_acciones\r\n        WHERE accion = 'gas_umbral.actualizar' AND datos_despues->>'programaId' = ${programaId}`);\r\n      expect(n).toBe(1);\r\n    });\r\n  });\r\n\r\n  it('cambiar un límite y la tolerancia a la vez deja los dos campos en el mismo registro del historial', async () => {\r\n    await escenario(async (s, _tx, _p, usuarioId) => {\r\n      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);\r\n      const u = await so2(s);\r\n      await s.guardarUmbral(\r\n        'SO2',\r\n        {\r\n          ...editables(u),\r\n          umbralCambio: u.umbralCambio + 1,\r\n          toleranciaDeriva: 0.2,\r\n        },\r\n        usuarioId,\r\n      );\r\n      const [cambio] = await s.historialConfiguracion();\r\n      expect(cambio.cambios.map((c) => c.campo).sort()).toEqual([\r\n        'toleranciaDeriva',\r\n        'umbralCambio',\r\n      ]);\r\n      expect(await s.historialUmbral('SO2')).toHaveLength(1);\r\n    });\r\n  });\r\n\r\n  it('el historial y la deriva solo muestran lo del espacio de la petición', async () => {\r\n    await escenario(async (s, tx, _p, usuarioId) => {\r\n      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);\r\n      await s.guardarUmbral(\r\n        'SO2',\r\n        { ...editables(await so2(s)), toleranciaDeriva: 0.5 },\r\n        usuarioId,\r\n      );\r\n      const [otro] = (await tx\r\n        .insert(schema.programas)\r\n        .values({\r\n          codigo: `QA-HU12B-${randomUUID().slice(0, 8)}`,\r\n          nombre: 'HU12 otro espacio',\r\n          esDemo: true,\r\n        })\r\n        .returning()) as Programa[];\r\n      await programaContextoStorage.run(\r\n        {\r\n          id: otro.id,\r\n          codigo: otro.codigo,\r\n          esDemo: true,\r\n          plantillaCodigo: null,\r\n        },\r\n        async () => {\r\n          expect(await s.historialConfiguracion()).toEqual([]);\r\n          expect(await s.derivaCero({})).toEqual([]);\r\n        },\r\n      );\r\n    });\r\n  });\r\n});\r\n\r\ndescribe('HU-12 · validación de la tolerancia de deriva', () => {\r\n  const errores = async (cuerpo: object) =>\r\n    (\r\n      await validate(\r\n        plainToInstance(GuardarUmbralGasDto, { umbralCambio: 1, ...cuerpo }),\r\n      )\r\n    ).map((e) => e.property);\r\n  it('acepta 0, decimales positivos y la ausencia del campo', async () => {\r\n    expect(await errores({ toleranciaDeriva: 0 })).toEqual([]);\r\n    expect(await errores({ toleranciaDeriva: 0.25 })).toEqual([]);\r\n    expect(await errores({})).toEqual([]);\r\n  });\r\n  it('rechaza una tolerancia negativa o que no es número', async () => {\r\n    expect(await errores({ toleranciaDeriva: -0.1 })).toEqual([\r\n      'toleranciaDeriva',\r\n    ]);\r\n    expect(await errores({ toleranciaDeriva: 'mucho' })).toEqual([\r\n      'toleranciaDeriva',\r\n    ]);\r\n  });\r\n});\r\n
+import { randomUUID } from 'node:crypto';
+import { config } from 'dotenv';
+import { sql } from 'drizzle-orm';
+import postgres from 'postgres';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import * as schema from '../../db/schema';
+import { programaContextoStorage } from '../../common/programa-contexto';
+import { AnalisisDatosService, type Umbral } from './analisis-datos.service';
+import { GuardarUmbralGasDto } from './dto/guardar-umbral-gas.dto';
+
+config({ quiet: true });
+const url = process.env.DATABASE_URL;
+const local =
+  url && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
+const describeSql = local ? describe : describe.skip;
+type Programa = { id: string; codigo: string };
+type Fila = { id: string };
+class Deshacer extends Error {
+  constructor(readonly resultado: unknown) {
+    super('Rollback HU-12');
+  }
+}
+// Tres lecturas de SO2 bajo cero (-0.3, -1.2 y -0.1) entre lecturas normales: deriva de cero.
+const csv = Buffer.from(
+  'Time,SO2 (ppm)\r\n28/10/2026 06:00:00,0.4\r\n28/10/2026 06:01:00,-0.3\r\n28/10/2026 06:02:00,-1.2\r\n' +
+    '28/10/2026 06:03:00,-0.1\r\n28/10/2026 06:04:00,0.8\r\n',
+  'utf8',
+);
+const eleccion = [
+  { clave: 'archivo:0', numeroSerie: 'CW-DERIVA-QA', registrar: true },
+];
+
+/** Lo editable de un umbral, para reenviarlo cambiando solo lo que la prueba toca. */
+const editables = (u: Umbral) => ({
+  limiteInferior: u.limiteInferior,
+  limiteSuperior: u.limiteSuperior,
+  evacuacion: u.evacuacion,
+  holgura: u.holgura,
+  stel: u.stel,
+  twa: u.twa,
+  umbralCambio: u.umbralCambio,
+  fuenteNorma: u.fuenteNorma,
+});
+
+describeSql('HU-12 · configuración de gases en PostgreSQL (rollback)', () => {
+  let cx: ReturnType<typeof postgres>;
+  let db: ReturnType<typeof drizzle<typeof schema>>;
+  type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+  beforeAll(() => {
+    cx = postgres(url!, { max: 1, connect_timeout: 5 });
+    db = drizzle(cx, { schema });
+  });
+  afterAll(async () => {
+    await cx?.end();
+  });
+  jest.setTimeout(60000);
+  async function escenario<T>(
+    fn: (
+      s: AnalisisDatosService,
+      tx: Tx,
+      programaId: string,
+      usuarioId: string,
+    ) => Promise<T>,
+  ): Promise<T> {
+    try {
+      await db.transaction(async (tx) => {
+        const [p] = (await tx
+          .insert(schema.programas)
+          .values({
+            codigo: `QA-HU12-${randomUUID().slice(0, 8)}`,
+            nombre: 'HU12 rollback',
+            esDemo: true,
+          })
+          .returning()) as Programa[];
+        const [rol] = (await tx.execute(sql`INSERT INTO roles (nombre, etiqueta)
+          VALUES (${`qa_hu12_${randomUUID().slice(0, 8)}`}, 'QA HU12') RETURNING id`)) as Fila[];
+        const [usuario] =
+          (await tx.execute(sql`INSERT INTO usuarios (rol_id,nombres,apellidos,email,password_hash,programa_id)
+          VALUES (${rol.id}, 'Técnico', 'HU12', ${`qa-hu12-${randomUUID()}@sigma.test`}, 'inutilizable-qa', ${p.id}) RETURNING id`)) as Fila[];
+        await programaContextoStorage.run(
+          { id: p.id, codigo: p.codigo, esDemo: true, plantillaCodigo: null },
+          async () => {
+            throw new Deshacer(
+              await fn(
+                new AnalisisDatosService(tx),
+                tx,
+                p.id,
+                String(usuario.id),
+              ),
+            );
+          },
+        );
+      });
+    } catch (e) {
+      if (e instanceof Deshacer) return e.resultado as T;
+      throw e;
+    }
+    throw new Error('La prueba debe terminar con rollback.');
+  }
+  const so2 = async (s: AnalisisDatosService) =>
+    (await s.resumen()).umbrales.find((u) => u.gas === 'SO2')!;
+
+  it('con tolerancia 0 toda lectura negativa es deriva, y el umbral la expone en 0', async () => {
+    await escenario(async (s, _tx, _p, usuarioId) => {
+      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);
+      expect((await so2(s)).toleranciaDeriva).toBe(0);
+      const [d] = await s.derivaCero({});
+      expect(d).toMatchObject({
+        gas: 'SO2',
+        tolerancia: 0,
+        lecturas: 5,
+        negativas: 3,
+        conDeriva: 3,
+      });
+      expect(d.minimo).toEqual({ valor: -1.2, hora: '2026-10-28T06:02:00' });
+    });
+  });
+
+  it('subir la tolerancia deja fuera las negativas pequeñas y el cambio queda auditado con su autor', async () => {
+    await escenario(async (s, tx, programaId, usuarioId) => {
+      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);
+      const guardado = await s.guardarUmbral(
+        'SO2',
+        { ...editables(await so2(s)), toleranciaDeriva: 0.5 },
+        usuarioId,
+        '203.0.113.12',
+      );
+      expect(guardado.toleranciaDeriva).toBe(0.5);
+      const [d] = await s.derivaCero({});
+      expect(d).toMatchObject({ tolerancia: 0.5, negativas: 3, conDeriva: 1 });
+
+      const auditoria =
+        await tx.execute(sql`SELECT usuario_id, ip_origen, datos_antes, datos_despues FROM auditoria_acciones
+        WHERE accion = 'gas_umbral.actualizar' AND datos_despues->>'programaId' = ${programaId}`);
+      expect(auditoria).toHaveLength(1);
+      expect(auditoria[0]).toMatchObject({
+        usuario_id: usuarioId,
+        ip_origen: '203.0.113.12',
+      });
+      expect(
+        (auditoria[0].datos_antes as { toleranciaDeriva: number })
+          .toleranciaDeriva,
+      ).toBe(0);
+      expect(
+        (auditoria[0].datos_despues as { toleranciaDeriva: number })
+          .toleranciaDeriva,
+      ).toBe(0.5);
+
+      const [cambio] = await s.historialConfiguracion();
+      expect(cambio).toMatchObject({ gas: 'SO2', usuario: 'Técnico HU12' });
+      expect(cambio.cambios).toEqual([
+        { campo: 'toleranciaDeriva', antes: 0, despues: 0.5 },
+      ]);
+    });
+  });
+
+  it('sin enviar la tolerancia se conserva la guardada y guardar sin cambios no audita', async () => {
+    await escenario(async (s, tx, programaId, usuarioId) => {
+      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);
+      await s.guardarUmbral(
+        'SO2',
+        { ...editables(await so2(s)), toleranciaDeriva: 1 },
+        usuarioId,
+      );
+      // El editor de límites de la vista anterior no manda la tolerancia.
+      const sinTolerancia = await s.guardarUmbral(
+        'SO2',
+        editables(await so2(s)),
+        usuarioId,
+      );
+      expect(sinTolerancia.toleranciaDeriva).toBe(1);
+      const [{ n }] =
+        await tx.execute(sql`SELECT COUNT(*)::int AS n FROM auditoria_acciones
+        WHERE accion = 'gas_umbral.actualizar' AND datos_despues->>'programaId' = ${programaId}`);
+      expect(n).toBe(1);
+    });
+  });
+
+  it('cambiar un límite y la tolerancia a la vez deja los dos campos en el mismo registro del historial', async () => {
+    await escenario(async (s, _tx, _p, usuarioId) => {
+      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);
+      const u = await so2(s);
+      await s.guardarUmbral(
+        'SO2',
+        {
+          ...editables(u),
+          umbralCambio: u.umbralCambio + 1,
+          toleranciaDeriva: 0.2,
+        },
+        usuarioId,
+      );
+      const [cambio] = await s.historialConfiguracion();
+      expect(cambio.cambios.map((c) => c.campo).sort()).toEqual([
+        'toleranciaDeriva',
+        'umbralCambio',
+      ]);
+      expect(await s.historialUmbral('SO2')).toHaveLength(1);
+    });
+  });
+
+  it('el historial y la deriva solo muestran lo del espacio de la petición', async () => {
+    await escenario(async (s, tx, _p, usuarioId) => {
+      await s.importar(csv, 'deriva.csv', usuarioId, false, eleccion);
+      await s.guardarUmbral(
+        'SO2',
+        { ...editables(await so2(s)), toleranciaDeriva: 0.5 },
+        usuarioId,
+      );
+      const [otro] = (await tx
+        .insert(schema.programas)
+        .values({
+          codigo: `QA-HU12B-${randomUUID().slice(0, 8)}`,
+          nombre: 'HU12 otro espacio',
+          esDemo: true,
+        })
+        .returning()) as Programa[];
+      await programaContextoStorage.run(
+        {
+          id: otro.id,
+          codigo: otro.codigo,
+          esDemo: true,
+          plantillaCodigo: null,
+        },
+        async () => {
+          expect(await s.historialConfiguracion()).toEqual([]);
+          expect(await s.derivaCero({})).toEqual([]);
+        },
+      );
+    });
+  });
+});
+
+describe('HU-12 · validación de la tolerancia de deriva', () => {
+  const errores = async (cuerpo: object) =>
+    (
+      await validate(
+        plainToInstance(GuardarUmbralGasDto, { umbralCambio: 1, ...cuerpo }),
+      )
+    ).map((e) => e.property);
+  it('acepta 0, decimales positivos y la ausencia del campo', async () => {
+    expect(await errores({ toleranciaDeriva: 0 })).toEqual([]);
+    expect(await errores({ toleranciaDeriva: 0.25 })).toEqual([]);
+    expect(await errores({})).toEqual([]);
+  });
+  it('rechaza una tolerancia negativa o que no es número', async () => {
+    expect(await errores({ toleranciaDeriva: -0.1 })).toEqual([
+      'toleranciaDeriva',
+    ]);
+    expect(await errores({ toleranciaDeriva: 'mucho' })).toEqual([
+      'toleranciaDeriva',
+    ]);
+  });
+});
