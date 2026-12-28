@@ -6,12 +6,14 @@ import {
   Logger,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { filtroPrograma } from '../../../common/programa-contexto';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../../db/schema';
 import {
   gasArchivosOriginales,
   gasImportaciones,
+  gasLecturas,
 } from '../../../db/schema/monitoreo';
 import { DB } from '../../../db/tokens';
 import { comoPlataforma } from '../../../db/contexto-rls';
@@ -20,7 +22,10 @@ import { iso } from '../analisis-datos-valores';
 import type { ProgramaPeticion } from '../programa-peticion';
 import { claveDeSerie, DetectoresImportacion } from './detectores-importacion';
 import type { ResultadoParseo } from './parsers/analisis-datos-parser';
-import { hashLectura, serieDetector } from './parsers/analisis-datos-parseo-comun';
+import {
+  hashLectura,
+  serieDetector,
+} from './parsers/analisis-datos-parseo-comun';
 import {
   AnalisisDatosImportacion,
   equipos,
@@ -58,7 +63,10 @@ interface ArchivoDelLote {
 }
 
 /** Tipo y equipos de un archivo leído, para exigir el juego completo por equipo. */
-function obligatoriosDe(r: ResultadoParseo, series = new Map<string, string>()) {
+function obligatoriosDe(
+  r: ResultadoParseo,
+  series = new Map<string, string>(),
+) {
   const identificadas = equipos(r.filas).map((serie) => {
     const clave = claveDeSerie(serie);
     if (!series.has(clave)) series.set(clave, serie);
@@ -353,8 +361,8 @@ export class ImportacionGasesService implements OnApplicationBootstrap {
       leidos,
       detectores,
     );
-    leidos.forEach((a, indice) => {
-      if (!a.leido) return;
+    for (const [indice, a] of leidos.entries()) {
+      if (!a.leido) continue;
       const asignaciones = plan.filter((p) => p.indice === indice);
       const serieAsignada = (equipo: string) => {
         const serie = claveDeSerie(serieDetector(equipo));
@@ -365,30 +373,52 @@ export class ImportacionGasesService implements OnApplicationBootstrap {
           throw new BadRequestException(
             'No se pudo identificar el detector de todas las lecturas y eventos.',
           );
-        return asignacion.numeroSerie;
+        return asignacion;
       };
-      a.leido.filas = a.leido.filas.map((f) => {
-        const numeroSerie = serieAsignada(f.equipo);
-        return {
-          ...f,
-          equipo: numeroSerie,
-          hash: hashLectura(
+      // CP-464: una misma importación puede mezclar lecturas ya guardadas
+      // en distintas variantes y mediciones nuevas. Priorizar la serie activa.
+      const candidatos = new Set<string>();
+      const opciones = a.leido.filas.map((f) => {
+        const { numeroSerie, seriesConHistorial } = serieAsignada(f.equipo);
+        return [numeroSerie, ...(seriesConHistorial ?? [])].map((equipo) => {
+          const hash = hashLectura(
             f.gas,
-            numeroSerie,
+            equipo,
             f.fechaLocal,
             f.valor,
             f.unidad,
-          ),
-        };
+          );
+          if (seriesConHistorial) candidatos.add(hash);
+          return { equipo, hash };
+        });
       });
+      const hashes = [...candidatos];
+      const existentes = new Set<string>();
+      for (let i = 0; i < hashes.length; i += 2000) {
+        const guardadas = await this.db
+          .select({ hash: gasLecturas.hash })
+          .from(gasLecturas)
+          .where(
+            and(
+              filtroPrograma(gasLecturas.programaId),
+              eq(gasLecturas.origen, a.leido.origen),
+              inArray(gasLecturas.hash, hashes.slice(i, i + 2000)),
+            ),
+          );
+        for (const fila of guardadas) existentes.add(fila.hash);
+      }
+      a.leido.filas = a.leido.filas.map((f, i) => ({
+        ...f,
+        ...(opciones[i].find((o) => existentes.has(o.hash)) ?? opciones[i][0]),
+      }));
       a.leido.eventosDetectores = a.leido.eventosDetectores?.map((evento) => ({
         ...evento,
-        equipo: serieAsignada(evento.equipo),
+        equipo: serieAsignada(evento.equipo).numeroSerie,
       }));
       a.leido.detectoresNuevos = asignaciones.flatMap((p) =>
         p.nuevo ? [p.nuevo] : [],
       );
-    });
+    }
   }
 
   async previsualizarLote(
