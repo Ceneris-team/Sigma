@@ -1,0 +1,44 @@
+
+permisos del monitorista (campo): ["fichas_completar","fichas_ver","fotos_adjuntar","firmas_capturar","data_cargar","gases_importar","gases_consultar"]
+permisos de solo_lectura (campo): undefined 
+
+OK   CP-621 · el monitorista tiene gases_consultar y no fichas_revisar · ["fichas_completar","fichas_ver","fotos_adjuntar","firmas_capturar","data_cargar","gases_importar","gases_consultar"]
+OK   CP-613 · GET resumen para el monitorista · supervisor 200 · monitorista 200
+OK   CP-614 · GET resumen devuelve lo mismo que al supervisor · cuerpos idénticos
+OK   CP-613 · GET cobertura para el monitorista · supervisor 200 · monitorista 200
+OK   CP-614 · GET cobertura devuelve lo mismo que al supervisor · cuerpos idénticos
+OK   CP-613 · GET serie para el monitorista · supervisor 200 · monitorista 200
+OK   CP-614 · GET serie devuelve lo mismo que al supervisor · cuerpos idénticos
+OK   CP-613 · GET jornadas para el monitorista · supervisor 200 · monitorista 200
+OK   CP-614 · GET jornadas devuelve lo mismo que al supervisor · cuerpos idénticos
+OK   CP-613 · GET jornadas/agrupadas para el monitorista · supervisor 200 · monitorista 200
+OK   CP-614 · GET jornadas/agrupadas devuelve lo mismo que al supervisor · cuerpos idénticos
+OK   CP-613 · GET seguridad para el monitorista · supervisor 200 · monitorista 200
+OK   CP-614 · GET seguridad devuelve lo mismo que al supervisor · cuerpos idénticos
+OK   CP-613 · GET alarmas para el monitorista · supervisor 200 · monitorista 200
+OK   CP-614 · GET alarmas devuelve lo mismo que al supervisor · cuerpos idénticos
+OK   CP-613 · GET estado-gases para el monitorista · supervisor 200 · monitorista 200
+OK   CP-614 · GET estado-gases devuelve lo mismo que al supervisor · cuerpos idénticos
+
+motivos de calidad que ve el monitorista:
+  - Cobertura insuficiente: se midieron 65 de 260 min del periodo, menos del 50 %. Faltan lecturas; los resultados no representan todo el periodo. Para confiar en el TWA se requieren al menos 360 min medidos.
+  - Cadencia insuficiente: una lectura cada 20 min; el máximo aceptable configurado es 5 min. Pueden perderse eventos cortos entre lecturas.
+OK   CP-613 · la serie del monitorista trae los avisos de cobertura y cadencia · 2 motivos
+OK   CP-617 · PUT umbrales/CO denegado al monitorista · HTTP 403
+OK   CP-617 · PUT seguridad denegado al monitorista · HTTP 403
+OK   CP-617 · PUT justificaciones denegado al monitorista · HTTP 403
+OK   CP-617 · PUT alarmas/justificaciones denegado al monitorista · HTTP 403
+OK   CP-617 · GET configuracion/historial denegado al monitorista · HTTP 403
+OK   CP-617 · GET configuracion/deriva denegado al monitorista · HTTP 403
+OK   CP-617 · GET umbrales/CO/historial denegado al monitorista · HTTP 403
+
+Otras lecturas del módulo para el monitorista (informativo):
+  GET flota → HTTP 403
+  GET reporte → HTTP 403
+  GET importaciones/historial → HTTP 403
+  GET detectores → HTTP 200
+OK   CP-618 · con X-Programa de otro espacio no se devuelven datos ajenos · HTTP 200 · mismo cuerpo que su espacio
+OK   CP-623 · solo_lectura sigue recibiendo 403 en el módulo · HTTP 403
+OK   CP-624 · el supervisor conserva lectura y revisión · resumen 200 · historial de umbral 200
+
+28/28 comprobaciones en verde.

@@ -1,0 +1,56 @@
+=== Lint de los archivos del commit 749b7fa5, como lo hace scripts/ci/lint-pr.mjs ===
+
+$ cd backend && npx eslint <archivos del commit>
+  23:11  error  Insert `␍⏎········`                                                                                                                                  prettier/prettier
+  24:1   error  Replace `········user.permisos.includes(`${modulo}:${accion}`))` with `··········user.permisos.includes(`${modulo}:${accion}`),␍⏎········)␍⏎······`  prettier/prettier
+
+✖ 294 problems (290 errors, 4 warnings)
+  273 errors and 0 warnings potentially fixable with the `--fix` option.
+
+
+$ cd frontend && npx eslint <archivos del commit>
+
+C:\Proyectos\Plataforma_San_Martin\frontend\components\shell\AppShell.tsx
+  111:46  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+✖ 1 problem (0 errors, 1 warning)
+
+
+=== Cuántos de esos errores están en líneas que agregó el commit ===
+src\common\guards\permisos.guard.ts: 17 errores totales, 11 en lineas nuevas
+   L17 prettier/prettier
+   L18 prettier/prettier
+   L30 prettier/prettier
+   L59 prettier/prettier
+   L59 @typescript-eslint/no-unsafe-member-access
+   L59 @typescript-eslint/no-unsafe-member-access
+   L62 prettier/prettier
+   L62 @typescript-eslint/no-unsafe-member-access
+src\db\rbac-catalogo.ts: 77 errores totales, 1 en lineas nuevas
+   L81 prettier/prettier
+src\modules\analisis-gases\analisis-datos-ss19-sql.integration.spec.ts: 81 errores totales, 61 en lineas nuevas
+   L45 prettier/prettier
+   L140 prettier/prettier
+   L141 prettier/prettier
+   L142 prettier/prettier
+   L143 prettier/prettier
+   L144 prettier/prettier
+   L145 prettier/prettier
+   L146 prettier/prettier
+src\modules\analisis-gases\analisis-datos.controller.ts: 6 errores totales, 3 en lineas nuevas
+   L53 prettier/prettier
+   L54 prettier/prettier
+   L55 prettier/prettier
+src\modules\analisis-gases\qa-cp-ejecucion.spec.ts: 1 errores totales, 1 en lineas nuevas
+   L402 prettier/prettier
+src\modules\configuracion-espacio\configuracion-espacio.service.ts: 104 errores totales, 4 en lineas nuevas
+   L926 prettier/prettier
+   L934 prettier/prettier
+   L938 prettier/prettier
+   L940 prettier/prettier
+src\modules\roles-tenant\rol-tenant-permisos.guard.ts: 4 errores totales, 4 en lineas nuevas
+   L9 prettier/prettier
+   L20 prettier/prettier
+   L23 prettier/prettier
+   L24 prettier/prettier
+TOTAL en lineas que agrego el commit: 85

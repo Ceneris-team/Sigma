@@ -1,0 +1,9 @@
+CP-616 · visibilidad de «analisis_datos» para el rol monitorista en MINSUR
+
+1) sin fila de visibilidad (como está hoy el espacio): HTTP 200 · módulos ["analisis_datos"]
+2) con la fila en visible = TRUE: HTTP 200 · módulos ["analisis_datos"]
+3) con la fila en visible = FALSE (el espacio lo oculta a propósito): HTTP 200 · módulos []
+
+Estado del espacio restaurado (sin fila para monitorista).
+
+Resultado: sin fila VE el módulo · visible=TRUE VE · visible=FALSE no ve

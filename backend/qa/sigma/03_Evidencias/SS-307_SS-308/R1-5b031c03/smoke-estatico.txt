@@ -1,0 +1,48 @@
+=== $ cd backend && npm run db:migrate ===
+○ 0150_ss57_motor_calculos.sql (ya aplicada)
+
+○ 0151_ss307_consulta_gases.sql (ya aplicada)
+
+○ 0152_ss21_importar_gases.sql (ya aplicada)
+
+Migraciones completadas.
+RBAC base: 0 roles, 0 permisos y 0 asignaciones nuevas.
+
+=== $ cd frontend && npm test  (node --test) ===
+✔ compara fechas completas al cruzar medianoche (0.2318ms)
+✔ rechaza fechas ilegibles y horas imposibles (0.2287ms)
+ℹ tests 136
+ℹ suites 0
+ℹ pass 136
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2761.1477
+=== $ cd backend && npm run typecheck ===
+
+> backend@0.0.1 typecheck
+> tsc --project tsconfig.build.json --noEmit
+
+
+=== $ cd frontend && npm run typecheck ===
+
+> frontend@0.1.0 typecheck
+> tsc --noEmit
+
+
+=== $ cd frontend && SIGMA_NEXT_DIST_DIR=.next-qa-ss307 npx next build ===
+├ ○ /login
+├ ○ /login/aceptar-invitacion
+├ ○ /login/recuperar
+├ ○ /login/restablecer
+├ ○ /organizaciones
+├ ○ /seleccionar-espacio
+└ ƒ /verificar-documento/[token]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
