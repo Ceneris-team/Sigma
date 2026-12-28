@@ -174,7 +174,11 @@ describeSql(
             );
 
             const base = new BaseDatosService(tx);
-            const s = new ExportacionExcelService(new IdentidadService(tx as never), tx, base);
+            const s = new ExportacionExcelService(
+              new IdentidadService(tx),
+              tx,
+              base,
+            );
             // Sin cola: cada prueba llama a `procesar` dentro de la transacción.
             // `encolar` es privado: se espía por su forma, sin tocar el tipo público.
             jest

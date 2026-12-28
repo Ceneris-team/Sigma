@@ -33,6 +33,7 @@
  * Sin DATABASE_URL todos los casos quedan omitidos, no aprobados.
  */
 import { randomUUID } from 'node:crypto';
+import leerPdf from 'pdf-parse/lib/pdf-parse.js';
 import { Logger } from '@nestjs/common';
 import * as dotenv from 'dotenv';
 import postgres from 'postgres';
@@ -987,7 +988,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
         try {
           // Una copia Uint8Array independiente del pool de Buffer evita errores
           // XRef del lector PDF antiguo en el runner de CI.
-          const parsePdf = require('pdf-parse') as (
+          const parsePdf = leerPdf as (
             bytes: Uint8Array,
           ) => Promise<{ text: string }>;
           await svc.guardarRegistroSeguridad(registro('Trabajador'), null);
