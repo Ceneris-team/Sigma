@@ -23,7 +23,7 @@ interface Props {
 
 function Tarjeta({ titulo, valor, detalle }: { titulo: string; valor: string; detalle: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-[var(--lg-outline-variant)] p-4">
+    <div className="rounded-xl border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container)] p-5">
       <p className="text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)]">{titulo}</p>
       <p className="mt-1 text-3xl font-semibold tabular-nums text-[var(--lg-on-surface)]">{valor}</p>
       <div className="mt-1 text-xs text-[var(--lg-on-surface-variant)]">{detalle}</div>
@@ -32,8 +32,8 @@ function Tarjeta({ titulo, valor, detalle }: { titulo: string; valor: string; de
 }
 
 function detalleChurn(c: Churn): string {
-  if (c.base === 0) return 'sin tenants activos al empezar';
-  return `${c.bajas} de ${c.base} ${c.base === 1 ? 'tenant' : 'tenants'}`;
+  if (c.base === 0) return 'sin organizaciones activas al inicio';
+  return `${c.bajas} de ${c.base} ${c.base === 1 ? 'organización' : 'organizaciones'}`;
 }
 
 export function IndicadoresNegocio({ version }: Props) {
@@ -79,18 +79,18 @@ export function IndicadoresNegocio({ version }: Props) {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Tarjeta
-          titulo="Tenants activos"
+          titulo="Organizaciones activas"
           valor={String(actual.tenantsActivos)}
-          detalle="Reales, activos y sin suspender"
+          detalle="Reales, activas y sin suspensión"
         />
         <Tarjeta
-          titulo="MRR"
+          titulo="Ingreso mensual recurrente (MRR)"
           valor={mrr(actual.mrr)}
           detalle={
             datos.configuracionInvalida ? (
               <span className="text-[var(--lg-error)]">PRECIOS_PLANES_MENSUALES no es válido en el servidor.</span>
             ) : !datos.preciosConfigurados ? (
-              'Sin precios: configura PRECIOS_PLANES_MENSUALES en el servidor.'
+              'Faltan los precios de los planes en el servidor.'
             ) : datos.planesSinPrecio.length > 0 ? (
               <span className="text-[var(--lg-error)]">
                 No suma {datos.planesSinPrecio.map(etiquetaPlan).join(', ')}: plan sin precio.
@@ -101,7 +101,7 @@ export function IndicadoresNegocio({ version }: Props) {
           }
         />
         <Tarjeta
-          titulo={cerrado ? `Churn de ${etiquetaMes(cerrado.mes)}` : 'Churn'}
+          titulo={cerrado ? `Tasa de bajas de ${etiquetaMes(cerrado.mes)}` : 'Tasa de bajas'}
           valor={formatoPorcentaje(actual.churnUltimoMesCerrado.tasa)}
           detalle={
             <>
@@ -113,47 +113,52 @@ export function IndicadoresNegocio({ version }: Props) {
         />
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--lg-outline-variant)]">
-        <table className="w-full text-sm">
-          <caption className="px-4 pt-3 text-left text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)]">
-            Últimos {datos.serie.length} meses
-          </caption>
-          <thead>
-            <tr className="text-left text-xs text-[var(--lg-on-surface-variant)] border-b border-[var(--lg-outline-variant)]">
-              <th scope="col" className="px-4 py-2 font-medium">Mes</th>
-              <th scope="col" className="px-4 py-2 font-medium text-right">Activos al cierre</th>
-              <th scope="col" className="px-4 py-2 font-medium text-right">Altas</th>
-              <th scope="col" className="px-4 py-2 font-medium text-right">Bajas</th>
-              <th scope="col" className="px-4 py-2 font-medium text-right">Churn</th>
-              <th scope="col" className="px-4 py-2 font-medium text-right">MRR al cierre</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...datos.serie].reverse().map((p) => (
-              <tr key={p.mes} className="border-b border-[var(--lg-outline-variant)]/50 last:border-0">
-                <th scope="row" className="px-4 py-2 text-left font-normal">
-                  {etiquetaMes(p.mes)}
-                  {p.enCurso && <span className="ml-2 text-xs text-[var(--lg-on-surface-variant)]">en curso</span>}
-                </th>
-                <td className="px-4 py-2 text-right tabular-nums">{p.tenantsActivos}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{p.altas}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{p.churn.bajas}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{formatoPorcentaje(p.churn.tasa)}</td>
-                <td className="px-4 py-2 text-right tabular-nums">{mrr(p.mrr)}</td>
+      <details className="mt-4">
+        <summary className="cursor-pointer py-2 text-sm font-medium text-[var(--lg-primary)]">
+          Evolución de los últimos {datos.serie.length} meses
+        </summary>
+        <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--lg-outline-variant)]">
+          <table className="w-full text-sm">
+            <caption className="px-4 pt-3 text-left text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)]">
+              Últimos {datos.serie.length} meses
+            </caption>
+            <thead>
+              <tr className="text-left text-xs text-[var(--lg-on-surface-variant)] border-b border-[var(--lg-outline-variant)]">
+                <th scope="col" className="px-4 py-2 font-medium">Mes</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right">Activos al cierre</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right">Altas</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right">Bajas</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right">Churn</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right">MRR al cierre</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {[...datos.serie].reverse().map((p) => (
+                <tr key={p.mes} className="border-b border-[var(--lg-outline-variant)]/50 last:border-0">
+                  <th scope="row" className="px-4 py-2 text-left font-normal">
+                    {etiquetaMes(p.mes)}
+                    {p.enCurso && <span className="ml-2 text-xs text-[var(--lg-on-surface-variant)]">en curso</span>}
+                  </th>
+                  <td className="px-4 py-2 text-right tabular-nums">{p.tenantsActivos}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{p.altas}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{p.churn.bajas}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{formatoPorcentaje(p.churn.tasa)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{mrr(p.mrr)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-      {datos.historiaDesde && (
-        <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
-          El historial se registra desde el{' '}
-          {new Date(datos.historiaDesde).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })}
-          . Antes de esa fecha cada organización se cuenta en el estado y plan que tenía ese día, así que las bajas
-          anteriores no aparecen. El MRR de meses pasados usa los precios de hoy.
-        </p>
-      )}
+        {datos.historiaDesde && (
+          <p className="mt-2 text-xs text-[var(--lg-on-surface-variant)]">
+            El historial se registra desde el{' '}
+            {new Date(datos.historiaDesde).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })}
+            . Antes de esa fecha cada organización se cuenta en el estado y plan que tenía ese día, así que las bajas
+            anteriores no aparecen. El MRR de meses pasados usa los precios de hoy.
+          </p>
+        )}
+      </details>
     </section>
   );
 }

@@ -1,8 +1,7 @@
 'use client';
 
-import Image from 'next/image';
-import Link from 'next/link';
-import { IconLogout, IconPlus } from '@tabler/icons-react';
+import { WorkspaceHeader } from '@/components/espacios/selector/WorkspaceHeader';
+import { IconPlus } from '@tabler/icons-react';
 import styles from '@/components/espacios/selector/Projects.module.css';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -15,7 +14,6 @@ import { GlassModal } from '@/components/espacios/ui/GlassModal';
 import { GlassButton } from '@/components/espacios/ui/GlassButton';
 import { esEspacioEliminable } from '@/modules/espacios/api';
 import { useEspacios } from '@/modules/espacios/hooks';
-import { useAuth } from '@/modules/auth/hooks/useAuth';
 import type { CrearEspacioInput, Espacio } from '@/modules/espacios/types';
 
 const TRANSITION_MS = 600;
@@ -23,9 +21,7 @@ const TRANSITION_MS = 600;
 export default function SeleccionarEspacioPage() {
   const router = useRouter();
   const { espacios, loading, error, crear, eliminar, recargar } = useEspacios();
-  const { usuario, logout } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
-  const [exitModalOpen, setExitModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
   // Demo pendiente de confirmar su eliminación (los programas reales nunca llegan aquí).
   const [demoAEliminar, setDemoAEliminar] = useState<Espacio | null>(null);
@@ -80,28 +76,10 @@ export default function SeleccionarEspacioPage() {
     }
   }
 
-  const admin = usuario?.rol.nombre === 'owner';
-  const initials = admin ? 'AD' : [usuario?.nombres[0], usuario?.apellidos[0]].join('').toUpperCase();
-
   return (
     <div className={styles.projects}>
       <TransitionOverlay visible={navegando} />
-      <header className={styles.header}>
-        <nav className={styles.container} aria-label="Principal">
-          <Image src="/images/sigma-logo.png" alt="Sigma" width={96} height={54} priority />
-          <div className={styles.tabs}>
-            <Link href="/seleccionar-espacio" aria-current="page">Proyectos</Link>
-            <Link href="/organizaciones">Organizaciones</Link>
-          </div>
-          <div className={styles.account}>
-            <span className={styles.avatar}>{initials}</span>
-            <span>{admin ? 'Administrador' : usuario?.rol.etiqueta}</span>
-            <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" onClick={() => setExitModalOpen(true)}>
-              <IconLogout size={20} aria-hidden="true" />
-            </button>
-          </div>
-        </nav>
-      </header>
+      <WorkspaceHeader current="projects" />
 
       <main className={styles.container}>
         <div className={styles.heading}>
@@ -138,20 +116,7 @@ export default function SeleccionarEspacioPage() {
         espacios={espacios}
       />
 
-      <GlassModal open={exitModalOpen} onClose={() => setExitModalOpen(false)} title="Salir del panel de proyectos">
-        <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">
-          Vas a salir del <span className="text-[var(--lg-on-surface)] font-medium">panel de proyectos</span> y
-          volverás al inicio de sesión.
-        </p>
-        <div className="flex gap-3">
-          <GlassButton variant="danger" type="button" className="flex-1" onClick={logout}>
-            Salir del panel
-          </GlassButton>
-          <GlassButton variant="ghost" type="button" className="flex-1" onClick={() => setExitModalOpen(false)}>
-            Cancelar
-          </GlassButton>
-        </div>
-      </GlassModal>
+
 
       <GlassModal
         open={demoAEliminar !== null}

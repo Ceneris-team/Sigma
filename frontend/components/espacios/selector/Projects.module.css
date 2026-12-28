@@ -34,11 +34,11 @@
 }
 .header nav { min-height: 76px; gap: 40px; }
 .header img {
-  background: #f4f7fc;
+  background: transparent;
   width: 76px;
   height: 44px;
-  object-fit: cover;
-  border-radius: 9px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 1px #edf5ffcc);
 }
 .tabs { gap: 28px; align-self: stretch; }
 .tabs a {
@@ -266,4 +266,78 @@
 @media (prefers-reduced-motion: reduce) {
   .projects *, .projects *::before, .projects *::after { transition: none !important; animation: none !important; }
   .card:hover, .open:hover img, .open:hover .action svg, .create:active { transform: none; }
+}
+.projects {
+  --lg-primary: var(--gold);
+  --lg-on-surface: #f6f8fc;
+  --lg-on-surface-variant: var(--muted);
+  --lg-outline-variant: var(--line);
+  --lg-surface-container: var(--panel);
+  --lg-surface-container-low: #101923;
+  --lg-secondary: #b6caff;
+}
+.header img { filter: none; }
+.appearance {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  margin-right: 10px;
+}
+.account .appearance button {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: 80px;
+  height: 34px;
+  margin: 0;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.appearance button[aria-pressed=true] {
+  color: var(--gold);
+  background: #ffca601a;
+  box-shadow: inset 0 0 0 1px #ffca6044;
+}
+:global(.lumina-light) .projects {
+  --gold: #905000;
+  --line: #cfd9e4;
+  --muted: #465870;
+  --panel: white;
+  --lg-on-surface: #101e31;
+  --lg-surface-container-low: white;
+  --lg-secondary: #365299;
+  color-scheme: light;
+  color: #101e31;
+  background: linear-gradient(155deg,#e9eff7,#f8fafc);
+}
+:global(.lumina-light) .header { background: #ffffffed; }
+:global(.lumina-light) :is(.switcher,.search) { background: white; }
+:global(.lumina-light) .search input { color: #101e31; }
+:global(.lumina-light) .avatar { color: #764100; background: #fff1cd; }
+:global(.lumina-light) .card { --gold: #ffd16b; --panel: #141c26; color: white; box-shadow: 0 8px 24px #13284620; }
+:global(.lumina-light) :is(.account,.search,.switcher) button:hover { background: #e6edf6; color: #102134; }
+@media(max-width: 960px) {
+  .account .appearance button { width: 36px; }
+  .appearance span { display: none; }
+  .appearance { margin-right: 0; }
+  .header nav { gap: 16px; }
+}
+@media(max-width: 720px) {
+  .header nav { flex-wrap: wrap; gap: 0; padding-top: 10px; }
+  .tabs { order: 1; width: 100%; height: 46px; }
+  .account { gap: 6px; font-size: 12px; }
+  .account button { margin: 0; }
+  .header img { width: 52px; height: 36px; }
+}
+@media(max-width: 380px) {
+  .account .appearance button { width: 30px; }
+  .account { font-size: 10px; gap: 4px; }
+  .header img { width: 42px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .appearance button { transition: background-color .2s, color .2s; }
 }

@@ -1,5 +1,6 @@
 import { IconArrowRight, IconFlask, IconFolders, IconTrash } from '@tabler/icons-react';
 import styles from './Projects.module.css';
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { esEspacioEliminable, fetchResumenEspacio, type ResumenEspacio } from '@/modules/espacios/api';
 import { ESTADO_COLOR, ESTADO_LABEL } from '@/modules/espacios/constants';
@@ -39,7 +40,7 @@ export function ProjectCard({ espacio, onClick, onDelete }: ProjectCardProps) {
           button.style.setProperty('--spot-y', `${event.clientY - bounds.top}px`);
         }}>
         <span className={styles.photo} style={{ backgroundColor: `rgb(${espacio.colorRgb})` }}>
-          {espacio.imagenUrl && <img src={espacio.imagenUrl} alt="" />}
+          {espacio.imagenUrl && <Image src={espacio.imagenUrl} alt="" fill unoptimized />}
         </span>
         <span className={styles.status}>
           <span style={{ backgroundColor: `rgb(${estadoColor})` }} />
