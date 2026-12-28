@@ -1,13 +1,15 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
+import { IconLogout, IconPlus } from '@tabler/icons-react';
+import styles from '@/components/espacios/selector/Projects.module.css';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { setProgramaActivo } from '@/lib/programa-activo';
 import { rutaPanelEspacio } from '@/lib/rutas-espacio';
-import { AppHeader } from '@/components/layout/AppHeader';
 import { CreateEspacioModal } from '@/components/espacios/selector/CreateEspacioModal';
-import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel';
+import { ProjectGrid } from '@/components/espacios/selector/ProjectGrid';
 import { TransitionOverlay } from '@/components/espacios/selector/TransitionOverlay';
 import { GlassModal } from '@/components/espacios/ui/GlassModal';
 import { GlassButton } from '@/components/espacios/ui/GlassButton';
@@ -21,7 +23,7 @@ const TRANSITION_MS = 600;
 export default function SeleccionarEspacioPage() {
   const router = useRouter();
   const { espacios, loading, error, crear, eliminar, recargar } = useEspacios();
-  const { logout } = useAuth();
+  const { usuario, logout } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
@@ -78,22 +80,41 @@ export default function SeleccionarEspacioPage() {
     }
   }
 
+  const admin = usuario?.rol.nombre === 'owner';
+  const initials = admin ? 'AD' : [usuario?.nombres[0], usuario?.apellidos[0]].join('').toUpperCase();
+
   return (
-    <div className="page-fade-in h-screen w-screen flex flex-col overflow-hidden">
+    <div className={styles.projects}>
       <TransitionOverlay visible={navegando} />
-
-      <AppHeader onSalirDelProyecto={() => setExitModalOpen(true)} />
-
-      <main className="flex-1 w-full h-full relative flex items-center justify-center overflow-hidden pt-16">
-        <div className="blob-enter absolute top-1/4 left-1/4 w-96 h-96 bg-[var(--lg-primary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
-        <div className="blob-enter absolute bottom-1/4 right-1/4 w-96 h-96 bg-[var(--lg-secondary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
-
-        {!modalOpen && !navegando && (
-          <div className="text-3xl font-semibold absolute top-24 text-center w-full z-10 text-[var(--lg-on-surface)]">
-            Seleccionar Proyecto
+      <header className={styles.header}>
+        <nav className={styles.container} aria-label="Principal">
+          <Image src="/images/sigma-logo.png" alt="Sigma" width={96} height={54} priority />
+          <div className={styles.tabs}>
+            <Link href="/seleccionar-espacio" aria-current="page">Proyectos</Link>
+            <Link href="/organizaciones">Organizaciones</Link>
           </div>
-        )}
+          <div className={styles.account}>
+            <span className={styles.avatar}>{initials}</span>
+            <span>{admin ? 'Administrador' : usuario?.rol.etiqueta}</span>
+            <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" onClick={() => setExitModalOpen(true)}>
+              <IconLogout size={20} aria-hidden="true" />
+            </button>
+          </div>
+        </nav>
+      </header>
 
+      <main className={styles.container}>
+        <div className={styles.heading}>
+          <div>
+            <h1>Proyectos</h1>
+            <p>Selecciona un proyecto para empezar.</p>
+          </div>
+          <button type="button" onClick={() => setModalOpen(true)} className={styles.create}>
+            <IconPlus size={20} aria-hidden="true" /> Crear proyecto
+          </button>
+        </div>
+
+        {loading && <p role="status">Cargando proyectos…</p>}
         {!loading && error && !modalOpen && !navegando && (
           <div role="alert" className="relative z-10 max-w-md px-6 text-center text-[var(--lg-on-surface)]">
             <p className="font-medium">No se pudieron cargar los proyectos.</p>
@@ -105,33 +126,10 @@ export default function SeleccionarEspacioPage() {
           </div>
         )}
 
-        {!loading && !error && !modalOpen && !navegando && (
-          <ProjectCarousel espacios={espacios} onSelect={handleSelect} onDelete={pedirEliminar} />
+        {!loading && !error && (
+          <ProjectGrid espacios={espacios} onSelect={handleSelect} onDelete={pedirEliminar} />
         )}
       </main>
-
-      {/* HU-46: panel de Ceneris con todas las organizaciones. Al selector solo llega el owner. */}
-      {!modalOpen && !navegando && (
-        <Link
-          href="/organizaciones"
-          className="fixed bottom-12 left-12 z-[200] flex items-center gap-2 rounded-full border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container-highest)]/80 backdrop-blur px-5 py-3 text-sm text-[var(--lg-on-surface)] hover:border-[var(--lg-primary)] hover:text-[var(--lg-primary)] transition-colors"
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: 20 }}>domain</span>
-          Organizaciones
-        </Link>
-      )}
-
-      <button
-        className="fixed bottom-12 right-12 z-[200] w-16 h-16 rounded-full bg-[var(--lg-primary)] text-[var(--lg-on-primary)] flex items-center justify-center shadow-[0_0_25px_rgba(0,245,255,0.4)] hover:scale-110 hover:shadow-[0_0_35px_rgba(0,245,255,0.6)] transition-all duration-300 group"
-        onClick={() => setModalOpen(true)}
-      >
-        <span className="material-symbols-outlined text-3xl group-hover:rotate-90 transition-transform duration-300">
-          add
-        </span>
-        <span className="absolute right-20 bg-[var(--lg-surface-container-highest)] text-[var(--lg-on-surface)] px-4 py-2 rounded-lg text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 border border-white/10">
-          Crear proyecto
-        </span>
-      </button>
 
       <CreateEspacioModal
         open={modalOpen}
