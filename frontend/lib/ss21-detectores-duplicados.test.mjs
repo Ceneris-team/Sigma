@@ -8,12 +8,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
 const real = createRequire(import.meta.url);
-function cargar(nombre, mocks = {}) {
+function cargar(nombre, mocks = {}, ventana = {}) {
   const codigo = ts.transpileModule(readFileSync(new URL(`../app/(espacios)/espacios/[codigo]/(app)/analisis-datos/${nombre}.tsx`, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   const modulo = { exports: {} };
-  runInNewContext(codigo, { exports: modulo.exports, require: k => mocks[k] ?? real(k) });
+  runInNewContext(codigo, { window: ventana, exports: modulo.exports, require: k => mocks[k] ?? real(k) });
   return modulo.exports;
 }
 const { DetectoresDuplicados } = cargar('DetectoresDuplicados');
@@ -90,9 +90,20 @@ test('SS-302: quien no puede editar ve los duplicados y cómo solicitar su resol
   assert.match(html, /Volver a revisar/);
 });
 test('SS-302: desactivar envía el identificador correcto y revisar es una acción separada', () => {
+  let aceptar = false;
+  const { DetectoresDuplicados } = cargar('DetectoresDuplicados', {}, {
+    confirm(mensaje) {
+      assert.match(mensaje, /G7-B/);
+      assert.match(mensaje, /reiniciará la selección/);
+      return aceptar;
+    },
+  });
   let elegido = null, revisiones = 0;
   const tree = DetectoresDuplicados({ ...props, onDesactivar: id => { elegido = id; }, onRevisar: () => revisiones++ });
   const botones = elementos(tree).filter(n => n.type === 'button');
+  botones.find(n => n.props['aria-label']?.endsWith('(b)')).props.onClick();
+  assert.equal(elegido, null); assert.equal(revisiones, 0);
+  aceptar = true;
   botones.find(n => n.props['aria-label']?.endsWith('(b)')).props.onClick();
   assert.equal(elegido, 'b'); assert.equal(revisiones, 0);
   botones.find(n => n.props.children === 'Volver a revisar').props.onClick();

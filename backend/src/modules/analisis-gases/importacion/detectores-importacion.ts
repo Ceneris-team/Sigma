@@ -47,6 +47,7 @@ export interface DetectorNuevo {
   origen: OrigenLecturas;
 }
 export interface AsignacionDetector {
+  seriesConHistorial?: string[];
   indice: number;
   anterior: string | null;
   numeroSerie: string;
@@ -225,7 +226,10 @@ export class DetectoresImportacion {
         const clave = serieEnArchivo
           ? `${origen}:${numeroSerie}`
           : `archivo:${indice}`;
-        const grupo = numeroSerie === null ? clave : `${origen}:${claveDeSerie(numeroSerie)}`;
+        const grupo =
+          numeroSerie === null
+            ? clave
+            : `${origen}:${claveDeSerie(numeroSerie)}`;
         const solicitud = solicitudes.get(grupo) ?? {
           clave,
           origen,
@@ -364,24 +368,37 @@ export class DetectoresImportacion {
           code: 'DETECTOR_NO_REGISTRADO',
           message: `El detector ${numeroSerie} no existe en el catálogo. Confirma su registro para importar.`,
         });
+      let seriesConHistorial: string[] | undefined;
       if (existente) {
         const vigente = serieDetector(existente.numeroSerie);
         const variantes = catalogo
-          .filter((e) => !e.activo && marcaCompatible(e.marca, s.origen)
-            && claveDeSerie(e.numeroSerie) === claveDeSerie(vigente))
+          .filter(
+            (e) =>
+              !e.activo &&
+              marcaCompatible(e.marca, s.origen) &&
+              claveDeSerie(e.numeroSerie) === claveDeSerie(vigente),
+          )
           .map((e) => serieDetector(e.numeroSerie))
           .filter((serie) => serie !== vigente);
         numeroSerie = vigente;
         if (variantes.length) {
-          const historial = await this.db.selectDistinct({ equipo: gasLecturas.equipo })
+          const historial = await this.db
+            .selectDistinct({ equipo: gasLecturas.equipo })
             .from(gasLecturas)
-            .where(and(
-              filtroPrograma(gasLecturas.programaId),
-              eq(gasLecturas.origen, s.origen),
-              inArray(gasLecturas.equipo, [vigente, ...variantes]),
-            ));
+            .where(
+              and(
+                filtroPrograma(gasLecturas.programaId),
+                eq(gasLecturas.origen, s.origen),
+                inArray(gasLecturas.equipo, [vigente, ...variantes]),
+              ),
+            );
           // Conservar el único historial del detector mantiene deduplicados los exports.
           if (historial.length === 1) numeroSerie = historial[0].equipo;
+          if (historial.length > 1)
+            seriesConHistorial = historial
+              .map((h) => h.equipo)
+              .filter((e) => e !== vigente)
+              .sort();
         }
       } else {
         const claveSerie = claveDeSerie(numeroSerie);
@@ -398,6 +415,7 @@ export class DetectoresImportacion {
         plan.push({
           indice,
           anterior: s.numeroSerie,
+          ...(seriesConHistorial ? { seriesConHistorial } : {}),
           numeroSerie,
           nuevo: existente ? null : { numeroSerie, origen: s.origen },
         });

@@ -22,7 +22,11 @@ export function DetectoresDuplicados({ detectores, puedeEditar, deshabilitado, o
         <p className="text-xs text-[var(--lg-on-surface-variant)]">Identificador: {d.id}</p>
         {puedeEditar && d.activo && <button type="button" disabled={deshabilitado}
           className="mt-2 underline disabled:opacity-50" aria-label={`Desactivar duplicado ${d.numeroSerie} (${d.id})`}
-          onClick={() => onDesactivar(d.id)}>Desactivar este duplicado</button>}
+          onClick={() => {
+            if (window.confirm(`¿Desactivar el detector ${d.numeroSerie} (${d.nombreModelo || d.id})? Se conservarán sus lecturas y se reiniciará la selección del lote.`)) {
+              onDesactivar(d.id);
+            }
+          }}>Desactivar este duplicado</button>}
       </li>)}
     </ul>
     {!puedeEditar && <p>Necesitas el permiso para editar equipos. Solicita a un usuario autorizado que resuelva estos duplicados desde esta misma pantalla.</p>}

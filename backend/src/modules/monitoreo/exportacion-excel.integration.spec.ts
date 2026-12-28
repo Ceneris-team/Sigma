@@ -118,7 +118,7 @@ describeSql(
             INSERT INTO agentes_monitoreo (nombre, clave, programa_id)
             VALUES ('Dosimetría', ${`dosimetria-qa-${sufijo}`}, ${p.id}) RETURNING id`);
             const [rol] = await tx.execute<{ id: string }>(sql`
-            INSERT INTO roles (nombre, etiqueta) VALUES (${`qa-hu35-${sufijo}`}, 'QA HU35') RETURNING id`);
+            INSERT INTO roles (nombre, etiqueta) VALUES (${`qa_hu35_${sufijo}`}, 'QA HU35') RETURNING id`);
             const [usuario] = await tx.execute<{ id: string }>(sql`
             INSERT INTO usuarios (rol_id, nombres, apellidos, email, password_hash, programa_id)
             VALUES (${rol.id}, 'Gabinete', 'HU35', ${`qa-hu35-${sufijo}@sigma.test`}, 'inutilizable-qa', ${p.id})
@@ -174,7 +174,11 @@ describeSql(
             );
 
             const base = new BaseDatosService(tx);
-            const s = new ExportacionExcelService(new IdentidadService(tx as never), tx, base);
+            const s = new ExportacionExcelService(
+              new IdentidadService(tx),
+              tx,
+              base,
+            );
             // Sin cola: cada prueba llama a `procesar` dentro de la transacción.
             // `encolar` es privado: se espía por su forma, sin tocar el tipo público.
             jest

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { hashLectura } from './importacion/parsers/analisis-datos-parseo-comun';
 import { config } from 'dotenv';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -14,7 +15,7 @@ const local =
   url && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
 const conBase = local ? describe : describe.skip;
 
-async function blackline(serie = 'SS21-X-AMB') {
+async function blackline(serie = 'SS21-X-AMB', minutos = 1) {
   const archivos: Array<{ buffer: Buffer; nombreArchivo: string }> = [];
   for (const [nombreArchivo, encabezado, fila] of [
     [
@@ -54,7 +55,12 @@ async function blackline(serie = 'SS21-X-AMB') {
     const libro = new ExcelJS.Workbook();
     const hoja = libro.addWorksheet('Export');
     hoja.addRow([...encabezado]);
-    hoja.addRow([...fila]);
+    for (let i = 0; i < minutos; i++) {
+      hoja.addRow([
+        `2026-11-25 06:${String(i).padStart(2, '0')}:00`,
+        ...fila.slice(1),
+      ]);
+    }
     archivos.push({
       nombreArchivo,
       buffer: Buffer.from(await libro.xlsx.writeBuffer()),
@@ -150,8 +156,13 @@ conBase(
               const s = new AnalisisDatosService(tx);
               const archivos = await blackline();
               const primera = await s.importarLote(archivos, actor.id);
-              expect(primera.archivos.every((f) => f.error === null)).toBe(true);
-              await tx.update(schema.equipos).set({ activo: true }).where(eq(schema.equipos.id, a.id));
+              expect(primera.archivos.every((f) => f.error === null)).toBe(
+                true,
+              );
+              await tx
+                .update(schema.equipos)
+                .set({ activo: true })
+                .where(eq(schema.equipos.id, a.id));
               const revision = await s.revisarDetectores(archivos);
               expect(revision.pendientes[0].motivo).toBe('ambiguo');
               expect(revision.catalogo.map((d) => d.id)).toEqual(
@@ -171,10 +182,18 @@ conBase(
               await expect(
                 s.desactivarDetectorDuplicado(b.id, null),
               ).rejects.toMatchObject({ status: 401 });
-              const antes = await tx.select().from(schema.gasLecturas).where(eq(schema.gasLecturas.programaId, p.id));
+              const antes = await tx
+                .select()
+                .from(schema.gasLecturas)
+                .where(eq(schema.gasLecturas.programaId, p.id));
               expect(antes).toHaveLength(1);
               await s.desactivarDetectorDuplicado(b.id, actor.id);
-              expect(await tx.select().from(schema.gasLecturas).where(eq(schema.gasLecturas.programaId, p.id))).toEqual(antes);
+              expect(
+                await tx
+                  .select()
+                  .from(schema.gasLecturas)
+                  .where(eq(schema.gasLecturas.programaId, p.id)),
+              ).toEqual(antes);
               const filas = await tx.select().from(schema.equipos);
               expect(filas.find((d) => d.id === b.id)?.activo).toBe(false);
               expect(filas.find((d) => d.id === a.id)?.activo).toBe(true);
@@ -218,12 +237,83 @@ conBase(
               const lote = [stel, log, reporte];
               expect((await s.revisarDetectores(lote)).pendientes).toEqual([]);
               const repetido = await s.importarLote(lote, actor.id);
-              expect(repetido.archivos.every((f) =>
-                f.error === null && f.importacion?.filasImportadas === 0,
-              )).toBe(true);
-              expect(await tx.select().from(schema.equipos).where(eq(schema.equipos.programaId, p.id))).toHaveLength(2);
-              expect(await tx.select().from(schema.gasLecturas)
-                .where(eq(schema.gasLecturas.programaId, p.id))).toHaveLength(1);
+              expect(
+                repetido.archivos.every(
+                  (f) =>
+                    f.error === null && f.importacion?.filasImportadas === 0,
+                ),
+              ).toBe(true);
+              expect(
+                await tx
+                  .select()
+                  .from(schema.equipos)
+                  .where(eq(schema.equipos.programaId, p.id)),
+              ).toHaveLength(2);
+              expect(
+                await tx
+                  .select()
+                  .from(schema.gasLecturas)
+                  .where(eq(schema.gasLecturas.programaId, p.id)),
+              ).toHaveLength(1);
+
+              // CP-464: la serie activa también tenía lecturas antes de resolver.
+              const previa = lecturas[0];
+              const historicas = [a.numeroSerie, previa.equipo].flatMap(
+                (equipo, idx) =>
+                  Array.from({ length: 31 }, (_, i) => {
+                    const fechaLocal = `2026-11-${24 + idx}T06:${String(i).padStart(2, '0')}:00`;
+                    return {
+                      ...previa,
+                      id: undefined,
+                      equipo,
+                      fechaLocal,
+                      hash: hashLectura(
+                        previa.gas,
+                        equipo,
+                        fechaLocal,
+                        Number(previa.valor),
+                        previa.unidad,
+                      ),
+                    };
+                  }),
+              );
+              const otras = await tx
+                .insert(schema.gasLecturas)
+                .values(historicas.filter((f) => f.hash !== previa.hash))
+                .returning();
+              expect(otras).toHaveLength(61);
+              const reproceso = await s.importarLote(
+                await blackline('SS21XAMB', 31),
+                actor.id,
+                true,
+              );
+              const finales = await tx
+                .select()
+                .from(schema.gasLecturas)
+                .where(eq(schema.gasLecturas.programaId, p.id));
+              expect(finales).toHaveLength(62);
+              expect(finales.map((f) => f.id).sort()).toEqual(
+                [previa, ...otras].map((f) => f.id).sort(),
+              );
+              expect(
+                reproceso.archivos.every(
+                  (f) =>
+                    f.error === null && f.importacion?.filasImportadas === 0,
+                ),
+              ).toBe(true);
+              await s.importarLote(
+                await blackline('SS21XAMB', 32),
+                actor.id,
+                true,
+              );
+              const mixtas = await tx
+                .select()
+                .from(schema.gasLecturas)
+                .where(eq(schema.gasLecturas.programaId, p.id));
+              expect(mixtas).toHaveLength(63);
+              expect(
+                mixtas.find((f) => f.fechaLocal.endsWith('06:31:00'))?.equipo,
+              ).toBe(a.numeroSerie);
             },
           );
           throw rollback;
