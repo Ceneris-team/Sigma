@@ -673,6 +673,8 @@ export class MonitoreoService {
   }
 
   async exportarFichasExcel(proyectoId?: string) {
+    // ExcelJS y la identidad del documento procesan el libro entero en memoria.
+    const maxFichas = 5000;
     const conditions = [proyectoDelPrograma(fichasMonitoreo.proyectoId)];
     if (proyectoId) conditions.push(eq(fichasMonitoreo.proyectoId, proyectoId));
 
@@ -716,8 +718,15 @@ export class MonitoreoService {
         desc(fichasMonitoreo.fechaCampo),
         asc(agentesMonitoreo.nombre),
         asc(fichasMonitoreo.createdAt),
+        asc(fichasMonitoreo.id),
       )
-      .limit(5000);
+      .limit(maxFichas + 1);
+
+    if (rows.length > maxFichas) {
+      throw new BadRequestException(
+        `La selección supera el máximo de ${maxFichas} fichas por Excel. No se generó un archivo parcial.`,
+      );
+    }
 
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Fichas de campo');
