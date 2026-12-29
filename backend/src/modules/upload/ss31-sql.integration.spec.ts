@@ -228,7 +228,7 @@ class EntradaPrueba {
         .set('x-test-rol', 'owner')
         .attach('archivo', Buffer.alloc(MIB + 1), 'grande.pdf')
         .expect(413);
-      expect(r.body.message).toContain('1 MiB');
+      expect(r.text).toContain('1 MiB');
     });
     beforeEach(async () => {
       escanear.mockReset().mockResolvedValue('limpio');
