@@ -246,7 +246,7 @@ export class AnalisisDatosService {
     const todos = filas.map((f): DetectorFlota => {
       const d = {
         equipo: f.equipo,
-        gas: f.gas_alarma ?? f.gases[0],
+        gas: f.gas_alarma ?? f.gases[0] ?? '',
         gases: f.gases,
         alarmas: Number(f.alarmas),
         horasFueraLimite: Number(f.horas),

@@ -2,6 +2,8 @@
 
 ## HU-22-T01: definición de excepciones
 
+SS-419 · Un detector sin lecturas aparece en ambas vistas si al cierre del periodo está vencido o sin certificado. Se identifica por programa y serie sin espacios exteriores ni distinción de mayúsculas. Prevalece el catálogo sobre el inventario. Se muestra sin enlace a una serie vacía, con contadores a cero.
+
 Se reutiliza el motor de flota existente, documentado originalmente como HU-23 en `hu23-flota.md`. El ticket vigente solicitado para esta entrega es HU-22.
 
 | Motivo | Condición |

@@ -6,7 +6,7 @@ sesión, módulo y permisos que las series de gases.
 
 ## Alcance y reglas
 
-- Una fila por detector con lecturas válidas en el periodo inclusivo seleccionado.
+- Una fila por detector con lecturas válidas en el periodo inclusivo seleccionado. HU-22 incluye también las excepciones de calibración sin lecturas.
   Las lecturas de pruebas de gas no cuentan. Se admiten hasta 31 días por consulta.
 - Alarmas: episodios calculados por la consulta existente de series, jornadas y
   reportes, con los mismos límites del programa. Los episodios que atraviesan
