@@ -29,9 +29,10 @@ No se permite fijar una cuota menor que el consumo existente.
 El cupo se comprueba antes del parser y de la persistencia del archivo. Si no cabe,
 responde **413** con código, límite/disponibles y mensaje en español. Una subida que
 completa exactamente el cupo es válida. Un bloqueo transaccional de PostgreSQL por
-tenant impide que dos procesos consuman el mismo cupo simultáneamente: la segunda
-solicitud responde **409**, pide esperar y permite reintentar. Otro tenant puede
-seguir subiendo. El cambio de cuota utiliza el mismo bloqueo.
+tenant reserva los bytes antes de escanear, sin mantener el bloqueo durante la importación.
+Las solicitudes concurrentes comparten el saldo disponible y solo reciben 409 si el bloqueo
+sigue ocupado tras cuatro segundos. El cambio de cuota respeta las reservas. Una reserva
+huérfana se libera tras 24 horas en la siguiente comprobación.
 
 El consumo suma archivos locales referenciados, archivos subidos aún no vinculados,
 originales de gases guardados en PostgreSQL, portada/identidad en base64 y cuarentena.
@@ -183,7 +184,7 @@ node --test test/ss31-verificador-real.test.mjs
 | Cuota total | Ocupar el cupo y volver a subir | 413 con disponibles y tamaño solicitado |
 | Lote | Subir varios archivos cuya suma exceda el máximo | 413; no se procesa ninguno |
 | Límite exacto | Completar exactamente la cuota | Acepta y actualiza el consumo |
-| Concurrencia | Dos subidas en el mismo tenant | Una continúa, la otra recibe 409 para reintentar |
+| Concurrencia | Dos subidas en el mismo tenant | Ambas continúan con saldo suficiente, sin consumir dos veces el mismo cupo |
 | Archivo limpio | Subir PDF/Excel válido con ClamAV operativo | Funciona el flujo existente y aumenta el consumo si se conserva |
 | Detección real | Usar muestra de prueba antivirus autorizada | 422, lote rechazado, bytes privados sin descarga |
 | Motor caído | Detener ClamD en un ambiente de pruebas | 503; ninguna persistencia ni parser |

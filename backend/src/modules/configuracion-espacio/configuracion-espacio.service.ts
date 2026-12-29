@@ -469,7 +469,12 @@ export class ConfiguracionEspacioService {
       await this.db.transaction(async tx => {
         await tx.execute(sql`SELECT pg_advisory_xact_lock(69365023)`);
         const [enUso] = await tx.execute(archivoProtegidoSql(url));
-        if (!enUso.protegido) await unlink(join(process.cwd(), 'uploads', 'portadas', archivo));
+        if (!enUso.protegido) {
+          await unlink(join(process.cwd(), 'uploads', 'portadas', archivo)).catch((e: NodeJS.ErrnoException) => {
+            if (e.code !== 'ENOENT') throw e;
+          });
+          await tx.execute(sql`DELETE FROM almacenamiento_subidas WHERE url=${url} AND estado='limpio'`);
+        }
       });
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {

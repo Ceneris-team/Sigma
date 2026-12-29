@@ -1,3 +1,4 @@
+import { registrarFirma } from '../upload/registro-firmas';
 import { BadRequestException } from '@nestjs/common';
 import { mkdirSync, writeFileSync } from 'fs';
 import { randomUUID } from 'crypto';
@@ -35,7 +36,7 @@ export function guardarFirmaUsuario(imagenBase64: string, usuarioId: string): st
   mkdirSync(FIRMAS_USUARIO_DIR, { recursive: true });
   const filename = `${usuarioId}_${randomUUID()}.${ext}`;
   writeFileSync(join(FIRMAS_USUARIO_DIR, filename), buffer);
-  return `/uploads/firmas-usuarios/${filename}`;
+  return registrarFirma(`/uploads/firmas-usuarios/${filename}`);
 }
 
 /** Best-effort: si el archivo ya no existe (o el usuario nunca subió una firma

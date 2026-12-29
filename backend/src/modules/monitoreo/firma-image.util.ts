@@ -1,3 +1,4 @@
+import { registrarFirma } from '../upload/registro-firmas';
 import { uploadPath } from '../../common/upload-path';
 import { BadRequestException } from '@nestjs/common';
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
@@ -83,7 +84,7 @@ export function guardarImagenFirmaPng(
   const unique = randomBytes(6).toString('hex');
   const base = `${fichaId}_${rolFirmante}_${Date.now()}_${unique}`;
   const filename = guardarImagenFirmaBase64(imagenBase64, FIRMAS_DIR, base, 'La firma');
-  return `/uploads/firmas/${filename}`;
+  return registrarFirma(`/uploads/firmas/${filename}`);
 }
 
 export function guardarImagenGraficoCampoPng(imagenBase64: string, fichaId: string): string {

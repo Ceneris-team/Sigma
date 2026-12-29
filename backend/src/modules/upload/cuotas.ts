@@ -78,6 +78,7 @@ export function archivosBase64(
       throw new BadRequestException(
         'El contenido del formulario es demasiado complejo.',
       );
+    if (typeof v === 'string') v = v.trim();
     // Monitoreo recibe esta gráfica como base64 puro, sin prefijo data:.
     if (
       typeof v === 'string' &&
