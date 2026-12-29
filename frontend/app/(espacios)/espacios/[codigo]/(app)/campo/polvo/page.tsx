@@ -1329,7 +1329,7 @@ function PolvoPlantillaExcelContent() {
           <div className="flex flex-col gap-5">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">{operaEquipo ? 'Estado del equipo (línea amarilla o pesado)' : 'Verificación de controles implementados'}</h3>
             <div className="flex flex-col gap-4">
-              <datalist id="cv-controles-implementados">
+              <datalist id="plantilla-controles-implementados">
                 {controlesImplementados.map((o) => (
                   <option key={o} value={o} />
                 ))}
@@ -1353,7 +1353,7 @@ function PolvoPlantillaExcelContent() {
                          no está en la lista, el monitorista lo escribe. */
                       <input
                         className={inputCls}
-                        list="cv-controles-implementados"
+                        list="plantilla-controles-implementados"
                         placeholder="Elija o escriba un control"
                         value={estadoEquipo[idx]?.campo ?? ''}
                         onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}

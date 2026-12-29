@@ -1,5 +1,11 @@
 # SS-50 / HT-28 · Evidencia de desarrollo
 
+## Compatibilidad para la próxima versión
+
+Los seis GET de exportación y los dos POST de vibración de SS-50_inventario.json devuelven HTTP 410, un enlace de sustitución y la ruta nueva en el campo ruta. El cliente debe cambiar el segmento -cv por -plantilla y reenviar la solicitud al contrato indicado. Comunicar el cambio a integradores antes de publicar en main.
+
+La cola de plantillas lee la colección anterior, vuelve a cifrar cada borrador con la clave de destino y cambia ambas entradas en una transacción de IndexedDB. Si no puede descifrar la entrada o hay conflicto, conserva la original. El tema se sigue leyendo desde las preferencias históricas y se guarda en sigma:tema.
+
 Fecha: 14/12/2026 (Lima). Rama: `feat/ss-50-HT-28-Unificar-frontend-y-retirar-rutas-por-cliente`.
 Commit base: `ca868be3ca4692d5ea56aee4378952a86510fa56`. Esta evidencia corresponde a cambios de trabajo sobre esa base; no se atribuye un SHA de entrega antes de crear el commit.
 

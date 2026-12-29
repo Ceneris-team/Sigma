@@ -64,7 +64,7 @@ interface Conteo {
 export function IndicadorOffline({ motor }: { motor: string | null | undefined }) {
   const [conteo, setConteo] = useState<Conteo>({ total: 0, listas: 0, conError: 0 });
   // null mientras el espacio no se resolvió: no se sube nada a ciegas.
-  const familia = !motor ? null : motor === 'excel_plantilla' ? 'cv' : 'sm';
+  const familia = motor === 'excel_plantilla' || motor === 'pdf_descriptor' ? motor : null;
 
   useEffect(() => {
     void solicitarPersistenciaOffline();
@@ -72,8 +72,8 @@ export function IndicadorOffline({ motor }: { motor: string | null | undefined }
 
   // Subida en segundo plano de la cola de esta familia de espacio.
   useEffect(() => {
-    if (familia === 'sm') return iniciarSincronizacionAutomaticaGlobal();
-    if (familia === 'cv') return iniciarSincronizacionAutomaticaPlantilla();
+    if (familia === 'pdf_descriptor') return iniciarSincronizacionAutomaticaGlobal();
+    if (familia === 'excel_plantilla') return iniciarSincronizacionAutomaticaPlantilla();
   }, [familia]);
 
   useEffect(() => {
@@ -81,7 +81,7 @@ export function IndicadorOffline({ motor }: { motor: string | null | undefined }
     let vivo = true;
     const recontar = () => {
       const contar =
-        familia === 'cv'
+        familia === 'excel_plantilla'
           ? contarPendientesPlantillaDetalle().then((c) => ({ ...c, listas: 0 }))
           : contarFichasPendientes();
       void contar
@@ -91,7 +91,7 @@ export function IndicadorOffline({ motor }: { motor: string | null | undefined }
         });
     };
     const timer = window.setTimeout(recontar, 0);
-    const desuscribir = familia === 'cv' ? suscribirPendientesPlantilla(recontar) : suscribirFichasPendientes(recontar);
+    const desuscribir = familia === 'excel_plantilla' ? suscribirPendientesPlantilla(recontar) : suscribirFichasPendientes(recontar);
     window.addEventListener(EVENTO_FICHAS_SINCRONIZADAS, recontar);
     return () => {
       vivo = false;
@@ -101,9 +101,9 @@ export function IndicadorOffline({ motor }: { motor: string | null | undefined }
     };
   }, [familia]);
 
-  if (conteo.total === 0) return null;
+  if (!familia || conteo.total === 0) return null;
 
-  const destino = enEspacio(familia === 'cv' ? '/cadenas?vista=sincronizacion' : '/campo/sincronizacion');
+  const destino = enEspacio(familia === 'excel_plantilla' ? '/cadenas?vista=sincronizacion' : '/campo/sincronizacion');
   const detalle = [
     conteo.listas > 0 ? `${conteo.listas} se subirá${conteo.listas === 1 ? '' : 'n'} sola${conteo.listas === 1 ? '' : 's'} al volver la conexión` : null,
     conteo.conError > 0 ? `${conteo.conError} con error` : null,

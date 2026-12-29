@@ -1218,7 +1218,7 @@ function AcidoInorganicoVolatilPlantillaExcelContent() {
                 <div className="border border-[#ccc] rounded p-2">
                   <span className="text-[10px] font-bold text-gray-600 uppercase block text-center mb-2">Verificación de Controles Implementados</span>
                   <div className="flex flex-col gap-2">
-                    <datalist id="cv-controles-implementados">
+                    <datalist id="plantilla-controles-implementados">
                       {controlesImplementados.map((o) => (
                         <option key={o} value={o} />
                       ))}
@@ -1228,7 +1228,7 @@ function AcidoInorganicoVolatilPlantillaExcelContent() {
                         <Field label={`Control ${idx + 1}`}>
                           <input
                             className={inputCls}
-                            list="cv-controles-implementados"
+                            list="plantilla-controles-implementados"
                             placeholder="Elija o escriba un control"
                             value={controles[idx]?.campo ?? ''}
                             onChange={(e) => setControlCampo(idx, 'campo', e.target.value)}

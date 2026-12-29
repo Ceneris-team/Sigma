@@ -388,7 +388,7 @@ try {
         assert.ok(
           registros.some(
             (r) =>
-              r.coleccion === "campo-cv-fichas" && r.cifrado && r.iv === 12,
+              r.coleccion === "campo-plantilla-fichas" && r.cifrado && r.iv === 12,
           ),
         );
         const subida = page.waitForRequest(
