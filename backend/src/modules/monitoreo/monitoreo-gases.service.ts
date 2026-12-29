@@ -8,7 +8,10 @@ import {
 import { and, eq, ilike, isNull, or } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichaArchivosEquipo, fichasMonitoreo } from '../../db/schema/monitoreo';
+import {
+  fichaArchivosEquipo,
+  fichasMonitoreo,
+} from '../../db/schema/monitoreo';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
@@ -306,7 +309,8 @@ export class MonitoreoGasesService {
         )
       ).codigoCadena;
 
-    const { graficaBase64: _graficaBase64, ...datosAgenteSinBlob } = (dto.datosAgente ?? {}) as Record<string, unknown>;
+    const { graficaBase64: _graficaBase64, ...datosAgenteSinBlob } =
+      (dto.datosAgente ?? {}) as Record<string, unknown>;
     const datosCapturados = datosAgenteSinBlob as typeof dto.datosAgente;
     const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
       this.db,
@@ -443,9 +447,10 @@ export class MonitoreoGasesService {
 
     const archivoId = existente?.id ?? crypto.randomUUID();
 
-    const base64 = typeof datosAgente['graficaBase64'] === 'string'
-      ? (datosAgente['graficaBase64'] as string)
-      : null;
+    const base64 =
+      typeof datosAgente['graficaBase64'] === 'string'
+        ? (datosAgente['graficaBase64'] as string)
+        : null;
 
     let graficaUrl: string | null;
 

@@ -1,5 +1,8 @@
 import { evaluarAprobacionLmp } from '../lmp/lmp.evaluacion';
-import { fichaConFormularioDisenado, nombreAgenteDeFicha } from '../agentes/definicion-ficha.sql';
+import {
+  fichaConFormularioDisenado,
+  nombreAgenteDeFicha,
+} from '../agentes/definicion-ficha.sql';
 import {
   Injectable,
   Inject,
@@ -9,7 +12,21 @@ import {
   UnprocessableEntityException,
   forwardRef,
 } from '@nestjs/common';
-import { eq, desc, asc, and, ilike, getTableColumns, inArray, isNull, isNotNull, or, notLike, ne, sql } from 'drizzle-orm';
+import {
+  eq,
+  desc,
+  asc,
+  and,
+  ilike,
+  getTableColumns,
+  inArray,
+  isNull,
+  isNotNull,
+  or,
+  notLike,
+  ne,
+  sql,
+} from 'drizzle-orm';
 import * as ExcelJS from 'exceljs';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { join } from 'path';
@@ -26,8 +43,18 @@ import {
   informes,
   informeVersiones,
 } from '../../db/schema/monitoreo';
-import { agentesMonitoreo, presetsFicha, programas, proyectos, proyectoPersonal, sedesMineras } from '../../db/schema/proyectos';
-import { MOTOR_EXCEL_PLANTILLA, presetDeProyecto } from '../../common/preset-programa';
+import {
+  agentesMonitoreo,
+  presetsFicha,
+  programas,
+  proyectos,
+  proyectoPersonal,
+  sedesMineras,
+} from '../../db/schema/proyectos';
+import {
+  MOTOR_EXCEL_PLANTILLA,
+  presetDeProyecto,
+} from '../../common/preset-programa';
 import {
   codigoProgramaEfectivo,
   esProgramaDeLaPeticion,
@@ -35,7 +62,12 @@ import {
   programaActual,
   proyectoDelPrograma,
 } from '../../common/programa-contexto';
-import { certificadosCalibracion, equipos, tiposEquipo, proyectoEquipos } from '../../db/schema/equipos';
+import {
+  certificadosCalibracion,
+  equipos,
+  tiposEquipo,
+  proyectoEquipos,
+} from '../../db/schema/equipos';
 import { personal, roles, usuarios } from '../../db/schema/auth';
 import { personalSap } from '../../db/schema/personal';
 import { DB } from '../../db/tokens';
@@ -88,7 +120,11 @@ import {
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
-import { puedeAprobar, puedeAnular, puedeObservar } from './permisos-ficha.helper';
+import {
+  puedeAprobar,
+  puedeAnular,
+  puedeObservar,
+} from './permisos-ficha.helper';
 import { registrarEventoNotificacion } from '../notificaciones-organizacion/notificaciones.service';
 
 /**
@@ -125,7 +161,9 @@ export class MonitoreoService {
 
   private async sincronizarInformePdfTrasExtraccion(fichaId: string) {
     try {
-      return await this.informesService.sincronizarInformePendientePorFicha(fichaId);
+      return await this.informesService.sincronizarInformePendientePorFicha(
+        fichaId,
+      );
     } catch {
       return { actualizado: false, motivo: 'error_sincronizacion' };
     }
@@ -158,7 +196,12 @@ export class MonitoreoService {
   }
 
   private esFormatoParseable(extension: string | null): boolean {
-    return extension === 'csv' || extension === 'txt' || extension === 'xlsx' || extension === 'xls';
+    return (
+      extension === 'csv' ||
+      extension === 'txt' ||
+      extension === 'xlsx' ||
+      extension === 'xls'
+    );
   }
 
   /**
@@ -205,23 +248,36 @@ export class MonitoreoService {
       .where(
         and(
           eq(agentesMonitoreo.activo, true),
-          ctx ? eq(agentesMonitoreo.programaId, ctx.id) : filtroPrograma(agentesMonitoreo.programaId),
+          ctx
+            ? eq(agentesMonitoreo.programaId, ctx.id)
+            : filtroPrograma(agentesMonitoreo.programaId),
         ),
       )
-      .orderBy(agentesMonitoreo.nombre, agentesMonitoreo.programaId, agentesMonitoreo.id);
+      .orderBy(
+        agentesMonitoreo.nombre,
+        agentesMonitoreo.programaId,
+        agentesMonitoreo.id,
+      );
   }
 
-  private async obtenerTipoReferenciaAgente(agenteId: string): Promise<TipoReferenciaAgente> {
+  private async obtenerTipoReferenciaAgente(
+    agenteId: string,
+  ): Promise<TipoReferenciaAgente> {
     const [agente] = await this.db
       .select({ tipoReferencia: agentesMonitoreo.tipoReferencia })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.id, agenteId))
       .limit(1);
-    if (!agente) throw new NotFoundException('Agente de monitoreo no encontrado');
+    if (!agente)
+      throw new NotFoundException('Agente de monitoreo no encontrado');
     return agente.tipoReferencia as TipoReferenciaAgente;
   }
 
-  async buscarEquipos(query?: string, tipoEquipoId?: string, proyectoId?: string) {
+  async buscarEquipos(
+    query?: string,
+    tipoEquipoId?: string,
+    proyectoId?: string,
+  ) {
     const conditions = [
       eq(equipos.activo, true),
       eq(equipos.estadoOperatividad, 'operativo'),
@@ -328,10 +384,15 @@ export class MonitoreoService {
       throw new BadRequestException('El DNI debe tener como máximo 8 dígitos');
     }
     if (!proyectoId?.trim()) {
-      throw new BadRequestException('Seleccione un proyecto para buscar trabajadores.');
+      throw new BadRequestException(
+        'Seleccione un proyecto para buscar trabajadores.',
+      );
     }
 
-    const baseWhere = and(eq(personal.activo, true), ilike(personal.dni, `${prefix}%`));
+    const baseWhere = and(
+      eq(personal.activo, true),
+      ilike(personal.dni, `${prefix}%`),
+    );
 
     const rows = await this.db
       .select({
@@ -395,11 +456,18 @@ export class MonitoreoService {
         .limit(1);
 
       if (!row) {
-        throw new NotFoundException('Trabajador no encontrado o no asignado al proyecto.');
+        throw new NotFoundException(
+          'Trabajador no encontrado o no asignado al proyecto.',
+        );
       }
 
-      const fechaRef = fechaCampo?.trim() || new Date().toISOString().slice(0, 10);
-      const ausencia = await obtenerAusenciaBloqueoEnFecha(this.db, row.id, fechaRef);
+      const fechaRef =
+        fechaCampo?.trim() || new Date().toISOString().slice(0, 10);
+      const ausencia = await obtenerAusenciaBloqueoEnFecha(
+        this.db,
+        row.id,
+        fechaRef,
+      );
       if (ausencia) {
         throw new BadRequestException(
           `No se puede registrar al trabajador: tiene ${ausencia} en la fecha de campo.`,
@@ -455,7 +523,8 @@ export class MonitoreoService {
       .orderBy(desc(proyectoPersonal.fechaAsignacion))
       .limit(1);
 
-    if (!rows.length) throw new NotFoundException('Personal no encontrado con ese DNI');
+    if (!rows.length)
+      throw new NotFoundException('Personal no encontrado con ese DNI');
     const r = rows[0];
     const nombreCompleto = `${r.nombres} ${r.apellidos}`.trim();
     const proyectoLabel = r.proyectoCodigo
@@ -505,7 +574,9 @@ export class MonitoreoService {
     }
 
     return base
-      .where(and(eq(proyectos.activo, true), filtroPrograma(proyectos.programaId)))
+      .where(
+        and(eq(proyectos.activo, true), filtroPrograma(proyectos.programaId)),
+      )
       .orderBy(proyectos.nombre);
   }
 
@@ -535,7 +606,10 @@ export class MonitoreoService {
    * colaboradores evaluables con cargo "CONDUCTOR-MONITORISTA" u "OPERADOR
    * MONITOR" que no deben desaparecer del buscador.
    */
-  async listarPersonalProyecto(proyectoId: string, rolSolicitante?: string | null) {
+  async listarPersonalProyecto(
+    proyectoId: string,
+    rolSolicitante?: string | null,
+  ) {
     const columnas = {
       id: personal.id,
       dni: personal.dni,
@@ -552,7 +626,10 @@ export class MonitoreoService {
     };
 
     const [proyecto] = await this.db
-      .select({ programaId: proyectos.programaId, motorExport: presetsFicha.motorExport })
+      .select({
+        programaId: proyectos.programaId,
+        motorExport: presetsFicha.motorExport,
+      })
       .from(proyectos)
       .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
@@ -632,11 +709,17 @@ export class MonitoreoService {
 
     let superaLimite = dto.superaLimite ?? false;
     const valorRef = dto.valorTwa ?? dto.valorMax;
-    if (limiteNum != null && !Number.isNaN(limiteNum) && valorRef != null && valorRef > limiteNum) {
+    if (
+      limiteNum != null &&
+      !Number.isNaN(limiteNum) &&
+      valorRef != null &&
+      valorRef > limiteNum
+    ) {
       superaLimite = true;
     }
 
-    const equipoId = dto.equipoId ?? (await obtenerEquipoIdNoAplicaMonitoreo(this.db));
+    const equipoId =
+      dto.equipoId ?? (await obtenerEquipoIdNoAplicaMonitoreo(this.db));
 
     const [ficha] = await this.db
       .insert(fichasMonitoreo)
@@ -651,15 +734,22 @@ export class MonitoreoService {
         horaInicio: dto.horaInicio,
         horaFin: dto.horaFin,
         dniEvaluado: dto.dniEvaluado ?? null,
-        nombreEvaluado: dto.nombreEvaluado?.trim() || dto.puntoMonitoreo?.trim() || null,
+        nombreEvaluado:
+          dto.nombreEvaluado?.trim() || dto.puntoMonitoreo?.trim() || null,
         puestoEvaluado: dto.puestoEvaluado ?? null,
         areaEvaluado: dto.areaEvaluado ?? null,
         valorMin: dto.valorMin?.toString() ?? null,
         valorMax: dto.valorMax?.toString() ?? null,
         valorPico: dto.valorPico?.toString() ?? null,
         valorTwa: dto.valorTwa?.toString() ?? null,
-        unidad: dto.unidad?.trim() || String(datosAgente['unidad'] ?? '').trim() || '—',
-        limitePermisible: limiteNum != null && !Number.isNaN(limiteNum) ? String(limiteNum) : null,
+        unidad:
+          dto.unidad?.trim() ||
+          String(datosAgente['unidad'] ?? '').trim() ||
+          '—',
+        limitePermisible:
+          limiteNum != null && !Number.isNaN(limiteNum)
+            ? String(limiteNum)
+            : null,
         superaLimite,
         puntoMonitoreo: dto.puntoMonitoreo ?? null,
         pendienteOffline: dto.pendienteOffline ?? false,
@@ -708,7 +798,10 @@ export class MonitoreoService {
         equipoModelo: equipos.nombreModelo,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .innerJoin(equipos, eq(fichasMonitoreo.equipoId, equipos.id))
       .where(conditions.length ? and(...conditions) : undefined)
@@ -765,7 +858,11 @@ export class MonitoreoService {
       { header: 'Tarea / Ubicación', key: 'extra', width: 40 },
       { header: 'Zona evaluada', key: 'zonaEvaluada', width: 28 },
       { header: 'Muestras biológicos', key: 'muestrasBiologicos', width: 48 },
-      { header: 'Muestras biológicos aire', key: 'muestrasBiologicosAire', width: 48 },
+      {
+        header: 'Muestras biológicos aire',
+        key: 'muestrasBiologicosAire',
+        width: 48,
+      },
       { header: 'Ventilación', key: 'ventilacion', width: 36 },
       { header: 'Descripción ambiente', key: 'descripcionAmbiente', width: 36 },
       { header: 'Desinfección', key: 'detallesDesinfeccion', width: 36 },
@@ -775,30 +872,70 @@ export class MonitoreoService {
       { header: 'Material evaluado', key: 'materialCompuesto', width: 28 },
       { header: 'Frecuencia uso', key: 'frecuenciaTiempoUso', width: 18 },
       { header: 'Ubicación monitoreo', key: 'ubicacionMonitoreo', width: 24 },
-      { header: 'Tareas en monitoreo', key: 'descripcionTareasMonitoreo', width: 36 },
-      { header: 'Duración/frec. tarea', key: 'duracionFrecuenciaTarea', width: 20 },
-      { header: 'Actividades puesto', key: 'descripcionActividadesPuesto', width: 36 },
+      {
+        header: 'Tareas en monitoreo',
+        key: 'descripcionTareasMonitoreo',
+        width: 36,
+      },
+      {
+        header: 'Duración/frec. tarea',
+        key: 'duracionFrecuenciaTarea',
+        width: 20,
+      },
+      {
+        header: 'Actividades puesto',
+        key: 'descripcionActividadesPuesto',
+        width: 36,
+      },
       { header: 'Área/zona trabajo', key: 'descripcionAreaZona', width: 36 },
       { header: 'Aclimatado', key: 'aclimatado', width: 12 },
       { header: 'Actividades ET', key: 'actividadesEt', width: 40 },
       { header: 'Med. zona labor', key: 'medicionesLaborEt', width: 48 },
       { header: 'Med. zona descanso', key: 'medicionesDescansoEt', width: 48 },
-      { header: 'Factores disergonómicos', key: 'factoresDisergonomicos', width: 56 },
+      {
+        header: 'Factores disergonómicos',
+        key: 'factoresDisergonomicos',
+        width: 56,
+      },
       { header: 'Tareas puesto (FD)', key: 'tareasPuestoFd', width: 40 },
-      { header: 'Posturas forzadas (FD)', key: 'posturasForzadasFd', width: 36 },
-      { header: 'Tareas repetitivas (FD)', key: 'tareasRepetitivasFd', width: 40 },
-      { header: 'Manipulación carga (FD)', key: 'manipulacionCargaFd', width: 40 },
-      { header: 'Mobiliario/herramientas (FD)', key: 'mobiliarioFd', width: 36 },
+      {
+        header: 'Posturas forzadas (FD)',
+        key: 'posturasForzadasFd',
+        width: 36,
+      },
+      {
+        header: 'Tareas repetitivas (FD)',
+        key: 'tareasRepetitivasFd',
+        width: 40,
+      },
+      {
+        header: 'Manipulación carga (FD)',
+        key: 'manipulacionCargaFd',
+        width: 40,
+      },
+      {
+        header: 'Mobiliario/herramientas (FD)',
+        key: 'mobiliarioFd',
+        width: 36,
+      },
       { header: 'Tareas puesto (PS)', key: 'tareasPuestoPs', width: 40 },
       { header: 'Apartado 1 (PS)', key: 'apartado1Ps', width: 40 },
       { header: 'Apartado 2 (PS)', key: 'apartado2Ps', width: 40 },
       { header: 'Apartado 3 (PS)', key: 'apartado3Ps', width: 40 },
       { header: 'Apartado 4 (PS)', key: 'apartado4Ps', width: 40 },
-      { header: 'Trabajo doméstico (PS)', key: 'trabajoDomesticoPs', width: 28 },
+      {
+        header: 'Trabajo doméstico (PS)',
+        key: 'trabajoDomesticoPs',
+        width: 28,
+      },
       { header: 'Apartado 5 (PS)', key: 'apartado5Ps', width: 40 },
       { header: 'Apartado 6 (PS)', key: 'apartado6Ps', width: 40 },
       { header: 'Cambios puesto (PS)', key: 'cambiosPuestoPs', width: 32 },
-      { header: 'Observaciones cuest. (PS)', key: 'observacionesPs', width: 32 },
+      {
+        header: 'Observaciones cuest. (PS)',
+        key: 'observacionesPs',
+        width: 32,
+      },
       { header: 'Resultados iluminación (IL)', key: 'resultadosIl', width: 48 },
       { header: 'Puestos área (IL)', key: 'puestosAreaIl', width: 40 },
       { header: 'Tipos luminaria (IL)', key: 'tiposLuminariaIl', width: 40 },
@@ -833,7 +970,9 @@ export class MonitoreoService {
               const hi = String(row['horaInicio'] ?? '').slice(0, 5);
               const hf = String(row['horaFin'] ?? '').slice(0, 5);
               if (!cod && !hi && !hf) return '';
-              return [cod, hi && hf ? `${hi}-${hf}` : hi || hf].filter(Boolean).join(' ');
+              return [cod, hi && hf ? `${hi}-${hf}` : hi || hf]
+                .filter(Boolean)
+                .join(' ');
             })
             .filter(Boolean)
             .join(' | ')
@@ -854,9 +993,11 @@ export class MonitoreoService {
         : '';
 
       const mayorGen = Array.isArray(tareasRaw)
-        ? (tareasRaw.find((t) => (t as Record<string, unknown>)['esMayorGeneracion']) as
-            | Record<string, unknown>
-            | undefined)?.['numero'] ?? ''
+        ? ((
+            tareasRaw.find(
+              (t) => (t as Record<string, unknown>)['esMayorGeneracion'],
+            ) as Record<string, unknown> | undefined
+          )?.['numero'] ?? '')
         : '';
 
       const horarioTrabajo =
@@ -890,7 +1031,9 @@ export class MonitoreoService {
         return partes.join(' | ');
       };
 
-      const factoresFdRaw = datos['factoresRiesgo'] as Record<string, string> | undefined;
+      const factoresFdRaw = datos['factoresRiesgo'] as
+        | Record<string, string>
+        | undefined;
       const factoresDisergonomicosTexto = factoresFdRaw
         ? Object.entries(factoresFdRaw)
             .filter(([, v]) => v === 'si' || v === 'no')
@@ -924,7 +1067,10 @@ export class MonitoreoService {
             .join(' | ')
         : '';
 
-      const repFd = (datos['tareasRepetitivas'] ?? {}) as Record<string, Record<string, string>>;
+      const repFd = (datos['tareasRepetitivas'] ?? {}) as Record<
+        string,
+        Record<string, string>
+      >;
       const tareasRepetitivasFdTexto = Object.entries(repFd)
         .flatMap(([grupo, vals]) =>
           Object.entries(vals ?? {})
@@ -933,7 +1079,10 @@ export class MonitoreoService {
         )
         .join(' | ');
 
-      const manipFd = (datos['manipulacionCarga'] ?? {}) as Record<string, string>;
+      const manipFd = (datos['manipulacionCarga'] ?? {}) as Record<
+        string,
+        string
+      >;
       const manipulacionCargaFdTexto = Object.entries(manipFd)
         .filter(([, v]) => String(v).trim())
         .map(([k, v]) => `${k}: ${v}`)
@@ -981,9 +1130,14 @@ export class MonitoreoService {
             .join(' | ')
         : '';
 
-      const trabajoDomKey = datos['apartado5TrabajoDomestico'] as string | undefined;
+      const trabajoDomKey = datos['apartado5TrabajoDomestico'] as
+        | string
+        | undefined;
       const trabajoDomesticoPsTexto =
-        OPCIONES_TRABAJO_DOMESTICO.find((o) => o.key === trabajoDomKey)?.label ?? trabajoDomKey ?? '';
+        OPCIONES_TRABAJO_DOMESTICO.find((o) => o.key === trabajoDomKey)
+          ?.label ??
+        trabajoDomKey ??
+        '';
 
       const resultadosIlRaw = datos['resultados'];
       const resultadosIlTexto = Array.isArray(resultadosIlRaw)
@@ -1017,14 +1171,19 @@ export class MonitoreoService {
             .map((t) => {
               const row = t as Record<string, unknown>;
               if (!row['seleccionado']) return '';
-              const label = TIPOS_LUMINARIA.find((x) => x.key === row['key'])?.label ?? row['key'];
+              const label =
+                TIPOS_LUMINARIA.find((x) => x.key === row['key'])?.label ??
+                row['key'];
               return `${label} (cant ${row['cantidad'] ?? '—'})`;
             })
             .filter(Boolean)
             .join(' | ')
         : '';
 
-      const ambIl = (datos['descripcionAmbiente'] ?? {}) as Record<string, string>;
+      const ambIl = (datos['descripcionAmbiente'] ?? {}) as Record<
+        string,
+        string
+      >;
       const ambienteIlTexto = [
         ambIl['pared'] ? `pared: ${ambIl['pared']}` : '',
         ambIl['ventana'] ? `ventana: ${ambIl['ventana']}` : '',
@@ -1117,15 +1276,21 @@ export class MonitoreoService {
         horaFin: r.horaFin,
         horarioTrabajo,
         codigoEvaluacion: r.codigoCadena ?? '—',
-        agenteEvaluado: String(datos['agenteEvaluadoCorto'] ?? r.agenteNombre ?? '—'),
-        flujoEvaluacion: String(datos['flujoEvaluacion'] ?? datos['flujoMuestreo'] ?? '—'),
+        agenteEvaluado: String(
+          datos['agenteEvaluadoCorto'] ?? r.agenteNombre ?? '—',
+        ),
+        flujoEvaluacion: String(
+          datos['flujoEvaluacion'] ?? datos['flujoMuestreo'] ?? '—',
+        ),
         tiempoExposicion: String(datos['tiempoExposicion'] ?? '—'),
         cassettes: cassettesTexto || '—',
         tareasMonitoreo: tareasTexto || '—',
         mayorGeneracion: mayorGen ? String(mayorGen).padStart(2, '0') : '—',
         serieCalibrador: String(datos['serieCalibrador'] ?? '—'),
         fuenteExposicion: String(datos['fuenteExposicion'] ?? '—'),
-        medidasControl: String(datos['medidasControl'] ?? datos['observaciones'] ?? '—'),
+        medidasControl: String(
+          datos['medidasControl'] ?? datos['observaciones'] ?? '—',
+        ),
         lmp: r.limitePermisible ?? datos['lmp'] ?? '—',
         min: sinMedicionesCampo ? '' : (r.valorMin ?? '—'),
         max: sinMedicionesCampo ? '' : (r.valorMax ?? '—'),
@@ -1140,21 +1305,37 @@ export class MonitoreoService {
         ventilacion: String(datos['ventilacion'] ?? '—'),
         descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
         detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
-        horaMonitoreoInicio: String(datos['horaMonitoreoInicio'] ?? '—').slice(0, 5),
+        horaMonitoreoInicio: String(datos['horaMonitoreoInicio'] ?? '—').slice(
+          0,
+          5,
+        ),
         horaMonitoreoFin: String(datos['horaMonitoreoFin'] ?? '—').slice(0, 5),
         filasAgentesGases: filasAgentesGasesTexto || '—',
         materialCompuesto: String(datos['materialCompuesto'] ?? '—'),
         frecuenciaTiempoUso: String(datos['frecuenciaTiempoUso'] ?? '—'),
-        ubicacionMonitoreo: String(datos['ubicacionMonitoreo'] ?? datos['ubicacion'] ?? '—'),
-        descripcionTareasMonitoreo: String(datos['descripcionTareasMonitoreo'] ?? '—'),
-        duracionFrecuenciaTarea: String(datos['duracionFrecuenciaTarea'] ?? '—'),
-        descripcionActividadesPuesto: String(datos['descripcionActividadesPuesto'] ?? '—'),
+        ubicacionMonitoreo: String(
+          datos['ubicacionMonitoreo'] ?? datos['ubicacion'] ?? '—',
+        ),
+        descripcionTareasMonitoreo: String(
+          datos['descripcionTareasMonitoreo'] ?? '—',
+        ),
+        duracionFrecuenciaTarea: String(
+          datos['duracionFrecuenciaTarea'] ?? '—',
+        ),
+        descripcionActividadesPuesto: String(
+          datos['descripcionActividadesPuesto'] ?? '—',
+        ),
         descripcionAreaZona: String(datos['descripcionAreaZona'] ?? '—'),
         aclimatado:
-          datos['aclimatado'] === false ? 'No' : datos['aclimatado'] === true ? 'Sí' : '—',
+          datos['aclimatado'] === false
+            ? 'No'
+            : datos['aclimatado'] === true
+              ? 'Sí'
+              : '—',
         actividadesEt: actividadesEtTexto || '—',
         medicionesLaborEt: formatMedicionesEt(datos['medicionesLabor']) || '—',
-        medicionesDescansoEt: formatMedicionesEt(datos['medicionesDescanso']) || '—',
+        medicionesDescansoEt:
+          formatMedicionesEt(datos['medicionesDescanso']) || '—',
         factoresDisergonomicos: factoresDisergonomicosTexto || '—',
         tareasPuestoFd: tareasPuestoFdTexto || '—',
         posturasForzadasFd: posturasForzadasFdTexto || '—',
@@ -1167,16 +1348,19 @@ export class MonitoreoService {
         apartado3Ps: formatRespuestasPs(datos['apartado3'], APARTADO_3) || '—',
         apartado4Ps: formatRespuestasPs(datos['apartado4'], APARTADO_4) || '—',
         trabajoDomesticoPs: trabajoDomesticoPsTexto || '—',
-        apartado5Ps: formatRespuestasPs(datos['apartado5'], APARTADO_5_DOMESTICO) || '—',
+        apartado5Ps:
+          formatRespuestasPs(datos['apartado5'], APARTADO_5_DOMESTICO) || '—',
         apartado6Ps: formatRespuestasPs(datos['apartado6'], APARTADO_6) || '—',
         cambiosPuestoPs: String(datos['cambiosPuesto'] ?? '').trim() || '—',
-        observacionesPs: String(datos['observacionesCuestionario'] ?? '').trim() || '—',
+        observacionesPs:
+          String(datos['observacionesCuestionario'] ?? '').trim() || '—',
         resultadosIl: resultadosIlTexto || '—',
         puestosAreaIl: puestosAreaIlTexto || '—',
         tiposLuminariaIl: tiposLuminariaIlTexto || '—',
         ambienteIl: ambienteIlTexto || '—',
         graficoIl:
-          typeof datos['graficoReferencialUrl'] === 'string' && datos['graficoReferencialUrl']
+          typeof datos['graficoReferencialUrl'] === 'string' &&
+          datos['graficoReferencialUrl']
             ? 'Dibujo registrado'
             : '—',
         medicionesUv: (() => {
@@ -1187,34 +1371,46 @@ export class MonitoreoService {
           return parts.length ? parts.join(' | ') : '—';
         })(),
         ambienteUv: (() => {
-          const a = (datos['descripcionAmbiente'] ?? {}) as Record<string, string>;
-          return [
-            a['ubicacion'] ? `ubic: ${a['ubicacion']}` : '',
-            a['superficie'] ? `sup: ${a['superficie']}` : '',
-            a['nubosidad'] ? `nub: ${a['nubosidad']}` : '',
-          ]
-            .filter(Boolean)
-            .join(' | ') || '—';
+          const a = (datos['descripcionAmbiente'] ?? {}) as Record<
+            string,
+            string
+          >;
+          return (
+            [
+              a['ubicacion'] ? `ubic: ${a['ubicacion']}` : '',
+              a['superficie'] ? `sup: ${a['superficie']}` : '',
+              a['nubosidad'] ? `nub: ${a['nubosidad']}` : '',
+            ]
+              .filter(Boolean)
+              .join(' | ') || '—'
+          );
         })(),
         exposicionUv: (() => {
           const e = (datos['exposicion'] ?? {}) as Record<string, string>;
-          return [
-            e['tareas'] ? `tareas: ${e['tareas']}` : '',
-            e['partesExpuestas'] ? `partes: ${e['partesExpuestas']}` : '',
-            e['zonaDescanso'] ? `descanso: ${e['zonaDescanso']}` : '',
-            e['zonaIngesta'] ? `ingesta: ${e['zonaIngesta']}` : '',
-          ]
-            .filter(Boolean)
-            .join(' | ') || '—';
+          return (
+            [
+              e['tareas'] ? `tareas: ${e['tareas']}` : '',
+              e['partesExpuestas'] ? `partes: ${e['partesExpuestas']}` : '',
+              e['zonaDescanso'] ? `descanso: ${e['zonaDescanso']}` : '',
+              e['zonaIngesta'] ? `ingesta: ${e['zonaIngesta']}` : '',
+            ]
+              .filter(Boolean)
+              .join(' | ') || '—'
+          );
         })(),
         proteccionUv: (() => {
-          const p = (datos['medidasProteccion'] ?? {}) as Record<string, string>;
-          return [
-            p['filtroSolar'] ? `filtro: ${p['filtroSolar']}` : '',
-            p['prendas'] ? `prendas: ${p['prendas']}` : '',
-          ]
-            .filter(Boolean)
-            .join(' | ') || '—';
+          const p = (datos['medidasProteccion'] ?? {}) as Record<
+            string,
+            string
+          >;
+          return (
+            [
+              p['filtroSolar'] ? `filtro: ${p['filtroSolar']}` : '',
+              p['prendas'] ? `prendas: ${p['prendas']}` : '',
+            ]
+              .filter(Boolean)
+              .join(' | ') || '—'
+          );
         })(),
         estado: r.estado,
       });
@@ -1260,7 +1456,10 @@ export class MonitoreoService {
   }
 
   async resumenFichas() {
-    const vigentes = and(ne(fichasMonitoreo.estado, 'anulado'), proyectoDelPrograma(fichasMonitoreo.proyectoId));
+    const vigentes = and(
+      ne(fichasMonitoreo.estado, 'anulado'),
+      proyectoDelPrograma(fichasMonitoreo.proyectoId),
+    );
     const cantidad = sql<number>`count(*)::int`;
 
     const [porEstado, porAgente, porFecha] = await Promise.all([
@@ -1272,7 +1471,10 @@ export class MonitoreoService {
       this.db
         .select({ agente: agentesMonitoreo.nombre, cantidad })
         .from(fichasMonitoreo)
-        .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+        .innerJoin(
+          agentesMonitoreo,
+          eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+        )
         .where(vigentes)
         .groupBy(agentesMonitoreo.nombre)
         .orderBy(desc(cantidad), asc(agentesMonitoreo.nombre)),
@@ -1298,13 +1500,19 @@ export class MonitoreoService {
     rolNombre?: string,
     programaCodigo?: string,
   ) {
-    const condiciones = [inArray(fichasMonitoreo.estado, ['borrador', 'observado'])];
+    const condiciones = [
+      inArray(fichasMonitoreo.estado, ['borrador', 'observado']),
+    ];
     const muroPrograma = condicionProgramaDeRuta(programaCodigo);
     if (muroPrograma) condiciones.push(muroPrograma);
     condiciones.push(proyectoDelPrograma(fichasMonitoreo.proyectoId));
-    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (proyectoId)
+      condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
-    if (usuarioId && !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')) {
+    if (
+      usuarioId &&
+      !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')
+    ) {
       // Un borrador es privado: solo lo ve quien lo está llenando (campo u
       // oficina, en San Martín o Cerro Verde). Antes (2026-08-05) se compartía
       // entre todos los monitoristas de CV; el cliente pidió revertirlo
@@ -1335,10 +1543,15 @@ export class MonitoreoService {
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
-        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+        nombreMonitorista: sql<
+          string | null
+        >`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
@@ -1346,7 +1559,9 @@ export class MonitoreoService {
       .orderBy(desc(fichasMonitoreo.updatedAt))
       .limit(200);
 
-    const idsObservados = fichas.filter((f) => f.estado === 'observado').map((f) => f.id);
+    const idsObservados = fichas
+      .filter((f) => f.estado === 'observado')
+      .map((f) => f.id);
     const motivoPorFicha = new Map<string, string>();
     if (idsObservados.length > 0) {
       const historialObservado = await this.db
@@ -1356,7 +1571,12 @@ export class MonitoreoService {
           fecha: historialFicha.fecha,
         })
         .from(historialFicha)
-        .where(and(inArray(historialFicha.fichaId, idsObservados), eq(historialFicha.accion, 'observada')))
+        .where(
+          and(
+            inArray(historialFicha.fichaId, idsObservados),
+            eq(historialFicha.accion, 'observada'),
+          ),
+        )
         .orderBy(desc(historialFicha.fecha));
       for (const h of historialObservado) {
         if (!motivoPorFicha.has(h.fichaId) && h.comentario) {
@@ -1365,7 +1585,10 @@ export class MonitoreoService {
       }
     }
 
-    return fichas.map((f) => ({ ...f, ultimaObservacion: motivoPorFicha.get(f.id) ?? null }));
+    return fichas.map((f) => ({
+      ...f,
+      ultimaObservacion: motivoPorFicha.get(f.id) ?? null,
+    }));
   }
 
   /**
@@ -1381,7 +1604,8 @@ export class MonitoreoService {
       eq(fichasMonitoreo.estado, 'pendiente_oficina'),
       esProgramaDeLaPeticion(programas.id),
     ];
-    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (proyectoId)
+      condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
 
     return this.db
@@ -1406,10 +1630,15 @@ export class MonitoreoService {
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
         // Quien la creó = el monitorista de campo que la inició.
-        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+        nombreMonitorista: sql<
+          string | null
+        >`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .innerJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
@@ -1431,9 +1660,13 @@ export class MonitoreoService {
     const muroPrograma = condicionProgramaDeRuta(programaCodigo);
     if (muroPrograma) condiciones.push(muroPrograma);
     condiciones.push(proyectoDelPrograma(fichasMonitoreo.proyectoId));
-    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (proyectoId)
+      condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
     if (agenteId) condiciones.push(eq(fichasMonitoreo.agenteId, agenteId));
-    if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
+    if (
+      usuarioId &&
+      !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')
+    ) {
       condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
     }
 
@@ -1457,10 +1690,15 @@ export class MonitoreoService {
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
-        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+        nombreMonitorista: sql<
+          string | null
+        >`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
@@ -1486,8 +1724,12 @@ export class MonitoreoService {
     const muroPrograma = condicionProgramaDeRuta(programaCodigo);
     if (muroPrograma) condiciones.push(muroPrograma);
     condiciones.push(proyectoDelPrograma(fichasMonitoreo.proyectoId));
-    if (proyectoId) condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
-    if (usuarioId && !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
+    if (proyectoId)
+      condiciones.push(eq(fichasMonitoreo.proyectoId, proyectoId));
+    if (
+      usuarioId &&
+      !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')
+    ) {
       condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
     }
 
@@ -1512,10 +1754,15 @@ export class MonitoreoService {
         proyectoNombre: proyectos.nombre,
         proyectoCodigo: proyectos.codigo,
         creadoPor: fichasMonitoreo.creadoPor,
-        nombreMonitorista: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+        nombreMonitorista: sql<
+          string | null
+        >`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
@@ -1532,11 +1779,18 @@ export class MonitoreoService {
         fichaId: historialFicha.fichaId,
         comentario: historialFicha.comentario,
         fecha: historialFicha.fecha,
-        revisorNombre: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+        revisorNombre: sql<
+          string | null
+        >`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
       })
       .from(historialFicha)
       .leftJoin(usuarios, eq(historialFicha.usuarioId, usuarios.id))
-      .where(and(inArray(historialFicha.fichaId, ids), eq(historialFicha.accion, 'observada')))
+      .where(
+        and(
+          inArray(historialFicha.fichaId, ids),
+          eq(historialFicha.accion, 'observada'),
+        ),
+      )
       .orderBy(desc(historialFicha.fecha));
 
     const obsPorFicha = new Map<
@@ -1597,7 +1851,9 @@ export class MonitoreoService {
     proyectoId?: string,
     programaCodigo?: string,
   ) {
-    if (!['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
+    if (
+      !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')
+    ) {
       throw new ForbiddenException(
         'Solo la líder de proyecto, administrador u owner pueden ver este grid.',
       );
@@ -1623,7 +1879,9 @@ export class MonitoreoService {
         and(
           isNull(proyectoPersonal.fechaDesasignacion),
           ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
-          scopeProyectoIds ? eq(proyectoPersonal.proyectoId, scopeProyectoIds[0]) : sql`true`,
+          scopeProyectoIds
+            ? eq(proyectoPersonal.proyectoId, scopeProyectoIds[0])
+            : sql`true`,
           programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
         ),
       )
@@ -1712,8 +1970,10 @@ export class MonitoreoService {
         nombres,
         apellidos,
         dni,
-        totalBorradores: fichasMon.filter((f) => f.estado === 'borrador').length,
-        totalObservados: fichasMon.filter((f) => f.estado === 'observado').length,
+        totalBorradores: fichasMon.filter((f) => f.estado === 'borrador')
+          .length,
+        totalObservados: fichasMon.filter((f) => f.estado === 'observado')
+          .length,
         totalEnviadas: enviadasMon.length,
         fichas: fichasMon,
         fichasEnviadas: enviadasMon,
@@ -1736,12 +1996,20 @@ export class MonitoreoService {
     // ninguna fuente, filtrando estrictamente a los que tengan rol "monitorista".
     const huerfanos = new Map<string, typeof fichas>();
     for (const f of fichas) {
-      if (f.creadoPor && !enGrid.has(f.creadoPor) && !huerfanos.has(f.creadoPor)) {
+      if (
+        f.creadoPor &&
+        !enGrid.has(f.creadoPor) &&
+        !huerfanos.has(f.creadoPor)
+      ) {
         huerfanos.set(f.creadoPor, fichasPorUsuario.get(f.creadoPor) ?? []);
       }
     }
     for (const f of fichasEnviadas) {
-      if (f.creadoPor && !enGrid.has(f.creadoPor) && !huerfanos.has(f.creadoPor)) {
+      if (
+        f.creadoPor &&
+        !enGrid.has(f.creadoPor) &&
+        !huerfanos.has(f.creadoPor)
+      ) {
         huerfanos.set(f.creadoPor, []);
       }
     }
@@ -1754,7 +2022,9 @@ export class MonitoreoService {
           and(
             eq(roles.nombre, 'monitorista'),
             inArray(usuarios.id, [...huerfanos.keys()]),
-            programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
+            programaIdMuro
+              ? eq(usuarios.programaId, programaIdMuro)
+              : sql`true`,
           ),
         );
       const idsMonitoristas = new Set(rolesHuerfanos.map((r) => r.usuarioId));
@@ -1765,7 +2035,9 @@ export class MonitoreoService {
     for (const [uid, fichasMon] of huerfanos) {
       enGrid.add(uid);
       const fallback =
-        fichasMon[0]?.nombreMonitorista ?? enviadasPorUsuario.get(uid)?.[0]?.nombreMonitorista ?? null;
+        fichasMon[0]?.nombreMonitorista ??
+        enviadasPorUsuario.get(uid)?.[0]?.nombreMonitorista ??
+        null;
       armarFila(uid, null, null, null, null, fallback);
     }
 
@@ -1775,7 +2047,8 @@ export class MonitoreoService {
     // sumaba al KPI sin aparecer en el grid: el líder veía "3 borradores" con
     // todos los monitoristas en "Sin borradores" y no podía abrirlas ni
     // borrarlas. Agrupándolas aquí el KPI cuadra por construcción.
-    const sinDuenio = (f: { creadoPor: string | null }) => !f.creadoPor || !enGrid.has(f.creadoPor);
+    const sinDuenio = (f: { creadoPor: string | null }) =>
+      !f.creadoPor || !enGrid.has(f.creadoPor);
     const fichasSinDuenio = fichas.filter(sinDuenio);
     const enviadasSinDuenio = fichasEnviadas.filter(sinDuenio);
     if (fichasSinDuenio.length > 0 || enviadasSinDuenio.length > 0) {
@@ -1786,8 +2059,10 @@ export class MonitoreoService {
         nombres: null,
         apellidos: null,
         dni: null,
-        totalBorradores: fichasSinDuenio.filter((f) => f.estado === 'borrador').length,
-        totalObservados: fichasSinDuenio.filter((f) => f.estado === 'observado').length,
+        totalBorradores: fichasSinDuenio.filter((f) => f.estado === 'borrador')
+          .length,
+        totalObservados: fichasSinDuenio.filter((f) => f.estado === 'observado')
+          .length,
         totalEnviadas: enviadasSinDuenio.length,
         fichas: fichasSinDuenio,
         fichasEnviadas: enviadasSinDuenio,
@@ -1807,7 +2082,9 @@ export class MonitoreoService {
     return {
       // La bolsa de huérfanas es una tarjeta más en el grid, pero no es una
       // persona: no debe inflar el conteo de monitoristas del equipo.
-      totalMonitoristas: monitoristas.filter((m) => m.usuarioId !== SIN_MONITORISTA_ID).length,
+      totalMonitoristas: monitoristas.filter(
+        (m) => m.usuarioId !== SIN_MONITORISTA_ID,
+      ).length,
       totalBorradores: fichas.filter((f) => f.estado === 'borrador').length,
       totalObservados: fichas.filter((f) => f.estado === 'observado').length,
       totalEnviadas: fichasEnviadas.length,
@@ -1826,7 +2103,9 @@ export class MonitoreoService {
     proyectoId?: string,
     programaCodigo?: string,
   ) {
-    if (!['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')) {
+    if (
+      !['administrador', 'lider_proyecto', 'owner'].includes(rolNombre ?? '')
+    ) {
       throw new ForbiddenException(
         'Solo la líder de proyecto, administrador u owner pueden ver este grid.',
       );
@@ -1853,7 +2132,9 @@ export class MonitoreoService {
         and(
           isNull(proyectoPersonal.fechaDesasignacion),
           ilike(proyectoPersonal.rolEnProyecto, '%monitorista%'),
-          scopeProyectoIds ? eq(proyectoPersonal.proyectoId, scopeProyectoIds[0]) : sql`true`,
+          scopeProyectoIds
+            ? eq(proyectoPersonal.proyectoId, scopeProyectoIds[0])
+            : sql`true`,
           programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
         ),
       )
@@ -1913,7 +2194,9 @@ export class MonitoreoService {
       monitoristas.push({
         usuarioId: m.usuarioId,
         personalId: m.personalId,
-        nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`.replace(/^,\s*/, '').trim(),
+        nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`
+          .replace(/^,\s*/, '')
+          .trim(),
         nombres: m.nombres,
         apellidos: m.apellidos,
         dni: m.dni,
@@ -1930,7 +2213,9 @@ export class MonitoreoService {
       monitoristas.push({
         usuarioId: m.usuarioId,
         personalId: null,
-        nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`.replace(/^,\s*/, '').trim(),
+        nombreCompleto: `${m.apellidos ?? ''}, ${m.nombres ?? ''}`
+          .replace(/^,\s*/, '')
+          .trim(),
         nombres: m.nombres,
         apellidos: m.apellidos,
         dni: null,
@@ -1961,7 +2246,9 @@ export class MonitoreoService {
           and(
             eq(roles.nombre, 'monitorista'),
             inArray(usuarios.id, [...huerfanos.keys()]),
-            programaIdMuro ? eq(usuarios.programaId, programaIdMuro) : sql`true`,
+            programaIdMuro
+              ? eq(usuarios.programaId, programaIdMuro)
+              : sql`true`,
           ),
         );
       const idsMonitoristas = new Set(rolesHuerfanos.map((r) => r.usuarioId));
@@ -1987,9 +2274,12 @@ export class MonitoreoService {
     // Orden: primero los que tienen observadas, luego los "Al día".
     monitoristas.sort((a, b) => {
       if ((b.totalObservadas > 0 ? 1 : 0) !== (a.totalObservadas > 0 ? 1 : 0)) {
-        return (b.totalObservadas > 0 ? 1 : 0) - (a.totalObservadas > 0 ? 1 : 0);
+        return (
+          (b.totalObservadas > 0 ? 1 : 0) - (a.totalObservadas > 0 ? 1 : 0)
+        );
       }
-      if (b.totalObservadas !== a.totalObservadas) return b.totalObservadas - a.totalObservadas;
+      if (b.totalObservadas !== a.totalObservadas)
+        return b.totalObservadas - a.totalObservadas;
       return a.nombreCompleto.localeCompare(b.nombreCompleto);
     });
 
@@ -2022,7 +2312,10 @@ export class MonitoreoService {
   async listarFichasCargaData(proyectoId?: string) {
     const condiciones = [
       isNotNull(fichasMonitoreo.equipoId),
-      or(isNull(fichasMonitoreo.notasCampo), notLike(fichasMonitoreo.notasCampo, 'Ficha demo HU%')),
+      or(
+        isNull(fichasMonitoreo.notasCampo),
+        notLike(fichasMonitoreo.notasCampo, 'Ficha demo HU%'),
+      ),
       proyectoDelPrograma(fichasMonitoreo.proyectoId),
     ];
     if (proyectoId) {
@@ -2050,7 +2343,8 @@ export class MonitoreoService {
     }
 
     return Array.from(unicas.values()).sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
   }
 
@@ -2062,7 +2356,9 @@ export class MonitoreoService {
     const [row] = await this.db
       .select({
         ...getTableColumns(fichasMonitoreo),
-        creadoPorNombre: sql<string | null>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
+        creadoPorNombre: sql<
+          string | null
+        >`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})`,
       })
       .from(fichasMonitoreo)
       .leftJoin(usuarios, eq(fichasMonitoreo.creadoPor, usuarios.id))
@@ -2077,22 +2373,43 @@ export class MonitoreoService {
   obtenerMapaTablasMonitoreo() {
     return {
       monitoreoCampo: [
-        { tabla: 'fichas_monitoreo', uso: 'Ficha digital: valores Min/Max/TWA que alimentan gabinete e informe' },
-        { tabla: 'ficha_archivos_equipo', uso: 'Archivo original del equipo + valores extraídos y gráfica' },
-        { tabla: 'ficha_fotos', uso: 'Evidencia fotográfica de campo (incluir_informe)' },
+        {
+          tabla: 'fichas_monitoreo',
+          uso: 'Ficha digital: valores Min/Max/TWA que alimentan gabinete e informe',
+        },
+        {
+          tabla: 'ficha_archivos_equipo',
+          uso: 'Archivo original del equipo + valores extraídos y gráfica',
+        },
+        {
+          tabla: 'ficha_fotos',
+          uso: 'Evidencia fotográfica de campo (incluir_informe)',
+        },
         { tabla: 'ficha_firmas', uso: 'Firmas de trabajador / supervisor' },
       ],
       equipos: [
-        { tabla: 'equipos', uso: 'Equipo asignado a la ficha (número de serie, estado calibración)' },
-        { tabla: 'certificados_calibracion', uso: 'Certificado vigente del equipo (sustento ante cliente)' },
+        {
+          tabla: 'equipos',
+          uso: 'Equipo asignado a la ficha (número de serie, estado calibración)',
+        },
+        {
+          tabla: 'certificados_calibracion',
+          uso: 'Certificado vigente del equipo (sustento ante cliente)',
+        },
       ],
       informeFinal: [
-        { tabla: 'informes', uso: 'Cabecera del informe técnico por proyecto (generación pendiente en app)' },
+        {
+          tabla: 'informes',
+          uso: 'Cabecera del informe técnico por proyecto (generación pendiente en app)',
+        },
         { tabla: 'informe_versiones', uso: 'PDF/DOCX versionado del informe' },
       ],
       contexto: [
         { tabla: 'proyectos', uso: 'Proyecto al que pertenece la ficha' },
-        { tabla: 'agentes_monitoreo', uso: 'Agente de higiene (ruido, polvo, etc.)' },
+        {
+          tabla: 'agentes_monitoreo',
+          uso: 'Agente de higiene (ruido, polvo, etc.)',
+        },
       ],
     };
   }
@@ -2128,7 +2445,10 @@ export class MonitoreoService {
         proyectoCodigo: proyectos.codigo,
       })
       .from(fichasMonitoreo)
-      .leftJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .leftJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .leftJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
@@ -2210,7 +2530,9 @@ export class MonitoreoService {
       .where(eq(fichaFirmas.fichaId, fichaId));
 
     const tieneValoresExtraidos =
-      ficha.valorTwa !== null || ficha.valorMax !== null || archivosEquipo.some((a) => a.extraccionOk);
+      ficha.valorTwa !== null ||
+      ficha.valorMax !== null ||
+      archivosEquipo.some((a) => a.extraccionOk);
 
     return {
       mapaTablas: this.obtenerMapaTablasMonitoreo(),
@@ -2288,10 +2610,16 @@ export class MonitoreoService {
     const [archivo] = await this.db
       .select({ id: fichaArchivosEquipo.id })
       .from(fichaArchivosEquipo)
-      .where(and(eq(fichaArchivosEquipo.id, archivoId), eq(fichaArchivosEquipo.fichaId, fichaId)))
+      .where(
+        and(
+          eq(fichaArchivosEquipo.id, archivoId),
+          eq(fichaArchivosEquipo.fichaId, fichaId),
+        ),
+      )
       .limit(1);
 
-    if (!archivo) throw new NotFoundException('Archivo de equipo no encontrado');
+    if (!archivo)
+      throw new NotFoundException('Archivo de equipo no encontrado');
 
     const patch: Partial<typeof fichaArchivosEquipo.$inferInsert> = {};
     if (data.incluirGraficaInforme !== undefined) {
@@ -2306,7 +2634,10 @@ export class MonitoreoService {
         .update(fichaArchivosEquipo)
         .set({ incluirGraficaInforme: false })
         .where(
-          and(eq(fichaArchivosEquipo.fichaId, fichaId), ne(fichaArchivosEquipo.id, archivoId)),
+          and(
+            eq(fichaArchivosEquipo.fichaId, fichaId),
+            ne(fichaArchivosEquipo.id, archivoId),
+          ),
         );
     }
 
@@ -2322,7 +2653,11 @@ export class MonitoreoService {
     return actualizado;
   }
 
-  async vincularArchivoEquipo(fichaId: string, archivo: Express.Multer.File, usuarioId?: string) {
+  async vincularArchivoEquipo(
+    fichaId: string,
+    archivo: Express.Multer.File,
+    usuarioId?: string,
+  ) {
     const [ficha] = await this.db
       .select({
         id: fichasMonitoreo.id,
@@ -2337,7 +2672,9 @@ export class MonitoreoService {
     }
 
     if (!ficha.equipoId) {
-      throw new BadRequestException('La ficha no tiene un equipo de inventario asociado');
+      throw new BadRequestException(
+        'La ficha no tiene un equipo de inventario asociado',
+      );
     }
 
     const [equipo] = await this.db
@@ -2347,17 +2684,21 @@ export class MonitoreoService {
       .limit(1);
 
     const extension = archivo.originalname.includes('.')
-      ? archivo.originalname.split('.').pop()?.toLowerCase() ?? null
+      ? (archivo.originalname.split('.').pop()?.toLowerCase() ?? null)
       : null;
 
     const rutaSubida =
-      archivo.path ?? join(process.cwd(), 'uploads', 'monitoreo-data', archivo.filename);
+      archivo.path ??
+      join(process.cwd(), 'uploads', 'monitoreo-data', archivo.filename);
 
     if (this.esFormatoParseable(extension) && equipo?.numeroSerie) {
       try {
         const datos = await parsearArchivoEquipo(rutaSubida, extension);
         if (!datos.omitirValidacionSerie) {
-          this.assertSerieEquipoCoincide(datos.deviceSerial, equipo.numeroSerie);
+          this.assertSerieEquipoCoincide(
+            datos.deviceSerial,
+            equipo.numeroSerie,
+          );
         }
       } catch (err) {
         if (existsSync(rutaSubida)) {
@@ -2367,8 +2708,13 @@ export class MonitoreoService {
             /* ignorar fallo al borrar temporal */
           }
         }
-        if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
-        const msg = err instanceof Error ? err.message : 'No se pudo leer el archivo';
+        if (
+          err instanceof BadRequestException ||
+          err instanceof NotFoundException
+        )
+          throw err;
+        const msg =
+          err instanceof Error ? err.message : 'No se pudo leer el archivo';
         throw new BadRequestException(msg);
       }
     }
@@ -2399,8 +2745,17 @@ export class MonitoreoService {
       try {
         return await this.procesarArchivoEquipo(fichaId, row.id);
       } catch (err) {
-        if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
-        return { ...row, extraccionOk: false, mensaje: 'Archivo vinculado. Use Procesar para reintentar extracción.' };
+        if (
+          err instanceof BadRequestException ||
+          err instanceof NotFoundException
+        )
+          throw err;
+        return {
+          ...row,
+          extraccionOk: false,
+          mensaje:
+            'Archivo vinculado. Use Procesar para reintentar extracción.',
+        };
       }
     }
 
@@ -2411,7 +2766,12 @@ export class MonitoreoService {
     const [archivoRow] = await this.db
       .select()
       .from(fichaArchivosEquipo)
-      .where(and(eq(fichaArchivosEquipo.id, archivoId), eq(fichaArchivosEquipo.fichaId, fichaId)))
+      .where(
+        and(
+          eq(fichaArchivosEquipo.id, archivoId),
+          eq(fichaArchivosEquipo.fichaId, fichaId),
+        ),
+      )
       .limit(1);
 
     if (!archivoRow) {
@@ -2427,7 +2787,9 @@ export class MonitoreoService {
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
     if (!ficha.equipoId) {
-      throw new BadRequestException('La ficha no tiene un equipo de inventario asociado');
+      throw new BadRequestException(
+        'La ficha no tiene un equipo de inventario asociado',
+      );
     }
 
     const [equipo] = await this.db
@@ -2439,7 +2801,9 @@ export class MonitoreoService {
     const rutaRel = archivoRow.archivoUrl.replace(/^\//, '');
     const rutaAbs = join(process.cwd(), rutaRel);
     if (!existsSync(rutaAbs)) {
-      throw new NotFoundException('Archivo físico no encontrado en el servidor');
+      throw new NotFoundException(
+        'Archivo físico no encontrado en el servidor',
+      );
     }
 
     try {
@@ -2463,7 +2827,12 @@ export class MonitoreoService {
         limite,
         archivoId,
         datos.unidad,
-        { min: datos.valorMin, max: datos.valorMax, pico: datos.valorPico, twa: datos.valorTwa },
+        {
+          min: datos.valorMin,
+          max: datos.valorMax,
+          pico: datos.valorPico,
+          twa: datos.valorTwa,
+        },
       );
 
       await this.db
@@ -2513,7 +2882,8 @@ export class MonitoreoService {
         .where(eq(fichaArchivosEquipo.id, archivoId))
         .limit(1);
 
-      const syncInforme = await this.sincronizarInformePdfTrasExtraccion(fichaId);
+      const syncInforme =
+        await this.sincronizarInformePdfTrasExtraccion(fichaId);
       try {
         await this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
       } catch {
@@ -2525,11 +2895,14 @@ export class MonitoreoService {
         : 'Extracción completada correctamente.';
 
       if (syncInforme.actualizado) {
-        mensaje += ' El informe técnico PDF se actualizó con la gráfica y sustento (revise en Informes).';
+        mensaje +=
+          ' El informe técnico PDF se actualizó con la gráfica y sustento (revise en Informes).';
       } else if (syncInforme.motivo === 'sin_informe_generado') {
-        mensaje += ' Genere el informe en Informes para incluir estos datos en el PDF.';
+        mensaje +=
+          ' Genere el informe en Informes para incluir estos datos en el PDF.';
       } else if (syncInforme.motivo === 'informe_aprobado') {
-        mensaje += ' El informe ya está aprobado; no se modificó el PDF archivado.';
+        mensaje +=
+          ' El informe ya está aprobado; no se modificó el PDF archivado.';
       }
 
       return {
@@ -2547,7 +2920,8 @@ export class MonitoreoService {
         mensaje,
       };
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Error desconocido al procesar';
+      const msg =
+        err instanceof Error ? err.message : 'Error desconocido al procesar';
       await this.db
         .update(fichaArchivosEquipo)
         .set({
@@ -2557,7 +2931,11 @@ export class MonitoreoService {
         })
         .where(eq(fichaArchivosEquipo.id, archivoId));
 
-      if (err instanceof BadRequestException || err instanceof NotFoundException) throw err;
+      if (
+        err instanceof BadRequestException ||
+        err instanceof NotFoundException
+      )
+        throw err;
       throw new BadRequestException(msg);
     }
   }
@@ -2572,7 +2950,12 @@ export class MonitoreoService {
     const [archivoRow] = await this.db
       .select()
       .from(fichaArchivosEquipo)
-      .where(and(eq(fichaArchivosEquipo.id, archivoId), eq(fichaArchivosEquipo.fichaId, fichaId)))
+      .where(
+        and(
+          eq(fichaArchivosEquipo.id, archivoId),
+          eq(fichaArchivosEquipo.fichaId, fichaId),
+        ),
+      )
       .limit(1);
 
     if (!archivoRow) {
@@ -2590,7 +2973,9 @@ export class MonitoreoService {
     const rutaRel = archivoRow.archivoUrl.replace(/^\//, '');
     const rutaAbs = join(process.cwd(), rutaRel);
     if (!existsSync(rutaAbs)) {
-      throw new NotFoundException('Archivo físico no encontrado en el servidor');
+      throw new NotFoundException(
+        'Archivo físico no encontrado en el servidor',
+      );
     }
 
     const datos = await parsearArchivoEquipo(rutaAbs, archivoRow.formato);
@@ -2616,29 +3001,45 @@ export class MonitoreoService {
     if (plantilla === 'sonometria') return true;
     if (plantilla === 'iluminacion') return true;
     if (plantilla === 'factores_psicosociales') return true;
-    if (plantilla === 'biologicos') return Boolean(datosAgente?.['colaboradorNoAplica']);
+    if (plantilla === 'biologicos')
+      return Boolean(datosAgente?.['colaboradorNoAplica']);
     // HT-43-T03: la ficha única marca así los agentes de área o fuente.
     return datosAgente?.['colaboradorNoAplica'] === true;
   }
 
   private calcularEstadoCaptura(
-    firmas: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
+    firmas: Record<
+      string,
+      { estadoFirma: string; firmaImagenUrl: string | null }
+    >,
     agenteNombre?: string,
     datosAgente?: Record<string, unknown>,
   ) {
     const plantilla = plantillaFichaCampoPorAgente(agenteNombre ?? '');
 
     if (plantilla === 'factores_disergonomicos') {
-      const capT = firmas.trabajador_evaluado?.estadoFirma === 'capturada' && !!firmas.trabajador_evaluado.firmaImagenUrl;
-      const capM = firmas.monitorista?.estadoFirma === 'capturada' && !!firmas.monitorista.firmaImagenUrl;
-      const capC = firmas.cliente?.estadoFirma === 'capturada' && !!firmas.cliente.firmaImagenUrl;
+      const capT =
+        firmas.trabajador_evaluado?.estadoFirma === 'capturada' &&
+        !!firmas.trabajador_evaluado.firmaImagenUrl;
+      const capM =
+        firmas.monitorista?.estadoFirma === 'capturada' &&
+        !!firmas.monitorista.firmaImagenUrl;
+      const capC =
+        firmas.cliente?.estadoFirma === 'capturada' &&
+        !!firmas.cliente.firmaImagenUrl;
       if (capT && capM && capC) return 'capturada' as const;
       if (capT || capM || capC) return 'parcial' as const;
       return 'pendiente' as const;
     }
 
-    const sinColaborador = this.colaboradorNoAplicaEnFicha(plantilla, datosAgente);
-    const requiereMonitorista = requiereFirmaMonitoristaEnFicha(plantilla, sinColaborador);
+    const sinColaborador = this.colaboradorNoAplicaEnFicha(
+      plantilla,
+      datosAgente,
+    );
+    const requiereMonitorista = requiereFirmaMonitoristaEnFicha(
+      plantilla,
+      sinColaborador,
+    );
     const trabajador = firmas.trabajador_evaluado;
     const soma = firmas.soma;
     const monitorista = firmas.monitorista;
@@ -2648,7 +3049,8 @@ export class MonitoreoService {
     // acepta soma (flujo antiguo) o cliente (flujo nuevo del panel unificado)
     const capS =
       (soma?.estadoFirma === 'capturada' && !!soma.firmaImagenUrl) ||
-      (clienteFirma?.estadoFirma === 'capturada' && !!clienteFirma.firmaImagenUrl);
+      (clienteFirma?.estadoFirma === 'capturada' &&
+        !!clienteFirma.firmaImagenUrl);
     const capM =
       monitorista?.estadoFirma === 'capturada' && !!monitorista.firmaImagenUrl;
 
@@ -2676,11 +3078,15 @@ export class MonitoreoService {
    *  sigue siendo obligatorio es identificar al monitorista, y eso se valida
    *  como el campo `monitorista` de la ficha (ver `evaluarCamposFicha`). */
   private resumenFirmasFicha(
-    firmasPorRol: Record<string, { estadoFirma: string; firmaImagenUrl: string | null }>,
+    firmasPorRol: Record<
+      string,
+      { estadoFirma: string; firmaImagenUrl: string | null }
+    >,
     sinColaborador: boolean,
   ): FirmaFichaResumen[] {
     const capturada = (rol: string) =>
-      firmasPorRol[rol]?.estadoFirma === 'capturada' && !!firmasPorRol[rol]?.firmaImagenUrl;
+      firmasPorRol[rol]?.estadoFirma === 'capturada' &&
+      !!firmasPorRol[rol]?.firmaImagenUrl;
     // acepta soma (flujo antiguo) o cliente (flujo nuevo del panel unificado)
     const jefeCapturada = capturada('soma') || capturada('cliente');
 
@@ -2727,7 +3133,10 @@ export class MonitoreoService {
         numeroSerie: equipos.numeroSerie,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
@@ -2872,19 +3281,27 @@ export class MonitoreoService {
 
     const filtro = and(
       eq(fichasMonitoreo.id, fichaId),
-      versionEdicion === undefined ? undefined : and(
-        eq(fichasMonitoreo.versionEdicion, versionEdicion),
-        eq(fichasMonitoreo.estado, resumen.estado),
-      ),
+      versionEdicion === undefined
+        ? undefined
+        : and(
+            eq(fichasMonitoreo.versionEdicion, versionEdicion),
+            eq(fichasMonitoreo.estado, resumen.estado),
+          ),
     );
     // Borrador → Pendiente (solo cuando la ficha tiene todos sus campos).
     if (resumen.estado === ESTADO_FICHA_BORRADOR) {
-      if (!resumen.listaParaPendiente || !permitirAutoPromocion) return resumen.estado;
+      if (!resumen.listaParaPendiente || !permitirAutoPromocion)
+        return resumen.estado;
       const actualizada = await this.db
         .update(fichasMonitoreo)
-        .set({ estado: ESTADO_FICHA_PENDIENTE, updatedAt: new Date().toISOString() })
+        .set({
+          estado: ESTADO_FICHA_PENDIENTE,
+          updatedAt: new Date().toISOString(),
+        })
         .where(filtro);
-      return versionEdicion === undefined || actualizada.count > 0 ? ESTADO_FICHA_PENDIENTE : null;
+      return versionEdicion === undefined || actualizada.count > 0
+        ? ESTADO_FICHA_PENDIENTE
+        : null;
     }
 
     // Ficha ya en Informes que sigue completa → nada que hacer.
@@ -2893,10 +3310,15 @@ export class MonitoreoService {
     // Ficha en Informes que quedó incompleta → vuelve a Borrador.
     const actualizada = await this.db
       .update(fichasMonitoreo)
-      .set({ estado: ESTADO_FICHA_BORRADOR, updatedAt: new Date().toISOString() })
+      .set({
+        estado: ESTADO_FICHA_BORRADOR,
+        updatedAt: new Date().toISOString(),
+      })
       .where(filtro);
 
-    return versionEdicion === undefined || actualizada.count > 0 ? ESTADO_FICHA_BORRADOR : null;
+    return versionEdicion === undefined || actualizada.count > 0
+      ? ESTADO_FICHA_BORRADOR
+      : null;
   }
 
   /**
@@ -2932,7 +3354,10 @@ export class MonitoreoService {
 
     await this.db
       .update(fichasMonitoreo)
-      .set({ estado: ESTADO_FICHA_PENDIENTE, updatedAt: new Date().toISOString() })
+      .set({
+        estado: ESTADO_FICHA_PENDIENTE,
+        updatedAt: new Date().toISOString(),
+      })
       .where(eq(fichasMonitoreo.id, fichaId));
 
     return {
@@ -2979,7 +3404,10 @@ export class MonitoreoService {
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .where(filtroPrograma(proyectos.programaId))
       .orderBy(desc(fichasMonitoreo.createdAt))
       .limit(200);
@@ -3040,7 +3468,11 @@ export class MonitoreoService {
         agenteNombre: f.agenteNombre,
         creadaOffline: f.creadaOffline,
         firmas,
-        estadoCaptura: this.calcularEstadoCaptura(firmas, f.agenteNombre, datosAgente),
+        estadoCaptura: this.calcularEstadoCaptura(
+          firmas,
+          f.agenteNombre,
+          datosAgente,
+        ),
       };
     });
 
@@ -3083,9 +3515,14 @@ export class MonitoreoService {
    */
   private async _resolverMonitoristaLogueado(
     usuarioActual: { sub: string; rolNombre: string } | null | undefined,
-    rosterProyecto: Array<{ personalId: string; dni: string | null; nombreCompleto: string }>,
+    rosterProyecto: Array<{
+      personalId: string;
+      dni: string | null;
+      nombreCompleto: string;
+    }>,
   ) {
-    if (!usuarioActual || usuarioActual.rolNombre !== 'monitorista') return null;
+    if (!usuarioActual || usuarioActual.rolNombre !== 'monitorista')
+      return null;
 
     const [row] = await this.db
       .select({
@@ -3104,27 +3541,35 @@ export class MonitoreoService {
       .limit(1);
     if (!row) return null;
 
-    const limpiar = (s: string | null) => (s ?? '').replace(/^[,\s]+|[,\s]+$/g, '').trim();
+    const limpiar = (s: string | null) =>
+      (s ?? '').replace(/^[,\s]+|[,\s]+$/g, '').trim();
     const nombreUsuario = [limpiar(row.apellidos), limpiar(row.nombres)]
       .filter(Boolean)
       .join(', ');
     const nombrePlanilla = row.personalId
-      ? [limpiar(row.planillaApellidos), limpiar(row.planillaNombres)].filter(Boolean).join(', ')
+      ? [limpiar(row.planillaApellidos), limpiar(row.planillaNombres)]
+          .filter(Boolean)
+          .join(', ')
       : '';
 
     // El enlace `usuarios.personal_id` es la vía fiable; el emparejamiento por
     // nombre queda solo para cuentas antiguas que aún no lo tienen.
     const enRoster =
-      (row.personalId ? rosterProyecto.find((m) => m.personalId === row.personalId) : undefined) ??
+      (row.personalId
+        ? rosterProyecto.find((m) => m.personalId === row.personalId)
+        : undefined) ??
       (row.personalId
         ? undefined
-        : rosterProyecto.find((m) => this._mismaPersona(nombreUsuario, m.nombreCompleto)));
+        : rosterProyecto.find((m) =>
+            this._mismaPersona(nombreUsuario, m.nombreCompleto),
+          ));
 
     return {
       usuarioId: row.id,
       // Los apellidos completos de planilla son los que deben imprimirse en la
       // cadena de custodia; el nombre de la cuenta es el último recurso.
-      nombreCompleto: enRoster?.nombreCompleto || nombrePlanilla || nombreUsuario,
+      nombreCompleto:
+        enRoster?.nombreCompleto || nombrePlanilla || nombreUsuario,
       personalId: enRoster?.personalId ?? null,
       dni: enRoster?.dni ?? row.planillaDni ?? null,
       enRosterDelProyecto: !!enRoster,
@@ -3156,9 +3601,15 @@ export class MonitoreoService {
         cadenaPdfUpdatedAt: cadenasCustodia.updatedAt,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
-      .leftJoin(cadenasCustodia, eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id))
+      .leftJoin(
+        cadenasCustodia,
+        eq(fichasMonitoreo.cadenaCustodiaId, cadenasCustodia.id),
+      )
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
 
@@ -3177,7 +3628,10 @@ export class MonitoreoService {
       })
       .from(proyectoPersonal)
       .innerJoin(personal, eq(proyectoPersonal.personalId, personal.id))
-      .innerJoin(fichasMonitoreo, eq(fichasMonitoreo.proyectoId, proyectoPersonal.proyectoId))
+      .innerJoin(
+        fichasMonitoreo,
+        eq(fichasMonitoreo.proyectoId, proyectoPersonal.proyectoId),
+      )
       .where(
         and(
           eq(fichasMonitoreo.id, fichaId),
@@ -3275,14 +3729,18 @@ export class MonitoreoService {
   ): boolean {
     if (!monitoristaLogueado?.firmaImagenUrl) return false;
     const firma = firmas.find((f) => f.rolFirmante === 'monitorista');
-    if (!firma || firma.estadoFirma !== 'capturada' || !firma.firmaImagenUrl) return false;
+    if (!firma || firma.estadoFirma !== 'capturada' || !firma.firmaImagenUrl)
+      return false;
 
     // Solo se le ofrece actualizar SU propia firma: si la ficha la firmó otro
     // monitorista, la imagen estampada no le corresponde tocarla.
     const esSuya = monitoristaLogueado.personalId
       ? monitoristaPersonalIdFicha === monitoristaLogueado.personalId
       : !!firma.nombreFirmante &&
-        this._mismaPersona(monitoristaLogueado.nombreCompleto, firma.nombreFirmante);
+        this._mismaPersona(
+          monitoristaLogueado.nombreCompleto,
+          firma.nombreFirmante,
+        );
     if (!esSuya) return false;
 
     const huellaFicha = huellaArchivoFirma(firma.firmaImagenUrl);
@@ -3312,13 +3770,17 @@ export class MonitoreoService {
         'No tiene una firma registrada en "Mi firma" con la cual actualizar la ficha.',
       );
     }
-    const firmaActual = contexto.firmas.find((f) => f.rolFirmante === 'monitorista');
+    const firmaActual = contexto.firmas.find(
+      (f) => f.rolFirmante === 'monitorista',
+    );
     const esSuya = yo.personalId
       ? contexto.ficha.monitoristaPersonalId === yo.personalId
       : !!firmaActual?.nombreFirmante &&
         this._mismaPersona(yo.nombreCompleto, firmaActual.nombreFirmante);
     if (!esSuya) {
-      throw new BadRequestException('La firma del monitorista de esta ficha no le corresponde.');
+      throw new BadRequestException(
+        'La firma del monitorista de esta ficha no le corresponde.',
+      );
     }
 
     const imagenBase64 = leerFirmaComoDataUrl(yo.firmaImagenUrl);
@@ -3355,7 +3817,10 @@ export class MonitoreoService {
         proyectoNombre: proyectos.nombre,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
@@ -3374,17 +3839,28 @@ export class MonitoreoService {
     const nombresPorId = new Map<string, string>();
     if (idsUsuarios.length > 0) {
       const filas = await this.db
-        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+        .select({
+          id: usuarios.id,
+          nombres: usuarios.nombres,
+          apellidos: usuarios.apellidos,
+        })
         .from(usuarios)
         .where(inArray(usuarios.id, idsUsuarios));
-      for (const u of filas) nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
+      for (const u of filas)
+        nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
     }
-    const creadoPorNombre = ficha.creadoPor ? (nombresPorId.get(ficha.creadoPor) ?? null) : null;
+    const creadoPorNombre = ficha.creadoPor
+      ? (nombresPorId.get(ficha.creadoPor) ?? null)
+      : null;
     const completadoPorNombre = ficha.completadoPor
       ? (nombresPorId.get(ficha.completadoPor) ?? null)
       : null;
 
-    return { ficha: { ...ficha, creadoPorNombre, completadoPorNombre }, firmas, historial };
+    return {
+      ficha: { ...ficha, creadoPorNombre, completadoPorNombre },
+      firmas,
+      historial,
+    };
   }
 
   /** Firmas que realmente corresponden a la ficha de campo, en el orden del PDF
@@ -3409,9 +3885,10 @@ export class MonitoreoService {
         // tiene URL, buscamos su firma predefinida por nombre para que el panel
         // no diga "pendiente" cuando el PDF sí la muestra.
         if (rol === 'monitorista' && !firma.firmaImagenUrl) {
-          const url = this.cadenasCustodiaService.resolverFirmaPredefinidaMonitorista(
-            firma.nombreFirmante,
-          );
+          const url =
+            this.cadenasCustodiaService.resolverFirmaPredefinidaMonitorista(
+              firma.nombreFirmante,
+            );
           if (url) {
             return {
               ...firma,
@@ -3444,10 +3921,15 @@ export class MonitoreoService {
         usuarioId: historialFicha.usuarioId,
         comentario: historialFicha.comentario,
         fecha: historialFicha.fecha,
-        usuarioNombre: sql<string | null>`trim(coalesce(${schema.usuarios.nombres}, '') || ' ' || coalesce(${schema.usuarios.apellidos}, ''))`,
+        usuarioNombre: sql<
+          string | null
+        >`trim(coalesce(${schema.usuarios.nombres}, '') || ' ' || coalesce(${schema.usuarios.apellidos}, ''))`,
       })
       .from(historialFicha)
-      .leftJoin(schema.usuarios, eq(historialFicha.usuarioId, schema.usuarios.id))
+      .leftJoin(
+        schema.usuarios,
+        eq(historialFicha.usuarioId, schema.usuarios.id),
+      )
       .where(eq(historialFicha.fichaId, fichaId))
       .orderBy(desc(historialFicha.fecha));
   }
@@ -3468,7 +3950,10 @@ export class MonitoreoService {
   /** Aprobación de una ficha dentro de un Informe (independiente por ficha, no es un
    *  aprobado global del informe). No usa `estado` ni el historial de revisión QA/firmas:
    *  es un flag propio para que el Tablero de Avance cuente solo lo explícitamente aprobado aquí. */
-  async aprobarFichaEnInforme(fichaId: string, usuarioId: string | null = null) {
+  async aprobarFichaEnInforme(
+    fichaId: string,
+    usuarioId: string | null = null,
+  ) {
     await this.assertFichaExiste(fichaId);
     const [actualizada] = await this.db
       .update(fichasMonitoreo)
@@ -3505,7 +3990,11 @@ export class MonitoreoService {
   }
 
   /** El monitorista envía su ficha a revisión (borrador/observado → completa). */
-  async enviarRevisionFicha(fichaId: string, usuarioId: string | null, rolNombre: string) {
+  async enviarRevisionFicha(
+    fichaId: string,
+    usuarioId: string | null,
+    rolNombre: string,
+  ) {
     const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
     if (!['borrador', 'observado'].includes(ficha.estado)) {
       throw new BadRequestException(
@@ -3513,7 +4002,8 @@ export class MonitoreoService {
       );
     }
     const puedeEnviar =
-      ficha.creadoPor === usuarioId || ['administrador', 'lider_proyecto'].includes(rolNombre);
+      ficha.creadoPor === usuarioId ||
+      ['administrador', 'lider_proyecto'].includes(rolNombre);
     if (!puedeEnviar) {
       throw new ForbiddenException(
         'Solo quien creó la ficha (o un líder de proyecto/administrador) puede enviarla a revisión.',
@@ -3527,7 +4017,9 @@ export class MonitoreoService {
         .where(eq(fichasMonitoreo.id, fichaId))
         .returning();
 
-      await tx.insert(historialFicha).values({ fichaId, accion: 'enviada', usuarioId });
+      await tx
+        .insert(historialFicha)
+        .values({ fichaId, accion: 'enviada', usuarioId });
 
       return actualizada;
     });
@@ -3541,7 +4033,13 @@ export class MonitoreoService {
     usuarioProgramaId: string | null,
   ) {
     const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
-    if (!puedeAprobar({ rolNombre, usuarioProgramaId, fichaProgramaId: ficha.programaId })) {
+    if (
+      !puedeAprobar({
+        rolNombre,
+        usuarioProgramaId,
+        fichaProgramaId: ficha.programaId,
+      })
+    ) {
       throw new ForbiddenException('No puede aprobar fichas de otro programa.');
     }
     if (!['completa', 'sincronizada', 'observado'].includes(ficha.estado)) {
@@ -3554,17 +4052,37 @@ export class MonitoreoService {
       const [actualizada] = await tx
         .update(fichasMonitoreo)
         .set({ estado: 'aprobada', updatedAt: new Date().toISOString() })
-        .where(and(eq(fichasMonitoreo.id, fichaId), inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'observado'])))
+        .where(
+          and(
+            eq(fichasMonitoreo.id, fichaId),
+            inArray(fichasMonitoreo.estado, [
+              'completa',
+              'sincronizada',
+              'observado',
+            ]),
+          ),
+        )
         .returning();
-      if (!actualizada) throw new BadRequestException('El estado de la ficha cambió. Vuelve a cargarla.');
-      const [historial] = await tx.insert(historialFicha).values({ fichaId, accion: 'aprobada', usuarioId })
+      if (!actualizada)
+        throw new BadRequestException(
+          'El estado de la ficha cambió. Vuelve a cargarla.',
+        );
+      const [historial] = await tx
+        .insert(historialFicha)
+        .values({ fichaId, accion: 'aprobada', usuarioId })
         .returning({ id: historialFicha.id });
       await evaluarAprobacionLmp(tx, actualizada, historial.id);
-      await registrarEventoNotificacion(tx, actualizada.tenantId, 'ficha_aprobada', historial.id, {
-        referencia: actualizada.codigoCadena ?? fichaId,
-        autorId: ficha.creadoPor,
-        fichaId,
-      });
+      await registrarEventoNotificacion(
+        tx,
+        actualizada.tenantId,
+        'ficha_aprobada',
+        historial.id,
+        {
+          referencia: actualizada.codigoCadena ?? fichaId,
+          autorId: ficha.creadoPor,
+          fichaId,
+        },
+      );
 
       return actualizada;
     });
@@ -3579,30 +4097,58 @@ export class MonitoreoService {
     usuarioProgramaId: string | null,
   ) {
     if (!comentario?.trim()) {
-      throw new BadRequestException('El comentario de la observación es obligatorio.');
+      throw new BadRequestException(
+        'El comentario de la observación es obligatorio.',
+      );
     }
     const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
-    if (!puedeObservar({ rolNombre, usuarioProgramaId, fichaProgramaId: ficha.programaId })) {
-      throw new ForbiddenException('No puede observar fichas de otro programa.');
+    if (
+      !puedeObservar({
+        rolNombre,
+        usuarioProgramaId,
+        fichaProgramaId: ficha.programaId,
+      })
+    ) {
+      throw new ForbiddenException(
+        'No puede observar fichas de otro programa.',
+      );
     }
     if (['aprobada', 'anulado'].includes(ficha.estado)) {
-      throw new BadRequestException('No se puede observar una ficha aprobada o anulada.');
+      throw new BadRequestException(
+        'No se puede observar una ficha aprobada o anulada.',
+      );
     }
 
     return this.db.transaction(async (tx) => {
       const [row] = await tx
         .update(fichasMonitoreo)
         .set({ estado: 'observado', updatedAt: new Date().toISOString() })
-        .where(and(eq(fichasMonitoreo.id, fichaId), eq(fichasMonitoreo.estado, ficha.estado)))
+        .where(
+          and(
+            eq(fichasMonitoreo.id, fichaId),
+            eq(fichasMonitoreo.estado, ficha.estado),
+          ),
+        )
         .returning();
-      if (!row) throw new BadRequestException('El estado de la ficha cambió. Vuelve a cargarla.');
-      const [historial] = await tx.insert(historialFicha).values({ fichaId, accion: 'observada', usuarioId, comentario })
+      if (!row)
+        throw new BadRequestException(
+          'El estado de la ficha cambió. Vuelve a cargarla.',
+        );
+      const [historial] = await tx
+        .insert(historialFicha)
+        .values({ fichaId, accion: 'observada', usuarioId, comentario })
         .returning({ id: historialFicha.id });
-      await registrarEventoNotificacion(tx, row.tenantId, 'ficha_observada', historial.id, {
-        referencia: row.codigoCadena ?? fichaId,
-        autorId: ficha.creadoPor,
-        fichaId,
-      });
+      await registrarEventoNotificacion(
+        tx,
+        row.tenantId,
+        'ficha_observada',
+        historial.id,
+        {
+          referencia: row.codigoCadena ?? fichaId,
+          autorId: ficha.creadoPor,
+          fichaId,
+        },
+      );
 
       return row;
     });
@@ -3620,7 +4166,13 @@ export class MonitoreoService {
       throw new BadRequestException('El motivo de anulación es obligatorio.');
     }
     const ficha = await this.obtenerFichaParaTransicionEstado(fichaId);
-    if (!puedeAnular({ rolNombre, usuarioProgramaId, fichaProgramaId: ficha.programaId })) {
+    if (
+      !puedeAnular({
+        rolNombre,
+        usuarioProgramaId,
+        fichaProgramaId: ficha.programaId,
+      })
+    ) {
       throw new ForbiddenException('No puede anular fichas de otro programa.');
     }
     if (ficha.estado === 'anulado') {
@@ -3634,7 +4186,9 @@ export class MonitoreoService {
         .where(eq(fichasMonitoreo.id, fichaId))
         .returning();
 
-      await tx.insert(historialFicha).values({ fichaId, accion: 'anulada', usuarioId, comentario: motivo });
+      await tx
+        .insert(historialFicha)
+        .values({ fichaId, accion: 'anulada', usuarioId, comentario: motivo });
 
       return actualizada;
     });
@@ -3687,7 +4241,14 @@ export class MonitoreoService {
    */
   private async conMonitoristas<
     T extends { creadoPor: string | null; completadoPor: string | null },
-  >(filas: T[]): Promise<(T & { creadoPorNombre: string | null; completadoPorNombre: string | null })[]> {
+  >(
+    filas: T[],
+  ): Promise<
+    (T & {
+      creadoPorNombre: string | null;
+      completadoPorNombre: string | null;
+    })[]
+  > {
     const nombres = await this.mapaNombresUsuarios(
       filas.flatMap((f) => [f.creadoPor, f.completadoPor]),
     );
@@ -3707,14 +4268,20 @@ export class MonitoreoService {
     programaCodigo?: string,
   ) {
     const condiciones = [
-      inArray(fichasMonitoreo.estado, ['completa', 'sincronizada', 'observado']),
+      inArray(fichasMonitoreo.estado, [
+        'completa',
+        'sincronizada',
+        'observado',
+      ]),
     ];
     // Barrera por programa de la RUTA (`?programa=<código>`): la bandeja de gabinete de
     // Cerro Verde nunca debe mostrar cadenas de San Martín. El scope por programa
     // del usuario no basta —un `administrador` (o cuenta sin programa) lo omite y
     // termina viendo el otro programa en esta pantalla.
     if (programaCodigo?.trim()) {
-      condiciones.push(eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)));
+      condiciones.push(
+        eq(programas.codigo, codigoProgramaEfectivo(programaCodigo)),
+      );
     }
     if (rolNombre !== 'administrador' && usuarioProgramaId) {
       condiciones.push(eq(proyectos.programaId, usuarioProgramaId));
@@ -3740,7 +4307,10 @@ export class MonitoreoService {
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.createdAt))
@@ -3783,7 +4353,10 @@ export class MonitoreoService {
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .leftJoin(programas, eq(proyectos.programaId, programas.id))
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
@@ -3799,7 +4372,12 @@ export class MonitoreoService {
         fecha: historialFicha.fecha,
       })
       .from(historialFicha)
-      .where(and(inArray(historialFicha.fichaId, ids), eq(historialFicha.accion, 'aprobada')))
+      .where(
+        and(
+          inArray(historialFicha.fichaId, ids),
+          eq(historialFicha.accion, 'aprobada'),
+        ),
+      )
       .orderBy(desc(historialFicha.fecha));
 
     const aprobadorPorFicha = new Map<string, string | null>();
@@ -3839,7 +4417,10 @@ export class MonitoreoService {
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .innerJoin(programas, eq(proyectos.programaId, programas.id))
       .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(
@@ -3864,7 +4445,12 @@ export class MonitoreoService {
         fecha: historialFicha.fecha,
       })
       .from(historialFicha)
-      .where(and(inArray(historialFicha.fichaId, ids), inArray(historialFicha.accion, ['aprobada', 'firmada'])))
+      .where(
+        and(
+          inArray(historialFicha.fichaId, ids),
+          inArray(historialFicha.accion, ['aprobada', 'firmada']),
+        ),
+      )
       .orderBy(desc(historialFicha.fecha));
 
     const aprobadaPorFicha = new Map<string, string | null>();
@@ -3875,15 +4461,24 @@ export class MonitoreoService {
     }
 
     const usuarioIds = [
-      ...new Set([...aprobadaPorFicha.values(), ...firmadaPorFicha.values()].filter((id): id is string => !!id)),
+      ...new Set(
+        [...aprobadaPorFicha.values(), ...firmadaPorFicha.values()].filter(
+          (id): id is string => !!id,
+        ),
+      ),
     ];
     const nombresPorId = new Map<string, string>();
     if (usuarioIds.length > 0) {
       const filas = await this.db
-        .select({ id: usuarios.id, nombres: usuarios.nombres, apellidos: usuarios.apellidos })
+        .select({
+          id: usuarios.id,
+          nombres: usuarios.nombres,
+          apellidos: usuarios.apellidos,
+        })
         .from(usuarios)
         .where(inArray(usuarios.id, usuarioIds));
-      for (const u of filas) nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
+      for (const u of filas)
+        nombresPorId.set(u.id, `${u.nombres} ${u.apellidos}`.trim());
     }
 
     return fichas.map((f) => {
@@ -3891,9 +4486,13 @@ export class MonitoreoService {
       const firmadaPor = firmadaPorFicha.get(f.fichaId) ?? null;
       return {
         ...f,
-        aprobadaPorNombre: aprobadaPor ? (nombresPorId.get(aprobadaPor) ?? null) : null,
+        aprobadaPorNombre: aprobadaPor
+          ? (nombresPorId.get(aprobadaPor) ?? null)
+          : null,
         firmada: !!firmadaPor,
-        firmadaPorNombre: firmadaPor ? (nombresPorId.get(firmadaPor) ?? null) : null,
+        firmadaPorNombre: firmadaPor
+          ? (nombresPorId.get(firmadaPor) ?? null)
+          : null,
       };
     });
   }
@@ -3910,9 +4509,13 @@ export class MonitoreoService {
       .limit(1);
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
     if (ficha.estado !== 'aprobada') {
-      throw new BadRequestException('Solo se pueden firmar cadenas ya aprobadas por gabinete.');
+      throw new BadRequestException(
+        'Solo se pueden firmar cadenas ya aprobadas por gabinete.',
+      );
     }
-    await this.db.insert(historialFicha).values({ fichaId, accion: 'firmada', usuarioId });
+    await this.db
+      .insert(historialFicha)
+      .values({ fichaId, accion: 'firmada', usuarioId });
     return { firmada: true };
   }
 
@@ -3922,7 +4525,12 @@ export class MonitoreoService {
     await this.exigirFirmaFinal(fichaId);
     await this.db
       .delete(historialFicha)
-      .where(and(eq(historialFicha.fichaId, fichaId), eq(historialFicha.accion, 'firmada')));
+      .where(
+        and(
+          eq(historialFicha.fichaId, fichaId),
+          eq(historialFicha.accion, 'firmada'),
+        ),
+      );
     return { firmada: false };
   }
 
@@ -3932,14 +4540,19 @@ export class MonitoreoService {
    */
   private async exigirFirmaFinal(fichaId: string) {
     const [fila] = await this.db
-      .select({ fichaId: fichasMonitoreo.id, proyectoId: fichasMonitoreo.proyectoId })
+      .select({
+        fichaId: fichasMonitoreo.id,
+        proyectoId: fichasMonitoreo.proyectoId,
+      })
       .from(fichasMonitoreo)
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
     if (!fila) return;
     const preset = await presetDeProyecto(this.db, fila.proyectoId);
     if (!preset?.firmaFinal) {
-      throw new UnprocessableEntityException('El preset de este programa no tiene firma final de cadenas.');
+      throw new UnprocessableEntityException(
+        'El preset de este programa no tiene firma final de cadenas.',
+      );
     }
   }
 
@@ -3956,7 +4569,9 @@ export class MonitoreoService {
     const condiciones = [
       inArray(fichasMonitoreo.estado, ['aprobada', 'observado']),
     ];
-    const esSupervisor = ['administrador', 'lider_proyecto'].includes(rolNombre);
+    const esSupervisor = ['administrador', 'lider_proyecto'].includes(
+      rolNombre,
+    );
     if (!esSupervisor) {
       condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
     } else if (rolNombre !== 'administrador' && usuarioProgramaId) {
@@ -3980,7 +4595,10 @@ export class MonitoreoService {
       })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(fichasMonitoreo.proyectoId, proyectos.id))
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .where(and(...condiciones))
       .orderBy(desc(fichasMonitoreo.updatedAt))
       .limit(200);
@@ -4001,7 +4619,10 @@ export class MonitoreoService {
       .leftJoin(usuarios, eq(historialFicha.usuarioId, usuarios.id))
       .where(
         and(
-          inArray(historialFicha.fichaId, fichas.map((f) => f.fichaId)),
+          inArray(
+            historialFicha.fichaId,
+            fichas.map((f) => f.fichaId),
+          ),
           inArray(historialFicha.accion, ['aprobada', 'observada']),
         ),
       )
@@ -4014,10 +4635,14 @@ export class MonitoreoService {
 
     return fichas.map((f) => {
       const rev = revisionPorFicha.get(f.fichaId);
-      const nombre = [rev?.revisorNombres, rev?.revisorApellidos].filter(Boolean).join(' ').trim();
+      const nombre = [rev?.revisorNombres, rev?.revisorApellidos]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
       return {
         ...f,
-        motivoObservacion: f.estado === 'observado' ? (rev?.comentario ?? null) : null,
+        motivoObservacion:
+          f.estado === 'observado' ? (rev?.comentario ?? null) : null,
         revisadaPor: nombre || null,
         revisadaEn: rev?.fecha ?? null,
       };
@@ -4026,13 +4651,20 @@ export class MonitoreoService {
 
   /** Edición simple de los campos genéricos de una ficha desde la ventana de
    *  revisión del monitorista (allow-list, no toca datos_agente ni estado). */
-  async actualizarCamposGenericosFicha(fichaId: string, dto: ActualizarCamposGenericosFichaDto) {
+  async actualizarCamposGenericosFicha(
+    fichaId: string,
+    dto: ActualizarCamposGenericosFichaDto,
+  ) {
     const [fichaActual] = await this.assertFichaExiste(fichaId);
     if (['aprobada', 'anulado'].includes(fichaActual.estado)) {
-      throw new BadRequestException('No se puede editar una ficha aprobada o anulada.');
+      throw new BadRequestException(
+        'No se puede editar una ficha aprobada o anulada.',
+      );
     }
 
-    const cambios: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+    const cambios: Record<string, unknown> = {
+      updatedAt: new Date().toISOString(),
+    };
     for (const [clave, valor] of Object.entries(dto)) {
       if (valor !== undefined) cambios[clave] = valor;
     }
@@ -4068,7 +4700,9 @@ export class MonitoreoService {
 
     await this.db
       .delete(fichaFirmas)
-      .where(and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.rolFirmante, rol)));
+      .where(
+        and(eq(fichaFirmas.fichaId, fichaId), eq(fichaFirmas.rolFirmante, rol)),
+      );
 
     const estadoRecalculado = await this.recalcularEstadoFicha(fichaId, false);
     try {
@@ -4087,7 +4721,11 @@ export class MonitoreoService {
     };
   }
 
-  async guardarFirmas(fichaId: string, dto: GuardarFirmasDto, usuarioId?: string | null) {
+  async guardarFirmas(
+    fichaId: string,
+    dto: GuardarFirmasDto,
+    usuarioId?: string | null,
+  ) {
     const [fichaRow] = await this.db
       .select({
         id: fichasMonitoreo.id,
@@ -4100,13 +4738,20 @@ export class MonitoreoService {
         cadenaCustodiaId: fichasMonitoreo.cadenaCustodiaId,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
     if (!fichaRow) throw new NotFoundException('Ficha no encontrada');
 
-    const datosAgente = { ...(fichaRow.datosAgente ?? {}) } as Record<string, unknown>;
-    let monitoristaDefault = (datosAgente['monitorista'] as string | undefined) ?? null;
+    const datosAgente = { ...(fichaRow.datosAgente ?? {}) } as Record<
+      string,
+      unknown
+    >;
+    let monitoristaDefault =
+      (datosAgente['monitorista'] as string | undefined) ?? null;
 
     if (dto.monitoristaPersonalId) {
       const [monAsignado] = await this.db
@@ -4134,7 +4779,8 @@ export class MonitoreoService {
       }
 
       datosAgente['monitoristaPersonalId'] = monAsignado.personalId;
-      monitoristaDefault = `${monAsignado.apellidos}, ${monAsignado.nombres}`.trim();
+      monitoristaDefault =
+        `${monAsignado.apellidos}, ${monAsignado.nombres}`.trim();
       datosAgente['monitorista'] = monitoristaDefault;
     } else if (fichaRow.dniEvaluado) {
       const [monEvaluado] = await this.db
@@ -4157,7 +4803,8 @@ export class MonitoreoService {
 
       if (monEvaluado) {
         datosAgente['monitoristaPersonalId'] = monEvaluado.personalId;
-        monitoristaDefault = `${monEvaluado.apellidos}, ${monEvaluado.nombres}`.trim();
+        monitoristaDefault =
+          `${monEvaluado.apellidos}, ${monEvaluado.nombres}`.trim();
         datosAgente['monitorista'] = monitoristaDefault;
       }
     }
@@ -4169,8 +4816,9 @@ export class MonitoreoService {
     // no es obligatoria), el que el panel manda aparte en `nombreMonitorista`.
     if (!datosAgente['monitoristaPersonalId']) {
       const nombreFirmaMonitorista =
-        dto.firmas.find((f) => f.rolFirmante === 'monitorista')?.nombreFirmante?.trim() ||
-        dto.nombreMonitorista?.trim();
+        dto.firmas
+          .find((f) => f.rolFirmante === 'monitorista')
+          ?.nombreFirmante?.trim() || dto.nombreMonitorista?.trim();
       if (nombreFirmaMonitorista) {
         monitoristaDefault = nombreFirmaMonitorista;
         datosAgente['monitorista'] = monitoristaDefault;
@@ -4182,19 +4830,31 @@ export class MonitoreoService {
 
     for (const entrada of dto.firmas) {
       if (roles.has(entrada.rolFirmante)) {
-        throw new BadRequestException(`Firma duplicada para el rol ${entrada.rolFirmante}`);
+        throw new BadRequestException(
+          `Firma duplicada para el rol ${entrada.rolFirmante}`,
+        );
       }
       roles.add(entrada.rolFirmante);
 
-      const url = guardarImagenFirmaPng(entrada.imagenBase64, fichaId, entrada.rolFirmante);
+      const url = guardarImagenFirmaPng(
+        entrada.imagenBase64,
+        fichaId,
+        entrada.rolFirmante,
+      );
       const nombreFirmante =
         entrada.nombreFirmante?.trim() ||
-        (entrada.rolFirmante === 'trabajador_evaluado' ? fichaRow.nombreEvaluado : undefined) ||
-        (entrada.rolFirmante === 'monitorista' ? monitoristaDefault : undefined) ||
+        (entrada.rolFirmante === 'trabajador_evaluado'
+          ? fichaRow.nombreEvaluado
+          : undefined) ||
+        (entrada.rolFirmante === 'monitorista'
+          ? monitoristaDefault
+          : undefined) ||
         null;
       const dniFirmante =
         entrada.dniFirmante?.trim() ||
-        (entrada.rolFirmante === 'trabajador_evaluado' ? fichaRow.dniEvaluado : null);
+        (entrada.rolFirmante === 'trabajador_evaluado'
+          ? fichaRow.dniEvaluado
+          : null);
 
       await this.db
         .insert(fichaFirmas)
@@ -4266,16 +4926,25 @@ export class MonitoreoService {
     // su última versión; si nunca se generó uno, se crea la primera versión automáticamente.
     if (firmasCompletas) {
       try {
-        const sync = await this.informesService.sincronizarInformePendientePorFicha(fichaId);
+        const sync =
+          await this.informesService.sincronizarInformePendientePorFicha(
+            fichaId,
+          );
         if (!sync.actualizado && sync.motivo === 'sin_informe_generado') {
           let usuarioNombre = 'SIGMA — actualización automática';
           if (usuarioId) {
             const [u] = await this.db
-              .select({ nombres: schema.usuarios.nombres, apellidos: schema.usuarios.apellidos })
+              .select({
+                nombres: schema.usuarios.nombres,
+                apellidos: schema.usuarios.apellidos,
+              })
               .from(schema.usuarios)
               .where(eq(schema.usuarios.id, usuarioId))
               .limit(1);
-            if (u) usuarioNombre = `${u.nombres ?? ''} ${u.apellidos ?? ''}`.trim() || usuarioNombre;
+            if (u)
+              usuarioNombre =
+                `${u.nombres ?? ''} ${u.apellidos ?? ''}`.trim() ||
+                usuarioNombre;
           }
           await this.informesService.generarInforme(
             { proyectoId: fichaRow.proyectoId, agenteId: fichaRow.agenteId },
@@ -4311,7 +4980,10 @@ export class MonitoreoService {
         agenteNombre: nombreAgenteDeFicha,
       })
       .from(fichasMonitoreo)
-      .innerJoin(agentesMonitoreo, eq(fichasMonitoreo.agenteId, agentesMonitoreo.id))
+      .innerJoin(
+        agentesMonitoreo,
+        eq(fichasMonitoreo.agenteId, agentesMonitoreo.id),
+      )
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
     if (!fichaRow) throw new NotFoundException('Ficha no encontrada');
@@ -4326,7 +4998,9 @@ export class MonitoreoService {
       (datosAgente['cliente'] as string | undefined)?.trim() ||
       null;
 
-    const plantillaPend = plantillaFichaCampoPorAgente(fichaRow.agenteNombre ?? '');
+    const plantillaPend = plantillaFichaCampoPorAgente(
+      fichaRow.agenteNombre ?? '',
+    );
 
     const pendientes: Array<{
       rolFirmante: 'trabajador_evaluado' | 'soma' | 'monitorista' | 'cliente';
@@ -4334,7 +5008,10 @@ export class MonitoreoService {
       dniFirmante: string | null;
     }> = [];
 
-    const colaboradorNoAplica = this.colaboradorNoAplicaEnFicha(plantillaPend, datosAgente);
+    const colaboradorNoAplica = this.colaboradorNoAplicaEnFicha(
+      plantillaPend,
+      datosAgente,
+    );
     if (colaboradorNoAplica) {
       pendientes.push({
         rolFirmante: 'trabajador_evaluado',
@@ -4447,7 +5124,10 @@ export class MonitoreoService {
       .from(fichaFirmas)
       .innerJoin(fichasMonitoreo, eq(fichaFirmas.fichaId, fichasMonitoreo.id))
       .where(
-        and(inArray(fichaFirmas.fichaId, ids), eq(fichaFirmas.estadoFirma, 'capturada')),
+        and(
+          inArray(fichaFirmas.fichaId, ids),
+          eq(fichaFirmas.estadoFirma, 'capturada'),
+        ),
       )
       .orderBy(desc(fichasMonitoreo.fechaCampo), fichaFirmas.rolFirmante);
   }
@@ -4501,11 +5181,21 @@ export class MonitoreoService {
       const anteriores = await this.db
         .select({ id: fichaFotos.id, fotoUrl: fichaFotos.fotoUrl })
         .from(fichaFotos)
-        .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.fotoNombre, nombreSlot)));
+        .where(
+          and(
+            eq(fichaFotos.fichaId, fichaId),
+            eq(fichaFotos.fotoNombre, nombreSlot),
+          ),
+        );
       if (anteriores.length) {
         await this.db
           .delete(fichaFotos)
-          .where(and(eq(fichaFotos.fichaId, fichaId), eq(fichaFotos.fotoNombre, nombreSlot)));
+          .where(
+            and(
+              eq(fichaFotos.fichaId, fichaId),
+              eq(fichaFotos.fotoNombre, nombreSlot),
+            ),
+          );
         // La cola transaccional de retención limpia los archivos tras comprobar
         // referencias compartidas y retenciones legales.
       }
@@ -4518,7 +5208,8 @@ export class MonitoreoService {
 
     if (existentes.length >= MonitoreoService.MAX_FOTOS_POR_FICHA) {
       const rutaRechazada =
-        archivo.path ?? join(process.cwd(), 'uploads', 'monitoreo-fotos', archivo.filename);
+        archivo.path ??
+        join(process.cwd(), 'uploads', 'monitoreo-fotos', archivo.filename);
       if (existsSync(rutaRechazada)) unlinkSync(rutaRechazada);
       throw new BadRequestException('Máximo 10 fotografías por ficha.');
     }
@@ -4607,7 +5298,11 @@ export class MonitoreoService {
   /** El monitorista solo puede borrar sus propias fichas mientras sigan en
    *  borrador/observado (evita perder trabajo ajeno o una ficha ya aprobada).
    *  administrador, lider_proyecto y owner no tienen esa restricción. */
-  async eliminarFicha(fichaId: string, usuarioId: string | null, rolNombre: string) {
+  async eliminarFicha(
+    fichaId: string,
+    usuarioId: string | null,
+    rolNombre: string,
+  ) {
     const [ficha] = await this.db
       .select({
         id: fichasMonitoreo.id,
@@ -4619,10 +5314,14 @@ export class MonitoreoService {
       .limit(1);
     if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
-    const esSupervisor = ['administrador', 'lider_proyecto', 'owner'].includes(rolNombre);
+    const esSupervisor = ['administrador', 'lider_proyecto', 'owner'].includes(
+      rolNombre,
+    );
     if (!esSupervisor) {
       if (ficha.creadoPor !== usuarioId) {
-        throw new ForbiddenException('Solo puedes eliminar fichas que hayas creado tú.');
+        throw new ForbiddenException(
+          'Solo puedes eliminar fichas que hayas creado tú.',
+        );
       }
       if (!['borrador', 'observado'].includes(ficha.estado)) {
         throw new ForbiddenException(
@@ -4631,7 +5330,9 @@ export class MonitoreoService {
       }
     }
 
-    await this.db.delete(fichasMonitoreo).where(eq(fichasMonitoreo.id, fichaId));
+    await this.db
+      .delete(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId));
     return { eliminada: true, id: fichaId };
   }
 
@@ -4666,7 +5367,9 @@ export class MonitoreoService {
       return { ...dto, pendienteOffline: true };
     }
     if (!dto.dniEvaluado) {
-      throw new BadRequestException('DNI requerido para sincronizar ficha de trabajador');
+      throw new BadRequestException(
+        'DNI requerido para sincronizar ficha de trabajador',
+      );
     }
     const encontrado = await this.buscarPersonalPorDni(
       dto.dniEvaluado,

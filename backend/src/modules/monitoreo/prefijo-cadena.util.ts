@@ -69,11 +69,7 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
 };
 
 function normalizarNombre(nombre: string): string {
-  return nombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim();
+  return nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 }
 
 export function prefijoCadenaPorAgente(nombreAgente: string): string {
@@ -86,11 +82,13 @@ export function prefijoCadenaPorAgente(nombreAgente: string): string {
     if (normalizado.includes(key)) return val;
   }
 
-  return normalizado
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .map((palabra) => palabra[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 5) || 'AGT';
+  return (
+    normalizado
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .map((palabra) => palabra[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 5) || 'AGT'
+  );
 }

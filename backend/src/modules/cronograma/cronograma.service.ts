@@ -72,7 +72,6 @@ import {
 
 @Injectable()
 export class CronogramaService {
-
   // ─────────────────────────────────────────────────────────────────────────────
   // PRIVADOS — helpers generales
   // ─────────────────────────────────────────────────────────────────────────────
@@ -137,13 +136,15 @@ export class CronogramaService {
     if (cursor > fechaFin) {
       throw new BadRequestException(
         'El rango de fechas del proyecto es insuficiente. Los días de traslado e ' +
-        `inducción de esta sede (${diasTraslado + diasInduccion} días) ocupan todo el rango. ` +
-        'Por favor extiende la fecha de fin del proyecto.',
+          `inducción de esta sede (${diasTraslado + diasInduccion} días) ocupan todo el rango. ` +
+          'Por favor extiende la fecha de fin del proyecto.',
       );
     }
 
     const duracionCampo =
-      Math.round((fechaFin.getTime() - cursor.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+      Math.round(
+        (fechaFin.getTime() - cursor.getTime()) / (1000 * 60 * 60 * 24),
+      ) + 1;
 
     bloques.push({
       tipo_bloque: 'campo',
@@ -160,7 +161,10 @@ export class CronogramaService {
    * Expande un bloque (rango [fecha_inicio, fecha_fin]) a fechas diarias individuales.
    * Usado para poblar cronograma_dias desde los bloques calculados por activar/actualizar.
    */
-  private expandirBloqueAFechas(fechaInicio: string, fechaFin: string): string[] {
+  private expandirBloqueAFechas(
+    fechaInicio: string,
+    fechaFin: string,
+  ): string[] {
     const inicio = parseISO(fechaInicio);
     const fin = parseISO(fechaFin);
     const fechas: string[] = [];
@@ -184,7 +188,12 @@ export class CronogramaService {
     tx: any,
     proyectoId: string,
     bloques: BloqueProyectado[],
-  ): Promise<{ insertados: number; traslados: number; inducciones: number; campos: number }> {
+  ): Promise<{
+    insertados: number;
+    traslados: number;
+    inducciones: number;
+    campos: number;
+  }> {
     let insertados = 0;
     let traslados = 0;
     let inducciones = 0;
@@ -201,7 +210,10 @@ export class CronogramaService {
             ? 'induccion'
             : 'campo';
 
-      const fechas = this.expandirBloqueAFechas(bloque.fecha_inicio, bloque.fecha_fin);
+      const fechas = this.expandirBloqueAFechas(
+        bloque.fecha_inicio,
+        bloque.fecha_fin,
+      );
       if (fechas.length === 0) continue;
 
       // Verificar cuáles ya existen (no pisar) — HU-49: NO insertar si ya hay
@@ -217,7 +229,9 @@ export class CronogramaService {
             inArray(cronogramaDias.fecha, fechas),
           ),
         );
-      const setExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
+      const setExistentes = new Set(
+        existentes.map((e) => this.normalizeFecha(e.fecha)),
+      );
       const fechasNuevas = fechas.filter((f) => !setExistentes.has(f));
 
       if (fechasNuevas.length > 0) {
@@ -244,15 +258,14 @@ export class CronogramaService {
   // PÚBLICO: Preview (sin persistir)
   // ─────────────────────────────────────────────────────────────────────────────
 
-  async previewBloques(query: PreviewBloquesQueryDto): Promise<PreviewBloquesResponse> {
+  async previewBloques(
+    query: PreviewBloquesQueryDto,
+  ): Promise<PreviewBloquesResponse> {
     const [sede] = await db
       .select()
       .from(sedesMineras)
       .where(
-        and(
-          eq(sedesMineras.id, query.sede_id),
-          eq(sedesMineras.activa, true),
-        ),
+        and(eq(sedesMineras.id, query.sede_id), eq(sedesMineras.activa, true)),
       )
       .limit(1);
 
@@ -303,11 +316,15 @@ export class CronogramaService {
     const [proyecto] = await db
       .select()
       .from(proyectos)
-      .where(and(eq(proyectos.id, proyectoId), filtroPrograma(proyectos.programaId)))
+      .where(
+        and(eq(proyectos.id, proyectoId), filtroPrograma(proyectos.programaId)),
+      )
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
     await exigirSustentoPropio(dto.sustento_doc_url, proyecto.programaId);
 
@@ -321,7 +338,7 @@ export class CronogramaService {
     if (bloquesExistentes.length > 0) {
       throw new ConflictException(
         'Este proyecto ya tiene un cronograma activado. ' +
-        'Para modificarlo usa el flujo de reprogramación.',
+          'Para modificarlo usa el flujo de reprogramación.',
       );
     }
 
@@ -333,7 +350,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!sede) {
-      throw new NotFoundException('La sede asociada al proyecto no fue encontrada.');
+      throw new NotFoundException(
+        'La sede asociada al proyecto no fue encontrada.',
+      );
     }
 
     // 4. Validar fechas
@@ -524,7 +543,9 @@ export class CronogramaService {
       const eqMap = new Map(
         equiposInfo.map((e) => [
           e.id,
-          e.nombreModelo ? `${e.nombreModelo} (${e.numeroSerie})` : e.numeroSerie,
+          e.nombreModelo
+            ? `${e.nombreModelo} (${e.numeroSerie})`
+            : e.numeroSerie,
         ]),
       );
       for (const e of equiposConflicto) {
@@ -612,7 +633,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     if (['completado', 'cerrado'].includes(proyecto.estado)) {
@@ -634,7 +657,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!sede) {
-      throw new NotFoundException('La sede asociada al proyecto no fue encontrada.');
+      throw new NotFoundException(
+        'La sede asociada al proyecto no fue encontrada.',
+      );
     }
 
     const diasTraslado = dto.dias_traslado ?? sede.diasTraslado;
@@ -673,7 +698,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const bloquesExistentes = await db
@@ -701,7 +728,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!sede) {
-      throw new NotFoundException('La sede asociada al proyecto no fue encontrada.');
+      throw new NotFoundException(
+        'La sede asociada al proyecto no fue encontrada.',
+      );
     }
 
     if (isBefore(parseISO(dto.fecha_fin), parseISO(dto.fecha_inicio))) {
@@ -721,7 +750,8 @@ export class CronogramaService {
     );
 
     const alerta = this.calcularAlertaFacturacion(dto.fecha_fin);
-    const nuevoEstado = proyecto.estado === 'activo' ? 'reprogramado' : proyecto.estado;
+    const nuevoEstado =
+      proyecto.estado === 'activo' ? 'reprogramado' : proyecto.estado;
 
     // HU-49: Validar conflictos con personal, equipos y ausencias antes de aplicar
     const conflictos = await this.detectarConflictosCronograma(
@@ -746,7 +776,9 @@ export class CronogramaService {
         .where(eq(proyectos.id, proyectoId))
         .for('update');
       if (!vigente || vigente.updatedAt !== proyecto.updatedAt) {
-        throw new ConflictException('El proyecto cambió. Recarga antes de reprogramar.');
+        throw new ConflictException(
+          'El proyecto cambió. Recarga antes de reprogramar.',
+        );
       }
 
       // HU-49: capturar snapshot del estado original (bloques + días) ANTES del cambio
@@ -865,11 +897,15 @@ export class CronogramaService {
     const [proyecto] = await db
       .select()
       .from(proyectos)
-      .where(and(eq(proyectos.id, proyectoId), filtroPrograma(proyectos.programaId)))
+      .where(
+        and(eq(proyectos.id, proyectoId), filtroPrograma(proyectos.programaId)),
+      )
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
     await exigirSustentoPropio(dto.sustento_doc_url, proyecto.programaId);
 
@@ -931,11 +967,15 @@ export class CronogramaService {
         sustentoDocNombre: proyectos.sustentoDocNombre,
       })
       .from(proyectos)
-      .where(and(eq(proyectos.id, proyectoId), filtroPrograma(proyectos.programaId)))
+      .where(
+        and(eq(proyectos.id, proyectoId), filtroPrograma(proyectos.programaId)),
+      )
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const filas = await db
@@ -995,7 +1035,7 @@ export class CronogramaService {
       duracion_dias:
         Math.round(
           (parseISO(b.fechaFin).getTime() - parseISO(b.fechaInicio).getTime()) /
-          (1000 * 60 * 60 * 24),
+            (1000 * 60 * 60 * 24),
         ) + 1,
     }));
   }
@@ -1008,14 +1048,20 @@ export class CronogramaService {
    * Valida que una fecha (YYYY-MM-DD) esté dentro del rango del proyecto.
    * Comparación lexicográfica — funciona porque el formato es fijo ISO 8601.
    */
-  private esFechaEnRango(fecha: string, fechaInicio: string, fechaFin: string): boolean {
+  private esFechaEnRango(
+    fecha: string,
+    fechaInicio: string,
+    fechaFin: string,
+  ): boolean {
     return fecha >= fechaInicio && fecha <= fechaFin;
   }
 
   /**
    * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
    */
-  private mapDiaCampo(row: typeof cronogramaDias.$inferSelect): DiaCampoRegistrado {
+  private mapDiaCampo(
+    row: typeof cronogramaDias.$inferSelect,
+  ): DiaCampoRegistrado {
     return {
       id: row.id,
       proyecto_id: row.proyectoId,
@@ -1031,7 +1077,9 @@ export class CronogramaService {
    * Obtiene todos los días de tipo 'campo' de un proyecto, ordenados por fecha.
    * Reutilizado por registrar y eliminar para devolver la lista actualizada.
    */
-  private async fetchDiasCampo(proyectoId: string): Promise<DiaCampoRegistrado[]> {
+  private async fetchDiasCampo(
+    proyectoId: string,
+  ): Promise<DiaCampoRegistrado[]> {
     const filas = await db
       .select()
       .from(cronogramaDias)
@@ -1076,7 +1124,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     // 2. Deduplicar dentro del mismo payload
@@ -1090,8 +1140,8 @@ export class CronogramaService {
     if (fechasFueraDeRango.length > 0) {
       throw new BadRequestException(
         `La fecha ingresada está fuera del rango del proyecto. ` +
-        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
-        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+          `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+          `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
       );
     }
 
@@ -1107,9 +1157,13 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
-    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
-    const fechasNuevas     = fechasUnicas.filter((f) => !fechasExistentes.has(f));
+    const fechasExistentes = new Set(
+      existentes.map((e) => this.normalizeFecha(e.fecha)),
+    );
+    const fechasDuplicadas = fechasUnicas.filter((f) =>
+      fechasExistentes.has(f),
+    );
+    const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
     // 5. Insertar solo las nuevas
     if (fechasNuevas.length > 0) {
@@ -1151,7 +1205,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const dias = await this.fetchDiasCampo(proyectoId);
@@ -1185,7 +1241,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     // 2. Verificar que el día existe, pertenece al proyecto y es tipo 'campo'
@@ -1208,9 +1266,7 @@ export class CronogramaService {
     }
 
     // 3. Eliminar
-    await db
-      .delete(cronogramaDias)
-      .where(eq(cronogramaDias.id, diaId));
+    await db.delete(cronogramaDias).where(eq(cronogramaDias.id, diaId));
 
     // 4. Contar días restantes para el response
     const diasRestantes = await this.fetchDiasCampo(proyectoId);
@@ -1232,7 +1288,9 @@ export class CronogramaService {
   /**
    * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
    */
-  private mapDiaTraslado(row: typeof cronogramaDias.$inferSelect): DiaTrasladoRegistrado {
+  private mapDiaTraslado(
+    row: typeof cronogramaDias.$inferSelect,
+  ): DiaTrasladoRegistrado {
     return {
       id: row.id,
       proyecto_id: row.proyectoId,
@@ -1247,7 +1305,9 @@ export class CronogramaService {
   /**
    * Obtiene todos los días de tipo 'traslado' de un proyecto, ordenados por fecha.
    */
-  private async fetchDiasTraslado(proyectoId: string): Promise<DiaTrasladoRegistrado[]> {
+  private async fetchDiasTraslado(
+    proyectoId: string,
+  ): Promise<DiaTrasladoRegistrado[]> {
     const filas = await db
       .select()
       .from(cronogramaDias)
@@ -1315,7 +1375,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const fechasUnicas = [...new Set(dto.fechas)].sort();
@@ -1327,8 +1389,8 @@ export class CronogramaService {
     if (fechasFueraDeRango.length > 0) {
       throw new BadRequestException(
         `La fecha ingresada está fuera del rango del proyecto. ` +
-        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
-        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+          `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+          `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
       );
     }
 
@@ -1343,8 +1405,12 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
-    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasExistentes = new Set(
+      existentes.map((e) => this.normalizeFecha(e.fecha)),
+    );
+    const fechasDuplicadas = fechasUnicas.filter((f) =>
+      fechasExistentes.has(f),
+    );
     const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
     if (fechasNuevas.length > 0) {
@@ -1379,7 +1445,9 @@ export class CronogramaService {
    *
    * Lista todos los días registrados como tipo 'traslado', ordenados por fecha asc.
    */
-  async getDiasTraslado(proyectoId: string): Promise<ListaDiasTrasladoResponse> {
+  async getDiasTraslado(
+    proyectoId: string,
+  ): Promise<ListaDiasTrasladoResponse> {
     const [proyecto] = await db
       .select({ id: proyectos.id })
       .from(proyectos)
@@ -1387,7 +1455,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const dias = await this.fetchDiasTraslado(proyectoId);
@@ -1422,7 +1492,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const [dia] = await db
@@ -1443,9 +1515,7 @@ export class CronogramaService {
       );
     }
 
-    await db
-      .delete(cronogramaDias)
-      .where(eq(cronogramaDias.id, diaId));
+    await db.delete(cronogramaDias).where(eq(cronogramaDias.id, diaId));
 
     const proyectosCount = await this.sincronizarConteoTraslado(proyectoId);
     const diasRestantes = await this.fetchDiasTraslado(proyectoId);
@@ -1468,7 +1538,9 @@ export class CronogramaService {
   /**
    * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
    */
-  private mapDiaInduccion(row: typeof cronogramaDias.$inferSelect): DiaInduccionRegistrado {
+  private mapDiaInduccion(
+    row: typeof cronogramaDias.$inferSelect,
+  ): DiaInduccionRegistrado {
     return {
       id: row.id,
       proyecto_id: row.proyectoId,
@@ -1483,7 +1555,9 @@ export class CronogramaService {
   /**
    * Obtiene todos los días de tipo 'induccion' de un proyecto, ordenados por fecha.
    */
-  private async fetchDiasInduccion(proyectoId: string): Promise<DiaInduccionRegistrado[]> {
+  private async fetchDiasInduccion(
+    proyectoId: string,
+  ): Promise<DiaInduccionRegistrado[]> {
     const filas = await db
       .select()
       .from(cronogramaDias)
@@ -1503,7 +1577,9 @@ export class CronogramaService {
    * con el conteo real de filas en cronograma_dias tipo 'induccion'.
    * Mantiene compatibilidad con la UI que muestra el número.
    */
-  private async sincronizarConteoInduccion(proyectoId: string): Promise<number> {
+  private async sincronizarConteoInduccion(
+    proyectoId: string,
+  ): Promise<number> {
     const result = await db
       .select({ fecha: cronogramaDias.fecha })
       .from(cronogramaDias)
@@ -1551,7 +1627,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const fechasUnicas = [...new Set(dto.fechas)].sort();
@@ -1563,8 +1641,8 @@ export class CronogramaService {
     if (fechasFueraDeRango.length > 0) {
       throw new BadRequestException(
         `La fecha ingresada está fuera del rango del proyecto. ` +
-        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
-        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+          `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+          `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
       );
     }
 
@@ -1579,8 +1657,12 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
-    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasExistentes = new Set(
+      existentes.map((e) => this.normalizeFecha(e.fecha)),
+    );
+    const fechasDuplicadas = fechasUnicas.filter((f) =>
+      fechasExistentes.has(f),
+    );
     const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
     if (fechasNuevas.length > 0) {
@@ -1615,7 +1697,9 @@ export class CronogramaService {
    *
    * Lista todos los días registrados como tipo 'induccion', ordenados por fecha asc.
    */
-  async getDiasInduccion(proyectoId: string): Promise<ListaDiasInduccionResponse> {
+  async getDiasInduccion(
+    proyectoId: string,
+  ): Promise<ListaDiasInduccionResponse> {
     const [proyecto] = await db
       .select({ id: proyectos.id })
       .from(proyectos)
@@ -1623,7 +1707,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const dias = await this.fetchDiasInduccion(proyectoId);
@@ -1658,7 +1744,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const [dia] = await db
@@ -1679,9 +1767,7 @@ export class CronogramaService {
       );
     }
 
-    await db
-      .delete(cronogramaDias)
-      .where(eq(cronogramaDias.id, diaId));
+    await db.delete(cronogramaDias).where(eq(cronogramaDias.id, diaId));
 
     const proyectosCount = await this.sincronizarConteoInduccion(proyectoId);
     const diasRestantes = await this.fetchDiasInduccion(proyectoId);
@@ -1704,7 +1790,9 @@ export class CronogramaService {
   /**
    * Mapea una fila de cronograma_dias al tipo de respuesta de la API.
    */
-  private mapDiaGabinete(row: typeof cronogramaDias.$inferSelect): DiaGabineteRegistrado {
+  private mapDiaGabinete(
+    row: typeof cronogramaDias.$inferSelect,
+  ): DiaGabineteRegistrado {
     return {
       id: row.id,
       proyecto_id: row.proyectoId,
@@ -1719,7 +1807,9 @@ export class CronogramaService {
   /**
    * Obtiene todos los días de tipo 'gabinete' de un proyecto, ordenados por fecha.
    */
-  private async fetchDiasGabinete(proyectoId: string): Promise<DiaGabineteRegistrado[]> {
+  private async fetchDiasGabinete(
+    proyectoId: string,
+  ): Promise<DiaGabineteRegistrado[]> {
     const filas = await db
       .select()
       .from(cronogramaDias)
@@ -1791,7 +1881,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const fechasUnicas = [...new Set(dto.fechas)].sort();
@@ -1803,8 +1895,8 @@ export class CronogramaService {
     if (fechasFueraDeRango.length > 0) {
       throw new BadRequestException(
         `La fecha ingresada está fuera del rango del proyecto. ` +
-        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
-        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+          `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+          `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
       );
     }
 
@@ -1819,8 +1911,12 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
-    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasExistentes = new Set(
+      existentes.map((e) => this.normalizeFecha(e.fecha)),
+    );
+    const fechasDuplicadas = fechasUnicas.filter((f) =>
+      fechasExistentes.has(f),
+    );
     const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
     if (fechasNuevas.length > 0) {
@@ -1855,7 +1951,9 @@ export class CronogramaService {
    *
    * Lista todos los días registrados como tipo 'gabinete', ordenados por fecha asc.
    */
-  async getDiasGabinete(proyectoId: string): Promise<ListaDiasGabineteResponse> {
+  async getDiasGabinete(
+    proyectoId: string,
+  ): Promise<ListaDiasGabineteResponse> {
     const [proyecto] = await db
       .select({ id: proyectos.id })
       .from(proyectos)
@@ -1863,7 +1961,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const dias = await this.fetchDiasGabinete(proyectoId);
@@ -1898,7 +1998,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const [dia] = await db
@@ -1919,9 +2021,7 @@ export class CronogramaService {
       );
     }
 
-    await db
-      .delete(cronogramaDias)
-      .where(eq(cronogramaDias.id, diaId));
+    await db.delete(cronogramaDias).where(eq(cronogramaDias.id, diaId));
 
     const proyectosCount = await this.sincronizarConteoGabinete(proyectoId);
     const diasRestantes = await this.fetchDiasGabinete(proyectoId);
@@ -1961,7 +2061,12 @@ export class CronogramaService {
         activo: regimenesLaborales.activo,
       })
       .from(regimenesLaborales)
-      .where(and(eq(regimenesLaborales.activo, true), filtroPrograma(regimenesLaborales.tenantId)))
+      .where(
+        and(
+          eq(regimenesLaborales.activo, true),
+          filtroPrograma(regimenesLaborales.tenantId),
+        ),
+      )
       .orderBy(regimenesLaborales.diasTrabajo, regimenesLaborales.diasDescanso);
     return rows.map((r) => ({
       id: r.id,
@@ -2061,7 +2166,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     // Si se proporciona regimenId, verificar que existe
@@ -2069,10 +2176,17 @@ export class CronogramaService {
       const [reg] = await db
         .select({ id: regimenesLaborales.id })
         .from(regimenesLaborales)
-        .where(and(eq(regimenesLaborales.id, dto.regimenId), filtroPrograma(regimenesLaborales.tenantId)))
+        .where(
+          and(
+            eq(regimenesLaborales.id, dto.regimenId),
+            filtroPrograma(regimenesLaborales.tenantId),
+          ),
+        )
         .limit(1);
       if (!reg) {
-        throw new NotFoundException(`Régimen laboral con id ${dto.regimenId} no encontrado.`);
+        throw new NotFoundException(
+          `Régimen laboral con id ${dto.regimenId} no encontrado.`,
+        );
       }
     }
 
@@ -2085,8 +2199,8 @@ export class CronogramaService {
     if (fechasFueraDeRango.length > 0) {
       throw new BadRequestException(
         `La fecha ingresada está fuera del rango del proyecto. ` +
-        `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
-        `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
+          `Fechas inválidas: ${fechasFueraDeRango.join(', ')}. ` +
+          `Rango permitido: ${proyecto.fechaInicio} — ${proyecto.fechaFin}.`,
       );
     }
 
@@ -2101,8 +2215,12 @@ export class CronogramaService {
         ),
       );
 
-    const fechasExistentes = new Set(existentes.map((e) => this.normalizeFecha(e.fecha)));
-    const fechasDuplicadas = fechasUnicas.filter((f) => fechasExistentes.has(f));
+    const fechasExistentes = new Set(
+      existentes.map((e) => this.normalizeFecha(e.fecha)),
+    );
+    const fechasDuplicadas = fechasUnicas.filter((f) =>
+      fechasExistentes.has(f),
+    );
     const fechasNuevas = fechasUnicas.filter((f) => !fechasExistentes.has(f));
 
     if (fechasNuevas.length > 0) {
@@ -2141,7 +2259,9 @@ export class CronogramaService {
    * Lista todos los días registrados como tipo 'descanso', ordenados por fecha asc.
    * Incluye el regimen laboral asociado (JOIN a regimenes_laborales).
    */
-  async getDiasDescanso(proyectoId: string): Promise<ListaDiasDescansoResponse> {
+  async getDiasDescanso(
+    proyectoId: string,
+  ): Promise<ListaDiasDescansoResponse> {
     const [proyecto] = await db
       .select({ id: proyectos.id })
       .from(proyectos)
@@ -2149,7 +2269,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const dias = await this.fetchDiasDescanso(proyectoId);
@@ -2163,7 +2285,9 @@ export class CronogramaService {
     };
   }
 
-  private async fetchDiasDescanso(proyectoId: string): Promise<DiaDescansoRegistrado[]> {
+  private async fetchDiasDescanso(
+    proyectoId: string,
+  ): Promise<DiaDescansoRegistrado[]> {
     const filas = await db
       .select({
         dia: cronogramaDias,
@@ -2206,7 +2330,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const [dia] = await db
@@ -2227,9 +2353,7 @@ export class CronogramaService {
       );
     }
 
-    await db
-      .delete(cronogramaDias)
-      .where(eq(cronogramaDias.id, diaId));
+    await db.delete(cronogramaDias).where(eq(cronogramaDias.id, diaId));
 
     const proyectosCount = await this.sincronizarConteoDescanso(proyectoId);
     const diasRestantes = await this.fetchDiasDescanso(proyectoId);
@@ -2278,7 +2402,9 @@ export class CronogramaService {
       .limit(1);
 
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     // Sede y cliente (joins opcionales via SQL raw para una sola query)
@@ -2290,7 +2416,10 @@ export class CronogramaService {
         (SELECT nombre FROM sedes_mineras WHERE id = ${proyecto.sedeId}) AS sede_nombre,
         (SELECT razon_social FROM clientes WHERE id = ${proyecto.clienteId}) AS cliente_razon_social
     `);
-    const meta = metaRows[0] ?? { sede_nombre: null, cliente_razon_social: null };
+    const meta = metaRows[0] ?? {
+      sede_nombre: null,
+      cliente_razon_social: null,
+    };
 
     // Bloques
     const bloquesRaw = await db
@@ -2302,7 +2431,8 @@ export class CronogramaService {
     const bloques: BloqueConsolidado[] = bloquesRaw.map((b) => {
       const inicio = parseISO(b.fechaInicio);
       const fin = parseISO(b.fechaFin);
-      const duracion = Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
+      const duracion =
+        Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
       return {
         id: b.id,
         tipo_bloque: b.tipoBloque as BloqueConsolidado['tipo_bloque'],
@@ -2328,7 +2458,11 @@ export class CronogramaService {
         eq(cronogramaDias.regimenId, regimenesLaborales.id),
       )
       .where(eq(cronogramaDias.proyectoId, proyectoId))
-      .orderBy(cronogramaDias.fecha, desc(cronogramaDias.createdAt), cronogramaDias.id);
+      .orderBy(
+        cronogramaDias.fecha,
+        desc(cronogramaDias.createdAt),
+        cronogramaDias.id,
+      );
 
     // HU-49 fix: dedup por (fecha, tipo_dia) — permite múltiples tipos en la
     // misma fecha (traslado + campo, etc.) pero elimina duplicados exactos del
@@ -2356,15 +2490,21 @@ export class CronogramaService {
       // (que gracias al orderBy createdAt DESC será el más reciente).
     }
 
-    const dias: DiaConsolidado[] = Array.from(mapaDiasUnicos.values()).map((r) => ({
-      id: r.dia.id,
-      fecha: r.dia.fecha,
-      tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
-      notas: r.dia.notas ?? null,
-      regimen: r.regimen
-        ? { id: r.regimen.id, codigo: r.regimen.codigo, nombre: r.regimen.nombre }
-        : null,
-    }));
+    const dias: DiaConsolidado[] = Array.from(mapaDiasUnicos.values()).map(
+      (r) => ({
+        id: r.dia.id,
+        fecha: r.dia.fecha,
+        tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
+        notas: r.dia.notas ?? null,
+        regimen: r.regimen
+          ? {
+              id: r.regimen.id,
+              codigo: r.regimen.codigo,
+              nombre: r.regimen.nombre,
+            }
+          : null,
+      }),
+    );
 
     const resumen_dias: ResumenDiasProyecto = {
       campo: dias.filter((d) => d.tipo_dia === 'campo').length,
@@ -2407,11 +2547,15 @@ export class CronogramaService {
    * junto con los solapamientos detectados entre proyectos.
    * Filtros opcionales: sedeId, clienteId, agenteId (opcional, futuro).
    */
-  async getConsolidadoProyectosActivos(filtros: {
-    sedeId?: string;
-    clienteId?: string;
-  } = {}): Promise<VistaGeneralResponse> {
-    const conditions: any[] = [sql`${proyectos.estado} IN ('activo', 'reprogramado')`];
+  async getConsolidadoProyectosActivos(
+    filtros: {
+      sedeId?: string;
+      clienteId?: string;
+    } = {},
+  ): Promise<VistaGeneralResponse> {
+    const conditions: any[] = [
+      sql`${proyectos.estado} IN ('activo', 'reprogramado')`,
+    ];
     if (filtros.sedeId) {
       conditions.push(sql`${proyectos.sedeMineraId} = ${filtros.sedeId}`);
     }
@@ -2475,7 +2619,8 @@ export class CronogramaService {
     for (const b of bloquesRaw) {
       const inicio = parseISO(b.fechaInicio);
       const fin = parseISO(b.fechaFin);
-      const duracion = Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
+      const duracion =
+        Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
       const cons: BloqueConsolidado = {
         id: b.id,
         tipo_bloque: b.tipoBloque as BloqueConsolidado['tipo_bloque'],
@@ -2510,7 +2655,11 @@ export class CronogramaService {
         tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
         notas: r.dia.notas ?? null,
         regimen: r.regimen
-          ? { id: r.regimen.id, codigo: r.regimen.codigo, nombre: r.regimen.nombre }
+          ? {
+              id: r.regimen.id,
+              codigo: r.regimen.codigo,
+              nombre: r.regimen.nombre,
+            }
           : null,
       };
       const list = diasPorProyecto.get(r.dia.proyectoId) ?? [];
@@ -2554,12 +2703,16 @@ export class CronogramaService {
       for (let j = i + 1; j < proyectosCons.length; j++) {
         const a = proyectosCons[i];
         const b = proyectosCons[j];
-        if (a.fecha_fin < b.fecha_inicio || b.fecha_fin < a.fecha_inicio) continue;
-        const inicioSolap = a.fecha_inicio > b.fecha_inicio ? a.fecha_inicio : b.fecha_inicio;
+        if (a.fecha_fin < b.fecha_inicio || b.fecha_fin < a.fecha_inicio)
+          continue;
+        const inicioSolap =
+          a.fecha_inicio > b.fecha_inicio ? a.fecha_inicio : b.fecha_inicio;
         const finSolap = a.fecha_fin < b.fecha_fin ? a.fecha_fin : b.fecha_fin;
-        const diasSolap = Math.round(
-          (parseISO(finSolap).getTime() - parseISO(inicioSolap).getTime()) / 86_400_000,
-        ) + 1;
+        const diasSolap =
+          Math.round(
+            (parseISO(finSolap).getTime() - parseISO(inicioSolap).getTime()) /
+              86_400_000,
+          ) + 1;
         if (diasSolap > 0) {
           solapamientos.push({
             proyecto_a_id: a.id,

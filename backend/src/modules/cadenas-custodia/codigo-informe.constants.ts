@@ -1,6 +1,6 @@
 const NUMERO_AGENTE: Record<string, string> = {
-  'dosimetria': '01',
-  'sonometria': '02',
+  dosimetria: '01',
+  sonometria: '02',
   'vibracion mano brazo': '03',
   'vibracion mano-brazo': '03',
   'vibracion cuerpo completo': '04',
@@ -8,14 +8,14 @@ const NUMERO_AGENTE: Record<string, string> = {
   'estres termico por frio': '05',
   'estres termico por calor': '06',
   'radiacion uv': '07',
-  'iluminacion': '08',
+  iluminacion: '08',
   'particulas inhalables': '09',
   'particulas respirables': '10',
-  'silice': '11',
-  'gases': '12',
-  'cov': '13',
+  silice: '11',
+  gases: '12',
+  cov: '13',
   'humos metalicos': '14',
-  'biologicos': '15',
+  biologicos: '15',
   'f. disergonomicos': '16',
   'factores disergonomicos': '16',
   'f. psicosociales': '17',
@@ -25,11 +25,7 @@ const NUMERO_AGENTE: Record<string, string> = {
 };
 
 function normalizarNombre(nombre: string): string {
-  return nombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim();
+  return nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 }
 
 export function numeroAgente(nombreAgente: string): string {
@@ -65,7 +61,9 @@ export function subtipoCodigoFicha(
  * Extrae el número de proyecto (2 dígitos) de un código con formato
  * `GLO.SM.NN-...`. Si no coincide, devuelve '01' por defecto.
  */
-export function numeroProyectoDeCodigo(codigo: string | null | undefined): string {
+export function numeroProyectoDeCodigo(
+  codigo: string | null | undefined,
+): string {
   const m = codigo?.match(/^GLO\.SM\.(\d{2})-/);
   return m ? m[1] : '01';
 }
@@ -77,7 +75,8 @@ export function numeroProyectoDeCodigo(codigo: string | null | undefined): strin
  * Sirve para detectar códigos heredados de esquemas anteriores (`SM-DOS-0020-2026`,
  * `DOS-SM-0020`, `SM-0009-DOS-001`) y poder recalcularlos.
  */
-export const FORMATO_CODIGO_VIGENTE = /^GLO\.SM\.\d{2}-\d{2}-\d{2}(?:-[A-Z]{2,4})?-\d{3}$/;
+export const FORMATO_CODIGO_VIGENTE =
+  /^GLO\.SM\.\d{2}-\d{2}-\d{2}(?:-[A-Z]{2,4})?-\d{3}$/;
 
 /** Código del encabezado de la ficha: `GLO.SM.{proyecto}-{agente}-{año}`. */
 export function codigoInformePorAgente(

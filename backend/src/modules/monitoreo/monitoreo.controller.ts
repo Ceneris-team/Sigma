@@ -1,6 +1,6 @@
 import { LecturaFicha } from '../upload/lectura-ficha.decorator';
 import { IdentidadService } from '../identidad/identidad.service';
-﻿import {
+import {
   BadRequestException,
   ForbiddenException,
   Controller,
@@ -85,7 +85,10 @@ import { MonitoreoUsoPantallasService } from './monitoreo-uso-pantallas.service'
 import { MonitoreoEstresTermicoFrioService } from './monitoreo-estres-termico-frio.service';
 import { GuardarFichaRadiacionUvDto } from './dto/guardar-ficha-radiacion-uv.dto';
 import { GuardarFichaUsoPantallasDto } from './dto/guardar-ficha-uso-pantallas.dto';
-import { GuardarFichaDinamicaDto, ResolverConflictoFichaDto } from './dto/guardar-ficha-dinamica.dto';
+import {
+  GuardarFichaDinamicaDto,
+  ResolverConflictoFichaDto,
+} from './dto/guardar-ficha-dinamica.dto';
 import { MonitoreoFichaDinamicaService } from './monitoreo-ficha-dinamica.service';
 import { MonitoreoFichaDinamicaExportService } from './monitoreo-ficha-dinamica-export.service';
 import { GuardarFichaEstresTermicoCalorDto } from './dto/guardar-ficha-estres-termico-calor.dto';
@@ -112,7 +115,10 @@ import { RequiereAuth } from '../auth/decorators/public.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { PermisosGuard, RequierePermiso } from '../../common/guards/permisos.guard';
+import {
+  PermisosGuard,
+  RequierePermiso,
+} from '../../common/guards/permisos.guard';
 import { FotoCampoFilePipe } from './pipes/foto-campo-file.pipe';
 import { VersionAgenteExportService } from './version-agente-export.service';
 import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
@@ -186,9 +192,9 @@ export class MonitoreoController {
    * Devuelve el estado resultante en `estadoFicha` para que el formulario pueda
    * informarlo sin una peticiÃ³n extra.
    */
-  private async conEstadoRecalculado<T extends { fichaId?: string; versionEdicion?: number }>(
-    guardado: Promise<T>,
-  ): Promise<T & { estadoFicha?: string | null }> {
+  private async conEstadoRecalculado<
+    T extends { fichaId?: string; versionEdicion?: number },
+  >(guardado: Promise<T>): Promise<T & { estadoFicha?: string | null }> {
     const resultado = await guardado;
     if (!resultado?.fichaId) return resultado;
     // permitirAutoPromocion=false: el guardado de datos de la ficha nunca debe
@@ -241,7 +247,11 @@ export class MonitoreoController {
     @Query('proyecto_id') proyectoId?: string,
     @Query('fecha_campo') fechaCampo?: string,
   ) {
-    return this.monitoreoService.buscarPersonalPorPrefijo(q ?? '', proyectoId, fechaCampo);
+    return this.monitoreoService.buscarPersonalPorPrefijo(
+      q ?? '',
+      proyectoId,
+      fechaCampo,
+    );
   }
 
   @Get('personal/:dni')
@@ -250,7 +260,11 @@ export class MonitoreoController {
     @Query('proyecto_id') proyectoId?: string,
     @Query('fecha_campo') fechaCampo?: string,
   ) {
-    return this.monitoreoService.buscarPersonalPorDni(dni, proyectoId, fechaCampo);
+    return this.monitoreoService.buscarPersonalPorDni(
+      dni,
+      proyectoId,
+      fechaCampo,
+    );
   }
 
   /** Headcount / lista de activos por DNI (mismo payload enriquecido). */
@@ -260,7 +274,11 @@ export class MonitoreoController {
     @Query('proyecto_id') proyectoId?: string,
     @Query('fecha_campo') fechaCampo?: string,
   ) {
-    return this.monitoreoService.buscarPersonalPorDni(dni, proyectoId, fechaCampo);
+    return this.monitoreoService.buscarPersonalPorDni(
+      dni,
+      proyectoId,
+      fechaCampo,
+    );
   }
 
   @Get('proyectos')
@@ -275,11 +293,16 @@ export class MonitoreoController {
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Request() req: any,
   ) {
-    return this.monitoreoService.listarPersonalProyecto(proyectoId, req.user?.rolNombre ?? null);
+    return this.monitoreoService.listarPersonalProyecto(
+      proyectoId,
+      req.user?.rolNombre ?? null,
+    );
   }
 
   @Get('dosimetria/codigo-cadena')
-  codigoCadenaDosimetria(@Query('proyecto_id', ParseUUIDPipe) proyectoId: string) {
+  codigoCadenaDosimetria(
+    @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
+  ) {
     return this.dosimetriaService.generarCodigoCadena(proyectoId);
   }
 
@@ -289,7 +312,11 @@ export class MonitoreoController {
     @Query('dni') dni: string | undefined,
     @Request() req: any,
   ) {
-    return this.dosimetriaService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+    return this.dosimetriaService.obtenerPrefill(
+      proyectoId,
+      dni,
+      req.user?.sub ?? null,
+    );
   }
 
   /** Exporta la cadena de Dosimetría CV en el formato oficial CEN.DS-01.1 (Excel). */
@@ -302,12 +329,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.fichaDinamicaExport.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.fichaDinamicaExport.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -319,12 +350,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.dosimetriaExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.dosimetriaExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -337,12 +372,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.vibracionPlantillaExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.vibracionPlantillaExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -355,9 +394,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.dosimetriaPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.dosimetriaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -370,9 +413,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.vibracionPlantillaPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.vibracionPlantillaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -385,12 +432,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.polvoExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.polvoExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -403,9 +454,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.polvoPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.polvoPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -418,12 +473,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.arsenicoExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.arsenicoExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -436,9 +495,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.arsenicoPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.arsenicoPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -451,12 +514,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.gasesVocExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.gasesVocExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -469,9 +536,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.gasesVocPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.gasesVocPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -484,12 +555,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.gasesSo2H2sExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.gasesSo2H2sExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -502,9 +577,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.gasesSo2H2sPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.gasesSo2H2sPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -517,12 +596,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.acidoInorganicoVolatilExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.acidoInorganicoVolatilExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -535,9 +618,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.acidoInorganicoVolatilPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.acidoInorganicoVolatilPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -550,12 +637,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.gasesVocBlacklineExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.gasesVocBlacklineExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -568,9 +659,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.gasesVocBlacklinePdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.gasesVocBlacklinePdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -583,12 +678,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.iluminacionPlantillaExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.iluminacionPlantillaExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -601,9 +700,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.iluminacionPlantillaPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.iluminacionPlantillaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -616,12 +719,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.sonometriaPlantillaExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.sonometriaPlantillaExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -634,9 +741,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.sonometriaPlantillaPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.sonometriaPlantillaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -649,12 +760,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.humosMetalicosExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.humosMetalicosExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -667,9 +782,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.humosMetalicosPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.humosMetalicosPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -682,12 +801,16 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.plomoExportService.generarExcel(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.plomoExportService.generarExcel(fichaId);
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -700,9 +823,13 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @Res() res: Response,
   ) {
-    const { buffer, nombreArchivo } = await this.plomoPdfExportService.generarPdf(fichaId);
+    const { buffer, nombreArchivo } =
+      await this.plomoPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -721,7 +848,10 @@ export class MonitoreoController {
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -745,7 +875,10 @@ export class MonitoreoController {
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -761,7 +894,10 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } =
       await this.metalesPesadosPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -777,7 +913,10 @@ export class MonitoreoController {
     const { buffer, nombreArchivo } =
       await this.neblinaAcidaPdfExportService.generarPdf(fichaId);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${nombreArchivo}"`,
+    );
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
@@ -786,10 +925,14 @@ export class MonitoreoController {
   @UseInterceptors(FileInterceptor('pdf'))
   extraerPdfDosimetria(@UploadedFile() pdf: Express.Multer.File) {
     if (!pdf) {
-      throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
+      throw new BadRequestException(
+        'No se recibió archivo. Usa el campo "pdf".',
+      );
     }
     if (pdf.mimetype !== 'application/pdf') {
-      throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
+      throw new BadRequestException(
+        `Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`,
+      );
     }
     return this.dosimetriaPdfService.extraer(pdf.buffer);
   }
@@ -801,10 +944,14 @@ export class MonitoreoController {
   @UseInterceptors(FileInterceptor('pdf'))
   extraerPdfSonometria(@UploadedFile() pdf: Express.Multer.File) {
     if (!pdf) {
-      throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
+      throw new BadRequestException(
+        'No se recibió archivo. Usa el campo "pdf".',
+      );
     }
     if (pdf.mimetype !== 'application/pdf') {
-      throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
+      throw new BadRequestException(
+        `Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`,
+      );
     }
     return this.sonometriaPdfService.extraer(pdf.buffer);
   }
@@ -814,10 +961,14 @@ export class MonitoreoController {
   @UseInterceptors(FileInterceptor('pdf'))
   extraerPdfVibracionPlantilla(@UploadedFile() pdf: Express.Multer.File) {
     if (!pdf) {
-      throw new BadRequestException('No se recibió archivo. Usa el campo "pdf".');
+      throw new BadRequestException(
+        'No se recibió archivo. Usa el campo "pdf".',
+      );
     }
     if (pdf.mimetype !== 'application/pdf') {
-      throw new BadRequestException(`Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`);
+      throw new BadRequestException(
+        `Formato inválido: se recibió "${pdf.mimetype}". Solo se aceptan archivos PDF.`,
+      );
     }
     return this.vibracionPdfExtraccionService.extraer(pdf.buffer);
   }
@@ -830,9 +981,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaDosimetria(@Body() dto: GuardarFichaDosimetriaDto, @Request() req: any) {
+  guardarFichaDosimetria(
+    @Body() dto: GuardarFichaDosimetriaDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.dosimetriaService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.dosimetriaService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('silice/prefill')
@@ -884,7 +1040,9 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.siliceService.guardar(dto, usuarioId),
+    );
   }
 
   @Post('fichas/particulas-respirables')
@@ -892,9 +1050,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaParticulasRespirables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+  guardarFichaParticulasRespirables(
+    @Body() dto: GuardarFichaSiliceDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.siliceService.guardar(dto, usuarioId),
+    );
   }
 
   @Post('fichas/particulas-inhalables')
@@ -902,9 +1065,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaParticulasInhalables(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+  guardarFichaParticulasInhalables(
+    @Body() dto: GuardarFichaSiliceDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.siliceService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('humos-metalicos/prefill')
@@ -926,9 +1094,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaHumosMetalicos(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+  guardarFichaHumosMetalicos(
+    @Body() dto: GuardarFichaSiliceDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.siliceService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.siliceService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('gases/prefill')
@@ -969,9 +1142,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaBiologicos(@Body() dto: GuardarFichaBiologicosDto, @Request() req: any) {
+  guardarFichaBiologicos(
+    @Body() dto: GuardarFichaBiologicosDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.biologicosService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.biologicosService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('estres-termico-calor/prefill')
@@ -992,7 +1170,9 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.estresTermicoCalorService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.estresTermicoCalorService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('estres-termico-frio/catalogos')
@@ -1018,7 +1198,9 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.estresTermicoFrioService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.estresTermicoFrioService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('disergonomicos/catalogo')
@@ -1039,9 +1221,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaDisergonomicos(@Body() dto: GuardarFichaDisergonomicosDto, @Request() req: any) {
+  guardarFichaDisergonomicos(
+    @Body() dto: GuardarFichaDisergonomicosDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.disergonomicosService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.disergonomicosService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('uso-pantallas/prefill')
@@ -1058,9 +1245,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaDinamica(@Body() dto: GuardarFichaDinamicaDto, @Request() req: any) {
+  guardarFichaDinamica(
+    @Body() dto: GuardarFichaDinamicaDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.fichaDinamicaService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.fichaDinamicaService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('conflictos-sync')
@@ -1089,9 +1281,14 @@ export class MonitoreoController {
     @Body() dto: ResolverConflictoFichaDto,
     @Request() req: any,
   ) {
-    const { fichaAplicadaId, ...resultado } = await this.fichaDinamicaService.resolverConflicto(id, dto, req.user.sub);
+    const { fichaAplicadaId, ...resultado } =
+      await this.fichaDinamicaService.resolverConflicto(id, dto, req.user.sub);
     if (fichaAplicadaId && resultado.versionEdicion !== null) {
-      await this.monitoreoService.recalcularEstadoFicha(fichaAplicadaId, false, resultado.versionEdicion);
+      await this.monitoreoService.recalcularEstadoFicha(
+        fichaAplicadaId,
+        false,
+        resultado.versionEdicion,
+      );
     }
     return resultado;
   }
@@ -1101,9 +1298,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaUsoPantallas(@Body() dto: GuardarFichaUsoPantallasDto, @Request() req: any) {
+  guardarFichaUsoPantallas(
+    @Body() dto: GuardarFichaUsoPantallasDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.usoPantallasService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.usoPantallasService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('psicosocial/catalogo')
@@ -1124,9 +1326,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaPsicosocial(@Body() dto: GuardarFichaPsicosocialDto, @Request() req: any) {
+  guardarFichaPsicosocial(
+    @Body() dto: GuardarFichaPsicosocialDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.psicosocialService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.psicosocialService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('iluminacion/catalogo')
@@ -1139,7 +1346,10 @@ export class MonitoreoController {
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Request() req: any,
   ) {
-    return this.iluminacionService.obtenerPrefill(proyectoId, req.user?.sub ?? null);
+    return this.iluminacionService.obtenerPrefill(
+      proyectoId,
+      req.user?.sub ?? null,
+    );
   }
 
   @Post('fichas/iluminacion')
@@ -1147,9 +1357,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaIluminacion(@Body() dto: GuardarFichaIluminacionDto, @Request() req: any) {
+  guardarFichaIluminacion(
+    @Body() dto: GuardarFichaIluminacionDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.iluminacionService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.iluminacionService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('radiacion-uv/catalogo')
@@ -1171,7 +1386,11 @@ export class MonitoreoController {
     @Query('dni') dni: string | undefined,
     @Request() req: any,
   ) {
-    return this.radiacionUvService.obtenerPrefill(proyectoId, dni, req.user?.sub ?? null);
+    return this.radiacionUvService.obtenerPrefill(
+      proyectoId,
+      dni,
+      req.user?.sub ?? null,
+    );
   }
 
   @Post('fichas/radiacion-uv')
@@ -1179,9 +1398,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaRadiacionUv(@Body() dto: GuardarFichaRadiacionUvDto, @Request() req: any) {
+  guardarFichaRadiacionUv(
+    @Body() dto: GuardarFichaRadiacionUvDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.radiacionUvService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.radiacionUvService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('sonometria/prefill')
@@ -1189,7 +1413,10 @@ export class MonitoreoController {
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Request() req: any,
   ) {
-    return this.sonometriaService.obtenerPrefill(proyectoId, req.user?.sub ?? null);
+    return this.sonometriaService.obtenerPrefill(
+      proyectoId,
+      req.user?.sub ?? null,
+    );
   }
 
   @Post('fichas/sonometria')
@@ -1197,9 +1424,14 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaSonometria(@Body() dto: GuardarFichaSonometriaDto, @Request() req: any) {
+  guardarFichaSonometria(
+    @Body() dto: GuardarFichaSonometriaDto,
+    @Request() req: any,
+  ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.sonometriaService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.sonometriaService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('vibracion-mano-brazo/prefill')
@@ -1225,7 +1457,9 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.vibracionManoBrazoService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.vibracionManoBrazoService.guardar(dto, usuarioId),
+    );
   }
 
   @Get('vibracion-cuerpo-completo/prefill')
@@ -1264,7 +1498,9 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.conEstadoRecalculado(this.vibracionCuerpoCompletoService.guardar(dto, usuarioId));
+    return this.conEstadoRecalculado(
+      this.vibracionCuerpoCompletoService.guardar(dto, usuarioId),
+    );
   }
 
   /** Ficha de VibraciÃ³n para Cerro Verde (borrador/generar, sin equipo por FK). */
@@ -1312,9 +1548,13 @@ export class MonitoreoController {
     const generadoPor = req.user?.email?.trim() || 'SIGMA';
     // HT-43-T04: una ficha con formulario diseñado no tiene plantilla propia;
     // su FICHA DE CAMPO se arma desde su definición.
-    const { buffer, fileName, esBorrador } = (await this.fichaDinamicaExport.esFichaDinamica(fichaId))
-      ? await this.fichaDinamicaExport.generarPdf(fichaId)
-      : await this.cadenasCustodiaService.descargarPdfPorFicha(fichaId, generadoPor);
+    const { buffer, fileName, esBorrador } =
+      (await this.fichaDinamicaExport.esFichaDinamica(fichaId))
+        ? await this.fichaDinamicaExport.generarPdf(fichaId)
+        : await this.cadenasCustodiaService.descargarPdfPorFicha(
+            fichaId,
+            generadoPor,
+          );
 
     let pdfBuffer: Buffer | Uint8Array = buffer;
     if (esBorrador) {
@@ -1329,7 +1569,9 @@ export class MonitoreoController {
     // caracteres hace que Node lance ERR_INVALID_CHAR. Se envÃ­a un nombre
     // ASCII de respaldo mÃ¡s la variante UTF-8 (RFC 5987) para navegadores
     // modernos.
-    const fileNameAscii = fileName.replace(/[^\x20-\x7E]/g, '_').replace(/"/g, "'");
+    const fileNameAscii = fileName
+      .replace(/[^\x20-\x7E]/g, '_')
+      .replace(/"/g, "'");
     res.setHeader(
       'Content-Disposition',
       `inline; filename="${fileNameAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
@@ -1484,7 +1726,12 @@ export class MonitoreoController {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.send(await this.identidad.aplicar(Buffer.from(buffer as unknown as Uint8Array), 'base-datos.xlsx'));
+    res.send(
+      await this.identidad.aplicar(
+        Buffer.from(buffer as unknown as Uint8Array),
+        'base-datos.xlsx',
+      ),
+    );
   }
 
   @Get('fichas/firmas-pendientes')
@@ -1498,7 +1745,10 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  listarFichasPendientesRevision(@Request() req: any, @Query('programa') programa?: string) {
+  listarFichasPendientesRevision(
+    @Request() req: any,
+    @Query('programa') programa?: string,
+  ) {
     return this.monitoreoService.listarFichasPendientesRevision(
       req.user?.rolNombre ?? '',
       req.user?.programaId ?? null,
@@ -1588,8 +1838,13 @@ export class MonitoreoController {
     if (!ROLES_BASE_DATOS.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException('No tienes acceso a la Base de Datos.');
     }
-    if (!dto?.codigo) throw new BadRequestException('Falta el código de columna a editar.');
-    return this.baseDatosService.actualizarOverride(id, dto.codigo, dto.valor ?? '');
+    if (!dto?.codigo)
+      throw new BadRequestException('Falta el código de columna a editar.');
+    return this.baseDatosService.actualizarOverride(
+      id,
+      dto.codigo,
+      dto.valor ?? '',
+    );
   }
 
   @RequiereModulo('base_datos')
@@ -1602,9 +1857,20 @@ export class MonitoreoController {
       throw new ForbiddenException('No tienes acceso a la Base de Datos.');
     }
     const buffer = await this.baseDatosService.exportarExcel();
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="base-datos-${(programaActual()?.codigo ?? 'espacio').toLowerCase()}.xlsx"`);
-    res.send(await this.identidad.aplicar(Buffer.from(buffer as unknown as Uint8Array), 'base-datos.xlsx'));
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="base-datos-${(programaActual()?.codigo ?? 'espacio').toLowerCase()}.xlsx"`,
+    );
+    res.send(
+      await this.identidad.aplicar(
+        Buffer.from(buffer as unknown as Uint8Array),
+        'base-datos.xlsx',
+      ),
+    );
   }
 
   /** Bandeja del aprobador firmante: las cadenas del programa ya aprobadas
@@ -1617,7 +1883,9 @@ export class MonitoreoController {
   @RequierePermiso('campo', 'fichas_revisar')
   listarFichasAprobadasParaFirmar(@Request() req: any) {
     if (!ROLES_FIRMA_FINAL.includes(req.user?.rolNombre ?? '')) {
-      throw new ForbiddenException('Solo el aprobador firmante accede a esta bandeja.');
+      throw new ForbiddenException(
+        'Solo el aprobador firmante accede a esta bandeja.',
+      );
     }
     return this.monitoreoService.listarFichasAprobadasDelPrograma(true);
   }
@@ -1633,19 +1901,29 @@ export class MonitoreoController {
   @RequierePermiso('campo', 'fichas_revisar')
   firmarFinal(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
     if (!ROLES_FIRMA_FINAL.includes(req.user?.rolNombre ?? '')) {
-      throw new ForbiddenException('Solo el aprobador firmante puede firmar cadenas.');
+      throw new ForbiddenException(
+        'Solo el aprobador firmante puede firmar cadenas.',
+      );
     }
     return this.monitoreoService.firmarFinal(id, req.user?.sub ?? '');
   }
 
   @RequiereModulo('cadenas_por_firmar')
-  @Patch(['fichas/:id/quitar-firma-final', 'fichas/:id/quitar-firma-admin-contrato'])
+  @Patch([
+    'fichas/:id/quitar-firma-final',
+    'fichas/:id/quitar-firma-admin-contrato',
+  ])
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  quitarFirmaFinal(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+  quitarFirmaFinal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: any,
+  ) {
     if (!ROLES_FIRMA_FINAL.includes(req.user?.rolNombre ?? '')) {
-      throw new ForbiddenException('Solo el aprobador firmante puede quitar su firma.');
+      throw new ForbiddenException(
+        'Solo el aprobador firmante puede quitar su firma.',
+      );
     }
     return this.monitoreoService.quitarFirmaFinal(id);
   }
@@ -1691,8 +1969,14 @@ export class MonitoreoController {
   }
 
   @Patch('fichas/:id/aprobar-informe')
-  aprobarFichaEnInforme(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
-    return this.monitoreoService.aprobarFichaEnInforme(id, req.user?.sub ?? null);
+  aprobarFichaEnInforme(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: any,
+  ) {
+    return this.monitoreoService.aprobarFichaEnInforme(
+      id,
+      req.user?.sub ?? null,
+    );
   }
 
   @Patch('fichas/:id/quitar-aprobado-informe')
@@ -1781,11 +2065,22 @@ export class MonitoreoController {
       }),
       limits: { fileSize: 25 * 1024 * 1024 },
       fileFilter: (_req, file, callback) => {
-        const allowedExt = new Set(['.csv', '.txt', '.xls', '.xlsx', '.xml', '.json', '.zip', '.dat']);
+        const allowedExt = new Set([
+          '.csv',
+          '.txt',
+          '.xls',
+          '.xlsx',
+          '.xml',
+          '.json',
+          '.zip',
+          '.dat',
+        ]);
         const ext = extname(file.originalname).toLowerCase();
         if (!allowedExt.has(ext)) {
           return callback(
-            new BadRequestException('Formato no permitido. Usa: csv, txt, xls, xlsx, xml, json, zip o dat.'),
+            new BadRequestException(
+              'Formato no permitido. Usa: csv, txt, xls, xlsx, xml, json, zip o dat.',
+            ),
             false,
           );
         }
@@ -1799,10 +2094,16 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     if (!archivo) {
-      throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
+      throw new BadRequestException(
+        'No se recibió archivo. Usa el campo "archivo".',
+      );
     }
     const usuarioId = req.user?.sub ?? null;
-    return this.monitoreoService.vincularArchivoEquipo(fichaId, archivo, usuarioId);
+    return this.monitoreoService.vincularArchivoEquipo(
+      fichaId,
+      archivo,
+      usuarioId,
+    );
   }
 
   @Get('fichas/:id/fotos')
@@ -1824,7 +2125,10 @@ export class MonitoreoController {
         },
         filename: (_req, file, callback) => {
           const unique = `${Date.now()}-${randomBytes(8).toString('hex')}`;
-          callback(null, `${unique}${extname(file.originalname).toLowerCase()}`);
+          callback(
+            null,
+            `${unique}${extname(file.originalname).toLowerCase()}`,
+          );
         },
       }),
       // Ceiling por encima del límite real (15 MB, ver FotoCampoFilePipe) para
@@ -1839,7 +2143,9 @@ export class MonitoreoController {
         const ext = extname(file.originalname).toLowerCase();
         if (!allowedExt.has(ext)) {
           return callback(
-            new BadRequestException('Formato no permitido. Usa JPG, PNG o PDF.'),
+            new BadRequestException(
+              'Formato no permitido. Usa JPG, PNG o PDF.',
+            ),
             false,
           );
         }
@@ -1854,7 +2160,12 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     const usuarioId = req.user?.sub ?? null;
-    return this.monitoreoService.adjuntarFotoFicha(fichaId, foto, usuarioId, fotoNombre);
+    return this.monitoreoService.adjuntarFotoFicha(
+      fichaId,
+      foto,
+      usuarioId,
+      fotoNombre,
+    );
   }
 
   @Patch('fichas/:id/fotos/:fotoId')
@@ -1882,7 +2193,10 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
-  eliminarFicha(@Param('id', ParseUUIDPipe) fichaId: string, @Request() req: any) {
+  eliminarFicha(
+    @Param('id', ParseUUIDPipe) fichaId: string,
+    @Request() req: any,
+  ) {
     return this.monitoreoService.eliminarFicha(
       fichaId,
       req.user?.sub ?? null,
@@ -1913,7 +2227,11 @@ export class MonitoreoController {
     @Param('archivoId', ParseUUIDPipe) archivoId: string,
     @Body() dto: ActualizarArchivoEquipoDto,
   ) {
-    return this.monitoreoService.actualizarArchivoEquipo(fichaId, archivoId, dto);
+    return this.monitoreoService.actualizarArchivoEquipo(
+      fichaId,
+      archivoId,
+      dto,
+    );
   }
 
   /** Requiere sesión: el panel de firmas necesita saber QUIÉN está firmando
@@ -1921,7 +2239,10 @@ export class MonitoreoController {
   @Get('fichas/:id/firmas/contexto')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
-  contextoFirmas(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: JwtPayload) {
+  contextoFirmas(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return this.monitoreoService.obtenerContextoFirmas(id, user);
   }
 
@@ -1952,7 +2273,10 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.monitoreoService.actualizarFirmaMonitoristaDesdeFirmaPropia(id, user);
+    return this.monitoreoService.actualizarFirmaMonitoristaDesdeFirmaPropia(
+      id,
+      user,
+    );
   }
 
   @Post('fichas/:id/firmas/pendiente')

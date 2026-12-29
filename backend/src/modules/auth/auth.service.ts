@@ -27,7 +27,10 @@ import {
   suspensionDelPrograma,
 } from './organizacion-suspendida';
 import type { JwtPayload } from './jwt-payload.interface';
-import { eliminarFirmaUsuarioArchivo, guardarFirmaUsuario } from './usuario-firma.util';
+import {
+  eliminarFirmaUsuarioArchivo,
+  guardarFirmaUsuario,
+} from './usuario-firma.util';
 import { archivoProtegidoSql } from '../retencion/archivo-protegido';
 import { ROLES_CON_FIRMA_PROPIA } from '../../db/rbac-catalogo';
 import {
@@ -66,7 +69,8 @@ const BCRYPT_ROUNDS = 12;
  * correo no existe se compara contra este para que la respuesta tarde lo mismo
  * que con un correo real y el tiempo no delate qué correos están registrados.
  */
-export const HASH_FALSO = '$2b$12$jGFEHYMsHLONvt085m3xteur9NS/G/j9Qji8ihmlQV/QN.SObd82q';
+export const HASH_FALSO =
+  '$2b$12$jGFEHYMsHLONvt085m3xteur9NS/G/j9Qji8ihmlQV/QN.SObd82q';
 
 /** Lo que el controlador necesita para poner las cookies de sesión. */
 export interface TokensSesion {
@@ -108,17 +112,36 @@ export class AuthService {
    * el catálogo COMPLETO de `permisos` (incluye los añadidos por migración,
    * como `campo:fichas_revisar`). El resto de roles se resuelve por su tabla.
    */
-  private async cargarPermisosDeRol(rolId: string, rolNombre: string, usuarioId?: string, programaId?: string | null) {
+  private async cargarPermisosDeRol(
+    rolId: string,
+    rolNombre: string,
+    usuarioId?: string,
+    programaId?: string | null,
+  ) {
     if (rolNombre === 'owner') {
-      return db.select({ modulo: permisos.modulo, accion: permisos.accion }).from(permisos);
+      return db
+        .select({ modulo: permisos.modulo, accion: permisos.accion })
+        .from(permisos);
     }
-    const base = await db.select({ modulo: permisos.modulo, accion: permisos.accion })
-      .from(rolesPermisos).innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
+    const base = await db
+      .select({ modulo: permisos.modulo, accion: permisos.accion })
+      .from(rolesPermisos)
+      .innerJoin(permisos, eq(rolesPermisos.permisoId, permisos.id))
       .where(eq(rolesPermisos.rolId, rolId));
     if (!usuarioId || !programaId) return base;
-    const perfil = await resolverPerfilTenant(db, { sub: usuarioId, email: '', rolId, rolNombre, programaId, programaCodigo: null,
-      permisos: base.map((p) => p.modulo + ':' + p.accion) });
-    return perfil.permisos.map((clave) => { const [modulo, accion] = clave.split(':'); return { modulo, accion }; });
+    const perfil = await resolverPerfilTenant(db, {
+      sub: usuarioId,
+      email: '',
+      rolId,
+      rolNombre,
+      programaId,
+      programaCodigo: null,
+      permisos: base.map((p) => p.modulo + ':' + p.accion),
+    });
+    return perfil.permisos.map((clave) => {
+      const [modulo, accion] = clave.split(':');
+      return { modulo, accion };
+    });
   }
 
   /**
@@ -181,29 +204,33 @@ export class AuthService {
     );
   }
 
-  private async iniciarSesion(dto: LoginDto, ipOrigen?: string, userAgent?: string) {
+  private async iniciarSesion(
+    dto: LoginDto,
+    ipOrigen?: string,
+    userAgent?: string,
+  ) {
     // 1. Buscar usuario con su rol
     const resultado = await db
       .select({
-        id:               usuarios.id,
-        email:            usuarios.email,
-        nombres:          usuarios.nombres,
-        apellidos:        usuarios.apellidos,
-        passwordHash:     usuarios.passwordHash,
-        activo:           usuarios.activo,
-        bloqueadoHasta:   usuarios.bloqueadoHasta,
+        id: usuarios.id,
+        email: usuarios.email,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+        passwordHash: usuarios.passwordHash,
+        activo: usuarios.activo,
+        bloqueadoHasta: usuarios.bloqueadoHasta,
         intentosFallidos: usuarios.intentosFallidos,
-        rolId:            roles.id,
-        rolNombre:        roles.nombre,
-        rolEtiqueta:      roles.etiqueta,
-        programaId:       usuarios.programaId,
-        programaCodigo:   programas.codigo,
-        programaNombre:   programas.nombre,
-        programaEsDemo:   programas.esDemo,
+        rolId: roles.id,
+        rolNombre: roles.nombre,
+        rolEtiqueta: roles.etiqueta,
+        programaId: usuarios.programaId,
+        programaCodigo: programas.codigo,
+        programaNombre: programas.nombre,
+        programaEsDemo: programas.esDemo,
         programaPlantilla: programas.plantillaCodigo,
-        programaMotor:    presetsFicha.motorExport,
-        hibrido:          usuarios.hibrido,
-        permisosVersion:  usuarios.permisosVersion,
+        programaMotor: presetsFicha.motorExport,
+        hibrido: usuarios.hibrido,
+        permisosVersion: usuarios.permisosVersion,
       })
       .from(usuarios)
       .innerJoin(roles, eq(usuarios.rolId, roles.id))
@@ -222,13 +249,17 @@ export class AuthService {
 
     // 3. Validar cuenta activa
     if (!usuario.activo) {
-      throw new ForbiddenException('Cuenta desactivada. Contacta al administrador.');
+      throw new ForbiddenException(
+        'Cuenta desactivada. Contacta al administrador.',
+      );
     }
 
     // 4. Bloqueo por intentos fallidos (HU-15, ver bloqueo-login.ts): mientras
     // dure no se mira la contraseña.
     if (usuario.bloqueadoHasta && estaBloqueado(usuario.bloqueadoHasta)) {
-      throw new ForbiddenException(mensajeCuentaBloqueada(usuario.bloqueadoHasta));
+      throw new ForbiddenException(
+        mensajeCuentaBloqueada(usuario.bloqueadoHasta),
+      );
     }
 
     // 5. Validar contraseña. El fallo se cuenta de forma atómica en la base y,
@@ -237,7 +268,9 @@ export class AuthService {
     if (!passwordOk) {
       const estado = await registrarFalloLogin(db, usuario.id);
       if (estado.bloqueadoHasta && estaBloqueado(estado.bloqueadoHasta)) {
-        throw new ForbiddenException(mensajeCuentaBloqueada(estado.bloqueadoHasta));
+        throw new ForbiddenException(
+          mensajeCuentaBloqueada(estado.bloqueadoHasta),
+        );
       }
       throw new UnauthorizedException('Credenciales incorrectas');
     }
@@ -247,7 +280,9 @@ export class AuthService {
     // No cuenta como acceso: ni reinicia el contador ni toca el último acceso.
     const suspension = await suspensionDelPrograma(usuario.programaId);
     if (bloqueaPorSuspension(usuario.rolNombre, suspension?.suspendidaEn)) {
-      throw new ForbiddenException(mensajeOrganizacionSuspendida(suspension?.nombre));
+      throw new ForbiddenException(
+        mensajeOrganizacionSuspendida(suspension?.nombre),
+      );
     }
 
     // 6. Login exitoso — contador a 0, sin bloqueo y último acceso. Si otra
@@ -260,20 +295,23 @@ export class AuthService {
     // 7. Rol del programa activo (Fase 1): si el usuario tiene membresía en su
     // programa manda esa, no el `rol_id` global. Para el owner, que no tiene
     // programa, el resultado es su rol global.
-    const rolEfectivo =
-      (await this.resolverRolEnPrograma(usuario.id, usuario.programaId ?? null)) ?? {
-        rolId: usuario.rolId,
-        rolNombre: usuario.rolNombre,
-        rolEtiqueta: usuario.rolEtiqueta,
-      };
+    const rolEfectivo = (await this.resolverRolEnPrograma(
+      usuario.id,
+      usuario.programaId ?? null,
+    )) ?? {
+      rolId: usuario.rolId,
+      rolNombre: usuario.rolNombre,
+      rolEtiqueta: usuario.rolEtiqueta,
+    };
 
     const permisosDelRol = await this.cargarPermisosDeRol(
       rolEfectivo.rolId,
       rolEfectivo.rolNombre,
-      usuario.id, usuario.programaId ?? null,
+      usuario.id,
+      usuario.programaId ?? null,
     );
 
-    const listaPermisos = permisosDelRol.map(p => `${p.modulo}:${p.accion}`);
+    const listaPermisos = permisosDelRol.map((p) => `${p.modulo}:${p.accion}`);
 
     // 8. Sesión (HU-19): una fila por login, con el refresh token rotativo.
     const sesion = await crearSesion(db, {
@@ -304,12 +342,12 @@ export class AuthService {
       tokenType: 'Bearer',
       expiresIn,
       usuario: {
-        id:        usuario.id,
-        nombres:   usuario.nombres,
+        id: usuario.id,
+        nombres: usuario.nombres,
         apellidos: usuario.apellidos,
-        email:     usuario.email,
+        email: usuario.email,
         rol: {
-          nombre:   rolEfectivo.rolNombre,
+          nombre: rolEfectivo.rolNombre,
           etiqueta: rolEfectivo.rolEtiqueta,
         },
         programa: usuario.programaCodigo
@@ -370,7 +408,8 @@ export class AuthService {
       .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(sql`upper(${programas.codigo}) = ${codigo}`)
       .limit(1);
-    if (!programa) throw new NotFoundException(`No existe el programa ${codigo}.`);
+    if (!programa)
+      throw new NotFoundException(`No existe el programa ${codigo}.`);
 
     const [usuario] = await db
       .select({
@@ -401,23 +440,36 @@ export class AuthService {
         )
         .limit(1);
       if (!membresia) {
-        throw new ForbiddenException(`No tienes acceso al espacio ${programa.codigo}.`);
+        throw new ForbiddenException(
+          `No tienes acceso al espacio ${programa.codigo}.`,
+        );
       }
     }
 
     // HU-46: a un espacio suspendido solo entra el owner.
     const suspension = await suspensionDelPrograma(programa.id);
-    if (bloqueaPorSuspension(usuario.rolGlobalNombre, suspension?.suspendidaEn)) {
-      throw new ForbiddenException(mensajeOrganizacionSuspendida(suspension?.nombre));
+    if (
+      bloqueaPorSuspension(usuario.rolGlobalNombre, suspension?.suspendidaEn)
+    ) {
+      throw new ForbiddenException(
+        mensajeOrganizacionSuspendida(suspension?.nombre),
+      );
     }
 
-    const rolEfectivo = await this.resolverRolEnPrograma(usuarioId, programa.id);
-    if (!rolEfectivo) throw new ForbiddenException('No se pudo resolver tu rol en ese espacio.');
+    const rolEfectivo = await this.resolverRolEnPrograma(
+      usuarioId,
+      programa.id,
+    );
+    if (!rolEfectivo)
+      throw new ForbiddenException(
+        'No se pudo resolver tu rol en ese espacio.',
+      );
 
     const permisosDelRol = await this.cargarPermisosDeRol(
       rolEfectivo.rolId,
       rolEfectivo.rolNombre,
-      usuarioId, programa.id,
+      usuarioId,
+      programa.id,
     );
 
     // El refresco reemite el token con el espacio guardado en la sesión.
@@ -579,8 +631,12 @@ export class AuthService {
     // Se lanza en vez de devolver null: null cierra la sesión como "cuenta
     // desactivada", y al reactivar la organización debe volver a valer.
     const suspension = esOwner ? null : await suspensionDelPrograma(programaId);
-    if (bloqueaPorSuspension(usuario.rolGlobalNombre, suspension?.suspendidaEn)) {
-      throw new UnauthorizedException(mensajeOrganizacionSuspendida(suspension?.nombre));
+    if (
+      bloqueaPorSuspension(usuario.rolGlobalNombre, suspension?.suspendidaEn)
+    ) {
+      throw new UnauthorizedException(
+        mensajeOrganizacionSuspendida(suspension?.nombre),
+      );
     }
 
     const rol = await this.resolverRolEnPrograma(usuarioId, programaId);
@@ -588,7 +644,8 @@ export class AuthService {
     const permisosDelRol = await this.cargarPermisosDeRol(
       rol.rolId,
       rol.rolNombre,
-      usuarioId, programaId,
+      usuarioId,
+      programaId,
     );
 
     return {
@@ -686,13 +743,13 @@ export class AuthService {
   async getPerfil(usuarioId: string, contexto?: JwtPayload) {
     const resultado = await db
       .select({
-        id:           usuarios.id,
-        nombres:      usuarios.nombres,
-        apellidos:    usuarios.apellidos,
-        email:        usuarios.email,
+        id: usuarios.id,
+        nombres: usuarios.nombres,
+        apellidos: usuarios.apellidos,
+        email: usuarios.email,
         ultimoAcceso: usuarios.ultimoAcceso,
-        rolNombre:    roles.nombre,
-        rolEtiqueta:  roles.etiqueta,
+        rolNombre: roles.nombre,
+        rolEtiqueta: roles.etiqueta,
         programaCodigo: programas.codigo,
         programaNombre: programas.nombre,
         programaEsDemo: programas.esDemo,
@@ -747,7 +804,8 @@ export class AuthService {
    *    Los monitoristas con firma predefinida en `uploads/firmas_monitoristas`
    *    ya la tenían; este registro cubre a los demás, que suben una foto o
    *    escaneo (.png/.jpg/.jpeg) desde el propio panel de firmas. */
-  static readonly ROLES_CON_FIRMA_PROPIA: readonly string[] = ROLES_CON_FIRMA_PROPIA;
+  static readonly ROLES_CON_FIRMA_PROPIA: readonly string[] =
+    ROLES_CON_FIRMA_PROPIA;
 
   async guardarFirmaPropia(usuarioId: string, imagenBase64: string) {
     const url = guardarFirmaUsuario(imagenBase64, usuarioId);
@@ -759,7 +817,7 @@ export class AuthService {
   }
 
   async eliminarFirmaPropia(usuarioId: string) {
-    await db.transaction(async tx => {
+    await db.transaction(async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(69365023)`);
       const [row] = await tx
         .select({ firmaImagenUrl: usuarios.firmaImagenUrl })
@@ -771,8 +829,11 @@ export class AuthService {
         .set({ firmaImagenUrl: null, updatedAt: new Date().toISOString() })
         .where(eq(usuarios.id, usuarioId));
       if (row?.firmaImagenUrl) {
-        const { rows } = await tx.execute(archivoProtegidoSql(row.firmaImagenUrl));
-        if (!rows[0]?.protegido) await eliminarFirmaUsuarioArchivo(row.firmaImagenUrl);
+        const { rows } = await tx.execute(
+          archivoProtegidoSql(row.firmaImagenUrl),
+        );
+        if (!rows[0]?.protegido)
+          await eliminarFirmaUsuarioArchivo(row.firmaImagenUrl);
       }
     });
     return { firmaImagenUrl: null };
@@ -780,8 +841,13 @@ export class AuthService {
 
   // ── Permisos del rol ───────────────────────────────────────────────────────
   async getPermisosDelRol(rolId: string, rolNombre = '', vigentes?: string[]) {
-    const resultado = vigentes === undefined ? await this.cargarPermisosDeRol(rolId, rolNombre)
-      : vigentes.map((clave) => { const [modulo, accion] = clave.split(':'); return { modulo, accion }; });
+    const resultado =
+      vigentes === undefined
+        ? await this.cargarPermisosDeRol(rolId, rolNombre)
+        : vigentes.map((clave) => {
+            const [modulo, accion] = clave.split(':');
+            return { modulo, accion };
+          });
 
     // Agrupar por módulo: { cronograma: ['ver', 'registrar_dias'], ... }
     const agrupado: Record<string, string[]> = {};

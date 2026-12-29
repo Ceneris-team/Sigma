@@ -24,23 +24,36 @@
  *
  * Es un APP_GUARD global (app.module), detrás de JwtAuthGuard. Ver docs/seguridad/acceso-api.md.
  */
-import { applyDecorators, CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata } from '@nestjs/common';
+import {
+  applyDecorators,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  SetMetadata,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
 import { ROL_OWNER } from '../../db/rbac-catalogo';
-import { REQUEST_PROGRAMA_KEY, type ProgramaContexto } from '../programa-contexto';
+import {
+  REQUEST_PROGRAMA_KEY,
+  type ProgramaContexto,
+} from '../programa-contexto';
 import { ModulosActivosService } from '../../modules/configuracion-espacio/modulos-activos.service';
 
 export const REQUIERE_MODULO_KEY = 'requiereModulo';
 const REQUIERE_ESPACIO_KEY = 'moduloRequiereEspacio';
 
 /** Claves de `modulos.clave`. Pasa si al menos una está encendida en el programa. */
-export const RequiereModulo = (...claves: string[]) => SetMetadata(REQUIERE_MODULO_KEY, claves);
+export const RequiereModulo = (...claves: string[]) =>
+  SetMetadata(REQUIERE_MODULO_KEY, claves);
 
 /** Módulos que nunca operan fuera de un espacio, incluso sin tenancy estricta. */
-export const RequiereModuloEnEspacio = (...claves: string[]) => applyDecorators(
-  RequiereModulo(...claves), SetMetadata(REQUIERE_ESPACIO_KEY, true),
-);
+export const RequiereModuloEnEspacio = (...claves: string[]) =>
+  applyDecorators(
+    RequiereModulo(...claves),
+    SetMetadata(REQUIERE_ESPACIO_KEY, true),
+  );
 
 @Injectable()
 export class ModuloActivoGuard implements CanActivate {
@@ -50,16 +63,23 @@ export class ModuloActivoGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const claves = this.reflector.getAllAndOverride<string[] | undefined>(REQUIERE_MODULO_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const claves = this.reflector.getAllAndOverride<string[] | undefined>(
+      REQUIERE_MODULO_KEY,
+      [context.getHandler(), context.getClass()],
+    );
     if (!claves?.length) return true;
 
-    const request = context.switchToHttp().getRequest<Record<string, unknown>>();
-    const programa = request[REQUEST_PROGRAMA_KEY] as ProgramaContexto | null | undefined;
+    const request = context
+      .switchToHttp()
+      .getRequest<Record<string, unknown>>();
+    const programa = request[REQUEST_PROGRAMA_KEY] as
+      | ProgramaContexto
+      | null
+      | undefined;
     if (!programa) {
-      throw new ForbiddenException('Entra desde un espacio para acceder al módulo.');
+      throw new ForbiddenException(
+        'Entra desde un espacio para acceder al módulo.',
+      );
     }
 
     const activos = await this.modulosActivos.activos(programa.id);
@@ -73,7 +93,9 @@ export class ModuloActivoGuard implements CanActivate {
       });
     }
 
-    const usuario = request.user as { sub?: string; rolNombre?: string } | undefined;
+    const usuario = request.user as
+      | { sub?: string; rolNombre?: string }
+      | undefined;
     if (!usuario?.rolNombre || usuario.rolNombre === ROL_OWNER) return true;
 
     const rol = usuario.sub

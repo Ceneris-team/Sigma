@@ -2,7 +2,10 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { contadoresCodigoFicha, fichasMonitoreo } from '../../db/schema/monitoreo';
+import {
+  contadoresCodigoFicha,
+  fichasMonitoreo,
+} from '../../db/schema/monitoreo';
 import { proyectos } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
@@ -181,7 +184,8 @@ export class CodigosFichaService {
     },
     db = this.db,
   ): Promise<string> {
-    const fechaCampo = datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
+    const fechaCampo =
+      datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
     const [, mes, dia] = fechaCampo.split('-');
     const fechaCodigo = `${dia}.${mes}`;
 
@@ -207,7 +211,8 @@ export class CodigosFichaService {
       if (p?.codSap?.trim()) codigoSap = p.codSap.trim();
     }
 
-    const superintendencia = datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
+    const superintendencia =
+      datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
 
     if (datos?.admiteCadenaDeArea && codigoSap === 'SINSAP') {
       const area =
