@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>jest-stare!</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet" type="text/css">
+    <link href="css/diff2html.min.css" rel="stylesheet" type="text/css">
+    <link href="css/jest-stare.css" rel="stylesheet" type="text/css">
+    <script src="js/jquery.min.js"></script>
+    <script src="js/holder.js"></script>
+    <script src="js/diff2html.min.js"></script>
+    <script src="js/bootstrap.min.js"></script>
+    <script src="js/view.js"></script>
+</head>
+
+<body>
+    <header>
+        <!-- Fixed navbar -->
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" id="navbar-title" href="#">jest-stare</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse"
+                aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+                    <li class="nav-item active">
+                        <a class="nav-link" href="#">Home
+                            <span class="sr-only">(current)</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a id="coverage-link" class="nav-link disabled" href="#">Coverage</a>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-passoff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-passoff-switch">
+                                <span class="pass off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-failoff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-failoff-switch">
+                                <span class="fail off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-pendingoff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-pendingoff-switch">
+                                <span class="pending off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-todooff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-todooff-switch">
+                                <span class="todo off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                </ul>
+                <!-- <form class="form-inline mt-2 mt-md-0">
+                    <input class="form-control mr-sm-2" type="text" placeholder="Search" aria-label="Search" disabled>
+                    <button class="btn btn-outline-success my-2 my-sm-0" type="submit" disabled>Search</button>
+                </form> -->
+            </div>
+        </nav>
+    </header>
+
+    <!-- Begin page content -->
+    <main role="main" class="container">
+
+        <h1 class="mt-5"></h1>
+
+        <!-- Three columns of text below the carousel -->
+        <div class="row">
+            <div class="col-lg-4">
+                <canvas id="test-suites-canvas" width="100" height="100"></canvas>
+                <h2>Test Suites</h2>
+                <div class="list-group">
+                    <p id="test-suites-results" class="list-group-item list-group-item-action">0 passed, 1 total</p>
+                </div>
+            </div>
+            <!-- /.col-lg-4 -->
+            <div class="col-lg-4">
+                <canvas id="tests-canvas" width="100" height="100"></canvas>
+                <h2>Tests</h2>
+                <div class="list-group">
+                    <p id="tests-results" class="list-group-item list-group-item-action">50 passed, 54 total</p>
+                </div>
+            </div>
+            <!-- /.col-lg-4 -->
+            <div class="col-lg-4" id="snapshots-group">
+                <canvas id="snapshots-canvas" width="100" height="100"></canvas>
+                <h2>Snapshots</h2>
+                <div class="list-group">
+                    <p id="snapshots-results" class="list-group-item list-group-item-action">0 passed, 0 total</p>
+                </div>
+            </div>
+            <!-- /.col-lg-4 -->
+        </div>
+
+        <div id="loading-info" class="progress">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="100" aria-valuemin="0"
+                aria-valuemax="100" style="width: 100%"></div>
+        </div>
+
+        <div class="d-none" id="test-summary"></div>
+        <div class="d-none" id="test-config">{
+  &quot;resultDir&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\HU-22\\R2-8098f9d0\\jest-stare-ss23&#x2F;&quot;,
+  &quot;reportTitle&quot;: &quot;SS-23 · HU-22 · Jest ronda 2&quot;,
+  &quot;reportHeadline&quot;: &quot;SS-23 · HU-22 · Jest ronda 2&quot;,
+  &quot;resultHtml&quot;: &quot;index.html&quot;,
+  &quot;resultJson&quot;: &quot;jest-results.json&quot;
+}</div>
+        <div id="accordion">
+            <div class="d-none" id="test-results">{
+  &quot;numFailedTestSuites&quot;: 1,
+  &quot;numFailedTests&quot;: 4,
+  &quot;numPassedTestSuites&quot;: 0,
+  &quot;numPassedTests&quot;: 50,
+  &quot;numPendingTestSuites&quot;: 0,
+  &quot;numPendingTests&quot;: 0,
+  &quot;numRuntimeErrorTestSuites&quot;: 0,
+  &quot;numTodoTests&quot;: 0,
+  &quot;numTotalTestSuites&quot;: 1,
+  &quot;numTotalTests&quot;: 54,
+  &quot;openHandles&quot;: [],
+  &quot;snapshot&quot;: {
+    &quot;added&quot;: 0,
+    &quot;didUpdate&quot;: false,
+    &quot;failure&quot;: false,
+    &quot;filesAdded&quot;: 0,
+    &quot;filesRemoved&quot;: 0,
+    &quot;filesRemovedList&quot;: [],
+    &quot;filesUnmatched&quot;: 0,
+    &quot;filesUpdated&quot;: 0,
+    &quot;matched&quot;: 0,
+    &quot;total&quot;: 0,
+    &quot;unchecked&quot;: 0,
+    &quot;uncheckedKeysByFile&quot;: [],
+    &quot;unmatched&quot;: 0,
+    &quot;updated&quot;: 0
+  },
+  &quot;startTime&quot;: 1798570296813,
+  &quot;success&quot;: false,
+  &quot;testResults&quot;: [
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese una alarma da {\&quot;alarmas\&quot;: 1}&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;una alarma da {\&quot;alarmas\&quot;: 1}&quot;,
+          &quot;startAt&quot;: 1798570304560
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese un segundo fuera de límite da {\&quot;horasFueraLimite\&quot;: 0.0002777777777777778}&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un segundo fuera de límite da {\&quot;horasFueraLimite\&quot;: 0.0002777777777777778}&quot;,
+          &quot;startAt&quot;: 1798570304566
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese un día sin registro da {\&quot;jornadasSinRegistrar\&quot;: 1}&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un día sin registro da {\&quot;jornadasSinRegistrar\&quot;: 1}&quot;,
+          &quot;startAt&quot;: 1798570304567
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese calibración vencida da {\&quot;estadoCalibracion\&quot;: \&quot;vencida\&quot;}&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;calibración vencida da {\&quot;estadoCalibracion\&quot;: \&quot;vencida\&quot;}&quot;,
+          &quot;startAt&quot;: 1798570304568
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese sin certificado da {\&quot;estadoCalibracion\&quot;: \&quot;sin_certificado\&quot;}&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin certificado da {\&quot;estadoCalibracion\&quot;: \&quot;sin_certificado\&quot;}&quot;,
+          &quot;startAt&quot;: 1798570304569
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-567 · CA-01: cada condición produce su motivo y solo ese conserva los cuatro motivos simultáneos, sin duplicados y en orden estable&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;conserva los cuatro motivos simultáneos, sin duplicados y en orden estable&quot;,
+          &quot;startAt&quot;: 1798570304570
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-568 · CA-01: lo que NO es excepción&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-568 · CA-01: lo que NO es excepción un detector conforme con calibración vigente no tiene motivos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un detector conforme con calibración vigente no tiene motivos&quot;,
+          &quot;startAt&quot;: 1798570304572
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-568 · CA-01: lo que NO es excepción&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-568 · CA-01: lo que NO es excepción un detector conforme con calibración por vencer no tiene motivos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un detector conforme con calibración por vencer no tiene motivos&quot;,
+          &quot;startAt&quot;: 1798570304573
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-568 · CA-01: lo que NO es excepción&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-568 · CA-01: lo que NO es excepción los contadores en cero no generan motivos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;los contadores en cero no generan motivos&quot;,
+          &quot;startAt&quot;: 1798570304574
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «true» se interpreta como true&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«true» se interpreta como true&quot;,
+          &quot;startAt&quot;: 1798570304575
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «1» se interpreta como true&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«1» se interpreta como true&quot;,
+          &quot;startAt&quot;: 1798570304577
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «false» se interpreta como false&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«false» se interpreta como false&quot;,
+          &quot;startAt&quot;: 1798570304579
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «0» se interpreta como false&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«0» se interpreta como false&quot;,
+          &quot;startAt&quot;: 1798570304580
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones omitirlo conserva el contrato previo: consulta completa&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;omitirlo conserva el contrato previo: consulta completa&quot;,
+          &quot;startAt&quot;: 1798570304581
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 7,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «TRUE» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«TRUE» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798570304582
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «si» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«si» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798570304589
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «sí» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«sí» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798570304591
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «2» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«2» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798570304593
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 19,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798570304596
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «null» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«null» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798570304616
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-574 · CA-02: valores aceptados y rechazados de soloExcepciones «on» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;«on» se rechaza con 400 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798570304617
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-583 · CA-02: permiso exigido por &#x2F;flota frente al resto del módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-583 · CA-02: permiso exigido por &#x2F;flota frente al resto del módulo un usuario con campo:fichas_revisar entra a la flota&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un usuario con campo:fichas_revisar entra a la flota&quot;,
+          &quot;startAt&quot;: 1798570304618
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-583 · CA-02: permiso exigido por &#x2F;flota frente al resto del módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-583 · CA-02: permiso exigido por &#x2F;flota frente al resto del módulo un usuario sin permisos del módulo recibe 403 en la flota&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un usuario sin permisos del módulo recibe 403 en la flota&quot;,
+          &quot;startAt&quot;: 1798570304619
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-583 · CA-02: permiso exigido por &#x2F;flota frente al resto del módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-583 · CA-02: permiso exigido por &#x2F;flota frente al resto del módulo la lectura delegada campo:gases_consultar abre serie y resumen&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;la lectura delegada campo:gases_consultar abre serie y resumen&quot;,
+          &quot;startAt&quot;: 1798570304620
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;CP-583 · CA-02: permiso exigido por &#x2F;flota frente al resto del módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;CP-583 · CA-02: permiso exigido por &#x2F;flota frente al resto del módulo la misma lectura delegada NO abre la flota: el handler no la acepta&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;la misma lectura delegada NO abre la flota: el handler no la acepta&quot;,
+          &quot;startAt&quot;: 1798570304621
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-569 · CA-01: la calibración se mide contra el último día del rango&quot;
+          ],
+          &quot;duration&quot;: 425,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-569 · CA-01: la calibración se mide contra el último día del rango vence después del rango consultado: no es excepción&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;vence después del rango consultado: no es excepción&quot;,
+          &quot;startAt&quot;: 1798570304622
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-569 · CA-01: la calibración se mide contra el último día del rango&quot;
+          ],
+          &quot;duration&quot;: 147,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-569 · CA-01: la calibración se mide contra el último día del rango el mismo detector es excepción si el rango termina después del vencimiento&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el mismo detector es excepción si el rango termina después del vencimiento&quot;,
+          &quot;startAt&quot;: 1798570305048
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-569 · CA-01: la calibración se mide contra el último día del rango&quot;
+          ],
+          &quot;duration&quot;: 113,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-569 · CA-01: la calibración se mide contra el último día del rango sin fila de inventario ni catálogo queda como sin certificado&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin fila de inventario ni catálogo queda como sin certificado&quot;,
+          &quot;startAt&quot;: 1798570305195
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-570 · CA-01: alarmas sin duración medible y bump tests&quot;
+          ],
+          &quot;duration&quot;: 79,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-570 · CA-01: alarmas sin duración medible y bump tests una sola lectura sobre el límite es excepción aunque no acumule horas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;una sola lectura sobre el límite es excepción aunque no acumule horas&quot;,
+          &quot;startAt&quot;: 1798570305309
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-570 · CA-01: alarmas sin duración medible y bump tests&quot;
+          ],
+          &quot;duration&quot;: 59,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-570 · CA-01: alarmas sin duración medible y bump tests las lecturas marcadas como prueba (bump test) no crean excepciones&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;las lecturas marcadas como prueba (bump test) no crean excepciones&quot;,
+          &quot;startAt&quot;: 1798570305389
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-571 · CA-01: los tramos simultáneos cuentan una sola vez&quot;
+          ],
+          &quot;duration&quot;: 131,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-571 · CA-01: los tramos simultáneos cuentan una sola vez H2S y O2 fuera de límite a la vez no duplican las horas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;H2S y O2 fuera de límite a la vez no duplican las horas&quot;,
+          &quot;startAt&quot;: 1798570305448
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-572 · CA-02: el filtro recorta la lista sin tocar los contadores&quot;
+          ],
+          &quot;duration&quot;: 127,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-572 · CA-02: el filtro recorta la lista sin tocar los contadores solo salen los detectores con motivos; total y conteo describen la flota entera&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 5,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;solo salen los detectores con motivos; total y conteo describen la flota entera&quot;,
+          &quot;startAt&quot;: 1798570305579
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-572 · CA-02: el filtro recorta la lista sin tocar los contadores&quot;
+          ],
+          &quot;duration&quot;: 76,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-572 · CA-02: el filtro recorta la lista sin tocar los contadores cada detector devuelto trae al menos un motivo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;cada detector devuelto trae al menos un motivo&quot;,
+          &quot;startAt&quot;: 1798570305707
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-573 · CA-02: la consulta completa sigue intacta&quot;
+          ],
+          &quot;duration&quot;: 87,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-573 · CA-02: la consulta completa sigue intacta sin filtro salen todos y los contadores coinciden con los filtrados&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin filtro salen todos y los contadores coinciden con los filtrados&quot;,
+          &quot;startAt&quot;: 1798570305783
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-575 · CA-02: rangos inválidos&quot;
+          ],
+          &quot;duration&quot;: 41,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-575 · CA-02: rangos inválidos fecha con formato libre se rechaza con 400&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;fecha con formato libre se rechaza con 400&quot;,
+          &quot;startAt&quot;: 1798570305870
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-575 · CA-02: rangos inválidos&quot;
+          ],
+          &quot;duration&quot;: 58,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-575 · CA-02: rangos inválidos mes inexistente se rechaza con 400&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;mes inexistente se rechaza con 400&quot;,
+          &quot;startAt&quot;: 1798570305911
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-575 · CA-02: rangos inválidos&quot;
+          ],
+          &quot;duration&quot;: 43,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-575 · CA-02: rangos inválidos día inexistente se rechaza con 400&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;día inexistente se rechaza con 400&quot;,
+          &quot;startAt&quot;: 1798570305970
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-575 · CA-02: rangos inválidos&quot;
+          ],
+          &quot;duration&quot;: 41,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-575 · CA-02: rangos inválidos vacío se rechaza con 400&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;vacío se rechaza con 400&quot;,
+          &quot;startAt&quot;: 1798570306014
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-575 · CA-02: rangos inválidos&quot;
+          ],
+          &quot;duration&quot;: 40,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-575 · CA-02: rangos inválidos el fin anterior al inicio se rechaza con 400&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el fin anterior al inicio se rechaza con 400&quot;,
+          &quot;startAt&quot;: 1798570306055
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-575 · CA-02: rangos inválidos&quot;
+          ],
+          &quot;duration&quot;: 58,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-575 · CA-02: rangos inválidos 31 días se aceptan y 32 se rechazan&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;31 días se aceptan y 32 se rechazan&quot;,
+          &quot;startAt&quot;: 1798570306095
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-576 · CA-02: flota sin mediciones en el periodo&quot;
+          ],
+          &quot;duration&quot;: 56,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-576 · CA-02: flota sin mediciones en el periodo devuelve cero totales y lista vacía, con y sin filtro&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;devuelve cero totales y lista vacía, con y sin filtro&quot;,
+          &quot;startAt&quot;: 1798570306154
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-577 · CA-02: flota conforme&quot;
+          ],
+          &quot;duration&quot;: 69,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-577 · CA-02: flota conforme la lista filtrada queda vacía pero el total conserva la flota real&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;la lista filtrada queda vacía pero el total conserva la flota real&quot;,
+          &quot;startAt&quot;: 1798570306210
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-582 · CA-02: aislamiento entre programas&quot;
+          ],
+          &quot;duration&quot;: 56,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-582 · CA-02: aislamiento entre programas la flota de un programa no incluye detectores ni excepciones de otro&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;la flota de un programa no incluye detectores ni excepciones de otro&quot;,
+          &quot;startAt&quot;: 1798570306279
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-586 · CA-02: detector sin lecturas con la calibración vencida (DEF-75)&quot;
+          ],
+          &quot;duration&quot;: 57,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-586 · CA-02: detector sin lecturas con la calibración vencida (DEF-75) registrado en inventario aparece en ambas vistas con su motivo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;registrado en inventario aparece en ambas vistas con su motivo&quot;,
+          &quot;startAt&quot;: 1798570306336
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-586 · CA-02: detector sin lecturas con la calibración vencida (DEF-75)&quot;
+          ],
+          &quot;duration&quot;: 72,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-586 · CA-02: detector sin lecturas con la calibración vencida (DEF-75) registrado en catálogo del módulo aparece en ambas vistas con su motivo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;registrado en catálogo del módulo aparece en ambas vistas con su motivo&quot;,
+          &quot;startAt&quot;: 1798570306393
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-631 · CA-01: sin lecturas solo cuenta la calibración vencida o ausente&quot;
+          ],
+          &quot;duration&quot;: 45,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-631 · CA-01: sin lecturas solo cuenta la calibración vencida o ausente sin certificado aparece; vigente y por vencer no&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin certificado aparece; vigente y por vencer no&quot;,
+          &quot;startAt&quot;: 1798570306465
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-631 · CA-01: sin lecturas solo cuenta la calibración vencida o ausente&quot;
+          ],
+          &quot;duration&quot;: 47,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-631 · CA-01: sin lecturas solo cuenta la calibración vencida o ausente vencer el último día del rango todavía no es excepción; el siguiente sí&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;vencer el último día del rango todavía no es excepción; el siguiente sí&quot;,
+          &quot;startAt&quot;: 1798570306510
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-632 · CA-02: una sola fila por detector&quot;
+          ],
+          &quot;duration&quot;: 43,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-632 · CA-02: una sola fila por detector la misma serie en catálogo e inventario no se repite y manda el catálogo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;la misma serie en catálogo e inventario no se repite y manda el catálogo&quot;,
+          &quot;startAt&quot;: 1798570306557
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-632 · CA-02: una sola fila por detector&quot;
+          ],
+          &quot;duration&quot;: 56,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-632 · CA-02: una sola fila por detector un detector con lecturas y serie escrita distinta tampoco se repite&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un detector con lecturas y serie escrita distinta tampoco se repite&quot;,
+          &quot;startAt&quot;: 1798570306600
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-633 · CA-02: la flota solo contiene detectores de gases&quot;
+          ],
+          &quot;duration&quot;: 54,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [
+            {
+              &quot;matcherResult&quot;: {
+                &quot;actual&quot;: [
+                  &quot;NO-GASES&quot;,
+                  &quot;OK-1&quot;
+                ],
+                &quot;expected&quot;: [
+                  &quot;OK-1&quot;
+                ],
+                &quot;message&quot;: &quot;expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n- Expected  - 0\n+ Received  + 1\n\n  Array [\n+   \&quot;NO-GASES\&quot;,\n    \&quot;OK-1\&quot;,\n  ]&quot;,
+                &quot;name&quot;: &quot;toEqual&quot;,
+                &quot;pass&quot;: false
+              }
+            }
+          ],
+          &quot;failureMessages&quot;: [
+            &quot;Error: expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n- Expected  - 0\n+ Received  + 1\n\n  Array [\n+   \&quot;NO-GASES\&quot;,\n    \&quot;OK-1\&quot;,\n  ]\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:702:37\n    at processTicksAndRejections (node:internal&#x2F;process&#x2F;task_queues:104:5)\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:208:9\n    at scope (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:260:18)\n    at sql.begin (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:243:14)\n    at enFlota (C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:131:5)&quot;
+          ],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-633 · CA-02: la flota solo contiene detectores de gases un equipo de tipo «Sonómetro» con la calibración vencida no es un detector&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 0,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;failed&quot;,
+          &quot;title&quot;: &quot;un equipo de tipo «Sonómetro» con la calibración vencida no es un detector&quot;,
+          &quot;startAt&quot;: 1798570306656
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-633 · CA-02: la flota solo contiene detectores de gases&quot;
+          ],
+          &quot;duration&quot;: 51,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [
+            {
+              &quot;matcherResult&quot;: {
+                &quot;actual&quot;: [
+                  &quot;NO-GASES&quot;,
+                  &quot;OK-1&quot;
+                ],
+                &quot;expected&quot;: [
+                  &quot;OK-1&quot;
+                ],
+                &quot;message&quot;: &quot;expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n- Expected  - 0\n+ Received  + 1\n\n  Array [\n+   \&quot;NO-GASES\&quot;,\n    \&quot;OK-1\&quot;,\n  ]&quot;,
+                &quot;name&quot;: &quot;toEqual&quot;,
+                &quot;pass&quot;: false
+              }
+            }
+          ],
+          &quot;failureMessages&quot;: [
+            &quot;Error: expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n- Expected  - 0\n+ Received  + 1\n\n  Array [\n+   \&quot;NO-GASES\&quot;,\n    \&quot;OK-1\&quot;,\n  ]\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:702:37\n    at processTicksAndRejections (node:internal&#x2F;process&#x2F;task_queues:104:5)\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:208:9\n    at scope (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:260:18)\n    at sql.begin (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:243:14)\n    at enFlota (C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:131:5)&quot;
+          ],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-633 · CA-02: la flota solo contiene detectores de gases un equipo de tipo «Dosímetro de ruido» con la calibración vencida no es un detector&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 0,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;failed&quot;,
+          &quot;title&quot;: &quot;un equipo de tipo «Dosímetro de ruido» con la calibración vencida no es un detector&quot;,
+          &quot;startAt&quot;: 1798570306711
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-633 · CA-02: la flota solo contiene detectores de gases&quot;
+          ],
+          &quot;duration&quot;: 59,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [
+            {
+              &quot;matcherResult&quot;: {
+                &quot;actual&quot;: [
+                  &quot;NO-GASES&quot;,
+                  &quot;OK-1&quot;
+                ],
+                &quot;expected&quot;: [
+                  &quot;OK-1&quot;
+                ],
+                &quot;message&quot;: &quot;expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n- Expected  - 0\n+ Received  + 1\n\n  Array [\n+   \&quot;NO-GASES\&quot;,\n    \&quot;OK-1\&quot;,\n  ]&quot;,
+                &quot;name&quot;: &quot;toEqual&quot;,
+                &quot;pass&quot;: false
+              }
+            }
+          ],
+          &quot;failureMessages&quot;: [
+            &quot;Error: expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n- Expected  - 0\n+ Received  + 1\n\n  Array [\n+   \&quot;NO-GASES\&quot;,\n    \&quot;OK-1\&quot;,\n  ]\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:702:37\n    at processTicksAndRejections (node:internal&#x2F;process&#x2F;task_queues:104:5)\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:208:9\n    at scope (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:260:18)\n    at sql.begin (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:243:14)\n    at enFlota (C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:131:5)&quot;
+          ],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-633 · CA-02: la flota solo contiene detectores de gases un equipo de tipo «Calibrador acústico» con la calibración vencida no es un detector&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 0,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;failed&quot;,
+          &quot;title&quot;: &quot;un equipo de tipo «Calibrador acústico» con la calibración vencida no es un detector&quot;,
+          &quot;startAt&quot;: 1798570306763
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-634 · CA-02: los equipos dados de baja no requieren atención&quot;
+          ],
+          &quot;duration&quot;: 53,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [
+            {
+              &quot;matcherResult&quot;: {
+                &quot;actual&quot;: [
+                  &quot;DE-BAJA&quot;,
+                  &quot;OK-1&quot;
+                ],
+                &quot;expected&quot;: [
+                  &quot;OK-1&quot;
+                ],
+                &quot;message&quot;: &quot;expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n- Expected  - 0\n+ Received  + 1\n\n  Array [\n+   \&quot;DE-BAJA\&quot;,\n    \&quot;OK-1\&quot;,\n  ]&quot;,
+                &quot;name&quot;: &quot;toEqual&quot;,
+                &quot;pass&quot;: false
+              }
+            }
+          ],
+          &quot;failureMessages&quot;: [
+            &quot;Error: expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n- Expected  - 0\n+ Received  + 1\n\n  Array [\n+   \&quot;DE-BAJA\&quot;,\n    \&quot;OK-1\&quot;,\n  ]\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:719:35\n    at processTicksAndRejections (node:internal&#x2F;process&#x2F;task_queues:104:5)\n    at C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:208:9\n    at scope (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:260:18)\n    at sql.begin (C:\\Proyectos\\SIGMA\\backend\\node_modules\\postgres\\cjs\\src\\index.js:243:14)\n    at enFlota (C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ss23-flota-excepciones.spec.ts:131:5)&quot;
+          ],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-634 · CA-02: los equipos dados de baja no requieren atención un detector con activo &#x3D; false y calibración vencida no aparece&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 0,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;failed&quot;,
+          &quot;title&quot;: &quot;un detector con activo &#x3D; false y calibración vencida no aparece&quot;,
+          &quot;startAt&quot;: 1798570306822
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SS-23 vista de flota filtrada sobre el esquema real&quot;,
+            &quot;CP-582 · CA-02: aislamiento de los detectores sin lecturas (ronda 2)&quot;
+          ],
+          &quot;duration&quot;: 61,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SS-23 vista de flota filtrada sobre el esquema real CP-582 · CA-02: aislamiento de los detectores sin lecturas (ronda 2) el parado de otro programa no aparece en este, y sí en el suyo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el parado de otro programa no aparece en este, y sí en el suyo&quot;,
+          &quot;startAt&quot;: 1798570306876
+        }
+      ],
+      &quot;numPassingTests&quot;: 50,
+      &quot;numFailingTests&quot;: 4,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;  ● QA · SS-23 vista de flota filtrada sobre el esquema real › CP-633 · CA-02: la flota solo contiene detectores de gases › un equipo de tipo «Sonómetro» con la calibración vencida no es un detector\n\n    expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n    - Expected  - 0\n    + Received  + 1\n\n      Array [\n    +   \&quot;NO-GASES\&quot;,\n        \&quot;OK-1\&quot;,\n      ]\n\n    \u001b[0m \u001b[90m 700 |\u001b[39m           \u001b[36mawait\u001b[39m e\u001b[33m.\u001b[39minventario(\u001b[32m&#39;NO-GASES&#39;\u001b[39m\u001b[33m,\u001b[39m \u001b[32m&#39;vencida&#39;\u001b[39m\u001b[33m,\u001b[39m \u001b[32m&#39;2026-09-01&#39;\u001b[39m\u001b[33m,\u001b[39m { tipo })\u001b[33m;\u001b[39m\n     \u001b[90m 701 |\u001b[39m           \u001b[36mconst\u001b[39m r \u001b[33m&#x3D;\u001b[39m \u001b[36mawait\u001b[39m e\u001b[33m.\u001b[39mconsultar(\u001b[36mfalse\u001b[39m)\u001b[33m;\u001b[39m\n    \u001b[31m\u001b[1m&gt;\u001b[22m\u001b[39m\u001b[90m 702 |\u001b[39m           expect(series(r\u001b[33m.\u001b[39mequipos))\u001b[33m.\u001b[39mtoEqual([\u001b[32m&#39;OK-1&#39;\u001b[39m])\u001b[33m;\u001b[39m\n     \u001b[90m     |\u001b[39m                                     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n     \u001b[90m 703 |\u001b[39m           expect(r)\u001b[33m.\u001b[39mtoMatchObject({\n     \u001b[90m 704 |\u001b[39m             totalEquipos\u001b[33m:\u001b[39m \u001b[35m1\u001b[39m\u001b[33m,\u001b[39m\n     \u001b[90m 705 |\u001b[39m             equiposConExcepciones\u001b[33m:\u001b[39m \u001b[35m0\u001b[39m\u001b[33m,\u001b[39m\u001b[0m\n\n      at modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:702:37\n      at modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:208:9\n      at scope (..&#x2F;node_modules&#x2F;postgres&#x2F;cjs&#x2F;src&#x2F;index.js:260:18)\n      at sql.begin (..&#x2F;node_modules&#x2F;postgres&#x2F;cjs&#x2F;src&#x2F;index.js:243:14)\n      at enFlota (modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:131:5)\n\n  ● QA · SS-23 vista de flota filtrada sobre el esquema real › CP-633 · CA-02: la flota solo contiene detectores de gases › un equipo de tipo «Dosímetro de ruido» con la calibración vencida no es un detector\n\n    expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n    - Expected  - 0\n    + Received  + 1\n\n      Array [\n    +   \&quot;NO-GASES\&quot;,\n        \&quot;OK-1\&quot;,\n      ]\n\n    \u001b[0m \u001b[90m 700 |\u001b[39m           \u001b[36mawait\u001b[39m e\u001b[33m.\u001b[39minventario(\u001b[32m&#39;NO-GASES&#39;\u001b[39m\u001b[33m,\u001b[39m \u001b[32m&#39;vencida&#39;\u001b[39m\u001b[33m,\u001b[39m \u001b[32m&#39;2026-09-01&#39;\u001b[39m\u001b[33m,\u001b[39m { tipo })\u001b[33m;\u001b[39m\n     \u001b[90m 701 |\u001b[39m           \u001b[36mconst\u001b[39m r \u001b[33m&#x3D;\u001b[39m \u001b[36mawait\u001b[39m e\u001b[33m.\u001b[39mconsultar(\u001b[36mfalse\u001b[39m)\u001b[33m;\u001b[39m\n    \u001b[31m\u001b[1m&gt;\u001b[22m\u001b[39m\u001b[90m 702 |\u001b[39m           expect(series(r\u001b[33m.\u001b[39mequipos))\u001b[33m.\u001b[39mtoEqual([\u001b[32m&#39;OK-1&#39;\u001b[39m])\u001b[33m;\u001b[39m\n     \u001b[90m     |\u001b[39m                                     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n     \u001b[90m 703 |\u001b[39m           expect(r)\u001b[33m.\u001b[39mtoMatchObject({\n     \u001b[90m 704 |\u001b[39m             totalEquipos\u001b[33m:\u001b[39m \u001b[35m1\u001b[39m\u001b[33m,\u001b[39m\n     \u001b[90m 705 |\u001b[39m             equiposConExcepciones\u001b[33m:\u001b[39m \u001b[35m0\u001b[39m\u001b[33m,\u001b[39m\u001b[0m\n\n      at modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:702:37\n      at modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:208:9\n      at scope (..&#x2F;node_modules&#x2F;postgres&#x2F;cjs&#x2F;src&#x2F;index.js:260:18)\n      at sql.begin (..&#x2F;node_modules&#x2F;postgres&#x2F;cjs&#x2F;src&#x2F;index.js:243:14)\n      at enFlota (modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:131:5)\n\n  ● QA · SS-23 vista de flota filtrada sobre el esquema real › CP-633 · CA-02: la flota solo contiene detectores de gases › un equipo de tipo «Calibrador acústico» con la calibración vencida no es un detector\n\n    expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n    - Expected  - 0\n    + Received  + 1\n\n      Array [\n    +   \&quot;NO-GASES\&quot;,\n        \&quot;OK-1\&quot;,\n      ]\n\n    \u001b[0m \u001b[90m 700 |\u001b[39m           \u001b[36mawait\u001b[39m e\u001b[33m.\u001b[39minventario(\u001b[32m&#39;NO-GASES&#39;\u001b[39m\u001b[33m,\u001b[39m \u001b[32m&#39;vencida&#39;\u001b[39m\u001b[33m,\u001b[39m \u001b[32m&#39;2026-09-01&#39;\u001b[39m\u001b[33m,\u001b[39m { tipo })\u001b[33m;\u001b[39m\n     \u001b[90m 701 |\u001b[39m           \u001b[36mconst\u001b[39m r \u001b[33m&#x3D;\u001b[39m \u001b[36mawait\u001b[39m e\u001b[33m.\u001b[39mconsultar(\u001b[36mfalse\u001b[39m)\u001b[33m;\u001b[39m\n    \u001b[31m\u001b[1m&gt;\u001b[22m\u001b[39m\u001b[90m 702 |\u001b[39m           expect(series(r\u001b[33m.\u001b[39mequipos))\u001b[33m.\u001b[39mtoEqual([\u001b[32m&#39;OK-1&#39;\u001b[39m])\u001b[33m;\u001b[39m\n     \u001b[90m     |\u001b[39m                                     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n     \u001b[90m 703 |\u001b[39m           expect(r)\u001b[33m.\u001b[39mtoMatchObject({\n     \u001b[90m 704 |\u001b[39m             totalEquipos\u001b[33m:\u001b[39m \u001b[35m1\u001b[39m\u001b[33m,\u001b[39m\n     \u001b[90m 705 |\u001b[39m             equiposConExcepciones\u001b[33m:\u001b[39m \u001b[35m0\u001b[39m\u001b[33m,\u001b[39m\u001b[0m\n\n      at modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:702:37\n      at modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:208:9\n      at scope (..&#x2F;node_modules&#x2F;postgres&#x2F;cjs&#x2F;src&#x2F;index.js:260:18)\n      at sql.begin (..&#x2F;node_modules&#x2F;postgres&#x2F;cjs&#x2F;src&#x2F;index.js:243:14)\n      at enFlota (modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:131:5)\n\n  ● QA · SS-23 vista de flota filtrada sobre el esquema real › CP-634 · CA-02: los equipos dados de baja no requieren atención › un detector con activo &#x3D; false y calibración vencida no aparece\n\n    expect(received).toEqual(expected) &#x2F;&#x2F; deep equality\n\n    - Expected  - 0\n    + Received  + 1\n\n      Array [\n    +   \&quot;DE-BAJA\&quot;,\n        \&quot;OK-1\&quot;,\n      ]\n\n    \u001b[0m \u001b[90m 717 |\u001b[39m         })\u001b[33m;\u001b[39m\n     \u001b[90m 718 |\u001b[39m         \u001b[36mconst\u001b[39m r \u001b[33m&#x3D;\u001b[39m \u001b[36mawait\u001b[39m e\u001b[33m.\u001b[39mconsultar(\u001b[36mfalse\u001b[39m)\u001b[33m;\u001b[39m\n    \u001b[31m\u001b[1m&gt;\u001b[22m\u001b[39m\u001b[90m 719 |\u001b[39m         expect(series(r\u001b[33m.\u001b[39mequipos))\u001b[33m.\u001b[39mtoEqual([\u001b[32m&#39;OK-1&#39;\u001b[39m])\u001b[33m;\u001b[39m\n     \u001b[90m     |\u001b[39m                                   \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n     \u001b[90m 720 |\u001b[39m       }))\u001b[33m;\u001b[39m\n     \u001b[90m 721 |\u001b[39m   })\u001b[33m;\u001b[39m\n     \u001b[90m 722 |\u001b[39m\u001b[0m\n\n      at modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:719:35\n      at modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:208:9\n      at scope (..&#x2F;node_modules&#x2F;postgres&#x2F;cjs&#x2F;src&#x2F;index.js:260:18)\n      at sql.begin (..&#x2F;node_modules&#x2F;postgres&#x2F;cjs&#x2F;src&#x2F;index.js:243:14)\n      at enFlota (modules&#x2F;analisis-gases&#x2F;qa-ss23-flota-excepciones.spec.ts:131:5)\n&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798570297262,
+        &quot;end&quot;: 1798570306983
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    }
+  ],
+  &quot;wasInterrupted&quot;: false
+}</div>
+        </div>
+        <div class="d-none" id="test-global-config"></div>
+
+    </main>
+    <hr>
+    <footer class="footer">
+        <div class="container">
+            <span class="text-muted">jest-stare 2022</span>
+        </div>
+    </footer>
+</body>
+
+</html>
+

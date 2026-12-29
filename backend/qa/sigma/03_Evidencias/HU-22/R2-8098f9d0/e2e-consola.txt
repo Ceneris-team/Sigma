@@ -1,0 +1,104 @@
+
+Running 33 tests using 2 workers
+
+  ok  2 ss23.spec.js:45:3 › CP-578 · CA-03: cada fila muestra el motivo de su excepción › los detectores conformes no aparecen con el filtro puesto (8.2s)
+  ok  1 ss23.spec.js:27:3 › CP-578 · CA-03: cada fila muestra el motivo de su excepción › la flota filtrada nombra el motivo y su detalle (10.2s)
+  ok  3 ss23.spec.js:51:3 › CP-578 · CA-03: cada fila muestra el motivo de su excepción › la cabecera resume cuántos de cuántos y el periodo (9.0s)
+  ok  4 ss23.spec.js:60:3 › CP-579 · CA-03: un detector con varias condiciones muestra todos sus motivos › SS23-MULTI lleva alarmas, fuera de límite, sin registro y calibración vencida (9.1s)
+  ok  5 ss23.spec.js:71:3 › CP-580 · CA-02: la casilla «Solo excepciones» › la vista abre con el filtro activado (7.8s)
+  ok  6 ss23.spec.js:76:3 › CP-580 · CA-02: la casilla «Solo excepciones» › al desactivarla aparece toda la flota y la URL lo refleja (9.4s)
+  ok  7 ss23.spec.js:90:3 › CP-580 · CA-02: la casilla «Solo excepciones» › volver a activarla recorta la lista sin cambiar los contadores (8.2s)
+  ok  8 ss23.spec.js:101:3 › CP-581 · CA-03: del detector a su serie › el enlace conserva espacio, detector, gas y rango completo (8.9s)
+  ok  9 ss23.spec.js:114:3 › CP-581 · CA-03: del detector a su serie › «Volver al análisis» sale del módulo sin perder el espacio (8.3s)
+  ok 10 ss23.spec.js:122:3 › CP-576 y CP-577 · CA-02: los dos estados vacíos se distinguen › un periodo conforme dice que ningún detector requiere atención (7.9s)
+  ok 11 ss23.spec.js:131:3 › CP-576 y CP-577 · CA-02: los dos estados vacíos se distinguen › un periodo sin lecturas dice que no hay mediciones válidas (7.2s)
+  ok 12 ss23.spec.js:141:3 › CP-586 · CA-02: detector parado con la calibración vencida › SS23-PARADO sale como excepción en las dos vistas, con su motivo y sin enlace (9.5s)
+  ok 13 ss23.spec.js:156:3 › CP-586 · CA-02: detector parado con la calibración vencida › un periodo sin ninguna lectura muestra los detectores vencidos (8.5s)
+  ok 14 ss23.spec.js:163:3 › CP-586 · CA-02: detector parado con la calibración vencida › el mismo detector sí está registrado en el módulo, con el certificado vencido (8.2s)
+  ok 15 ss23.spec.js:172:3 › CP-586 · CA-02: detector parado con la calibración vencida › la pantalla de registro de detectores sí lo muestra (8.5s)
+  ok 16 ss23.spec.js:182:3 › CP-584 · usabilidad y accesibilidad de la vista › U9: la tabla se recorre con el teclado y el foco se ve (7.8s)
+  ok 17 ss23.spec.js:193:3 › CP-584 · usabilidad y accesibilidad de la vista › U10: la tabla tiene título accesible y encabezados de columna (7.3s)
+  ok 18 ss23.spec.js:208:3 › CP-584 · usabilidad y accesibilidad de la vista › U4: la ayuda desplegable explica qué cuenta como excepción (7.3s)
+  ok 19 ss23.spec.js:217:3 › CP-584 · usabilidad y accesibilidad de la vista › U7: a 375 px la tabla sigue siendo utilizable (7.3s)
+  ok 21 ss23.spec.js:238:3 › CP-584 · usabilidad y accesibilidad de la vista › U5: la casilla no aplica las fechas editadas sin consultar (7.1s)
+  ok 20 ss23.spec.js:226:3 › CP-584 · usabilidad y accesibilidad de la vista › U8: la casilla responde al instante y muestra que está cargando (10.3s)
+  ok 22 ss23.spec.js:249:3 › CP-584 · usabilidad y accesibilidad de la vista › U6: el campo «Hasta» limita el rango a 31 días (7.3s)
+  x  23 ss23.spec.js:262:3 › CP-633 y CP-634 · CA-02: qué equipos forman la flota › CP-633: un sonómetro del inventario no aparece como detector (12.9s)
+  x  24 ss23.spec.js:269:3 › CP-633 y CP-634 · CA-02: qué equipos forman la flota › CP-634: un detector dado de baja no aparece en la flota (11.8s)
+  ok 25 ss23.spec.js:277:3 › CP-635 · CA-02: la casilla no se queda bloqueada › varios clics seguidos terminan con casilla, URL y lista de acuerdo (7.7s)
+  ok 27 ss23.spec.js:300:3 › CP-635 · CA-02: la casilla no se queda bloqueada › ir a la serie y volver atrás conserva la vista y la casilla usable (9.3s)
+  ok 26 ss23.spec.js:287:3 › CP-635 · CA-02: la casilla no se queda bloqueada › tras un error del servidor avisa y la casilla se puede volver a usar (11.3s)
+  ok 29 ss23.spec.js:327:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › sin sesión responde 401 (82ms)
+  ok 30 ss23.spec.js:331:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › valores aceptados del parámetro responden 200 y filtran (6.9s)
+  ok 28 ss23.spec.js:314:3 › CP-584 · enlace desde Inicio › Inicio abre la flota completa y coincide con su total de detectores (8.2s)
+  ok 31 ss23.spec.js:348:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › omitir el parámetro conserva el contrato previo (6.8s)
+  ok 32 ss23.spec.js:354:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › entradas inválidas responden 400 y no 500 (8.1s)
+  ok 33 ss23.spec.js:368:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › cada equipo devuelto con el filtro trae al menos un motivo (6.7s)
+
+
+  1) ss23.spec.js:262:3 › CP-633 y CP-634 · CA-02: qué equipos forman la flota › CP-633: un sonómetro del inventario no aparece como detector 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('tbody tr').filter({ has: locator('th').getByText('B-SONOMETRO') })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('tbody tr').filter({ has: locator('th').getByText('B-SONOMETRO') }) with timeout 5000ms
+      - waiting for locator('tbody tr').filter({ has: locator('th').getByText('B-SONOMETRO') })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      264 |     await expect(filaDe(page, 'B-DETECTOR')).toHaveCount(1);
+      265 |     await page.screenshot({ path: `${SALIDA}/EV-CP-633_equipos-ajenos-en-flota.png`, fullPage: true });
+    > 266 |     await expect(filaDe(page, 'B-SONOMETRO')).toHaveCount(0);
+          |                                               ^
+      267 |   });
+      268 |
+      269 |   test('CP-634: un detector dado de baja no aparece en la flota', async ({ page }) => {
+        at C:\Proyectos\SIGMA\backend\qa\sigma\playwright_ss23\ss23.spec.js:266:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\03_Evidencias\HU-22\R2-8098f9d0\resultados\ss23-CP-633-y-CP-634-·-CA--07797-io-no-aparece-como-detector\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\03_Evidencias\HU-22\R2-8098f9d0\resultados\ss23-CP-633-y-CP-634-·-CA--07797-io-no-aparece-como-detector\error-context.md
+
+  2) ss23.spec.js:269:3 › CP-633 y CP-634 · CA-02: qué equipos forman la flota › CP-634: un detector dado de baja no aparece en la flota 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('tbody tr').filter({ has: locator('th').getByText('B-BAJA') })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('tbody tr').filter({ has: locator('th').getByText('B-BAJA') }) with timeout 5000ms
+      - waiting for locator('tbody tr').filter({ has: locator('th').getByText('B-BAJA') })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      270 |     await entrar(page, `/espacios/SS23B/analisis-datos/flota?${RANGO}&soloExcepciones=false`, 'lider.ss23b@qa.test');
+      271 |     await expect(filaDe(page, 'B-DETECTOR')).toHaveCount(1);
+    > 272 |     await expect(filaDe(page, 'B-BAJA')).toHaveCount(0);
+          |                                          ^
+      273 |   });
+      274 | });
+      275 |
+        at C:\Proyectos\SIGMA\backend\qa\sigma\playwright_ss23\ss23.spec.js:272:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\03_Evidencias\HU-22\R2-8098f9d0\resultados\ss23-CP-633-y-CP-634-·-CA--cc4fc-baja-no-aparece-en-la-flota\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\03_Evidencias\HU-22\R2-8098f9d0\resultados\ss23-CP-633-y-CP-634-·-CA--cc4fc-baja-no-aparece-en-la-flota\error-context.md
+
+  2 failed
+    ss23.spec.js:262:3 › CP-633 y CP-634 · CA-02: qué equipos forman la flota › CP-633: un sonómetro del inventario no aparece como detector 
+    ss23.spec.js:269:3 › CP-633 y CP-634 · CA-02: qué equipos forman la flota › CP-634: un detector dado de baja no aparece en la flota 
+  31 passed (2.4m)

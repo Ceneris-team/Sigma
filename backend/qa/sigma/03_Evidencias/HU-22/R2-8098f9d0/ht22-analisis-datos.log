@@ -1,0 +1,14 @@
+
+> backend@0.0.1 test:ht22
+> ts-node scripts/qa-ht22-aislamiento.ts --filtro=monitoreo/analisis-datos
+
+Clasificador de cobertura: 15 estados y 5 endpoints sintéticos correctos (5xx, 429 y sin respuesta = no llega al servicio).
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+[SIGMA:CenerisDb] CENERIS_DB_URL no configurada: la lista de trabajadores de Ceneris quedará vacía
+SIG-270: 463 endpoints registrados (0 fuera de controladores); 85/85 tablas con tenant sembradas para A y B.
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+  · A se quedó sin filas en gas_importaciones, gas_lecturas, gas_lectura_fuentes: se resiembra
+
+SIG-271 (rls): 31/463 endpoints, 32 intentos (17 lecturas, 15 escrituras); 28 endpoints pasaron validación y permisos. Fugas: 0.
+Evidencias en C:\Proyectos\SIGMA\backend\reportes\ht22
+HT-22 salida 0

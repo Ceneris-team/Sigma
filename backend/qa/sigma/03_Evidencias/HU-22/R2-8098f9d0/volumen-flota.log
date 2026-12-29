@@ -1,0 +1,10 @@
+# 714 240 lecturas (160 detectores, 31 días). Carga sin triggers en base desechable; consulta de flota antes (5b031c03) y después (8098f9d0) del arreglo
+carga sin triggers 36080 ms
+5b031c03 2026-10-01 848 ms total 167 excepciones 165
+5b031c03 2026-10-31 3369 ms total 167 excepciones 166
+8098f9d0 2026-10-01 166 ms total 168 excepciones 166
+8098f9d0 2026-10-31 1141 ms total 168 excepciones 167
+5b031c03 2026-10-01 208 ms total 167 excepciones 165
+5b031c03 2026-10-31 3797 ms total 167 excepciones 166
+8098f9d0 2026-10-01 164 ms total 168 excepciones 166
+8098f9d0 2026-10-31 1122 ms total 168 excepciones 167

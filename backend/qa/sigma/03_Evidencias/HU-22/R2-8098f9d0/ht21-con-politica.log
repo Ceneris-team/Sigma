@@ -1,0 +1,25 @@
+# Base desechable con la política plataforma_total agregada a mano en almacenamiento_reservas, para que la suite llegue al resto de tablas
+
+> backend@0.0.1 test:ht21
+> ts-node scripts/qa-ht21-rls.ts
+
+OK  1: sigma_app: sin superusuario, sin BYPASSRLS, sin tablas propias
+OK  2: RLS y políticas en las 85 tablas con tenant_id
+   Base: 635 filas en 10 de 85 tablas; control con el tenant 67c64e59-717c-4ffa-aa43-2bde77c817ca.
+OK  3: conexión directa de sigma_app sin contexto: 0 filas en 85 tablas y 1 vistas
+OK  4: pool pg (PoolRls) sin contexto al empezar: 0 filas en 85 tablas y 1 vistas
+OK  5: pool pg (PoolRls) con tenant: exactamente sus filas
+OK  6: pool pg (PoolRls) sin contexto después de atender a un tenant: 0 filas en 85 tablas y 1 vistas
+OK  7: pool pg (PoolRls) con plataforma: todas las filas (635)
+OK  8: pool pg (PoolRls) sin contexto después de plataforma: 0 filas en 85 tablas y 1 vistas
+OK  9: pool postgres-js sin contexto al empezar: 0 filas en 85 tablas y 1 vistas
+OK 10: pool postgres-js con tenant: exactamente sus filas
+OK 11: pool postgres-js sin contexto después de atender a un tenant: 0 filas en 85 tablas y 1 vistas
+OK 12: pool postgres-js con plataforma: todas las filas (635)
+OK 13: pool postgres-js sin contexto después de plataforma: 0 filas en 85 tablas y 1 vistas
+OK 14: sin contexto, UPDATE y DELETE sobre agente_definicion_versiones afectan 0 filas
+OK 15: sin contexto, INSERT rechazado (el trigger de HT-20 no ve al padre)
+OK 16: app.tenant_id que no es UUID: error 22P02, no filas
+
+HT-21 OK: 16 comprobaciones; sin contexto, 0 de 635 filas.
+HT-21 salida 0

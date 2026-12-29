@@ -1,0 +1,14 @@
+
+> backend@0.0.1 test:ht21
+> ts-node scripts/qa-ht21-rls.ts
+
+OK  1: sigma_app: sin superusuario, sin BYPASSRLS, sin tablas propias
+HT-21 FALLA: almacenamiento_reservas: falta la política plataforma_total (0128)
++ actual - expected
+
++ [
++   'almacenamiento_reservas: falta la política plataforma_total (0128)'
++ ]
+- []
+
+HT-21 salida 1

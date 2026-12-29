@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ok 1 ss23.spec.js:71:3 › CP-580 · CA-02: la casilla «Solo excepciones» › la vista abre con el filtro activado (10.0s)
+  ok 2 ss23.spec.js:76:3 › CP-580 · CA-02: la casilla «Solo excepciones» › al desactivarla aparece toda la flota y la URL lo refleja (9.9s)
+  ok 3 ss23.spec.js:354:3 › CP-574 y CP-575 · CA-02: el endpoint por HTTP real › entradas inválidas responden 400 y no 500 (9.1s)
+
+  3 passed (31.0s)
