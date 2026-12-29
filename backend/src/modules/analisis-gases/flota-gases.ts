@@ -1,9 +1,17 @@
 import { BadRequestException } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
 
-export interface ParamsFlota { desde: string; hasta: string; soloExcepciones?: boolean }
+export interface ParamsFlota {
+  desde: string;
+  hasta: string;
+  soloExcepciones?: boolean;
+}
 import type { DetectorFlota, MotivoFlota } from './analisis-datos.contrato';
-export type { DetectorFlota, FlotaGases, MotivoFlota } from './analisis-datos.contrato';
+export type {
+  DetectorFlota,
+  FlotaGases,
+  MotivoFlota,
+} from './analisis-datos.contrato';
 
 /** Días inclusivos del reloj del detector, igual que los filtros de su serie. */
 export function rangoFlota(
@@ -39,12 +47,19 @@ export function motivosFlota(d: Omit<DetectorFlota, 'motivos'>): MotivoFlota[] {
   if (d.horasFueraLimite > 0) motivos.push('fuera_limite');
   if (d.jornadasSinRegistrar > 0) motivos.push('sin_registro');
   if (d.estadoCalibracion === 'vencida') motivos.push('calibracion_vencida');
-  if (d.estadoCalibracion === 'sin_certificado') motivos.push('sin_certificado');
+  if (d.estadoCalibracion === 'sin_certificado')
+    motivos.push('sin_certificado');
   return motivos;
 }
 
 /** Una consulta para toda la flota; no trae lecturas ni series al navegador. */
-export function sqlFlota(programaId: string, inicio: string, fin: string, hasta: string, alarmas: SQL): SQL {
+export function sqlFlota(
+  programaId: string,
+  inicio: string,
+  fin: string,
+  hasta: string,
+  alarmas: SQL,
+): SQL {
   return sql`
     WITH dias AS (
       SELECT l.equipo, l.fecha_local::date AS fecha, array_agg(DISTINCT l.gas ORDER BY l.gas) AS gases
