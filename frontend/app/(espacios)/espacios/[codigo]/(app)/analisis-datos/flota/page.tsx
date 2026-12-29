@@ -233,8 +233,8 @@ function VistaFlota({
         <p className="mt-3 text-[var(--lg-on-surface-variant)]">
           Basta una condición para aparecer. Se muestran todos los motivos de
           cada detector. Una calibración solo «Por vencer» no activa este
-          filtro. Se incluyen únicamente detectores con mediciones válidas en el
-          periodo.
+          filtro. Si no hubo mediciones válidas, el detector solo aparece por
+          calibración vencida o falta de certificado.
         </p>
       </details>
       {error && <PlantillaError>{error}</PlantillaError>}
