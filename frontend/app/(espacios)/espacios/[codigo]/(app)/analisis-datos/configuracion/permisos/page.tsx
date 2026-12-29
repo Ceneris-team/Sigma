@@ -169,11 +169,11 @@ export default function PermisosGasesPage() {
                         void operar(() =>
                           apiFetch(ruta + "/" + r.id, {
                             method: "PATCH",
-                            body: JSON.stringify({
+                            body: {
                               permisos: permitir
                                 ? [...new Set([...r.permisos, PERMISO])]
                                 : r.permisos.filter((p) => p !== PERMISO),
-                            }),
+                            },
                           }),
                         );
                       }}
