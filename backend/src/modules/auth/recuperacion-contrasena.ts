@@ -161,7 +161,7 @@ export async function cuentaDelToken(
  * simultáneos del mismo enlace no pueden usarlo los dos.
  */
 export async function consumirTokenRecuperacion(
-  dbx: Db,
+  dbx: Pick<Db, 'update'>,
   token: string,
   passwordHash: string,
 ): Promise<CuentaParaRecuperar | null> {

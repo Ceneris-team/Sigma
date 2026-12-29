@@ -658,10 +658,12 @@ export class AuthService {
     if (motivo) throw new BadRequestException(motivo);
 
     const passwordHash = await hash(password, BCRYPT_ROUNDS);
-    const consumida = await consumirTokenRecuperacion(db, token, passwordHash);
-    if (!consumida) throw new BadRequestException(MENSAJE_ENLACE_INVALIDO);
-
-    await revocarSesionesDeUsuario(db, consumida.id, 'restablecer_contrasena');
+    const consumida = await db.transaction(async (tx) => {
+      const usuario = await consumirTokenRecuperacion(tx, token, passwordHash);
+      if (!usuario) throw new BadRequestException(MENSAJE_ENLACE_INVALIDO);
+      await revocarSesionesDeUsuario(tx, usuario.id, 'restablecer_contrasena');
+      return usuario;
+    });
 
     void this.correo
       .enviarAvisoContrasenaCambiada({
