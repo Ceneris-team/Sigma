@@ -353,6 +353,55 @@ suite('Precarga y guardado de variantes de higiene', () => {
               expect((await guardar(repetido)).codigoCadena).toMatch(
                 patron('003'),
               );
+
+              // El informe conserva aprobadas y anuladas; el resto salta sus números.
+              const cuatro = await guardar(repetido);
+              const cinco = await guardar(repetido);
+              const [f1, f2, f3] = (await leer())
+                .filter((f) => ![cuatro, cinco].some((c) => c.fichaId === f.id))
+                .sort((x, y) => x.codigoCadena!.localeCompare(y.codigoCadena!));
+              const fijar = (
+                fichaId: string,
+                valores: Partial<typeof schema.fichasMonitoreo.$inferInsert>,
+              ) =>
+                tx
+                  .update(schema.fichasMonitoreo)
+                  .set(valores)
+                  .where(eq(schema.fichasMonitoreo.id, fichaId));
+              const con = (n: string) => f1.codigoCadena!.replace(/001$/, n);
+              await fijar(f1.id, {
+                estado: 'aprobada',
+                codigoCadena: con('002'),
+              });
+              await fijar(f2.id, {
+                aprobadaInforme: true,
+                codigoCadena: con('009'),
+              });
+              await fijar(f3.id, {
+                estado: 'anulado',
+                codigoCadena: historico,
+              });
+              await tx
+                .delete(schema.contadoresCodigoFicha)
+                .where(eq(schema.contadoresCodigoFicha.agenteId, agente.id));
+              for (let vez = 0; vez < 2; vez++) {
+                expect(
+                  await cadenas.regenerarFichasCampoPorAgente(
+                    proyectoId,
+                    agente.id,
+                  ),
+                ).toEqual({ regeneradas: 2, errores: 0 });
+                const porId = new Map(
+                  (await leer()).map((f) => [f.id, f.codigoCadena]),
+                );
+                expect(porId.get(f1.id)).toBe(con('002'));
+                expect(porId.get(f2.id)).toBe(con('009'));
+                expect(porId.get(f3.id)).toBe(historico);
+                expect(
+                  [porId.get(cuatro.fichaId), porId.get(cinco.fichaId)].sort(),
+                ).toEqual([con('001'), con('003')]);
+              }
+              expect((await guardar(repetido)).codigoCadena).toBe(con('010'));
             },
           );
           throw rollback;

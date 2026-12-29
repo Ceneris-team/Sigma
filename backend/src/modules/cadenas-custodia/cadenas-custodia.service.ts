@@ -608,65 +608,85 @@ export class CadenasCustodiaService {
     const numProy = await this.codigosFichaService.numeroProyecto(proyectoId);
     const numAgente = numeroAgente(agente?.nombre ?? '');
 
-    // Se traen todas las fichas del agente ordenadas por fecha de creación. El
-    // correlativo se deriva de la POSICIÓN de cada ficha dentro de su grupo
-    // (proyecto + agente + subtipo), no de un contador mutable. Así el proceso
-    // es idempotente: volver a pulsar "Actualizar" siempre produce 001, 002…
-    const fichas = await this.db
-      .select({
-        id: fichasMonitoreo.id,
-        fechaCampo: fichasMonitoreo.fechaCampo,
-        datosAgente: fichasMonitoreo.datosAgente,
-      })
-      .from(fichasMonitoreo)
-      .where(
-        and(
-          eq(fichasMonitoreo.proyectoId, proyectoId),
-          eq(fichasMonitoreo.agenteId, agenteId),
-        ),
-      )
-      .orderBy(asc(fichasMonitoreo.createdAt), asc(fichasMonitoreo.id));
+    // El correlativo se deriva de la POSICIÓN de cada ficha dentro de su grupo
+    // (proyecto + agente + subtipo), ordenando por fecha de creación. Así el
+    // proceso es idempotente. Las fichas aprobadas o anuladas conservan su código,
+    // que puede figurar en documentos entregados, y las demás saltan esos números.
+    // Todo va en una transacción: a medias dejaría códigos repetidos, y el bloqueo
+    // evita renumerar una ficha que se esté aprobando.
+    return this.db.transaction(async (tx) => {
+      const fichas = await tx
+        .select({
+          id: fichasMonitoreo.id,
+          fechaCampo: fichasMonitoreo.fechaCampo,
+          datosAgente: fichasMonitoreo.datosAgente,
+          codigoCadena: fichasMonitoreo.codigoCadena,
+          estado: fichasMonitoreo.estado,
+          aprobadaInforme: fichasMonitoreo.aprobadaInforme,
+        })
+        .from(fichasMonitoreo)
+        .where(
+          and(
+            eq(fichasMonitoreo.proyectoId, proyectoId),
+            eq(fichasMonitoreo.agenteId, agenteId),
+          ),
+        )
+        .orderBy(asc(fichasMonitoreo.createdAt), asc(fichasMonitoreo.id))
+        .for('update');
 
-    // Contador posicional por subtipo (biológicos separa AMB de SUP y
-    // disergonómicos, PVD; el resto usa una sola serie con clave '').
-    const correlativos = new Map<string, number>();
+      const conservaCodigo = (f: (typeof fichas)[number]) =>
+        Boolean(f.codigoCadena?.trim()) &&
+        (f.aprobadaInforme || f.estado === 'aprobada' || f.estado === 'anulado');
 
-    let regeneradas = 0;
-    let errores = 0;
+      // Por subtipo (biológicos separa AMB de SUP y disergonómicos, PVD; el resto
+      // usa una sola serie con clave ''): última posición dada y mayor número en uso.
+      const correlativos = new Map<string, number>();
+      const maximos = new Map<string, number>();
+      const anotarMaximo = (subtipo: string, numero: number) =>
+        maximos.set(subtipo, Math.max(maximos.get(subtipo) ?? 0, numero));
 
-    for (const ficha of fichas) {
-      try {
+      const ocupados = new Set<string>();
+      for (const ficha of fichas.filter(conservaCodigo)) {
+        const codigo = ficha.codigoCadena!.trim();
+        ocupados.add(codigo);
+        if (FORMATO_CODIGO_VIGENTE.test(codigo)) {
+          const subtipo = subtipoCodigoFicha(agente?.nombre ?? '', ficha.datosAgente);
+          anotarMaximo(subtipo, Number(codigo.slice(codigo.lastIndexOf('-') + 1)));
+        }
+      }
+
+      let regeneradas = 0;
+      for (const ficha of fichas) {
+        if (conservaCodigo(ficha)) continue;
         const subtipo = subtipoCodigoFicha(agente?.nombre ?? '', ficha.datosAgente);
-
-        const posicion = (correlativos.get(subtipo) ?? 0) + 1;
-        correlativos.set(subtipo, posicion);
-        const correlativo = String(posicion).padStart(3, '0');
-
         const yy = (String(ficha.fechaCampo ?? '').slice(0, 4) ||
           String(new Date().getFullYear())).slice(-2);
+        const prefijo = `GLO.SM.${numProy}-${numAgente}-${yy}-${subtipo ? `${subtipo}-` : ''}`;
 
-        const nuevoCodigo = subtipo
-          ? `GLO.SM.${numProy}-${numAgente}-${yy}-${subtipo}-${correlativo}`
-          : `GLO.SM.${numProy}-${numAgente}-${yy}-${correlativo}`;
+        let posicion = correlativos.get(subtipo) ?? 0;
+        let nuevoCodigo: string;
+        do {
+          posicion++;
+          nuevoCodigo = `${prefijo}${String(posicion).padStart(3, '0')}`;
+        } while (ocupados.has(nuevoCodigo));
+        correlativos.set(subtipo, posicion);
+        anotarMaximo(subtipo, posicion);
 
         // Basta con actualizar el código en BD: el PDF de la ficha de campo se
         // regenera on-demand en cada descarga y toma el código vigente.
-        await this.db
+        await tx
           .update(fichasMonitoreo)
           .set({ codigoCadena: nuevoCodigo })
           .where(eq(fichasMonitoreo.id, ficha.id));
-
         regeneradas++;
-      } catch {
-        errores++;
       }
-    }
 
-    for (const [subtipo, posicion] of correlativos) {
-      await this.codigosFichaService.asegurarContador(proyectoId, agenteId, subtipo, posicion);
-    }
+      for (const [subtipo, numero] of maximos) {
+        await this.codigosFichaService.asegurarContador(proyectoId, agenteId, subtipo, numero, tx);
+      }
 
-    return { regeneradas, errores };
+      return { regeneradas, errores: 0 };
+    });
   }
 
   /** Regenera el PDF de ficha dosimetría (p. ej. tras capturar firmas). */
