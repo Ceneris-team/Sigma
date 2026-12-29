@@ -90,7 +90,7 @@ async function sesion(codigo = "CV", rol = "monitorista", opciones = {}) {
     exp: Math.floor(Date.now() / 1000) + 3600,
   };
   const token = `e2e.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.fixture`;
-  await context.addCookies([
+  if (!opciones.login) await context.addCookies([
     {
       name: "sigma_token",
       value: token,
@@ -99,7 +99,7 @@ async function sesion(codigo = "CV", rol = "monitorista", opciones = {}) {
       sameSite: "Lax",
     },
   ]);
-  await context.addInitScript(
+  if (!opciones.login) await context.addInitScript(
     ({ actor }) => {
       localStorage.setItem("sigma_user", JSON.stringify(actor));
       localStorage.setItem(
@@ -126,6 +126,15 @@ async function sesion(codigo = "CV", rol = "monitorista", opciones = {}) {
     { actor },
   );
   const page = await context.newPage();
+  if (opciones.login) {
+    const permisos = { campo: ["gases_consultar"] };
+    await page.route("**/api/auth/login", async route => {
+      await context.addCookies([{ name: "sigma_token", value: token, url: origin, httpOnly: true }]);
+      await route.fulfill({ json: { usuario: actor, expiresIn: 3600 } });
+    });
+    await page.route("**/api/auth/permisos", route => route.fulfill({ json: permisos }));
+    await page.route("**/api/auth/me", route => route.fulfill({ json: { usuario: actor, permisos } }));
+  }
   page.setDefaultTimeout(30000);
   page.setDefaultNavigationTimeout(120000);
   const errores = [];
@@ -134,7 +143,7 @@ async function sesion(codigo = "CV", rol = "monitorista", opciones = {}) {
     const r = await page.goto(`${origin}/espacios/${codigo}${ruta}`, { waitUntil: 'domcontentloaded' });
     assert.ok(r.status() < 400, `${ruta}: HTTP ${r.status()}`);
   };
-  return { context, page, ir, errores };
+  return { context, page, ir, errores, origin };
 }
 async function caso(nombre, ejecutar) {
   if (process.env.HT26_CASO && !nombre.includes(process.env.HT26_CASO)) return;

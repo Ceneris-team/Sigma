@@ -271,6 +271,15 @@ export async function proxy(request: NextRequest) {
   }
   if (!visibles || visibles.includes(modulo)) return NextResponse.next();
 
+  // El inicio histórico del monitorista apunta a Campo. Usar solo módulos
+  // visibles para la sesión, sin convertir enlaces profundos en redirecciones.
+  if (payload?.rolNombre === 'monitorista' && espacio.resto === '/campo') {
+    const destino = visibles.includes('analisis_datos') ? '/analisis-datos'
+      : visibles.includes('equipos') ? '/equipos'
+      : visibles.includes('informes') ? '/informes' : null;
+    if (destino) return redirigir(request, rutaEspacio(espacio.codigo, destino));
+  }
+
   // Una ruta que no existe: Next sirve su página 404 con estado 404.
   const noEncontrado = request.nextUrl.clone();
   noEncontrado.pathname = '/_modulo-no-disponible';
