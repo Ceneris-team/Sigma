@@ -82,6 +82,33 @@ async function simularApiGases(page) {
 
 export async function probarNavegacionGases({ caso, sesion, output }) {
   const carpeta = path.join(output, "ss16");
+  for (const campo of [false, true]) {
+    await caso(`SS-551 · login de monitorista ${campo ? "con" : "sin"} Campo`, async () => {
+      const codigo = campo ? "CONCAMPO" : "SOLOGAS";
+      const { context, page, origin, errores } = await sesion(codigo, "monitorista", {
+        login: true, motor: "pdf_descriptor",
+        modulos: ["inicio", "analisis_datos", ...(campo ? ["campo"] : [])],
+      });
+      try {
+        await simularApiGases(page);
+        await page.goto(origin + "/login");
+        await page.locator('input[type=email]').fill('monitorista@sigma.test');
+        await page.locator('input[type=password]').fill("login-sintetico");
+        await page.locator('button[type=submit]').click();
+        const espacio = origin + "/espacios/" + codigo;
+        await page.waitForURL(espacio + (campo ? "/campo" : base), { timeout: 15000 });
+        if (!campo) {
+          const nav = page.getByRole("navigation", {name: navegacion});
+          await nav.getByRole("link", {name:"Jornadas",exact:true}).click();
+          await page.waitForURL(espacio + base + "/jornadas");
+          await nav.getByRole("link", {name:"Panel",exact:true}).click();
+          await page.waitForURL(espacio + base);
+        }
+        await page.screenshot({path:path.join(output, codigo + ".png")});
+        assert.deepEqual(errores, []);
+      } finally { await context.close(); }
+    });
+  }
   const comprobar = (nombre, ejecutar) => caso(`SS-16 / HU-09 · ${nombre}`, async () => {
     mkdirSync(carpeta, { recursive: true });
     const { context, page, ir, errores } = await sesion();
