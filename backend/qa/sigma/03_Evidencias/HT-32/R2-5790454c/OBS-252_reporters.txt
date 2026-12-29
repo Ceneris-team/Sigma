@@ -1,0 +1,13 @@
+### OBS-252 · los reporters ya no revientan con los nombres de prueba de antivirus
+--- titulo actual: 'falla cerrado ante $caso' (el NUL quedo dentro del dato, no del nombre)
+    √ falla cerrado ante OK inesperado (16 ms)
+    √ falla cerrado ante conexión cerrada sin respuesta (14 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       6 passed, 6 total
+Snapshots:   0 total
+Time:        6.932 s
+Ran all test suites within paths "src/modules/upload/antivirus.spec.ts".
+EXIT=0
+--- el reporter HTML escribio su archivo:
+-rw-r--r-- 1 ceneris 197121 8218 Dec 29 12:30 reportes/reporte-jest.html

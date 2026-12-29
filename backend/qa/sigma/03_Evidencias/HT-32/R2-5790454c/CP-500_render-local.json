@@ -1,0 +1,602 @@
+{
+  "historia": "SS-55 / HT-32",
+  "fecha": "2026-12-29T17:17:29.663Z",
+  "plataforma": "win32",
+  "node": "v24.19.0",
+  "transporte": "IPC local de benchmark",
+  "incluyeRedis": false,
+  "incluyeApiNegocio": false,
+  "alcance": "Productor, transporte IPC, dispatcher real y Playwright en procesos independientes. No acredita p95 del endpoint de negocio ni transporte BullMQ.",
+  "productorPid": 20580,
+  "concurrencia": 2,
+  "elementosPorCadena": 30,
+  "estado": "correcta",
+  "fases": [
+    {
+      "replicas": 1,
+      "muestras": 40,
+      "p95Ms": 1276.0427000000018,
+      "cadenasPorSegundo": 1.8029334917847442,
+      "porProceso": {
+        "11344": 40
+      },
+      "mediciones": [
+        {
+          "ms": 397.8054000000002,
+          "renderMs": 374.39559999999983,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 2303.7054,
+          "renderMs": 1916.8860999999988,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 442.05319999999847,
+          "renderMs": 432.16530000000057,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 847.600199999999,
+          "renderMs": 408.16779999999926,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 450.2019999999993,
+          "renderMs": 441.85129999999845,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 823.8755000000001,
+          "renderMs": 376.0694999999996,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 363.97829999999885,
+          "renderMs": 358.9320000000007,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 742.886199999999,
+          "renderMs": 379.03329999999914,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 577.2831999999999,
+          "renderMs": 572.5920000000006,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 985.0550999999996,
+          "renderMs": 404.9453000000012,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 473.6303000000007,
+          "renderMs": 468.2579999999998,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 958.9177,
+          "renderMs": 483.7549999999992,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 426.58090000000084,
+          "renderMs": 421.1396999999997,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 869.2700000000004,
+          "renderMs": 441.9800000000014,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 448.97849999999926,
+          "renderMs": 445.3742000000002,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 913.5979000000007,
+          "renderMs": 464.0560999999998,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 393.8131000000012,
+          "renderMs": 390.02419999999984,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 843.4609,
+          "renderMs": 449.3563000000013,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 430.3104000000021,
+          "renderMs": 426.5675999999985,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 902.5971000000009,
+          "renderMs": 471.01980000000003,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 435.3192999999992,
+          "renderMs": 431.02340000000186,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 850.7523000000001,
+          "renderMs": 415.58340000000317,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 440.70260000000053,
+          "renderMs": 437.1218000000008,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 880.4812999999995,
+          "renderMs": 439.6019000000015,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 438.7576000000008,
+          "renderMs": 434.04060000000027,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 865.4398999999976,
+          "renderMs": 428.6398999999983,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 366.6977999999981,
+          "renderMs": 364.41820000000007,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 3877.044100000003,
+          "renderMs": 3508.677599999999,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 399.9350000000013,
+          "renderMs": 396.1358999999975,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 1276.0427000000018,
+          "renderMs": 876.4099999999999,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 450.21900000000096,
+          "renderMs": 445.6837000000014,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 903.5396999999975,
+          "renderMs": 454.03770000000077,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 400.34200000000055,
+          "renderMs": 396.8188999999984,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 826.8843000000015,
+          "renderMs": 426.3169000000016,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 403.3297999999995,
+          "renderMs": 400.2641000000003,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 801.5259000000005,
+          "renderMs": 397.3659000000007,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 447.20200000000114,
+          "renderMs": 443.5496999999996,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 853.645199999999,
+          "renderMs": 406.08859999999913,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 420.17589999999836,
+          "renderMs": 416.90090000000055,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 851.8508999999976,
+          "renderMs": 431.487000000001,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        }
+      ]
+    },
+    {
+      "replicas": 2,
+      "muestras": 40,
+      "p95Ms": 808.5044999999955,
+      "cadenasPorSegundo": 3.6647721169111787,
+      "porProceso": {
+        "11344": 20,
+        "34076": 20
+      },
+      "mediciones": [
+        {
+          "ms": 398.800900000002,
+          "renderMs": 395.94080000000395,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 422.6457999999984,
+          "renderMs": 418.6755999999996,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 375.78480000000127,
+          "renderMs": 373.4063000000024,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 394.9262000000017,
+          "renderMs": 391.9515000000001,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 424.0483999999997,
+          "renderMs": 419.8309999999983,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 443.8622000000032,
+          "renderMs": 440.8191999999999,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 393.5390999999945,
+          "renderMs": 390.6447000000044,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 418.0645999999979,
+          "renderMs": 415.59789999999975,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 402.1993000000002,
+          "renderMs": 399.23459999999614,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 439.73719999999594,
+          "renderMs": 436.03659999999945,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 405.76000000000204,
+          "renderMs": 402.97729999999865,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 421.91040000000066,
+          "renderMs": 419.01510000000053,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 400.36129999999685,
+          "renderMs": 397.27649999999994,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 418.16300000000047,
+          "renderMs": 415.57960000000094,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 419.5651999999973,
+          "renderMs": 416.45030000000406,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 462.668700000002,
+          "renderMs": 459.10299999999916,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 407.7910000000047,
+          "renderMs": 404.6808999999994,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 461.32510000000184,
+          "renderMs": 457.8071999999993,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 800.3044000000009,
+          "renderMs": 796.9451000000045,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 808.5044999999955,
+          "renderMs": 805.2175000000007,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 2037.515800000001,
+          "renderMs": 2033.8616000000038,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 2036.1159999999945,
+          "renderMs": 2033.3388999999988,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 439.7402000000002,
+          "renderMs": 437.155399999996,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 443.38550000000396,
+          "renderMs": 440.58250000000044,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 444.85629999999946,
+          "renderMs": 441.7053999999989,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 462.837400000004,
+          "renderMs": 459.9447,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 425.8179999999993,
+          "renderMs": 423.01260000000184,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 434.00360000000364,
+          "renderMs": 430.1857,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 438.8194000000003,
+          "renderMs": 436.17149999999674,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 433.9392000000007,
+          "renderMs": 431.09569999999985,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 554.5313999999998,
+          "renderMs": 551.9006999999983,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 661.876599999996,
+          "renderMs": 658.6800999999996,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 396.56930000000284,
+          "renderMs": 393.89710000000196,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 433.456299999998,
+          "renderMs": 430.371000000001,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 391.2153000000035,
+          "renderMs": 388.78029999999853,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 428.8934999999983,
+          "renderMs": 426.46030000000246,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 407.4693999999945,
+          "renderMs": 404.53749999999854,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 434.3319999999949,
+          "renderMs": 431.2464,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        },
+        {
+          "ms": 440.0155999999988,
+          "renderMs": 437.3501000000033,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 11344
+        },
+        {
+          "ms": 443.93559999999707,
+          "renderMs": 441.7970999999998,
+          "bytes": 48612,
+          "paginas": 2,
+          "workerPid": 34076
+        }
+      ]
+    }
+  ],
+  "razonCapacidadDosSobreUna": 2.032671828223336,
+  "continuaConUnaReplica": true,
+  "p95EndpointApiMs": null
+}

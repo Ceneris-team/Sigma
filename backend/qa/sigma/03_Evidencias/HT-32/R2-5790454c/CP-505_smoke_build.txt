@@ -1,0 +1,6 @@
+### smoke ronda 2 · npm run build
+
+> backend@0.0.1 build
+> nest build
+
+EXIT=0

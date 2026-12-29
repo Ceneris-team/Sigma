@@ -1,0 +1,35 @@
+### RE-TESTING DEF-69 (CP-502) · el mismo archivo de la ronda 1
+--- archivo: 20 exitos validos + 2 lineas truncadas
+{"evento": "cadena_pdf_generada", "ms": 1019, "exito": true}
+{"evento":"cadena_pdf_generada","ms":98
+{"evento":"cadena_pdf_generada","ms":9999,"exito":fals
+--- salida de resumir-p95-cadenas.mjs en develop 5790454c
+{
+  "alcance": "Caso de uso completo de generación de cadena en API",
+  "muestras": 20,
+  "exitos": 20,
+  "errores": 0,
+  "invalidas": 2,
+  "p95Ms": 1018,
+  "cumple": false
+}
+EXIT=1
+
+### pruebas del propio repo (incluye el caso nuevo del desarrollador)
+✔ CP-502: dos líneas ilegibles invalidan veinte éxitos en la CLI (235.7148ms)
+✔ p95 usa rango más cercano, no el máximo; requiere veinte casos (1.1492ms)
+✔ 10 segundos exactos incumplen el criterio estricto (0.7339ms)
+✔ los fallos no se ocultan detrás de un p95 favorable (0.4656ms)
+✔ un archivo vacío o métricas ajenas no demuestran rendimiento (0.8962ms)
+✔ SS-55: las métricas inválidas de cadenas no se omiten para dar un aprobado (0.77ms)
+✔ SS-55: bloquea imports, exports, subrutas e importaciones dinámicas de generadores (29.7675ms)
+✔ SS-55: bloquea impresión y constructores conocidos (6.1205ms)
+✔ SS-55: permite lectores, descargas y texto de documentación (3.6763ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1034.7865

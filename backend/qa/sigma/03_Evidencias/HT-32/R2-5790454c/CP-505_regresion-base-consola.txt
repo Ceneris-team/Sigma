@@ -1,0 +1,1085 @@
+PASS src/modules/analisis-gases/qa-cp-registro.spec.ts (17.765 s)
+  ● Console
+
+    console.log
+          CP-027 · pantalla: [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1523:15)
+
+    console.log
+          CP-027 · PDF     : [{"inicio":"2026-08-24T06:30:10","duracionSeg":55,"pico":21,"nivel":"alta"},{"inicio":"2026-08-24T06:51:00","duracionSeg":80,"pico":17,"nivel":"alta"}]
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-registro.spec.ts:1524:15)
+
+PASS src/modules/analisis-gases/archivo-original.integration.spec.ts (6.378 s)
+PASS src/modules/analisis-gases/analisis-datos-configuracion.integration.spec.ts
+FAIL src/modules/monitoreo/exportacion-excel.integration.spec.ts (332.458 s)
+  ● HU-35 · exportación Excel por agente (PostgreSQL, rollback) › CA3 · filtra por fecha, estado, sede y monitorista
+
+    thrown: "Exceeded timeout of 60000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (../node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 60000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+        [0m [90m 314 |[39m     })[33m;[39m
+         [90m 315 |[39m
+        [31m[1m>[22m[39m[90m 316 |[39m     it([32m'CA3 · filtra por fecha, estado, sede y monitorista'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+         [90m     |[39m     [31m[1m^[22m[39m
+         [90m 317 |[39m       [36mawait[39m escenario(
+         [90m 318 |[39m         [36masync[39m ({ s[33m,[39m agenteId[33m,[39m sedeNorte[33m,[39m sedeSur[33m,[39m usuarioId }) [33m=>[39m {
+         [90m 319 |[39m           [36mawait[39m s[33m.[39mguardarColumnas([0m
+
+          at modules/monitoreo/exportacion-excel.integration.spec.ts:316:5
+          at Object.<anonymous> (modules/monitoreo/exportacion-excel.integration.spec.ts:67:1)
+
+FAIL src/modules/retencion/retencion.integration.spec.ts (65.914 s)
+  ● HU-SA65 · PostgreSQL real con rollback › no activa reglas por defecto y no elimina registros al consultar ni ejecutar sin reglas
+
+    read ECONNRESET
+
+PASS src/modules/analisis-gases/qa-hu23-flota.spec.ts (179.693 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ suppress logs { quiet: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu16-limites.spec.ts (35.83 s)
+PASS src/modules/analisis-gases/qa-hu19-jornada.spec.ts (28.704 s)
+PASS src/modules/analisis-gases/qa-cp-importacion.spec.ts (25.73 s)
+PASS src/modules/monitoreo/plantilla-rutas-ss50.spec.ts (12.479 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/calculos-ficha-vibracion.spec.ts (7.288 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+FAIL src/modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts (168.16 s)
+  ● SIG-812 · cálculo del escenario sin alterar los datos (PostgreSQL, rollback) › sin escenario la serie es la vigente y no lleva marca de simulación
+
+    thrown: "Exceeded timeout of 60000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (../node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 60000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+        [0m [90m 146 |[39m     }
+         [90m 147 |[39m
+        [31m[1m>[22m[39m[90m 148 |[39m     it([32m'sin escenario la serie es la vigente y no lleva marca de simulación'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+         [90m     |[39m     [31m[1m^[22m[39m
+         [90m 149 |[39m       [36mawait[39m conSerie([36masync[39m (s[33m,[39m _tx[33m,[39m equipo) [33m=>[39m {
+         [90m 150 |[39m         [36mconst[39m serie [33m=[39m [36mawait[39m s[33m.[39mserie({ equipo[33m,[39m gas[33m:[39m [32m'SO2'[39m })[33m;[39m
+         [90m 151 |[39m         expect(serie[33m.[39msimulacion)[33m.[39mtoBeNull()[33m;[39m[0m
+
+          at modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts:148:5
+          at Object.<anonymous> (modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts:60:1)
+
+  ● SIG-812 · cálculo del escenario sin alterar los datos (PostgreSQL, rollback) › con un límite simulado recalcula estados e indicadores sin escribir nada
+
+    thrown: "Exceeded timeout of 60000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (../node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 60000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+        [0m [90m 155 |[39m     })[33m;[39m
+         [90m 156 |[39m
+        [31m[1m>[22m[39m[90m 157 |[39m     it([32m'con un límite simulado recalcula estados e indicadores sin escribir nada'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+         [90m     |[39m     [31m[1m^[22m[39m
+         [90m 158 |[39m       [36mawait[39m conSerie([36masync[39m (s[33m,[39m tx[33m,[39m equipo) [33m=>[39m {
+         [90m 159 |[39m         [36mconst[39m antes [33m=[39m [36mawait[39m huella(tx)[33m;[39m
+         [90m 160 |[39m         [36mconst[39m vigente [33m=[39m [36mawait[39m s[33m.[39mserie({ equipo[33m,[39m gas[33m:[39m [32m'SO2'[39m })[33m;[39m[0m
+
+          at modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts:157:5
+          at Object.<anonymous> (modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts:60:1)
+
+PASS src/modules/analisis-gases/analisis-datos-ss19-sql.integration.spec.ts (34.271 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu22-detectores.spec.ts (27.207 s)
+PASS src/modules/analisis-gases/qa-ht03-acceso-espacio.spec.ts (19.544 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 8 other objects',
+        detail: 'drop cascades to table qa_sig205_ec958025a6de4778b1b4c097c5513cad.organizaciones\n' +
+          'drop cascades to table qa_sig205_ec958025a6de4778b1b4c097c5513cad.programas\n' +
+          'drop cascades to table qa_sig205_ec958025a6de4778b1b4c097c5513cad.modulos\n' +
+          'drop cascades to table qa_sig205_ec958025a6de4778b1b4c097c5513cad.modulo_dependencias\n' +
+          'drop cascades to table qa_sig205_ec958025a6de4778b1b4c097c5513cad.programa_modulos\n' +
+          'drop cascades to table qa_sig205_ec958025a6de4778b1b4c097c5513cad.roles\n' +
+          'drop cascades to table qa_sig205_ec958025a6de4778b1b4c097c5513cad.programa_rol_modulos\n' +
+          'drop cascades to table qa_sig205_ec958025a6de4778b1b4c097c5513cad.usuarios',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/modules/analisis-gases/qa-hu08-veredicto.spec.ts (15.629 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-cp-ejecucion.spec.ts (12.239 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+          CP-002 · mensaje al usuario: No se importó nada: al equipo 3571044063 le falta Device Log (DeviceLog.xlsx), Device Report (DATA <n.º de serie>.xlsx). De Blackline se suben juntos el STEL, el Device Log y el Device Report de cada equipo; por separado el gráfico muestra huecos que no existieron o cuenta la prueba con gas como exposición. PROMEDIO y TWA son opcionales.
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:103:15)
+
+    console.log
+          CP-004 · mensaje al usuario: El archivo no tiene lecturas reconocibles. Se acepta el export largo de Blackline ("Sensor Type", "Date/Time", "Device ID", "Sensor Reading", "Units"/"Sensor Units") y el ancho del Device Log / Device Report ("Date/Time" o "User_DateTime" más "Sensor 1 Type"/"Sensor 1 Reading").
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:138:15)
+
+    console.log
+          CP-030 · riesgo: critico | resumen: Serie de sulfuro de hidrógeno (H₂S) del equipo 3571044063 (blackline), del 24/08/2026 06:0
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:353:13)
+
+    console.log
+          endpoints: detectores, registrarDetector, desactivarDetectorDuplicado, editarDetector, flota, resumen, serie, reporte, jornadasAgrupadas, jornadas, seguridad, alarmasRango, guardarRegistroSeguridad, estadoAsistente, asistenteIa, conversar, importar, revisarDetectores, importarLote, estadoGases, cobertura, limpiarImportaciones, historialImportaciones, descargarOriginal, eliminarImportacion, guardarUmbral, historialUmbral, historialConfiguracion, derivaCero, guardarJustificacion, guardarJustificacionAlarma
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:397:13)
+
+    console.log
+          CP-035 · permiso para LEER la serie   : {"modulo":"campo","accion":"gases_consultar","alternativas":[{"modulo":"campo","accion":"fichas_revisar"}]}
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:451:13)
+
+    console.log
+          CP-035 · permiso para EDITAR el umbral: {"modulo":"campo","accion":"gases_configurar"}
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-ejecucion.spec.ts:455:13)
+
+[33m[Nest] 2100  - [39m29/12/2026, 12:26:23 p. m. [33m   WARN[39m [38;5;3m[AnalisisDatosAsistenteService] [39m[33mNo se pudo leer la caché del análisis: this.analisisDatos.programaId is not a function[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:26:23 p. m. [33m   WARN[39m [38;5;3m[AnalisisDatosAsistenteService] [39m[33mNo se pudo guardar la caché del análisis: this.analisisDatos.programaId is not a function[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:26:23 p. m. [33m   WARN[39m [38;5;3m[AnalisisDatosAsistenteService] [39m[33mNo se pudo leer la caché del análisis: this.analisisDatos.programaId is not a function[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:26:23 p. m. [33m   WARN[39m [38;5;3m[AnalisisDatosAsistenteService] [39m[33mNo se pudo guardar la caché del análisis: this.analisisDatos.programaId is not a function[39m
+PASS src/modules/analisis-gases/archivo-original.spec.ts (9.527 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu03-identificacion.spec.ts (39.701 s)
+PASS src/modules/analisis-gases/hanwei-importacion.spec.ts (17.539 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-cp-sprint2.spec.ts (15.766 s)
+PASS src/modules/analisis-gases/analisis-datos-veredicto.spec.ts (12.516 s)
+  ● Console
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 3 other objects',
+        detail: 'drop cascades to table qa_hu08_e10d0ad57dfa4dcabc29da5c62ce08f2.gas_lecturas\n' +
+          'drop cascades to table qa_hu08_e10d0ad57dfa4dcabc29da5c62ce08f2.gas_umbrales\n' +
+          'drop cascades to table qa_hu08_e10d0ad57dfa4dcabc29da5c62ce08f2.gas_registro_seguridad',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/modules/analisis-gases/qa-cp-jornada.spec.ts (10.811 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+          CP-015 · mínimo 19.5 %vol a las 06:39:14 | promedio de ese bloque: 20.13 %vol
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:435:15)
+
+    console.log
+          CP-015 · 1 episodio(s): 06:39:14→06:39:28 (14 s, pico 19.5)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:447:15)
+
+    console.log
+          CP-016 · separación 6 min con vuelta a rango (corte sin lectura: 10) → 2 episodio(s)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:519:15)
+
+    console.log
+          CP-017 · separación 12 min (corte: 10) → 2 episodio(s)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:573:13)
+
+    console.log
+          CP-032 · episodio 06:39:14 → 06:39:28 = 14 s, dentro de un bloque de 300 s
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:610:13)
+
+    console.log
+          CP-019 · CO 25 → 30 ppm | fuente: (ninguna)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:699:13)
+
+    console.log
+          CP-037 · malla enviada al gráfico: 06:00 06:05 06:10 06:15 06:20 06:25 06:30 06:35 06:40 06:45 06:50 06:55
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:1034:15)
+
+    console.log
+          CP-038 · H2S 0/2 h fuera | O2 1/2 h fuera
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-jornada.spec.ts:1121:13)
+
+PASS src/modules/analisis-gases/qa-cp-ia.spec.ts (10.822 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/upload/ss27-permisos.spec.ts (15.069 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/detectores-importacion.integration.spec.ts (10.794 s)
+PASS src/modules/analisis-gases/analisis-datos-ss18-http.spec.ts (10.699 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-cp-configuracion.spec.ts (10.533 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/detectores-http.spec.ts (13.963 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/plantilla-export-ss50.spec.ts (13.208 s)
+PASS src/modules/analisis-gases/detectores-ss21-http.spec.ts (10.559 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/cadenas-custodia/integridad-custodia.integration.spec.ts (14.251 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/catalogos/catalogos-maestros.integration.spec.ts (11.276 s)
+PASS src/modules/notificaciones-organizacion/notificaciones.spec.ts (6.097 s)
+PASS src/modules/identidad/identidad.http.spec.ts (11.721 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+[31m[Nest] 2100  - [39m29/12/2026, 12:30:32 p. m. [31m  ERROR[39m [38;5;3m[ColaTrabajos] [39m[31mRedis/BullMQ: connect ECONNREFUSED 127.0.0.1:1[39m
+[32m[Nest] 2100  - [39m29/12/2026, 12:30:32 p. m. [32m    LOG[39m [38;5;3m[ColaTrabajos] [39m[32mCola de trabajos con Redis (1 intentos, backoff 10 ms, concurrencia 1).[39m
+[31m[Nest] 2100  - [39m29/12/2026, 12:30:35 p. m. [31m  ERROR[39m [38;5;3m[ColaTrabajos] [39m[31mLa cola de trabajos no está disponible: Redis no está conectado (estado: reconnecting); el API arranca igual y reintentará la conexión.[39m
+PASS src/modules/cola-trabajos/cola-trabajos.redis.spec.ts (5.953 s)
+PASS src/modules/analisis-gases/detectores.spec.ts (5.917 s)
+PASS src/modules/informes/services/pdf-storage.spec.ts
+[33m[Nest] 2100  - [39m29/12/2026, 12:30:44 p. m. [33m   WARN[39m [38;5;3m[DosimetriaExportService] [39m[33mFoto no disponible en almacenamiento: /uploads/../package.json[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:30:44 p. m. [33m   WARN[39m [38;5;3m[DosimetriaExportService] [39m[33mFoto no disponible en almacenamiento: /uploads/../package.json[39m
+PASS src/modules/retencion/retencion.http.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/catalogos/libro-catalogos.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ suppress logs { quiet: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/cronograma/cronograma.controller.hu15.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/catalogos/catalogos-sql-aislado.integration.spec.ts
+PASS src/modules/equipos/equipos.service.hu04.spec.ts
+PASS src/modules/retencion/retencion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/extraccion-pdf.integration.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-ht90-flujos.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/plantillas-entregables/entregable-pdf.service.spec.ts
+PASS src/modules/analisis-gases/qa-ht92-justificaciones.spec.ts
+PASS src/modules/programas/programas.service.eliminar.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/usuarios/usuarios.service.acceso.spec.ts
+PASS src/modules/programas/programa-contexto.middleware.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/identidad/identidad.spec.ts
+PASS src/modules/programas/programas.service.actualizar.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/version-agente-export.service.spec.ts
+PASS src/modules/organizaciones/organizaciones.logic.spec.ts
+PASS src/modules/configuracion-espacio/politica-modulos.integration.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 6 other objects',
+        detail: 'drop cascades to table qa_ht25_7f6bd14cfd5041b1b2912f6651dcc49e.organizaciones\n' +
+          'drop cascades to table qa_ht25_7f6bd14cfd5041b1b2912f6651dcc49e.modulos\n' +
+          'drop cascades to table qa_ht25_7f6bd14cfd5041b1b2912f6651dcc49e.modulo_dependencias\n' +
+          'drop cascades to table qa_ht25_7f6bd14cfd5041b1b2912f6651dcc49e.programa_modulos\n' +
+          'drop cascades to table qa_ht25_7f6bd14cfd5041b1b2912f6651dcc49e.auditoria_acciones\n' +
+          'drop cascades to table qa_ht25_7f6bd14cfd5041b1b2912f6651dcc49e.programas',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/pdf-worker/contrato.spec.ts
+PASS src/modules/analisis-gases/qa-ht90-privacidad-ia.spec.ts
+PASS src/modules/equipos/equipos.service.spec.ts
+  ● Console
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Inicio usuario=f02f3ff3-ebdd-48b0-9192-8ec890f34d94
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:455:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] DTO: {"numeroCertificado":"CAL-2026-DOS-0001","laboratorio":"SGS del Perú","fechaEmision":"2026-01-10","fechaVencimiento":"2027-01-10"}
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:456:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Archivo presente: true {
+        originalname: 'nuevo-cert.pdf',
+        size: 524288,
+        mimetype: 'application/pdf'
+      }
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:457:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Equipo existe
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:460:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Archivo guardado en: /uploads/certificados/33333333-0002-0002-0002-000000000002_1798565523608.pdf
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:473:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Certificado insertado id=cert-001
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:489:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Alertas marcadas como leídas
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:516:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Finalizado OK
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:519:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Inicio usuario=f02f3ff3-ebdd-48b0-9192-8ec890f34d94
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:455:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] DTO: {"numeroCertificado":"CAL-2026-DOS-0001","laboratorio":"SGS del Perú","fechaEmision":"2026-01-10","fechaVencimiento":"2026-01-09"}
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:456:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Archivo presente: true {
+        originalname: 'nuevo-cert.pdf',
+        size: 524288,
+        mimetype: 'application/pdf'
+      }
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:457:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Equipo existe
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:460:15)
+
+    console.error
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] ERROR: La fecha de vencimiento debe ser posterior a la fecha de emisión. BadRequestException: La fecha de vencimiento debe ser posterior a la fecha de emisión.
+          at EquiposService.cargarCertificado (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\equipos\equipos.service.ts:463:15)
+          at Object.<anonymous> (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\equipos\equipos.service.spec.ts:174:7)
+
+    [0m [90m 520 |[39m       [36mreturn[39m resultado[33m;[39m
+     [90m 521 |[39m     } [36mcatch[39m (err[33m:[39m any) {
+    [31m[1m>[22m[39m[90m 522 |[39m       console[33m.[39merror([32m`${logCtx} ERROR:`[39m[33m,[39m err[33m?[39m[33m.[39mmessage[33m,[39m err[33m?[39m[33m.[39mstack)[33m;[39m
+     [90m     |[39m               [31m[1m^[22m[39m
+     [90m 523 |[39m       [36mthrow[39m err[33m;[39m
+     [90m 524 |[39m     }
+     [90m 525 |[39m   }[0m
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:522:15)
+      at Object.<anonymous> (modules/equipos/equipos.service.spec.ts:174:7)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Inicio usuario=f02f3ff3-ebdd-48b0-9192-8ec890f34d94
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:455:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] DTO: {"numeroCertificado":"CAL-2026-DOS-0001","laboratorio":"SGS del Perú","fechaEmision":"2026-01-10","fechaVencimiento":"2026-01-10"}
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:456:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Archivo presente: true {
+        originalname: 'nuevo-cert.pdf',
+        size: 524288,
+        mimetype: 'application/pdf'
+      }
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:457:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] Equipo existe
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:460:15)
+
+    console.error
+      [SIGMA:cargarCertificado equipoId=33333333-0002-0002-0002-000000000002] ERROR: La fecha de vencimiento debe ser posterior a la fecha de emisión. BadRequestException: La fecha de vencimiento debe ser posterior a la fecha de emisión.
+          at EquiposService.cargarCertificado (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\equipos\equipos.service.ts:463:15)
+          at Object.<anonymous> (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\equipos\equipos.service.spec.ts:189:7)
+
+    [0m [90m 520 |[39m       [36mreturn[39m resultado[33m;[39m
+     [90m 521 |[39m     } [36mcatch[39m (err[33m:[39m any) {
+    [31m[1m>[22m[39m[90m 522 |[39m       console[33m.[39merror([32m`${logCtx} ERROR:`[39m[33m,[39m err[33m?[39m[33m.[39mmessage[33m,[39m err[33m?[39m[33m.[39mstack)[33m;[39m
+     [90m     |[39m               [31m[1m^[22m[39m
+     [90m 523 |[39m       [36mthrow[39m err[33m;[39m
+     [90m 524 |[39m     }
+     [90m 525 |[39m   }[0m
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:522:15)
+      at Object.<anonymous> (modules/equipos/equipos.service.spec.ts:189:7)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=uuid-falso] Inicio usuario=f02f3ff3-ebdd-48b0-9192-8ec890f34d94
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:455:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=uuid-falso] DTO: {"numeroCertificado":"CAL-2026-DOS-0001","laboratorio":"SGS del Perú","fechaEmision":"2026-01-10","fechaVencimiento":"2027-01-10"}
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:456:15)
+
+    console.log
+      [SIGMA:cargarCertificado equipoId=uuid-falso] Archivo presente: true {
+        originalname: 'nuevo-cert.pdf',
+        size: 524288,
+        mimetype: 'application/pdf'
+      }
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:457:15)
+
+    console.error
+      [SIGMA:cargarCertificado equipoId=uuid-falso] ERROR: Equipo con ID uuid-falso no encontrado. NotFoundException: Equipo con ID uuid-falso no encontrado.
+          at EquiposService._assertEquipoExiste (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\equipos\equipos.service.ts:1585:13)
+          at EquiposService.cargarCertificado (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\equipos\equipos.service.ts:459:7)
+          at Object.<anonymous> (C:\Proyectos\Plataforma_San_Martin\backend\src\modules\equipos\equipos.service.spec.ts:202:7)
+
+    [0m [90m 520 |[39m       [36mreturn[39m resultado[33m;[39m
+     [90m 521 |[39m     } [36mcatch[39m (err[33m:[39m any) {
+    [31m[1m>[22m[39m[90m 522 |[39m       console[33m.[39merror([32m`${logCtx} ERROR:`[39m[33m,[39m err[33m?[39m[33m.[39mmessage[33m,[39m err[33m?[39m[33m.[39mstack)[33m;[39m
+     [90m     |[39m               [31m[1m^[22m[39m
+     [90m 523 |[39m       [36mthrow[39m err[33m;[39m
+     [90m 524 |[39m     }
+     [90m 525 |[39m   }[0m
+
+      at EquiposService.cargarCertificado (modules/equipos/equipos.service.ts:522:15)
+      at Object.<anonymous> (modules/equipos/equipos.service.spec.ts:202:7)
+
+PASS src/modules/proyectos/proyectos.service.hu49.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/configuracion-espacio/preset-export.guard.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-cp028-export-alarmas.spec.ts
+PASS src/modules/personal/tests/jornadas-campo.trigger.spec.ts
+PASS src/modules/analisis-gases/analisis-datos.alarmas-rango.spec.ts
+PASS src/modules/analisis-gases/qa-cp-exposicion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+          CP-007 · primera lectura 06:02:30 → primer bloque 06:00:00
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:196:15)
+
+    console.log
+          CP-008 · bloques con dato: 06:00 06:05 06:35 06:40 06:45 06:50 06:55
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:248:13)
+
+    console.log
+          CP-010 · hoja de control: (1+2+…+12)/12 = 6.5 | pantalla: 6.5
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:309:15)
+
+    console.log
+          CP-011 · hoja de control: 720/900 = 0.8 ppm | pantalla: 0.8 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:394:15)
+
+    console.log
+          CP-011 · media por conteo (incorrecta): 7.2 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:403:15)
+
+    console.log
+          CP-012 · cobertura 9 min de 10 exigidos · STEL 2 ppm · confiable: false
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:442:13)
+
+    console.log
+          CP-012 · se eligió el cuarto de 4 ppm con 10 min, no el de 100 ppm con 5.5 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:477:13)
+
+    console.log
+          CP-013 · día elegido: 2026-08-25 | dosis 226800 ppm·s | cobertura 420 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:496:13)
+
+    console.log
+          CP-013 · TWA de la jornada del 24: 4.375 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:515:13)
+
+    console.log
+          CP-013 · el 25 acumuló 360000 ppm·s en 60 min; se eligió 2026-08-24 con 126000 ppm·s en 420 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:525:13)
+
+    console.log
+          CP-013 · DEF-02: el día 24 da 4.375 ppm solo y 4.375 ppm en un rango de dos días (antes 2.1875)
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:560:13)
+
+    console.log
+          SIG-27 · serie(): 4.375 ppm solo / 4.375 ppm en rango; cobertura 420 min; periodo 1860 min
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:616:13)
+
+    console.log
+          CP-013 · curva del 24: 4.375 ppm solo y 4.375 ppm en el rango (antes 2.9166666666666665); del 25: 4 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:647:13)
+
+    console.log
+          CP-014 · cobertura 300 min de 360 exigidos · TWA 3.125 ppm · confiable: false
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:694:15)
+
+    console.log
+          SIG-754 · STEL KPI 9 ppm | máximo de la curva 9 ppm
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:846:15)
+
+    console.log
+          SIG-754 · asistente STEL 9 / TWA 2.19 | KPI 9 / 2.19
+
+      at Object.<anonymous> (modules/analisis-gases/qa-cp-exposicion.spec.ts:865:15)
+
+PASS src/modules/analisis-gases/detectores-ss21.integration.spec.ts (7.517 s)
+PASS src/modules/proyectos/proyectos.service.hu12.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/qa-hu02-alarmas-rango.spec.ts
+PASS src/modules/auth/login-tiempo-uniforme.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/roles-tenant/rol-tenant-permisos.guard.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/upload/upload-download.spec.ts
+PASS src/pdf-worker/medir-cadena.interceptor.spec.ts
+PASS src/pdf-worker/delegacion.spec.ts
+PASS src/modules/analisis-gases/flota-gases.spec.ts
+  ● Console
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 5 other objects',
+        detail: 'drop cascades to table qa_hu23_252cace35c254754b946e88fb6e58f3f.gas_lecturas\n' +
+          'drop cascades to table qa_hu23_252cace35c254754b946e88fb6e58f3f.gas_umbrales\n' +
+          'drop cascades to table qa_hu23_252cace35c254754b946e88fb6e58f3f.gas_registro_seguridad\n' +
+          'drop cascades to table qa_hu23_252cace35c254754b946e88fb6e58f3f.equipos\n' +
+          'drop cascades to table qa_hu23_252cace35c254754b946e88fb6e58f3f.gas_detectores',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mTrabajo roto--k1 (roto) a la cola de fallos tras 3 intento(s): timeout del generador[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mTrabajo invalido--k1 (invalido) a la cola de fallos tras 1 intento(s): versión 9 desconocida[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mTrabajo desconocido--k1 (desconocido) a la cola de fallos tras 1 intento(s): No hay procesador registrado para «desconocido»[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mTrabajo dependiente--k1 (dependiente) a la cola de fallos tras 2 intento(s): servicio caído[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:33:00 p. m. [33m   WARN[39m [38;5;3m[ColaTrabajos] [39m[33mCola de trabajos EN LÍNEA (sin REDIS_URL): reintenta y registra fallos, pero lo pendiente se pierde si el proceso se reinicia.[39m
+PASS src/modules/cola-trabajos/cola-trabajos.service.spec.ts
+PASS src/modules/analisis-gases/qa-hu05-auditoria.spec.ts
+  ● Console
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'constraint "gas_umbrales_tolerancia_deriva_check" of relation "gas_umbrales" does not exist, skipping',
+        file: 'tablecmds.c',
+        line: '14081',
+        routine: 'ATExecDropConstraint'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+    console.log
+      {
+        severity_local: 'NOTICE',
+        severity: 'NOTICE',
+        code: '00000',
+        message: 'drop cascades to 4 other objects',
+        detail: 'drop cascades to table qa_sig29_bcfffae8da664377a6a0957df4ef83c6.programas\n' +
+          'drop cascades to table qa_sig29_bcfffae8da664377a6a0957df4ef83c6.usuarios\n' +
+          'drop cascades to table qa_sig29_bcfffae8da664377a6a0957df4ef83c6.gas_umbrales\n' +
+          'drop cascades to table qa_sig29_bcfffae8da664377a6a0957df4ef83c6.auditoria_acciones',
+        file: 'dependency.c',
+        line: '1165',
+        routine: 'reportDependentObjects'
+      }
+
+      at NoticeResponse (../node_modules/postgres/cjs/src/connection.js:918:17)
+
+PASS src/modules/upload/upload-ht11.spec.ts
+PASS src/pdf-worker/cliente.spec.ts
+  ● Console
+
+    console.info
+      {"evento":"pdf_finalizado","tipo":"html","metodo":"renderizar","ms":1.341600000159815,"renderMs":1,"workerId":"qa"}
+
+      at ClientePdf.generar (pdf-worker/cliente.ts:98:15)
+
+PASS src/modules/organizaciones/organizaciones.operaciones.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/proyectos/proyectos.service.hu44.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/hu03-norma-cliente.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-comunicacion.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-parsers.spec.ts (6.798 s)
+PASS src/modules/analisis-gases/calidad-medicion.spec.ts (6.561 s)
+PASS src/modules/analisis-gases/exposicion/exposicion.paridad.spec.ts (7.292 s)
+PASS src/modules/analisis-gases/analisis-datos-regresion-origenes.spec.ts (6.84 s)
+PASS src/app.controller.spec.ts
+PASS src/modules/analisis-gases/analisis-datos.obligatorios.spec.ts (6.657 s)
+PASS src/modules/push-notifications/push-notifications.service.spec.ts
+PASS src/common/guards/proyecto-del-programa.guard.spec.ts
+PASS src/modules/analisis-gases/hu03-norma-cliente-sql.integration.spec.ts
+PASS src/modules/auth/bloqueo-login.spec.ts
+PASS src/modules/analisis-gases/detectores-importacion.spec.ts (5.328 s)
+PASS src/modules/analisis-gases/analisis-datos.parser.spec.ts (6.312 s)
+PASS src/modules/analisis-gases/analisis-datos-agrupacion-jornadas.spec.ts
+PASS src/modules/analisis-gases/exposicion-jornadas.spec.ts (5.558 s)
+PASS src/modules/monitoreo/conflictos-sync.integration.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-detectar-export.contrato.spec.ts
+PASS src/modules/monitoreo/calculos-ficha.util.spec.ts
+PASS src/modules/analisis-gases/detectores-identificacion-hu19.spec.ts
+PASS src/modules/monitoreo/monitoreo-ficha-dinamica.service.spec.ts
+PASS src/modules/analisis-gases/hanwei-parser.spec.ts (5.524 s)
+PASS src/modules/auth/limite-login.spec.ts
+PASS src/modules/monitoreo/extraccion-pdf.spec.ts
+PASS src/modules/analisis-gases/normas-gases.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-ss19.spec.ts
+PASS src/modules/equipos/services/calibracion-alert.service.spec.ts
+PASS src/modules/analisis-gases/hu22-excepciones.spec.ts (5.079 s)
+PASS src/common/guards/modulo-activo.guard.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/analisis-gases/analisis-datos-simulacion.spec.ts
+PASS src/modules/monitoreo/exportacion-excel.util.spec.ts
+PASS src/modules/plantillas-entregables/plantilla.model.spec.ts
+[31m[Nest] 2100  - [39m29/12/2026, 12:35:30 p. m. [31m  ERROR[39m [38;5;3m[AusenciasEmailService] [39m[31m[HU-10] No se pudo enviar el correo de ausencia de Ana Pérez: 535 Invalid login[39m
+PASS src/modules/ausencias/ausencias-email.service.spec.ts
+  ● Console
+
+    console.warn
+      [SIGMA:HU-10] Sin destinatarios (AUSENCIA_EMAIL_LIDER / ALERT_EMAIL_TO)
+
+    [0m [90m 75 |[39m
+     [90m 76 |[39m     [36mif[39m ([33m![39mdestinatarios) {
+    [31m[1m>[22m[39m[90m 77 |[39m       console[33m.[39mwarn(
+     [90m    |[39m               [31m[1m^[22m[39m
+     [90m 78 |[39m         [32m'[SIGMA:HU-10] Sin destinatarios (AUSENCIA_EMAIL_LIDER / ALERT_EMAIL_TO)'[39m[33m,[39m
+     [90m 79 |[39m       )[33m;[39m
+     [90m 80 |[39m       [36mreturn[39m [36mfalse[39m[33m;[39m[0m
+
+      at AusenciasEmailService.enviarAlertaAusenciaRrhhSync (modules/ausencias/ausencias-email.service.ts:77:15)
+      at Object.<anonymous> (modules/ausencias/ausencias-email.service.spec.ts:55:20)
+
+    console.log
+      [SIGMA:HU-10] Email ausencia RRHH enviado para Ana Pérez
+
+      at AusenciasEmailService.enviarAlertaAusenciaRrhhSync (modules/ausencias/ausencias-email.service.ts:124:13)
+
+[33m[Nest] 2100  - [39m29/12/2026, 12:35:30 p. m. [33m   WARN[39m [38;5;3m[AusenciasEmailService] [39m[33mSMTP_USER / SMTP_PASS no configurados (ni en el secreto ni en el .env): los correos no se enviarán[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:35:30 p. m. [33m   WARN[39m [38;5;3m[AusenciasEmailService] [39m[33m[HU-10] Correo de ausencia no enviado (sin SMTP configurado): Ana Pérez[39m
+PASS src/modules/agentes/esquemas/motor-esquema.spec.ts
+PASS src/modules/cronograma/cronograma.service.hu15.spec.ts
+PASS src/common/idempotencia/idempotencia.interceptor.spec.ts
+[33m[Nest] 2100  - [39m29/12/2026, 12:35:37 p. m. [33m   WARN[39m [38;5;3m[IdempotenciaInterceptor] [39m[33mIdempotency-Key ignorada (POST /monitoreo/fichas/sonometria): relation "idempotencia_solicitudes" does not exist[39m
+PASS src/modules/ceneris/ceneris-db.service.spec.ts
+PASS src/modules/organizaciones/organizaciones-indicadores.spec.ts
+PASS src/modules/upload/cuotas.spec.ts
+PASS src/modules/lmp/lmp.spec.ts
+PASS src/modules/analisis-gases/exposicion/exposicion.service.spec.ts
+PASS src/modules/configuracion-espacio/segmentos-reservados.spec.ts
+PASS src/common/acceso-programa.spec.ts
+PASS src/modules/cronograma/cronograma.service.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-cruce.spec.ts
+PASS src/modules/roles-tenant/roles-tenant.spec.ts
+PASS src/modules/agentes/calculos/motor-calculos.spec.ts
+PASS src/modules/auth/limite-login-redis.spec.ts
+[32m[Nest] 2100  - [39m29/12/2026, 12:36:04 p. m. [32m    LOG[39m [38;5;3m[LimiteLogin] [39m[32mLímite de login por IP en memoria del proceso (sin REDIS_URL): con varias instancias cada una cuenta aparte.[39m
+[32m[Nest] 2100  - [39m29/12/2026, 12:36:04 p. m. [32m    LOG[39m [38;5;3m[LimiteLogin] [39m[32mLímite de login por IP compartido en Redis.[39m
+[32m[Nest] 2100  - [39m29/12/2026, 12:36:04 p. m. [32m    LOG[39m [38;5;3m[LimiteLogin] [39m[32mLímite de login por IP compartido en Redis.[39m
+[32m[Nest] 2100  - [39m29/12/2026, 12:36:04 p. m. [32m    LOG[39m [38;5;3m[LimiteLogin] [39m[32mLímite de login por IP compartido en Redis.[39m
+[32m[Nest] 2100  - [39m29/12/2026, 12:36:04 p. m. [32m    LOG[39m [38;5;3m[LimiteLogin] [39m[32mLímite de login por IP compartido en Redis.[39m
+[32m[Nest] 2100  - [39m29/12/2026, 12:36:04 p. m. [32m    LOG[39m [38;5;3m[LimiteLogin] [39m[32mLímite de login por IP compartido en Redis.[39m
+[33m[Nest] 2100  - [39m29/12/2026, 12:36:04 p. m. [33m   WARN[39m [38;5;3m[LimiteLogin] [39m[33mRedis no responde (ECONNREFUSED): el límite de login por IP usa la memoria de este proceso hasta que vuelva.[39m
+[32m[Nest] 2100  - [39m29/12/2026, 12:36:04 p. m. [32m    LOG[39m [38;5;3m[LimiteLogin] [39m[32mLímite de login por IP compartido en Redis.[39m
+PASS src/modules/upload/antivirus.spec.ts
+PASS src/common/upload-path.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-permiso-unico.spec.ts
+PASS src/db/migracion-0025b.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-calidad-jornada.spec.ts
+PASS src/common/programa-contexto.spec.ts
+PASS src/db/rbac-gases-configurar.spec.ts
+PASS src/config/cargar-secretos.spec.ts
+PASS src/db/contexto-rls.spec.ts
+PASS src/modules/auth/sesiones.spec.ts
+PASS src/modules/ausencias/ausencias-solape.logic.spec.ts
+PASS src/modules/personal/muro-programa.spec.ts
+PASS src/modules/analisis-gases/qa-gases-configurar-migracion.spec.ts
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/agentes/datos-ficha-esquema.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-migraciones.spec.ts
+PASS src/pdf-worker/html.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-umbrales-referencia.contrato.spec.ts
+PASS src/modules/analisis-gases/asistente/ia/medidor-cuota.spec.ts
+PASS src/modules/analisis-gases/flota-enlace.spec.ts
+PASS src/modules/monitoreo/rutas-retiradas.spec.ts
+PASS src/modules/monitoreo/qa-ht07-datos-prueba.spec.ts
+PASS src/modules/agentes/formulario-esquema.spec.ts
+PASS src/modules/ausencias/ausencias-sync.logic.spec.ts
+PASS src/modules/analisis-gases/ht03-pagina-acceso.spec.ts
+PASS src/modules/monitoreo/ficha-completitud.util.spec.ts
+PASS src/config/validar-entorno.spec.ts
+PASS src/modules/auth/endpoints-publicos.spec.ts
+PASS src/modules/configuracion-espacio/reglas-configuracion.spec.ts
+PASS src/modules/configuracion-espacio/politica-modulos.spec.ts
+PASS src/modules/ausencias/ausencias-impacto.logic.spec.ts
+PASS src/modules/monitoreo/ficha-dinamica-export.util.spec.ts
+PASS src/db/migraciones.spec.ts
+PASS src/common/codigo-proyecto.spec.ts
+PASS src/modules/informes/avance-evaluaciones.util.spec.ts
+PASS src/modules/analisis-gases/analisis-datos-ss17.spec.ts
+PASS src/modules/auth/permisos-version.spec.ts
+
+Summary of all failing tests
+FAIL modules/monitoreo/exportacion-excel.integration.spec.ts (332.458 s)
+  ● HU-35 · exportación Excel por agente (PostgreSQL, rollback) › CA3 · filtra por fecha, estado, sede y monitorista
+
+    thrown: "Exceeded timeout of 60000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (../node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 60000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+        [0m [90m 314 |[39m     })[33m;[39m
+         [90m 315 |[39m
+        [31m[1m>[22m[39m[90m 316 |[39m     it([32m'CA3 · filtra por fecha, estado, sede y monitorista'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+         [90m     |[39m     [31m[1m^[22m[39m
+         [90m 317 |[39m       [36mawait[39m escenario(
+         [90m 318 |[39m         [36masync[39m ({ s[33m,[39m agenteId[33m,[39m sedeNorte[33m,[39m sedeSur[33m,[39m usuarioId }) [33m=>[39m {
+         [90m 319 |[39m           [36mawait[39m s[33m.[39mguardarColumnas([0m
+
+          at modules/monitoreo/exportacion-excel.integration.spec.ts:316:5
+          at Object.<anonymous> (modules/monitoreo/exportacion-excel.integration.spec.ts:67:1)
+
+FAIL modules/retencion/retencion.integration.spec.ts (65.914 s)
+  ● HU-SA65 · PostgreSQL real con rollback › no activa reglas por defecto y no elimina registros al consultar ni ejecutar sin reglas
+
+    read ECONNRESET
+
+FAIL modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts (168.16 s)
+  ● SIG-812 · cálculo del escenario sin alterar los datos (PostgreSQL, rollback) › sin escenario la serie es la vigente y no lleva marca de simulación
+
+    thrown: "Exceeded timeout of 60000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (../node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 60000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+        [0m [90m 146 |[39m     }
+         [90m 147 |[39m
+        [31m[1m>[22m[39m[90m 148 |[39m     it([32m'sin escenario la serie es la vigente y no lleva marca de simulación'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+         [90m     |[39m     [31m[1m^[22m[39m
+         [90m 149 |[39m       [36mawait[39m conSerie([36masync[39m (s[33m,[39m _tx[33m,[39m equipo) [33m=>[39m {
+         [90m 150 |[39m         [36mconst[39m serie [33m=[39m [36mawait[39m s[33m.[39mserie({ equipo[33m,[39m gas[33m:[39m [32m'SO2'[39m })[33m;[39m
+         [90m 151 |[39m         expect(serie[33m.[39msimulacion)[33m.[39mtoBeNull()[33m;[39m[0m
+
+          at modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts:148:5
+          at Object.<anonymous> (modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts:60:1)
+
+  ● SIG-812 · cálculo del escenario sin alterar los datos (PostgreSQL, rollback) › con un límite simulado recalcula estados e indicadores sin escribir nada
+
+    thrown: "Exceeded timeout of 60000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      at _getError (../node_modules/jest-circus/build/jestAdapterInit.js:1985:12)
+          at Array.map (<anonymous>)
+
+    Cause:
+        thrown: "Exceeded timeout of 60000 ms for a test.
+        Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+        [0m [90m 155 |[39m     })[33m;[39m
+         [90m 156 |[39m
+        [31m[1m>[22m[39m[90m 157 |[39m     it([32m'con un límite simulado recalcula estados e indicadores sin escribir nada'[39m[33m,[39m [36masync[39m () [33m=>[39m {
+         [90m     |[39m     [31m[1m^[22m[39m
+         [90m 158 |[39m       [36mawait[39m conSerie([36masync[39m (s[33m,[39m tx[33m,[39m equipo) [33m=>[39m {
+         [90m 159 |[39m         [36mconst[39m antes [33m=[39m [36mawait[39m huella(tx)[33m;[39m
+         [90m 160 |[39m         [36mconst[39m vigente [33m=[39m [36mawait[39m s[33m.[39mserie({ equipo[33m,[39m gas[33m:[39m [32m'SO2'[39m })[33m;[39m[0m
+
+          at modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts:157:5
+          at Object.<anonymous> (modules/analisis-gases/analisis-datos-simulacion.integration.spec.ts:60:1)
+
+
+Test Suites: 3 failed, 8 skipped, 161 passed, 164 of 172 total
+Tests:       4 failed, 73 skipped, 1 todo, 2315 passed, 2393 total
+Snapshots:   12 passed, 12 total
+Time:        1676.525 s
+Ran all test suites.
+Test results written to: qa\sigma\03_Evidencias\HT-32\R2-5790454c\CP-505_regresion-base.json
+EXIT=1

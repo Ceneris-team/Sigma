@@ -1,0 +1,36 @@
+### DEF-67 · ejecucion del control sobre el commit de integracion
+estado del workflow: active
+run https://github.com/Ceneris-team/Sigma/actions/runs/52573953704
+sha=5790454c4c72041ae7bd208ae84e296f1f8330bb rama=develop evento=workflow_dispatch completed success
+inicio=2026-12-29T17:22:39Z fin=2026-12-29T17:25:40Z
+
+--- pasos:
+  1 success Set up job
+  2 success Initialize containers
+  3 success Run actions/checkout@v5
+  4 success Run actions/setup-node@v5
+  5 success Run npm ci
+  6 success Run npx playwright install --with-deps chromium
+  7 success Run node scripts/verificar-pdf-frontend.mjs
+  8 success Run node --test scripts/verificar-pdf-frontend.test.mjs scripts/resumir-p95-cade
+  9 success Run npx jest --runInBand --runTestsByPath src/pdf-worker/contrato.spec.ts src/pd
+  10 success Run npm run test:ht32
+  11 success Run npm run test:ht44
+  12 success Medir 20 cadenas por la API real
+  13 success Run actions/upload-artifact@v4
+  24 success Post Run actions/setup-node@v5
+
+--- p95 del endpoint en esta ejecucion (sobre develop):
+pdf	Medir 20 cadenas por la API real	2026-12-29T17:25:34.3950172Z   "alcance": "Caso de uso completo de generación de cadena en API",
+pdf	Medir 20 cadenas por la API real	2026-12-29T17:25:34.3950644Z   "muestras": 20,
+pdf	Medir 20 cadenas por la API real	2026-12-29T17:25:34.3950923Z   "exitos": 20,
+pdf	Medir 20 cadenas por la API real	2026-12-29T17:25:34.3951164Z   "errores": 0,
+pdf	Medir 20 cadenas por la API real	2026-12-29T17:25:34.3951458Z   "invalidas": 0,
+pdf	Medir 20 cadenas por la API real	2026-12-29T17:25:34.3952102Z   "p95Ms": 235.0695969999997,
+pdf	Medir 20 cadenas por la API real	2026-12-29T17:25:34.3952443Z   "cumple": true
+pdf	Medir 20 cadenas por la API real	2026-12-29T17:25:34.3952718Z }
+pdf	Run actions/upload-artifact@v4	﻿2026-12-29T17:25:34.4616349Z ##[group]Run actions/upload-artifact@v4
+pdf	Run actions/upload-artifact@v4	2026-12-29T17:25:34.4616664Z with:
+
+--- benchmark de replicas en esta ejecucion:
+{"estado":"correcta","fases":[{"replicas":1,"muestras":40,"p95Ms":119.23264800000015,"cadenasPorSegundo":17.757591728834473,"porProceso":{"4438":40},"mediciones":40},{"replicas":2,"muestras":40,"p95Ms":149.456956,"cadenasPorSegundo":19.586786918857015,"porProceso":{"4438":20,"4982":20},"mediciones":40}],"continuaConUnaReplica":true}

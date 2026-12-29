@@ -1,0 +1,57 @@
+### DEF-68 · recalculo de QA sobre las muestras crudas del CI
+--- las 20 muestras del JSONL (SS-55_metricas.jsonl):
+{"evento":"cadena_pdf_generada","ms":227.09393199999977,"exito":true}
+{"evento":"cadena_pdf_generada","ms":159.61797100000013,"exito":true}
+{"evento":"cadena_pdf_generada","ms":172.57454600000028,"exito":true}
+{"evento":"cadena_pdf_generada","ms":151.92707099999961,"exito":true}
+{"evento":"cadena_pdf_generada","ms":166.104472,"exito":true}
+{"evento":"cadena_pdf_generada","ms":151.5745109999998,"exito":true}
+{"evento":"cadena_pdf_generada","ms":148.02041400000007,"exito":true}
+{"evento":"cadena_pdf_generada","ms":142.02170699999988,"exito":true}
+{"evento":"cadena_pdf_generada","ms":140.38025800000014,"exito":true}
+{"evento":"cadena_pdf_generada","ms":139.32952700000033,"exito":true}
+{"evento":"cadena_pdf_generada","ms":143.92699999999968,"exito":true}
+{"evento":"cadena_pdf_generada","ms":146.7227670000002,"exito":true}
+{"evento":"cadena_pdf_generada","ms":155.69941199999994,"exito":true}
+{"evento":"cadena_pdf_generada","ms":144.98611700000038,"exito":true}
+{"evento":"cadena_pdf_generada","ms":144.1760409999997,"exito":true}
+{"evento":"cadena_pdf_generada","ms":151.8960220000008,"exito":true}
+{"evento":"cadena_pdf_generada","ms":151.72099900000012,"exito":true}
+{"evento":"cadena_pdf_generada","ms":151.62948599999982,"exito":true}
+{"evento":"cadena_pdf_generada","ms":162.41975999999977,"exito":true}
+{"evento":"cadena_pdf_generada","ms":155.31866600000012,"exito":true}
+
+--- lineas del archivo:
+20
+
+--- resumen que publico el CI (SS-55_p95.json):
+{
+  "alcance": "Caso de uso completo de generación de cadena en API",
+  "muestras": 20,
+  "exitos": 20,
+  "errores": 0,
+  "invalidas": 0,
+  "p95Ms": 172.57454600000028,
+  "cumple": true
+}
+
+--- recalculo de QA con el mismo resumidor:
+{
+  "alcance": "Caso de uso completo de generación de cadena en API",
+  "muestras": 20,
+  "exitos": 20,
+  "errores": 0,
+  "invalidas": 0,
+  "p95Ms": 172.57454600000028,
+  "cumple": true
+}
+EXIT=0
+
+--- p95 calculado por QA aparte, sin el script del repo:
+muestras exitosas: 20
+minimo 139.33 ms · mediana 151.72 ms · maximo 227.09 ms
+p95 (rango mas cercano) = 172.57455 ms
+limite ADR-007: 10000 ms -> CUMPLE
+
+--- cadenas persistidas con hash (SS-55_cadenas.json):
+{"cadenas":20,"fichasPorCadena":30}

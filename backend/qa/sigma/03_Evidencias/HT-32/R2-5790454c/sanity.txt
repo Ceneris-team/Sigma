@@ -1,0 +1,34 @@
+### SANITY ronda 2
+--- 1) el resumidor con un archivo bueno (camino feliz)
+{
+  "alcance": "Caso de uso completo de generación de cadena en API",
+  "muestras": 20,
+  "exitos": 20,
+  "errores": 0,
+  "invalidas": 0,
+  "p95Ms": 1018,
+  "cumple": true
+}
+EXIT=0
+
+--- 2) el resumidor con una negativa (un fallo entre los 20)
+{
+  "alcance": "Caso de uso completo de generación de cadena en API",
+  "muestras": 21,
+  "exitos": 20,
+  "errores": 1,
+  "invalidas": 0,
+  "p95Ms": 1018,
+  "cumple": false
+}
+EXIT=1
+
+--- 3) el workflow de develop es YAML valido y trae los cinco controles
+  OK  verificar-pdf-frontend.mjs
+  OK  resumir-p95-cadenas.test.mjs
+  OK  HT44_CHROMIUM_TEST
+  OK  renderizado.integration.spec.ts
+  OK  test:ht32
+  OK  test:ht44
+  OK  medir-ss55-api.mjs
+  disparadores: ['main, develop', 'main, develop']

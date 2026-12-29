@@ -1,0 +1,9 @@
+{
+  "alcance": "Caso de uso completo de generación de cadena en API",
+  "muestras": 20,
+  "exitos": 20,
+  "errores": 0,
+  "invalidas": 0,
+  "p95Ms": 172.57454600000028,
+  "cumple": true
+}

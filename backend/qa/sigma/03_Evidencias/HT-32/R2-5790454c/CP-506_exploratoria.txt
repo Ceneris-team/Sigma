@@ -1,0 +1,14 @@
+### sesion exploratoria · ronda 2
+PASA  CP-506 · inyección HTML en los datos
+       44074 bytes · sha256 e9a9f5e4ae2147fc… · 1223 ms · marca %PDF-: true · sin script crudo: true
+PASA  CP-506 · tildes, ñ y emojis
+       98617 bytes · sha256 b5cea2fb2441f26d… · 617 ms · marca %PDF-: true · sin script crudo: true
+PASA  CP-506 · cadena sin ítems
+       42225 bytes · sha256 e67ede0c830bb773… · 477 ms · marca %PDF-: true · sin script crudo: true
+PASA  CP-506 · campos nulos
+       40762 bytes · sha256 66a6652007a69732… · 1321 ms · marca %PDF-: true · sin script crudo: true
+PASA  CP-506 · texto de 20 000 caracteres y 200 muestras
+       59827 bytes · sha256 8e50496f8a3f2e06… · 1439 ms · marca %PDF-: true · sin script crudo: true
+
+Sesión exploratoria SS-55: 5 de 5 casos sin hallazgos.
+EXIT=0

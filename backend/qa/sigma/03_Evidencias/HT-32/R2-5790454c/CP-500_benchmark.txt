@@ -1,0 +1,11 @@
+### benchmark de replicas · ronda 2
+
+> backend@0.0.1 test:ht32
+> npm run build && node dist/scripts/qa-ss55-pdf.js
+
+
+> backend@0.0.1 build
+> nest build
+
+{"estado":"correcta","fases":[{"replicas":1,"muestras":40,"p95Ms":1276.0427000000018,"cadenasPorSegundo":1.8029334917847442,"porProceso":{"11344":40},"mediciones":40},{"replicas":2,"muestras":40,"p95Ms":808.5044999999955,"cadenasPorSegundo":3.6647721169111787,"porProceso":{"11344":20,"34076":20},"mediciones":40}],"continuaConUnaReplica":true}
+EXIT=0

@@ -1,0 +1,68 @@
+### RE-TESTING DEF-67 (CP-504) y DEF-68 (CP-508) · estado del CI
+
+-- 1) el workflow vuelve a estar en develop:
+     .github/workflows/ci.yml
+     .github/workflows/pdf-worker.yml
+
+-- 2) commits del arreglo en develop:
+     7a30e7e8 Merge pull request #214 from Ceneris-team/fix/ss-55-pdf
+     bdc268ed Merge pull request #216 from Ceneris-team/fix/ss-551-inicio
+     35f526b7 SS-55 · Activar Campo y Cadenas en el espacio sintético de CI
+     7bb84fa4 SS-551 · Abrir el panel de gases cuando el monitorista no tiene Campo
+     aa1d97ce SS-55 · Validar métricas completas y medir cadenas en CI
+
+-- 3) ejecucion del workflow 'Worker PDF (HT-44)':
+     52450510541 35f526b7 fix/ss-55-pdf pull_request success 2026-12-29T04:40:39Z
+     52449672471 aa1d97ce fix/ss-55-pdf pull_request failure 2026-12-29T04:34:02Z
+     50917916655 8e833ac7 jorge-aislamiento-ht21-ht22 pull_request success 2026-12-21T22:46:33Z
+
+-- 4) ejecuciones sobre la rama develop (push):
+     55e34b9b push failure 2026-12-18T18:20:44Z
+     0d093be5 push failure 2026-12-17T22:59:47Z
+     f8b2efe8 push failure 2026-12-17T20:45:31Z
+     (la ultima es del 18/12; el merge de hoy 7a30e7e8 no genero ninguna)
+
+-- 5) estado del workflow en GitHub:
+     id=429536745 estado=disabled_manually actualizado=2026-12-29T08:55:26.000-05:00
+-- 6) intento de lanzarlo sobre develop:
+     HTTP 422: Cannot trigger a 'workflow_dispatch' on a disabled workflow
+
+-- 7) los 4 archivos del arreglo en develop vs la ejecucion verde (35f526b7):
+     IDENTICO  .github/workflows/pdf-worker.yml
+     IDENTICO  backend/scripts/medir-ss55-api.mjs
+     IDENTICO  backend/scripts/resumir-p95-cadenas.mjs
+     IDENTICO  backend/scripts/resumir-p95-cadenas.test.mjs
+
+-- 8) pasos de la ejecucion verde 52450510541:
+     1 success Set up job
+     2 success Initialize containers
+     3 success Run actions/checkout@v5
+     4 success Run actions/setup-node@v5
+     5 success Run npm ci
+     6 success Run npx playwright install --with-deps chromium
+     7 success Run node scripts/verificar-pdf-frontend.mjs
+     8 success Run node --test scripts/verificar-pdf-frontend.test.mjs scripts/resumir-p95-ca
+     9 success Run npx jest --runInBand --runTestsByPath src/pdf-worker/contrato.spec.ts src/
+     10 success Run npm run test:ht32
+     11 success Run npm run test:ht44
+     12 success Medir 20 cadenas por la API real
+     13 success Run actions/upload-artifact@v4
+     24 success Post Run actions/setup-node@v5
+
+-- 9) salida del paso 'Medir 20 cadenas por la API real':
+      {
+        "alcance": "Caso de uso completo de generación de cadena en API",
+        "muestras": 20,
+        "exitos": 20,
+        "errores": 0,
+        "invalidas": 0,
+        "p95Ms": 172.57454600000028,
+        "cumple": true
+      }
+      ##[group]Run actions/upload-artifact@v4
+
+-- 10) artefacto publicado:
+     ss55-worker-pdf · 11479 bytes · expirado=false
+
+-- 11) revision del PR #214:
+     reviewDecision="" reviews=0 merge=2026-12-29T16:14:12Z

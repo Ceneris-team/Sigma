@@ -1,0 +1,52 @@
+PASS src/modules/monitoreo/calculos-ficha-vibracion.spec.ts (15.632 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/rutas-retiradas.spec.ts
+PASS src/modules/monitoreo/plantilla-export-ss50.spec.ts (6.498 s)
+PASS src/modules/monitoreo/plantilla-rutas-ss50.spec.ts (16.906 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/version-agente-export.service.spec.ts
+PASS src/modules/informes/services/pdf-storage.spec.ts
+[33m[Nest] 22864  - [39m29/12/2026, 12:07:32 p. m. [33m   WARN[39m [38;5;3m[DosimetriaExportService] [39m[33mFoto no disponible en almacenamiento: /uploads/../package.json[39m
+[33m[Nest] 22864  - [39m29/12/2026, 12:07:32 p. m. [33m   WARN[39m [38;5;3m[DosimetriaExportService] [39m[33mFoto no disponible en almacenamiento: /uploads/../package.json[39m
+PASS src/modules/plantillas-entregables/entregable-pdf.service.spec.ts
+PASS src/pdf-worker/contrato.spec.ts
+PASS src/pdf-worker/delegacion.spec.ts
+PASS src/modules/monitoreo/calculos-ficha.util.spec.ts
+PASS src/pdf-worker/cliente.spec.ts
+  ● Console
+
+    console.info
+      {"evento":"pdf_finalizado","tipo":"html","metodo":"renderizar","ms":1.4786000000021886,"renderMs":1,"workerId":"qa"}
+
+      at ClientePdf.generar (pdf-worker/cliente.ts:98:15)
+
+PASS src/modules/plantillas-entregables/plantilla.model.spec.ts
+PASS src/modules/monitoreo/monitoreo-ficha-dinamica.service.spec.ts
+PASS src/modules/monitoreo/extraccion-pdf.spec.ts
+PASS src/pdf-worker/medir-cadena.interceptor.spec.ts
+PASS src/modules/monitoreo/exportacion-excel.util.spec.ts
+PASS src/modules/monitoreo/qa-ht07-datos-prueba.spec.ts
+PASS src/pdf-worker/html.spec.ts
+PASS src/modules/monitoreo/ficha-completitud.util.spec.ts
+PASS src/modules/monitoreo/ficha-dinamica-export.util.spec.ts
+PASS src/modules/informes/avance-evaluaciones.util.spec.ts
+
+Test Suites: 21 passed, 21 total
+Tests:       195 passed, 195 total
+Snapshots:   0 total
+Time:        60.819 s
+Ran all test suites matching src/(pdf-worker|modules/(cadenas-custodia|informes|monitoreo|analisis-gases/reporte|plantillas-entregables))/.*\.spec\.ts$.
+Test results written to: qa\sigma\03_Evidencias\HT-32\R2-5790454c\CP-490a506_regresion-impacto.json
+EXIT=0
