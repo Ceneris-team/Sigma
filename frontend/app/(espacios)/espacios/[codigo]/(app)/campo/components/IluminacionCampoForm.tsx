@@ -114,7 +114,6 @@ export function IluminacionCampoForm() {
       const data = await apiFetch<{
         agente: { id: string };
         fechaCampo: string;
-        codigoCadena: string;
         catalogo: { tiposLuminaria: Array<{ key: string; label: string }> };
         datosPorDefecto: {
           area: string;
@@ -130,7 +129,6 @@ export function IluminacionCampoForm() {
       }>(`/monitoreo/iluminacion/prefill?proyecto_id=${pid}`);
 
       setAgenteId(data.agente.id);
-      setCodigoCadena(data.codigoCadena);
       setFechaCampo(data.fechaCampo);
       setArea(data.datosPorDefecto.area);
       setZonaEvaluacion(data.datosPorDefecto.zonaEvaluacion);
@@ -357,7 +355,7 @@ export function IluminacionCampoForm() {
           </span>
         </div>
         <p className="text-[12px] text-gray-700 dark:text-gray-300">
-          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
           <span className="ml-3 text-[10px]">GLO-PY-PR-01-F-08</span>
         </p>
         <select

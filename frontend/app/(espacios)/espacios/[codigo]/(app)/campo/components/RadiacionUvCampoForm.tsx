@@ -138,7 +138,6 @@ export function RadiacionUvCampoForm() {
       const data = await apiFetch<{
         agente: { id: string };
         fechaCampo: string;
-        codigoCadena: string;
         datosPorDefecto: {
           horarioTrabajo: string;
           medicionesUva: MedicionesUva;
@@ -164,7 +163,6 @@ export function RadiacionUvCampoForm() {
       }>(`/monitoreo/radiacion-uv/prefill?${qs}`);
 
       setAgenteId(data.agente.id);
-      setCodigoCadena(data.codigoCadena);
       setFechaCampo(data.fechaCampo);
       setHorarioTrabajo(data.datosPorDefecto.horarioTrabajo);
       setMediciones(data.datosPorDefecto.medicionesUva);

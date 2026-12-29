@@ -234,23 +234,10 @@ export class MonitoreoDisergonomicosService {
     const tipoDisergonomico: 'general' | 'pantallas' =
       datos['tipoDisergonomico'] === 'pantallas' ? 'pantallas' : 'general';
 
-    // El código del cliente no se usa: puede venir de otro proyecto o repetirse
-    // en dos envíos. Una ficha guardada conserva el suyo mientras siga en el
-    // mismo proyecto.
-    let codigoCadena = '';
-    if (dto.fichaId) {
-      const [existente] = await this.db
-        .select({
-          proyectoId: fichasMonitoreo.proyectoId,
-          codigoCadena: fichasMonitoreo.codigoCadena,
-        })
-        .from(fichasMonitoreo)
-        .where(eq(fichasMonitoreo.id, dto.fichaId))
-        .limit(1);
-      if (!existente) throw new NotFoundException('Ficha no encontrada');
-      if (existente.proyectoId === dto.proyectoId)
-        codigoCadena = existente.codigoCadena?.trim() ?? '';
-    }
+    let codigoCadena = await this.codigosFichaService.codigoDeFicha(
+      dto.fichaId,
+      dto.proyectoId,
+    );
     if (!codigoCadena) {
       codigoCadena = (
         await this.generarCodigoEvaluacion(

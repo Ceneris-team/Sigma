@@ -334,7 +334,6 @@ export function FactoresDisergonomicosCampoForm() {
       const data = await apiFetch<{
         agente: { id: string };
         fechaCampo: string;
-        codigoCadena: string;
         catalogo: { factores: GrupoFactor[] };
         datosPorDefecto: {
           factoresRiesgo: Record<string, RespuestaFactor>;
@@ -360,7 +359,6 @@ export function FactoresDisergonomicosCampoForm() {
         setCatalogo(data.catalogo.factores);
         return;
       }
-      setCodigoCadena(data.codigoCadena);
       setFechaCampo(data.fechaCampo);
       setCatalogo(data.catalogo.factores);
       setFactoresRiesgo(data.datosPorDefecto.factoresRiesgo);

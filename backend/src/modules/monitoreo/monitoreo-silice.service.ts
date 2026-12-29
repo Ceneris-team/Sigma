@@ -135,11 +135,7 @@ export class MonitoreoSiliceService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(
-      proyectoId,
-      agente.id,
-      agenteNombre,
-    );
+    // El código no se reserva aquí (gastaría un correlativo por precarga): lo asigna `guardar`.
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -152,7 +148,7 @@ export class MonitoreoSiliceService {
       },
       sede: { id: row.sedeId, nombre: row.sedeNombre },
       fechaCampo: hoy,
-      codigoCadena,
+      codigoCadena: '',
       monitorista,
       trabajador,
     };
@@ -297,8 +293,11 @@ export class MonitoreoSiliceService {
       );
     }
 
-    let codigoCadena =
-      dto.codigoCadena?.trim() ||
+    const codigoCadena =
+      (await this.codigosFichaService.codigoDeFicha(
+        dto.fichaId,
+        dto.proyectoId,
+      )) ||
       (
         await this.generarCodigoEvaluacion(
           dto.proyectoId,
@@ -306,16 +305,6 @@ export class MonitoreoSiliceService {
           agenteRow?.nombre ?? '',
         )
       ).codigoCadena;
-    if (codigoCadena.length > 30) {
-      codigoCadena = (
-        await this.generarCodigoEvaluacion(
-          dto.proyectoId,
-          dto.agenteId,
-          agenteRow?.nombre ?? '',
-        )
-      ).codigoCadena;
-    }
-
     const datosCapturados = {
       ...dto.datosAgente,
       calibradorEquipoId: dto.calibradorEquipoId ?? null,

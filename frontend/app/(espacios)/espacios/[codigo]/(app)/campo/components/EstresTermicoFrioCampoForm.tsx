@@ -173,7 +173,6 @@ export function EstresTermicoFrioCampoForm() {
         const data = await apiFetch<{
           agente: { id: string };
           fechaCampo: string;
-          codigoCadena: string;
           datosPorDefecto: Record<string, unknown>;
           trabajador: {
             personalId: string;
@@ -185,7 +184,6 @@ export function EstresTermicoFrioCampoForm() {
           catalogos: { iclRopa: CatalogoIcl[]; tasaMetabolica: CatalogoTasa[] };
         }>(`/monitoreo/estres-termico-frio/prefill?${qs}`);
         setAgenteId(data.agente.id);
-        setCodigoCadena(data.codigoCadena);
         setFechaCampo(data.fechaCampo);
         if (data.catalogos?.iclRopa) setCatalogoIcl(data.catalogos.iclRopa);
         if (data.catalogos?.tasaMetabolica) setCatalogoTasa(data.catalogos.tasaMetabolica);
@@ -450,7 +448,7 @@ export function EstresTermicoFrioCampoForm() {
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-gray-500">
           <span>
             Código:{' '}
-            <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+            <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
           </span>
           <span>
             Versión: <span className="font-mono">01</span>

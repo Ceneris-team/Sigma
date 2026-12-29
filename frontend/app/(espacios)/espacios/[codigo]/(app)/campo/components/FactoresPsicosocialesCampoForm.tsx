@@ -288,7 +288,6 @@ export function FactoresPsicosocialesCampoForm() {
         const data = await apiFetch<{
           agente: { id: string };
           fechaCampo: string;
-          codigoCadena: string;
           catalogo: CatalogoPsicosocial;
           datosPorDefecto: {
             tareasPuesto: TareaPuestoRow[];
@@ -316,7 +315,6 @@ export function FactoresPsicosocialesCampoForm() {
         // Al editar un borrador solo necesitamos el catálogo de preguntas; el
         // resto lo provee `useCargarBorrador` con los datos guardados.
         if (editando) return;
-        setCodigoCadena(data.codigoCadena);
         setFechaCampo(data.fechaCampo);
         setTareasPuesto(data.datosPorDefecto.tareasPuesto);
         setApartado1(data.datosPorDefecto.apartado1);
@@ -560,7 +558,7 @@ export function FactoresPsicosocialesCampoForm() {
           </span>
         </div>
         <p className="text-[12px] text-gray-500">
-          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
           <span className="ml-3 text-[10px]">GLO-PY-PR-01-F-16</span>
         </p>
         <div className="pt-2 border-t space-y-3">

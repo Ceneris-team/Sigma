@@ -72,6 +72,30 @@ export class CodigosFichaService {
     return `GLO.SM.${numProy}-${numAgente}-${yy}-${correlativo}`;
   }
 
+  /**
+   * Código que debe conservar una ficha al guardarse; vacío si le toca uno
+   * nuevo (alta, ficha sin código o cambio de proyecto). El que envía el cliente
+   * no se usa: puede venir de otro proyecto o repetirse en dos envíos.
+   */
+  async codigoDeFicha(
+    fichaId: string | null | undefined,
+    proyectoId: string,
+  ): Promise<string> {
+    if (!fichaId) return '';
+    const [ficha] = await this.db
+      .select({
+        proyectoId: fichasMonitoreo.proyectoId,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+    return ficha.proyectoId === proyectoId
+      ? (ficha.codigoCadena?.trim() ?? '')
+      : '';
+  }
+
   /** Sube el contador hasta `minimo` para que no repita códigos dados por posición. */
   async asegurarContador(
     proyectoId: string,

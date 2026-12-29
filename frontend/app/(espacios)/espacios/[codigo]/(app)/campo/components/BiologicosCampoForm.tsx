@@ -128,13 +128,11 @@ export function BiologicosCampoForm() {
       const data = await apiFetch<{
         agente: Agente;
         fechaCampo: string;
-        codigoCadena: string;
         trabajador: {
           area: string | null;
         } | null;
       }>(`/monitoreo/biologicos/prefill?${qs}`);
       setAgenteId(data.agente.id);
-      setCodigoCadena(data.codigoCadena);
       setFechaCampo(data.fechaCampo);
       if (data.trabajador) {
         setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
