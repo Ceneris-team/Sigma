@@ -81,14 +81,6 @@ export class MonitoreoDisergonomicosService {
           eq(proyectos.tenantId, agentesMonitoreo.tenantId),
         ),
       )
-      .innerJoin(
-        proyectos,
-        and(
-          eq(proyectos.id, proyectoId),
-          eq(proyectos.programaId, agentesMonitoreo.programaId),
-          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-        ),
-      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_DISERGONOMICOS))
       .limit(1);
     if (!agente)
