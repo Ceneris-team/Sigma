@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-export function resumir(mediciones) {
+export function resumir(mediciones, ilegibles = 0) {
   const relevantes = mediciones.filter(m => m?.evento === 'cadena_pdf_generada');
   const validas = relevantes.filter(
     (m) =>
@@ -15,7 +15,7 @@ export function resumir(mediciones) {
     .map((m) => m.ms)
     .sort((a, b) => a - b);
   const errores = validas.filter((m) => !m.exito).length;
-  const invalidas = relevantes.length - validas.length;
+  const invalidas = ilegibles + relevantes.length - validas.length;
   const p95Ms = exitos.length
     ? exitos[Math.ceil(0.95 * exitos.length) - 1]
     : null;
@@ -35,16 +35,24 @@ if (
 ) {
   if (!process.argv[2])
     throw new Error('Indica el archivo JSONL de métricas de la API.');
+  let ilegibles = 0;
   const datos = (await readFile(process.argv[2], 'utf8'))
     .split('\n')
     .flatMap((line) => {
+      if (!line.trim()) return [];
       try {
-        return [JSON.parse(line.slice(line.indexOf('{')))];
+        const dato = JSON.parse(line);
+        if (!dato || typeof dato !== 'object' || typeof dato.evento !== 'string') {
+          ilegibles++;
+          return [];
+        }
+        return [dato];
       } catch {
+        ilegibles++;
         return [];
       }
     });
-  const resultado = resumir(datos);
+  const resultado = resumir(datos, ilegibles);
   console.log(JSON.stringify(resultado, null, 2));
   if (!resultado.cumple) process.exitCode = 1;
 }

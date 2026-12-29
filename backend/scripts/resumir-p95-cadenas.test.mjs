@@ -1,6 +1,26 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resumir } from './resumir-p95-cadenas.mjs';
+test('CP-502: dos líneas ilegibles invalidan veinte éxitos en la CLI', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'p95-'));
+  const file = join(dir, 'datos.jsonl');
+  try {
+    writeFileSync(file, JSON.stringify(muestra(20)).concat('\n').repeat(20) + '{"evento":\ntexto roto\n');
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL('./resumir-p95-cadenas.mjs', import.meta.url)), file], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.equal(JSON.parse(r.stdout).invalidas, 2);
+    assert.equal(JSON.parse(r.stdout).cumple, false);
+  } finally {
+    unlinkSync(file);
+    rmdirSync(dir);
+  }
+});
+
 const muestra = (ms, exito = true) => ({
   evento: 'cadena_pdf_generada',
   ms,

@@ -1,0 +1,90 @@
+name: Worker PDF (HT-44)
+
+# SS-55 / HT-32: conservar el nombre del check y verificar también develop.
+on:
+  pull_request:
+    branches: [main, develop]
+    paths: ['backend/**', 'frontend/**', '.github/workflows/pdf-worker.yml']
+  push:
+    branches: [main, develop]
+    paths: ['backend/**', 'frontend/**', '.github/workflows/pdf-worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: sigma_pdf_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      HT44_REDIS_URL: redis://127.0.0.1:6379
+      HT44_CHROMIUM_TEST: "true"
+      SS55_MEDICION: "true"
+      SS55_FRONTEND_EVIDENCIA: docs/evidencias/SS-55_frontend.json
+      PDF_CHROMIUM_SANDBOX: "false" # mismo modo de aislamiento del contenedor worker
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/verificar-pdf-frontend.mjs
+      - run: node --test scripts/verificar-pdf-frontend.test.mjs scripts/resumir-p95-cadenas.test.mjs
+      # Solo la prueba que necesita Chromium real (HT44_CHROMIUM_TEST). Las de
+      # contrato, cliente, entregable-pdf y pdf-storage ya corren en el job
+      # Backend de ci.yml.
+      - run: npx jest --runInBand --runTestsByPath src/pdf-worker/contrato.spec.ts src/pdf-worker/cliente.spec.ts src/pdf-worker/html.spec.ts src/pdf-worker/delegacion.spec.ts src/pdf-worker/medir-cadena.interceptor.spec.ts src/pdf-worker/renderizado.integration.spec.ts --json --outputFile=docs/evidencias/SS-55_jest.json
+      - run: npm run test:ht32
+      - run: npm run test:ht44
+      - name: Medir 20 cadenas por la API real
+        env:
+          DATABASE_URL: postgresql://postgres@127.0.0.1:5432/sigma_pdf_ci
+          REDIS_URL: redis://127.0.0.1:6379
+          PORT: 3315
+        run: |
+          npm run db:migrate
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          node dist/src/pdf-worker/main.js &
+          worker=$!
+          node dist/src/main.js > "$RUNNER_TEMP/sigma-api.log" 2>&1 &
+          api=$!
+          trap 'kill "$api" "$worker" || true' EXIT
+          curl --fail --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:3315/health
+          node scripts/medir-ss55-api.mjs
+          grep 'cadena_pdf_generada' "$RUNNER_TEMP/sigma-api.log" > docs/evidencias/SS-55_metricas.jsonl
+          node scripts/resumir-p95-cadenas.mjs docs/evidencias/SS-55_metricas.jsonl | tee docs/evidencias/SS-55_p95.json
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ss55-worker-pdf
+          path: |
+            backend/docs/evidencias/SS-55_*.json
+            backend/docs/evidencias/SS-55_metricas.jsonl
+            backend/docs/evidencias/ht44-*.json
+          if-no-files-found: ignore
+          retention-days: 14
