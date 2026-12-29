@@ -136,7 +136,7 @@ export function PanoramaGases() {
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div>
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
+          <h2 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-slate-100">
             Análisis de gases
           </h2>
           {flota && (

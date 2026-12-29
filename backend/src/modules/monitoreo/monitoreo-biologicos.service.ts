@@ -1,3 +1,4 @@
+import { textoAgente } from './texto-agente';
 import {
   BadRequestException,
   Inject,
@@ -65,6 +66,22 @@ export class MonitoreoBiologicosService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_BIOLOGICOS))
       .limit(1);
     if (!agente)
@@ -151,10 +168,10 @@ export class MonitoreoBiologicosService {
         );
       }
     }
-    if (!String(datos['area'] ?? dto.areaEvaluado ?? '').trim()) {
+    if (!textoAgente(datos['area'] ?? dto.areaEvaluado).trim()) {
       throw new BadRequestException('El área es obligatoria.');
     }
-    if (!String(datos['zonaEvaluada'] ?? dto.puntoMonitoreo ?? '').trim()) {
+    if (!textoAgente(datos['zonaEvaluada'] ?? dto.puntoMonitoreo).trim()) {
       throw new BadRequestException('La zona evaluada es obligatoria.');
     }
     this.validarHoras(dto.horaInicio, dto.horaFin);
@@ -216,10 +233,9 @@ export class MonitoreoBiologicosService {
         ? null
         : dto.puestoEvaluado?.trim() || null,
       areaEvaluado:
-        String(datos['area'] ?? dto.areaEvaluado ?? '').trim() || null,
+        textoAgente(datos['area'] ?? dto.areaEvaluado).trim() || null,
       puntoMonitoreo:
-        String(datos['zonaEvaluada'] ?? dto.puntoMonitoreo ?? '').trim() ||
-        null,
+        textoAgente(datos['zonaEvaluada'] ?? dto.puntoMonitoreo).trim() || null,
       valorMin: null,
       valorMax: null,
       valorPico: null,

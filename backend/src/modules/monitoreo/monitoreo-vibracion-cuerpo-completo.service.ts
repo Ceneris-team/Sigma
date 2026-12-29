@@ -20,18 +20,17 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import {
-  certificadosCalibracion,
-  equipos,
-  tiposEquipo,
-} from '../../db/schema/equipos';
+import { equipos, tiposEquipo } from '../../db/schema/equipos';
 import { personal, usuarios } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaVibracionCuerpoCompletoDto } from './dto/guardar-ficha-vibracion-cuerpo-completo.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { CodigosFichaService } from './codigos-ficha.service';
-import { generarGraficaExposicionSvg, generarGraficaPerfilMagnitudesSvg } from './grafica-exposicion.util';
+import {
+  generarGraficaExposicionSvg,
+  generarGraficaPerfilMagnitudesSvg,
+} from './grafica-exposicion.util';
 
 const AGENTE_VIBRACION = 'Vibración Cuerpo Completo';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
@@ -59,7 +58,10 @@ export class MonitoreoVibracionCuerpoCompletoService {
 
     const sede = (row.sedeNombre ?? '').trim().toUpperCase();
     if (sede !== 'TARMA') {
-      return { sede: row.sedeNombre, equipos: [] as Array<Record<string, unknown>> };
+      return {
+        sede: row.sedeNombre,
+        equipos: [] as Array<Record<string, unknown>>,
+      };
     }
 
     const equiposTarma = await this.db
@@ -73,7 +75,8 @@ export class MonitoreoVibracionCuerpoCompletoService {
         fechaFabricacion: equiposFuenteVibracion.fechaFabricacion,
         fechaFuncionamiento: equiposFuenteVibracion.fechaFuncionamiento,
         frecuenciaMantenimiento: equiposFuenteVibracion.frecuenciaMantenimiento,
-        fechaUltimoMantenimiento: equiposFuenteVibracion.fechaUltimoMantenimiento,
+        fechaUltimoMantenimiento:
+          equiposFuenteVibracion.fechaUltimoMantenimiento,
         tipoEquipo: equiposFuenteVibracion.tipoEquipo,
         empresaAlquiler: equiposFuenteVibracion.empresaAlquiler,
       })
@@ -123,6 +126,14 @@ export class MonitoreoVibracionCuerpoCompletoService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_VIBRACION))
       .limit(1);
     if (!agente)
@@ -418,7 +429,8 @@ export class MonitoreoVibracionCuerpoCompletoService {
 
     const incluir = datosAgente['incluirGraficaPdf'] === true;
 
-    const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+    const numOrNull = (v: unknown): number | null =>
+      typeof v === 'number' ? v : null;
 
     const puntosConEtiqueta = serie
       .filter(
@@ -468,7 +480,11 @@ export class MonitoreoVibracionCuerpoCompletoService {
     // (líneas x/y/z/Sum + leyenda) en vez del gráfico de tiempo genérico.
     const graficaUrl =
       puntosConEtiqueta.length >= 2
-        ? generarGraficaPerfilMagnitudesSvg(puntosConEtiqueta, archivoId, 'm/s²')
+        ? generarGraficaPerfilMagnitudesSvg(
+            puntosConEtiqueta,
+            archivoId,
+            'm/s²',
+          )
         : generarGraficaExposicionSvg(
             puntos,
             limitePermisible,

@@ -248,7 +248,7 @@ export function ConfiguracionTab() {
       {conFichas && <PlantillasEntregablesPanel key={`plantillas-${espacio.id}`} codigo={espacio.id} />}
       {conFichas && <VersionesAgentePanel key={`versiones-${espacio.id}`} codigo={espacio.id} />}
       {conFichas && <EditorAgentesPanel key={`editor-agentes-${espacio.id}`} codigo={espacio.id} />}
-      <RetencionPanel key={espacio.id} codigo={espacio.id} />
+      <RetencionPanel key={`retencion-${espacio.id}`} codigo={espacio.id} />
 
       <div
         role="status"
