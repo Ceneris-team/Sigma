@@ -16,8 +16,9 @@ const password = randomUUID();
 try {
   const [{ id }] = await db`INSERT INTO programas(nombre,codigo) VALUES ('Ensayo de cadenas','PDFQA') RETURNING id`;
   await db`SELECT set_config('app.tenant_id',${id},false)`;
-  await db`INSERT INTO programa_modulos(programa_id, modulo_clave, tenant_id)
-    VALUES (${id}, 'cadenas', ${id}) ON CONFLICT DO NOTHING`;
+  await db`INSERT INTO programa_modulos(programa_id, modulo_clave, tenant_id, activo)
+    SELECT ${id}, clave, ${id}, true FROM modulos WHERE clave IN ('inicio', 'campo', 'cadenas')
+    ON CONFLICT (programa_id, modulo_clave) DO UPDATE SET activo=true`;
   const [usuario] = await db`INSERT INTO usuarios(rol_id,nombres,apellidos,email,password_hash,programa_id)
     SELECT id,'Usuario','Pruebas',${email},${await bcrypt.hash(password,10)},${id}
     FROM roles WHERE nombre='administrador' RETURNING id,rol_id`;

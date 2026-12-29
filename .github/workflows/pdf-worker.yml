@@ -74,7 +74,10 @@ jobs:
           api=$!
           trap 'kill "$api" "$worker" || true' EXIT
           curl --fail --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:3315/health
-          node scripts/medir-ss55-api.mjs
+          node scripts/medir-ss55-api.mjs || {
+            grep -E 'ERROR|Exception|Error:' "$RUNNER_TEMP/sigma-api.log" | tail -10
+            exit 1
+          }
           grep 'cadena_pdf_generada' "$RUNNER_TEMP/sigma-api.log" > docs/evidencias/SS-55_metricas.jsonl
           node scripts/resumir-p95-cadenas.mjs docs/evidencias/SS-55_metricas.jsonl | tee docs/evidencias/SS-55_p95.json
         shell: bash
