@@ -1,0 +1,135 @@
+
+Running 23 tests using 3 workers
+
+  ok  3 ss551.spec.cjs:39:3 › CP-637 · Panel y Jornadas sin escribir la URL › abre Jornadas, vuelve al Panel y usa el menú lateral (12.9s)
+  ok  2 ss551.spec.cjs:55:3 › CP-638 · con Campo activo › sigue llegando a Campo (16.0s)
+  ok  1 ss551.spec.cjs:27:3 › CP-636 · espacio de solo Inicio y gases › el login llega al Panel, también al volver a /login con la sesión abierta (17.7s)
+  ok  4 ss551.spec.cjs:66:5 › CP-639 · sin Campo ni gases › QAEQUIPOS llega a /equipos (7.4s)
+  ok  5 ss551.spec.cjs:66:5 › CP-639 · sin Campo ni gases › QAINFORMES llega a /informes (11.4s)
+  x   7 ss551.spec.cjs:79:5 › CP-640 · sin ningún módulo de destino › QAGASOCULTO (gases ocultos para el rol) llega a una pantalla usable (10.4s)
+  x   6 ss551.spec.cjs:79:5 › CP-640 · sin ningún módulo de destino › QANADA (solo módulos de oficina) llega a una pantalla usable (10.8s)
+  x   8 ss551.spec.cjs:79:5 › CP-640 · sin ningún módulo de destino › QAFIRMA (solo ve Mi firma) llega a una pantalla usable (11.4s)
+  ok  9 ss551.spec.cjs:89:3 › CP-641 · Campo activo pero oculto para el rol › llega al Panel (8.1s)
+  ok 11 ss551.spec.cjs:127:5 › CP-643 · los demás inicios no cambian › monitorista de QAEXCEL llega a Inicio (6.4s)
+  ok 10 ss551.spec.cjs:98:3 › CP-642 · Campo se apaga con la sesión abierta › al recargar pasa al Panel y volver atrás no cae en el 404 (13.0s)
+  ok 12 ss551.spec.cjs:127:5 › CP-643 · los demás inicios no cambian › monitorista de QAEXCELGAS llega a Inicio (8.4s)
+  ok 13 ss551.spec.cjs:127:5 › CP-643 · los demás inicios no cambian › supervisor de QACAMPO llega a Inicio (7.6s)
+  ok 15 ss551.spec.cjs:137:3 › CP-644 · la redirección no abre accesos › un enlace interno de Campo sigue en 404 (7.2s)
+  ok 16 ss551.spec.cjs:143:3 › CP-644 · la redirección no abre accesos › otro rol en /campo sigue en 404 (6.4s)
+  ok 14 ss551.spec.cjs:127:5 › CP-643 · los demás inicios no cambian › supervisor de QAGAS llega a Inicio (8.7s)
+  ok 17 ss551.spec.cjs:147:3 › CP-644 · la redirección no abre accesos › Reportes y Configuración de gases siguen bloqueados (8.6s)
+  ok 19 ss551.spec.cjs:177:3 › CP-644 · la redirección no abre accesos › control: la sesión de QACAMPO sí ve su propio dato (8.8s)
+CP-644 · /espacios/QACAMPO/campo → /espacios/QAGAS/inicio
+CP-644 · /espacios/QACAMPO/analisis-datos → /espacios/QACAMPO/analisis-datos
+CP-644 · API de QACAMPO con sesión de QAGAS → {"navegacion":{"estado":403,"cuerpo":"{\"message\":\"No perteneces a QA QACAMPO.\",\"error\":\"Forbidden\",\"statusCode\":403}"},"parametro":{"estado":404,"cuerpo":"{\"message\":\"Recurso no encontrado\",\"error\":\"Not Found\",\"statusCode\":404}"},"cabecera":{"estado":200,"cuerpo":"{\"importaciones\":[],\"series\":[],\"umbrales\":[]}"}}
+  ok 18 ss551.spec.cjs:154:3 › CP-644 · la redirección no abre accesos › no entra al espacio de otra organización, ni por pantalla ni por API (11.4s)
+  ok 20 ss551.spec.cjs:186:5 › CP-645 · usabilidad de la pantalla de llegada › en celular no desborda y llega a Jornadas (8.6s)
+  ok 21 ss551.spec.cjs:186:5 › CP-645 · usabilidad de la pantalla de llegada › en laptop no desborda y llega a Jornadas (8.2s)
+CP-645 · Jornadas enfocada tras 10 Tab
+CP-645 · foco: solid 2px | none
+  ok 22 ss551.spec.cjs:205:3 › CP-645 · usabilidad de la pantalla de llegada › con teclado llega a Jornadas y el foco se ve (7.4s)
+CP-626 · {"resumen":200,"flota":403}
+  ok 23 ss551.spec.cjs:222:3 › CP-626 · permiso de consulta de SS-307 desde el login › la API de gases responde al monitorista que acaba de entrar (8.1s)
+
+
+  1) ss551.spec.cjs:79:5 › CP-640 · sin ningún módulo de destino › QANADA (solo módulos de oficina) llega a una pantalla usable 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('heading', { name: 'Página no disponible' })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('heading', { name: 'Página no disponible' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'Página no disponible' })
+        11 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      19 | /** Pantalla usable: dentro del espacio, con el armazón de la app y sin 404 ni bloqueo. */
+      20 | async function esUsable(page) {
+    > 21 |   await expect(es404(page)).toHaveCount(0, { timeout: 5_000 });
+         |                             ^
+      22 |   await expect(page.getByText('No tienes permisos para acceder a este módulo.')).toHaveCount(0);
+      23 |   await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toBeVisible();
+      24 | }
+        at esUsable (C:\Proyectos\SIGMA\backend\qa\sigma\playwright_ss551\ss551.spec.cjs:21:29)
+        at C:\Proyectos\SIGMA\backend\qa\sigma\playwright_ss551\ss551.spec.cjs:83:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\..\Users\Elliot\AppData\Local\Temp\claude\s\514892970462\scratchpad\resultados\ss551-CP-640-·-sin-ningún--2d9d2-llega-a-una-pantalla-usable\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\..\Users\Elliot\AppData\Local\Temp\claude\s\514892970462\scratchpad\resultados\ss551-CP-640-·-sin-ningún--2d9d2-llega-a-una-pantalla-usable\error-context.md
+
+  2) ss551.spec.cjs:79:5 › CP-640 · sin ningún módulo de destino › QAGASOCULTO (gases ocultos para el rol) llega a una pantalla usable 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('heading', { name: 'Página no disponible' })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('heading', { name: 'Página no disponible' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'Página no disponible' })
+        13 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      19 | /** Pantalla usable: dentro del espacio, con el armazón de la app y sin 404 ni bloqueo. */
+      20 | async function esUsable(page) {
+    > 21 |   await expect(es404(page)).toHaveCount(0, { timeout: 5_000 });
+         |                             ^
+      22 |   await expect(page.getByText('No tienes permisos para acceder a este módulo.')).toHaveCount(0);
+      23 |   await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toBeVisible();
+      24 | }
+        at esUsable (C:\Proyectos\SIGMA\backend\qa\sigma\playwright_ss551\ss551.spec.cjs:21:29)
+        at C:\Proyectos\SIGMA\backend\qa\sigma\playwright_ss551\ss551.spec.cjs:83:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\..\Users\Elliot\AppData\Local\Temp\claude\s\514892970462\scratchpad\resultados\ss551-CP-640-·-sin-ningún--3ed74-llega-a-una-pantalla-usable\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\..\Users\Elliot\AppData\Local\Temp\claude\s\514892970462\scratchpad\resultados\ss551-CP-640-·-sin-ningún--3ed74-llega-a-una-pantalla-usable\error-context.md
+
+  3) ss551.spec.cjs:79:5 › CP-640 · sin ningún módulo de destino › QAFIRMA (solo ve Mi firma) llega a una pantalla usable 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('heading', { name: 'Página no disponible' })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('heading', { name: 'Página no disponible' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'Página no disponible' })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      19 | /** Pantalla usable: dentro del espacio, con el armazón de la app y sin 404 ni bloqueo. */
+      20 | async function esUsable(page) {
+    > 21 |   await expect(es404(page)).toHaveCount(0, { timeout: 5_000 });
+         |                             ^
+      22 |   await expect(page.getByText('No tienes permisos para acceder a este módulo.')).toHaveCount(0);
+      23 |   await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toBeVisible();
+      24 | }
+        at esUsable (C:\Proyectos\SIGMA\backend\qa\sigma\playwright_ss551\ss551.spec.cjs:21:29)
+        at C:\Proyectos\SIGMA\backend\qa\sigma\playwright_ss551\ss551.spec.cjs:83:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\..\Users\Elliot\AppData\Local\Temp\claude\s\514892970462\scratchpad\resultados\ss551-CP-640-·-sin-ningún--6cd82-llega-a-una-pantalla-usable\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\..\Users\Elliot\AppData\Local\Temp\claude\s\514892970462\scratchpad\resultados\ss551-CP-640-·-sin-ningún--6cd82-llega-a-una-pantalla-usable\error-context.md
+
+  3 failed
+    ss551.spec.cjs:79:5 › CP-640 · sin ningún módulo de destino › QANADA (solo módulos de oficina) llega a una pantalla usable 
+    ss551.spec.cjs:79:5 › CP-640 · sin ningún módulo de destino › QAGASOCULTO (gases ocultos para el rol) llega a una pantalla usable 
+    ss551.spec.cjs:79:5 › CP-640 · sin ningún módulo de destino › QAFIRMA (solo ve Mi firma) llega a una pantalla usable 
+  20 passed (1.5m)

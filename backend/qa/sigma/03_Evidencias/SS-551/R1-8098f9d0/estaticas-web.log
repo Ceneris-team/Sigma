@@ -1,0 +1,10 @@
+++ npx eslint proxy.ts lib/inicio-monitorista.test.mjs
+++ echo 'eslint exit 0'
+eslint exit 0
+++ npm run typecheck
+
+> frontend@0.1.0 typecheck
+> tsc --noEmit
+
+++ echo 'tsc exit 0'
+tsc exit 0

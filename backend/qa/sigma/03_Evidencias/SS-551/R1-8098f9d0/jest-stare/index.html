@@ -1,0 +1,3617 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>jest-stare!</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet" type="text/css">
+    <link href="css/diff2html.min.css" rel="stylesheet" type="text/css">
+    <link href="css/jest-stare.css" rel="stylesheet" type="text/css">
+    <script src="js/jquery.min.js"></script>
+    <script src="js/holder.js"></script>
+    <script src="js/diff2html.min.js"></script>
+    <script src="js/bootstrap.min.js"></script>
+    <script src="js/view.js"></script>
+</head>
+
+<body>
+    <header>
+        <!-- Fixed navbar -->
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" id="navbar-title" href="#">jest-stare</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse"
+                aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+                    <li class="nav-item active">
+                        <a class="nav-link" href="#">Home
+                            <span class="sr-only">(current)</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a id="coverage-link" class="nav-link disabled" href="#">Coverage</a>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-passoff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-passoff-switch">
+                                <span class="pass off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-failoff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-failoff-switch">
+                                <span class="fail off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-pendingoff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-pendingoff-switch">
+                                <span class="pending off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <div class="onoff-switch mr-sm-2 ml-sm-2">
+                            <input type="checkbox" name="off-switch" class="off-switch-checkbox" id="lab-todooff-switch" checked>
+                            <label class="onoff-switch-label" for="lab-todooff-switch">
+                                <span class="todo off-switch-inner"></span>
+                                <span class="off-switch-switch"></span>
+                            </label>
+                        </div>
+                    </li>
+                </ul>
+                <!-- <form class="form-inline mt-2 mt-md-0">
+                    <input class="form-control mr-sm-2" type="text" placeholder="Search" aria-label="Search" disabled>
+                    <button class="btn btn-outline-success my-2 my-sm-0" type="submit" disabled>Search</button>
+                </form> -->
+            </div>
+        </nav>
+    </header>
+
+    <!-- Begin page content -->
+    <main role="main" class="container">
+
+        <h1 class="mt-5"></h1>
+
+        <!-- Three columns of text below the carousel -->
+        <div class="row">
+            <div class="col-lg-4">
+                <canvas id="test-suites-canvas" width="100" height="100"></canvas>
+                <h2>Test Suites</h2>
+                <div class="list-group">
+                    <p id="test-suites-results" class="list-group-item list-group-item-action">4 passed, 4 total</p>
+                </div>
+            </div>
+            <!-- /.col-lg-4 -->
+            <div class="col-lg-4">
+                <canvas id="tests-canvas" width="100" height="100"></canvas>
+                <h2>Tests</h2>
+                <div class="list-group">
+                    <p id="tests-results" class="list-group-item list-group-item-action">180 passed, 180 total</p>
+                </div>
+            </div>
+            <!-- /.col-lg-4 -->
+            <div class="col-lg-4" id="snapshots-group">
+                <canvas id="snapshots-canvas" width="100" height="100"></canvas>
+                <h2>Snapshots</h2>
+                <div class="list-group">
+                    <p id="snapshots-results" class="list-group-item list-group-item-action">0 passed, 0 total</p>
+                </div>
+            </div>
+            <!-- /.col-lg-4 -->
+        </div>
+
+        <div id="loading-info" class="progress">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="100" aria-valuemin="0"
+                aria-valuemax="100" style="width: 100%"></div>
+        </div>
+
+        <div class="d-none" id="test-summary"></div>
+        <div class="d-none" id="test-config">{
+  &quot;resultDir&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\qa\\sigma\\03_Evidencias\\SS-551\\R1-8098f9d0\\jest-stare&#x2F;&quot;,
+  &quot;reportTitle&quot;: &quot;SS-551 · acceso por módulo&quot;,
+  &quot;reportHeadline&quot;: &quot;SS-551 · acceso por módulo&quot;,
+  &quot;resultHtml&quot;: &quot;index.html&quot;,
+  &quot;resultJson&quot;: &quot;jest-results.json&quot;
+}</div>
+        <div id="accordion">
+            <div class="d-none" id="test-results">{
+  &quot;numFailedTestSuites&quot;: 0,
+  &quot;numFailedTests&quot;: 0,
+  &quot;numPassedTestSuites&quot;: 4,
+  &quot;numPassedTests&quot;: 180,
+  &quot;numPendingTestSuites&quot;: 0,
+  &quot;numPendingTests&quot;: 0,
+  &quot;numRuntimeErrorTestSuites&quot;: 0,
+  &quot;numTodoTests&quot;: 0,
+  &quot;numTotalTestSuites&quot;: 4,
+  &quot;numTotalTests&quot;: 180,
+  &quot;openHandles&quot;: [],
+  &quot;snapshot&quot;: {
+    &quot;added&quot;: 0,
+    &quot;didUpdate&quot;: false,
+    &quot;failure&quot;: false,
+    &quot;filesAdded&quot;: 0,
+    &quot;filesRemoved&quot;: 0,
+    &quot;filesRemovedList&quot;: [],
+    &quot;filesUnmatched&quot;: 0,
+    &quot;filesUpdated&quot;: 0,
+    &quot;matched&quot;: 0,
+    &quot;total&quot;: 0,
+    &quot;unchecked&quot;: 0,
+    &quot;uncheckedKeysByFile&quot;: [],
+    &quot;unmatched&quot;: 0,
+    &quot;updated&quot;: 0
+  },
+  &quot;startTime&quot;: 1798578597388,
+  &quot;success&quot;: true,
+  &quot;testResults&quot;: [
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\configuracion-espacio\\politica-modulos.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 16,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan conserva el comportamiento de tenants anteriores sin política&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;conserva el comportamiento de tenants anteriores sin política&quot;,
+          &quot;startAt&quot;: 1798578600152
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan un plan ausente en una política configurada no hereda privilegios&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un plan ausente en una política configurada no hereda privilegios&quot;,
+          &quot;startAt&quot;: 1798578600169
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan una política malformada cierra los extras: null&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;una política malformada cierra los extras: null&quot;,
+          &quot;startAt&quot;: 1798578600170
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan una política malformada cierra los extras: []&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;una política malformada cierra los extras: []&quot;,
+          &quot;startAt&quot;: 1798578600172
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan una política malformada cierra los extras: \&quot;error\&quot;&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;una política malformada cierra los extras: \&quot;error\&quot;&quot;,
+          &quot;startAt&quot;: 1798578600174
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan una política malformada cierra los extras: {\&quot;estandar\&quot;:\&quot;personal\&quot;}&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;una política malformada cierra los extras: {\&quot;estandar\&quot;:\&quot;personal\&quot;}&quot;,
+          &quot;startAt&quot;: 1798578600175
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan una política malformada cierra los extras: {\&quot;estandar\&quot;:[true]}&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;una política malformada cierra los extras: {\&quot;estandar\&quot;:[true]}&quot;,
+          &quot;startAt&quot;: 1798578600176
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan aplica intersección: contratar un módulo no lo enciende en todos los espacios&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;aplica intersección: contratar un módulo no lo enciende en todos los espacios&quot;,
+          &quot;startAt&quot;: 1798578600177
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan no permite claves desconocidas ni dependencias bloqueadas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no permite claves desconocidas ni dependencias bloqueadas&quot;,
+          &quot;startAt&quot;: 1798578600178
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan aplica dependencias transitivas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;aplica dependencias transitivas&quot;,
+          &quot;startAt&quot;: 1798578600181
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: módulos por tenant y plan&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: módulos por tenant y plan cambiar de plan usa su lista, sin comparar nombres de clientes&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;cambiar de plan usa su lista, sin comparar nombres de clientes&quot;,
+          &quot;startAt&quot;: 1798578600182
+        }
+      ],
+      &quot;numPassingTests&quot;: 11,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798578598978,
+        &quot;end&quot;: 1798578600187
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\configuracion-espacio\\segmentos-reservados.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 64,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] rechaza admin&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza admin&quot;,
+          &quot;startAt&quot;: 1798578601198
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] rechaza admin&#x2F;monitoristas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza admin&#x2F;monitoristas&quot;,
+          &quot;startAt&quot;: 1798578601263
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] rechaza &#x2F;configuracion&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza &#x2F;configuracion&quot;,
+          &quot;startAt&quot;: 1798578601266
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] rechaza Usuarios&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza Usuarios&quot;,
+          &quot;startAt&quot;: 1798578601268
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] rechaza detalles&#x2F;x&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza detalles&#x2F;x&quot;,
+          &quot;startAt&quot;: 1798578601270
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] acepta campo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;acepta campo&quot;,
+          &quot;startAt&quot;: 1798578601272
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] acepta monitoristas&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;acepta monitoristas&quot;,
+          &quot;startAt&quot;: 1798578601273
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] acepta metas-monitoreo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;acepta metas-monitoreo&quot;,
+          &quot;startAt&quot;: 1798578601273
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] acepta administracion&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;acepta administracion&quot;,
+          &quot;startAt&quot;: 1798578601275
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] acepta null&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;acepta null&quot;,
+          &quot;startAt&quot;: 1798578601276
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 5,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] el CHECK de la migración 0097 reserva lo mismo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el CHECK de la migración 0097 reserva lo mismo&quot;,
+          &quot;startAt&quot;: 1798578601277
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo]&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;Segmentos reservados de &#x2F;espacios&#x2F;[codigo] el frontend reserva lo mismo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el frontend reserva lo mismo&quot;,
+          &quot;startAt&quot;: 1798578601282
+        }
+      ],
+      &quot;numPassingTests&quot;: 12,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798578598977,
+        &quot;end&quot;: 1798578601289
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\configuracion-espacio\\politica-modulos.integration.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada)&quot;
+          ],
+          &quot;duration&quot;: 217,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) guarda el contrato, conserva otros ajustes y audita quién lo cambió&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;guarda el contrato, conserva otros ajustes y audita quién lo cambió&quot;,
+          &quot;startAt&quot;: 1798578605712
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada)&quot;
+          ],
+          &quot;duration&quot;: 322,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) desactivar y reactivar se aplica en el guard y el menú sin reiniciar servicios&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 5,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;desactivar y reactivar se aplica en el guard y el menú sin reiniciar servicios&quot;,
+          &quot;startAt&quot;: 1798578605931
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada)&quot;
+          ],
+          &quot;duration&quot;: 301,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) el contrato de A no limita el tenant B&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el contrato de A no limita el tenant B&quot;,
+          &quot;startAt&quot;: 1798578606253
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada)&quot;
+          ],
+          &quot;duration&quot;: 80,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) un administrador no amplía su contrato&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un administrador no amplía su contrato&quot;,
+          &quot;startAt&quot;: 1798578606554
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada)&quot;
+          ],
+          &quot;duration&quot;: 133,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) rechaza dependencias inválidas y no deja una configuración parcial&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;rechaza dependencias inválidas y no deja una configuración parcial&quot;,
+          &quot;startAt&quot;: 1798578606634
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada)&quot;
+          ],
+          &quot;duration&quot;: 173,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;HT-25: persistencia, contrato y navegación sin reinicio (BD local aislada) un proceso distinto consulta el mismo estado y un plan no configurado cierra extras&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un proceso distinto consulta el mismo estado y un plan no configurado cierra extras&quot;,
+          &quot;startAt&quot;: 1798578606767
+        }
+      ],
+      &quot;numPassingTests&quot;: 6,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798578598978,
+        &quot;end&quot;: 1798578606994
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    },
+    {
+      &quot;testFilePath&quot;: &quot;C:\\Proyectos\\SIGMA\\backend\\src\\modules\\analisis-gases\\qa-ht03-acceso-espacio.spec.ts&quot;,
+      &quot;testResults&quot;: [
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 5,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo encuentra las rutas del controlador&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;encuentra las rutas del controlador&quot;,
+          &quot;startAt&quot;: 1798578607807
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo detectores exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;detectores exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607813
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo registrarDetector exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;registrarDetector exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607815
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo desactivarDetectorDuplicado exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;desactivarDetectorDuplicado exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607816
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo editarDetector exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;editarDetector exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607817
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo flota exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;flota exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607817
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo resumen exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;resumen exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607818
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo serie exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;serie exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607819
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo reporte exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;reporte exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607820
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo jornadasAgrupadas exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;jornadasAgrupadas exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607820
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo jornadas exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;jornadas exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607821
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo seguridad exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;seguridad exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607822
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo alarmasRango exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;alarmasRango exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607823
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo guardarRegistroSeguridad exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;guardarRegistroSeguridad exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607824
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo estadoAsistente exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;estadoAsistente exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607824
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo asistenteIa exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;asistenteIa exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607824
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo conversar exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;conversar exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607825
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo importar exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;importar exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607825
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo revisarDetectores exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;revisarDetectores exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607826
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo importarLote exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;importarLote exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607826
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo estadoGases exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;estadoGases exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607826
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo cobertura exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;cobertura exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607827
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo limpiarImportaciones exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;limpiarImportaciones exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607827
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo historialImportaciones exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;historialImportaciones exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607827
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo descargarOriginal exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;descargarOriginal exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607828
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo eliminarImportacion exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;eliminarImportacion exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607828
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo guardarUmbral exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;guardarUmbral exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607828
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo historialUmbral exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;historialUmbral exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607828
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo historialConfiguracion exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;historialConfiguracion exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607829
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo derivaCero exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;derivaCero exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607829
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo guardarJustificacion exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;guardarJustificacion exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607830
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo guardarJustificacionAlarma exige analisis_datos y no es pública&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;guardarJustificacionAlarma exige analisis_datos y no es pública&quot;,
+          &quot;startAt&quot;: 1798578607830
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el controlador de gases no deja ninguna ruta sin el módulo el guard y el contexto de programa son globales en app.module&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el guard y el contexto de programa son globales en app.module&quot;,
+          &quot;startAt&quot;: 1798578607831
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo analisis-datos.service.ts no contiene el código &#39;CV&#39; ni codigoProgramaEfectivo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;analisis-datos.service.ts no contiene el código &#39;CV&#39; ni codigoProgramaEfectivo&quot;,
+          &quot;startAt&quot;: 1798578607832
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo analisis-datos-reporte.service.ts no contiene el código &#39;CV&#39; ni codigoProgramaEfectivo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;analisis-datos-reporte.service.ts no contiene el código &#39;CV&#39; ni codigoProgramaEfectivo&quot;,
+          &quot;startAt&quot;: 1798578607833
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo analisis-datos-asistente.service.ts no contiene el código &#39;CV&#39; ni codigoProgramaEfectivo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;analisis-datos-asistente.service.ts no contiene el código &#39;CV&#39; ni codigoProgramaEfectivo&quot;,
+          &quot;startAt&quot;: 1798578607834
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo analisis-datos.controller.ts no contiene el código &#39;CV&#39; ni codigoProgramaEfectivo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;analisis-datos.controller.ts no contiene el código &#39;CV&#39; ni codigoProgramaEfectivo&quot;,
+          &quot;startAt&quot;: 1798578607834
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo programaId() devuelve el programa de la petición&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;programaId() devuelve el programa de la petición&quot;,
+          &quot;startAt&quot;: 1798578607835
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo&quot;
+          ],
+          &quot;duration&quot;: 0,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 el servicio usa el espacio de la petición, no CV fijo sin espacio en la petición responde 404 en vez de caer a CV&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin espacio en la petición responde 404 en vez de caer a CV&quot;,
+          &quot;startAt&quot;: 1798578607836
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 53,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608029
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608082
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores-inventario&#x2F;:param&#x2F;desactivar-duplicado responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores-inventario&#x2F;:param&#x2F;desactivar-duplicado responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608093
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 13,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608104
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;flota responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;flota responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608117
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;resumen responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;resumen responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608128
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;serie responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;serie responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608139
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 13,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;reporte responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;reporte responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608151
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas&#x2F;agrupadas responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas&#x2F;agrupadas responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608164
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 20,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608175
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608195
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608206
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608217
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;estado responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;estado responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608226
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608236
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;chat responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;chat responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608246
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608256
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;revisar-detectores responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;revisar-detectores responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608267
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar-lote responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar-lote responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608276
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;estado-gases responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;estado-gases responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608287
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;cobertura responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;cobertura responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608297
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608309
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608320
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param&#x2F;original responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param&#x2F;original responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608330
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608339
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608351
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608362
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608372
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;deriva responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;deriva responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608381
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;justificaciones responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;justificaciones responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608391
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio CV, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio CV, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas&#x2F;justificaciones responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas&#x2F;justificaciones responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608403
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608413
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608424
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores-inventario&#x2F;:param&#x2F;desactivar-duplicado responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores-inventario&#x2F;:param&#x2F;desactivar-duplicado responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608434
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608444
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;flota responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;flota responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608456
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;resumen responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;resumen responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608466
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;serie responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;serie responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608476
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;reporte responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;reporte responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608486
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas&#x2F;agrupadas responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas&#x2F;agrupadas responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608497
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608506
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608515
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608525
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608534
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;estado responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;estado responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608543
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608553
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;chat responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;chat responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608564
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608575
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;revisar-detectores responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;revisar-detectores responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608587
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar-lote responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar-lote responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608598
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;estado-gases responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;estado-gases responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608609
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;cobertura responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;cobertura responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608620
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608631
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608640
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param&#x2F;original responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param&#x2F;original responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608650
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608659
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608669
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608680
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;historial responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608691
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;deriva responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;deriva responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608700
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;justificaciones responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;justificaciones responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608710
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio SM, sin el módulo&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio SM, sin el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas&#x2F;justificaciones responde 403 y no llega al servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas&#x2F;justificaciones responde 403 y no llega al servicio&quot;,
+          &quot;startAt&quot;: 1798578608721
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 18,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608730
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 14,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608748
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 14,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores-inventario&#x2F;:param&#x2F;desactivar-duplicado no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores-inventario&#x2F;:param&#x2F;desactivar-duplicado no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608762
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores&#x2F;:param no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;detectores&#x2F;:param no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608777
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;flota no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;flota no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608789
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;resumen no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;resumen no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608802
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;serie no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;serie no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608814
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;reporte no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;reporte no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608826
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas&#x2F;agrupadas no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas&#x2F;agrupadas no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608837
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 13,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;jornadas no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608849
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608862
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608873
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;seguridad no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608884
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;estado no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;estado no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608896
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 13,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608907
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 13,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;chat no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;asistente&#x2F;chat no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608920
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 16,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608933
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 13,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;revisar-detectores no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;revisar-detectores no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608949
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 13,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar-lote no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;POST &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importar-lote no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608962
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 14,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;estado-gases no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;estado-gases no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608975
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 10,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;cobertura no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;cobertura no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608989
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones no responde 403&quot;,
+          &quot;startAt&quot;: 1798578608999
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;historial no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;historial no responde 403&quot;,
+          &quot;startAt&quot;: 1798578609011
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param&#x2F;original no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param&#x2F;original no responde 403&quot;,
+          &quot;startAt&quot;: 1798578609023
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;DELETE &#x2F;monitoreo&#x2F;analisis-datos&#x2F;importaciones&#x2F;:param no responde 403&quot;,
+          &quot;startAt&quot;: 1798578609036
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param no responde 403&quot;,
+          &quot;startAt&quot;: 1798578609048
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param&#x2F;historial no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;umbrales&#x2F;:param&#x2F;historial no responde 403&quot;,
+          &quot;startAt&quot;: 1798578609060
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 12,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;historial no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;historial no responde 403&quot;,
+          &quot;startAt&quot;: 1798578609071
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 11,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;deriva no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET &#x2F;monitoreo&#x2F;analisis-datos&#x2F;configuracion&#x2F;deriva no responde 403&quot;,
+          &quot;startAt&quot;: 1798578609083
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 19,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;justificaciones no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;justificaciones no responde 403&quot;,
+          &quot;startAt&quot;: 1798578609094
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 13,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas&#x2F;justificaciones no responde 403&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 1,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;PUT &#x2F;monitoreo&#x2F;analisis-datos&#x2F;alarmas&#x2F;justificaciones no responde 403&quot;,
+          &quot;startAt&quot;: 1798578609113
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;,
+            &quot;espacio MINSUR, con el módulo&quot;
+          ],
+          &quot;duration&quot;: 21,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados espacio MINSUR, con el módulo GET resumen llega al servicio y responde 200&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;GET resumen llega al servicio y responde 200&quot;,
+          &quot;startAt&quot;: 1798578609126
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;
+          ],
+          &quot;duration&quot;: 9,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados el owner tampoco entra a un espacio sin el módulo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el owner tampoco entra a un espacio sin el módulo&quot;,
+          &quot;startAt&quot;: 1798578609147
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;
+          ],
+          &quot;duration&quot;: 16,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados un rol con el módulo oculto en MINSUR recibe 403, no solo pierde el menú&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;un rol con el módulo oculto en MINSUR recibe 403, no solo pierde el menú&quot;,
+          &quot;startAt&quot;: 1798578609156
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;
+          ],
+          &quot;duration&quot;: 41,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados encender y apagar el flag del tenant en programa_modulos cambia el acceso&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;encender y apagar el flag del tenant en programa_modulos cambia el acceso&quot;,
+          &quot;startAt&quot;: 1798578609172
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;
+          ],
+          &quot;duration&quot;: 40,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados el contrato de la organización puede retirar el módulo aunque el espacio lo tenga activo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el contrato de la organización puede retirar el módulo aunque el espacio lo tenga activo&quot;,
+          &quot;startAt&quot;: 1798578609213
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados&quot;
+          ],
+          &quot;duration&quot;: 4,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 acceso por API a espacios habilitados y no habilitados sin espacio en la petición responde 403 antes del servicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin espacio en la petición responde 403 antes del servicio&quot;,
+          &quot;startAt&quot;: 1798578609253
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) la ruta &#x2F;analisis-datos es del módulo analisis_datos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;la ruta &#x2F;analisis-datos es del módulo analisis_datos&quot;,
+          &quot;startAt&quot;: 1798578609355
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 8,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) &#x2F;espacios&#x2F;CV&#x2F;analisis-datos se reescribe a la página 404&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;&#x2F;espacios&#x2F;CV&#x2F;analisis-datos se reescribe a la página 404&quot;,
+          &quot;startAt&quot;: 1798578609357
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 2,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) &#x2F;espacios&#x2F;SM&#x2F;analisis-datos se reescribe a la página 404&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;&#x2F;espacios&#x2F;SM&#x2F;analisis-datos se reescribe a la página 404&quot;,
+          &quot;startAt&quot;: 1798578609365
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) &#x2F;espacios&#x2F;MINSUR&#x2F;analisis-datos sirve la página&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;&#x2F;espacios&#x2F;MINSUR&#x2F;analisis-datos sirve la página&quot;,
+          &quot;startAt&quot;: 1798578609367
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 3,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) aplica la desactivación al volver a navegar con la misma sesión&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;aplica la desactivación al volver a navegar con la misma sesión&quot;,
+          &quot;startAt&quot;: 1798578609368
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) no abre gases si la respuesta de navegación corresponde a otro espacio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 2,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no abre gases si la respuesta de navegación corresponde a otro espacio&quot;,
+          &quot;startAt&quot;: 1798578609371
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) no abre gases si falla la comprobación de módulos: red&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no abre gases si falla la comprobación de módulos: red&quot;,
+          &quot;startAt&quot;: 1798578609372
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) no abre gases si falla la comprobación de módulos: 500&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no abre gases si falla la comprobación de módulos: 500&quot;,
+          &quot;startAt&quot;: 1798578609373
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) no abre gases si falla la comprobación de módulos: respuesta inválida&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;no abre gases si falla la comprobación de módulos: respuesta inválida&quot;,
+          &quot;startAt&quot;: 1798578609374
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) el 503 es una página HTML con Reintentar y Volver al inicio&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 6,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el 503 es una página HTML con Reintentar y Volver al inicio&quot;,
+          &quot;startAt&quot;: 1798578609375
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) la página de error escapa el HTML de sus textos&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 4,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;la página de error escapa el HTML de sus textos&quot;,
+          &quot;startAt&quot;: 1798578609376
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) el 503 no inyecta como HTML el código del espacio de la URL&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;el 503 no inyecta como HTML el código del espacio de la URL&quot;,
+          &quot;startAt&quot;: 1798578609377
+        },
+        {
+          &quot;ancestorTitles&quot;: [
+            &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts)&quot;
+          ],
+          &quot;duration&quot;: 1,
+          &quot;failing&quot;: false,
+          &quot;failureDetails&quot;: [],
+          &quot;failureMessages&quot;: [],
+          &quot;fullName&quot;: &quot;QA · SIG-205 la página del frontend también restringe (proxy.ts) sin sesión redirige a &#x2F;login antes de mirar el módulo&quot;,
+          &quot;invocations&quot;: 1,
+          &quot;location&quot;: null,
+          &quot;numPassingAsserts&quot;: 3,
+          &quot;retryMessages&quot;: [],
+          &quot;retryReasons&quot;: [],
+          &quot;status&quot;: &quot;passed&quot;,
+          &quot;title&quot;: &quot;sin sesión redirige a &#x2F;login antes de mirar el módulo&quot;,
+          &quot;startAt&quot;: 1798578609378
+        }
+      ],
+      &quot;numPassingTests&quot;: 151,
+      &quot;numFailingTests&quot;: 0,
+      &quot;numPendingTests&quot;: 0,
+      &quot;numTodoTests&quot;: 0,
+      &quot;failureMessage&quot;: &quot;&quot;,
+      &quot;perfStats&quot;: {
+        &quot;start&quot;: 1798578598978,
+        &quot;end&quot;: 1798578609383
+      },
+      &quot;snapshot&quot;: {
+        &quot;added&quot;: 0,
+        &quot;fileDeleted&quot;: false,
+        &quot;matched&quot;: 0,
+        &quot;unchecked&quot;: 0,
+        &quot;uncheckedKeys&quot;: [],
+        &quot;unmatched&quot;: 0,
+        &quot;updated&quot;: 0
+      },
+      &quot;skipped&quot;: false,
+      &quot;leaks&quot;: false,
+      &quot;openHandles&quot;: [],
+      &quot;console&quot;: null
+    }
+  ],
+  &quot;wasInterrupted&quot;: false
+}</div>
+        </div>
+        <div class="d-none" id="test-global-config"></div>
+
+    </main>
+    <hr>
+    <footer class="footer">
+        <div class="container">
+            <span class="text-muted">jest-stare 2022</span>
+        </div>
+    </footer>
+</body>
+
+</html>
+

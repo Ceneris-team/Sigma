@@ -1,0 +1,3 @@
+QAFIRMA /mi-firma 200 /espacios/QAFIRMA/mi-firma | menú: 1 | Mi firma monitorista, Prueba Firma asignada Todavía no tiene una firma cargada Suba una foto o escaneo de su firma para que se estampe sola en sus fichas. Es op
+QAGASOCULTO /preferencias-notificaciones 200 /espacios/QAGASOCULTO/preferencias-notificaciones | menú: 1 | Mis notificaciones Elige por qué canales quieres recibir las alertas que tu organización te asigna. Necesitas una membresía activa.
+QANADA /preferencias-notificaciones 200 /espacios/QANADA/preferencias-notificaciones | menú: 1 | Mis notificaciones Elige por qué canales quieres recibir las alertas que tu organización te asigna. Necesitas una membresía activa.

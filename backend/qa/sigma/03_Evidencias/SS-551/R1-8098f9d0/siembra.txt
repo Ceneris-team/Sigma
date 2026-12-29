@@ -1,0 +1,11 @@
+QAGAS · inicio, analisis_datos
+QACAMPO · inicio, campo, analisis_datos, equipos, informes, mi_firma
+QAEQUIPOS · inicio, equipos
+QAINFORMES · inicio, campo, informes · ocultos: campo
+QANADA · inicio, personal, catalogos
+QAGASOCULTO · inicio, analisis_datos · ocultos: analisis_datos
+QAFIRMA · inicio, campo, mi_firma · ocultos: campo
+QAOCULTO · inicio, campo, analisis_datos · ocultos: campo
+QAAPAGA · inicio, campo, analisis_datos
+QAEXCEL · inicio, campo, cadenas, analisis_datos
+QAEXCELGAS · inicio, analisis_datos
