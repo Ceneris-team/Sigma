@@ -80,6 +80,28 @@ describeBase('HU-23 flota con PostgreSQL y consulta real', () => {
     const filtrados = await consultar(true);
     expect(filtrados.equipos.map((e) => e.equipo)).toEqual(['MULTIPLE', 'SIN-CERTIFICADO']);
   });
+  it.each([true, false])('CP-586: incluye excepciones sin lecturas, sin duplicar ni mezclar programas (filtro %s)', async (solo) => {
+    await normal('NORMAL');
+    await cx`INSERT INTO gas_detectores VALUES
+      (${randomUUID()}, ${programa}, 'SS23-PARADO', '2026-07-01'),
+      (${randomUUID()}, ${programa}, 'SIN-CERT', NULL),
+      (${randomUUID()}, ${programa}, 'VIGENTE', '2027-01-01'),
+      (${randomUUID()}, ${randomUUID()}, 'AJENO', NULL)`;
+    await cx`INSERT INTO equipos VALUES
+      (${randomUUID()}, ${programa}, ' ss23-parado ', 'vigente', '2027-01-01'),
+      (${randomUUID()}, ${programa}, 'INV', 'vencida', NULL),
+      (${randomUUID()}, ${programa}, 'vigente', 'vencida', NULL)`;
+    const r = await consultar(solo);
+    expect(r).toMatchObject({ totalEquipos: 4, equiposConExcepciones: 3 });
+    expect(r.equipos).toHaveLength(solo ? 3 : 4);
+    expect(r.equipos).toEqual(expect.arrayContaining([
+      expect.objectContaining({ equipo: 'SS23-PARADO', motivos: ['calibracion_vencida'], gases: [],
+        alarmas: 0, horasFueraLimite: 0, jornadasSinRegistrar: 0 }),
+      expect.objectContaining({ equipo: 'SIN-CERT', motivos: ['sin_certificado'] }),
+      expect.objectContaining({ equipo: 'INV', motivos: ['calibracion_vencida'] }),
+    ]));
+  });
+
   it('sin excepciones el filtro devuelve vacío y conserva el total de equipos', async () => {
     await normal('A');
     expect(await consultar(true)).toMatchObject({ totalEquipos: 1, equiposConExcepciones: 0, equipos: [] });
