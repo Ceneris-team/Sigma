@@ -37,8 +37,8 @@ const STORAGE_KEY = 'sigma:tema';
  */
 function migrarClavesViejas(storage: Storage): Theme | null {
   let tema: Theme | null = null;
-  const cv = storage.getItem('cerro-verde-theme');
-  if (cv === 'light' || cv === 'dark') tema = cv;
+  const anterior = storage.getItem('cerro-verde-theme');
+  if (anterior === 'light' || anterior === 'dark') tema = anterior;
   const lumina = storage.getItem('lumina-modo-claro');
   if (!tema && (lumina === 'true' || lumina === 'false')) tema = lumina === 'true' ? 'light' : 'dark';
   const porDemo = Object.keys(storage).filter((k) => k.startsWith(`${STORAGE_KEY}:`));

@@ -42,7 +42,8 @@ export const CATALOGO_ICL_ROPA: Array<{
   },
   {
     id: 'icl_02',
-    descripcion: 'Calzoncillos, camisa, pantalones ajustados, calcetines, zapatos.',
+    descripcion:
+      'Calzoncillos, camisa, pantalones ajustados, calcetines, zapatos.',
     valor: 0.6,
   },
   {
@@ -228,6 +229,14 @@ export class MonitoreoEstresTermicoFrioService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_ET_FRIO))
       .limit(1);
     if (!agente)

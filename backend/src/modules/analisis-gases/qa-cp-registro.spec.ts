@@ -33,6 +33,7 @@
  * Sin DATABASE_URL todos los casos quedan omitidos, no aprobados.
  */
 import { randomUUID } from 'node:crypto';
+import leerPdf from 'pdf-parse/lib/pdf-parse.js';
 import { Logger } from '@nestjs/common';
 import * as dotenv from 'dotenv';
 import postgres from 'postgres';
@@ -239,7 +240,7 @@ async function enJornadaCon<T>(
       const programaId = programa.id;
       // SS-12 / DEF-37: autor real, creado y revertido con la fixture.
       const [rolActor] = await tx.execute(
-        sql`INSERT INTO roles(nombre, etiqueta) VALUES (${`ss12-${randomUUID()}`}, 'Actor SS-12') RETURNING id`,
+        sql`INSERT INTO roles(nombre, etiqueta) VALUES (${`ss12_${randomUUID().slice(0, 8)}`}, 'Actor SS-12') RETURNING id`,
       );
       const [actor] = await tx.execute(
         sql`INSERT INTO usuarios(rol_id, programa_id, nombres, apellidos, email, password_hash) VALUES (${rolActor.id}, ${programaId}, 'Actor', 'SS12', ${`ss12-${randomUUID()}@sigma.test`}, 'inutilizable-prueba') RETURNING id`,
@@ -987,7 +988,7 @@ describeBase('QA · lo que la persona registra sobre la jornada', () => {
         try {
           // Una copia Uint8Array independiente del pool de Buffer evita errores
           // XRef del lector PDF antiguo en el runner de CI.
-          const parsePdf = require('pdf-parse') as (
+          const parsePdf = leerPdf as (
             bytes: Uint8Array,
           ) => Promise<{ text: string }>;
           await svc.guardarRegistroSeguridad(registro('Trabajador'), null);

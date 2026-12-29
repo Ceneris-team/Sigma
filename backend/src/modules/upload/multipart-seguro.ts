@@ -24,7 +24,7 @@ import {
 import { Readable } from 'node:stream';
 import { from, lastValueFrom, type Observable } from 'rxjs';
 import { AlmacenamientoService } from './almacenamiento.service';
-import { archivosBase64, MAX_ARCHIVO, MAX_PETICION } from './cuotas';
+import { archivosBase64, MAX_ARCHIVO, MAX_PETICION, MIB } from './cuotas';
 
 type Solicitud = Request & {
   file?: Express.Multer.File;
@@ -99,46 +99,64 @@ function seguro(
       context: ExecutionContext,
       next: CallHandler,
     ): Promise<Observable<unknown>> {
-      return this.multipart.intercept(context, {
-        handle: () => {
-          const req = context.switchToHttp().getRequest<Solicitud>();
-          const files = req.file ? [req.file] : (req.files ?? []);
-          const archivos = [
-            ...files.map((file) => ({
-              nombre: file.originalname,
-              buffer: file.buffer,
-              file,
-            })),
-            ...archivosBase64(req.body),
-          ];
-          return from(
-            this.seguridad.proteger(
-              archivos,
-              async () => {
-                if (!this.destino) return;
-                for (const file of files) {
-                  file.stream = Readable.from(file.buffer);
-                  await new Promise<void>((resolve, reject) =>
-                    this.destino!._handleFile(req, file, (err, info) => {
-                      if (err)
-                        reject(
-                          err instanceof Error
-                            ? err
-                            : new Error('No se pudo guardar el archivo.'),
-                        );
-                      else {
-                        Object.assign(file, info);
-                        resolve();
-                      }
-                    }),
-                  );
-                }
-              },
-              () => lastValueFrom(next.handle()),
-            ),
+      try {
+        return await this.multipart.intercept(context, {
+          handle: () => {
+            const req = context.switchToHttp().getRequest<Solicitud>();
+            const files = req.file ? [req.file] : (req.files ?? []);
+            const archivos = [
+              ...files.map((file) => ({
+                nombre: file.originalname,
+                buffer: file.buffer,
+                file,
+              })),
+              ...archivosBase64(req.body),
+            ];
+            return from(
+              this.seguridad.proteger(
+                archivos,
+                async () => {
+                  if (!this.destino) return;
+                  for (const file of files) {
+                    file.stream = Readable.from(file.buffer);
+                    await new Promise<void>((resolve, reject) =>
+                      this.destino!._handleFile(req, file, (err, info) => {
+                        if (err)
+                          reject(
+                            err instanceof Error
+                              ? err
+                              : new Error('No se pudo guardar el archivo.'),
+                          );
+                        else {
+                          Object.assign(file, info);
+                          resolve();
+                        }
+                      }),
+                    );
+                  }
+                },
+                () => lastValueFrom(next.handle()),
+              ),
+            );
+          },
+        });
+      } catch (error) {
+        if (
+          error instanceof HttpException &&
+          error.getStatus() === 413 &&
+          error.message === 'File too large'
+        ) {
+          const limite = Math.min(
+            locales.limits?.fileSize ?? MAX_ARCHIVO,
+            MAX_ARCHIVO,
           );
-        },
-      });
+          throw new HttpException(
+            `El archivo supera el límite de ${limite / MIB} MiB.`,
+            413,
+          );
+        }
+        throw error;
+      }
     }
   }
   return mixin(Seguro);

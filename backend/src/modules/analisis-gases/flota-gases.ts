@@ -1,9 +1,17 @@
 import { BadRequestException } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
 
-export interface ParamsFlota { desde: string; hasta: string; soloExcepciones?: boolean }
+export interface ParamsFlota {
+  desde: string;
+  hasta: string;
+  soloExcepciones?: boolean;
+}
 import type { DetectorFlota, MotivoFlota } from './analisis-datos.contrato';
-export type { DetectorFlota, FlotaGases, MotivoFlota } from './analisis-datos.contrato';
+export type {
+  DetectorFlota,
+  FlotaGases,
+  MotivoFlota,
+} from './analisis-datos.contrato';
 
 /** Días inclusivos del reloj del detector, igual que los filtros de su serie. */
 export function rangoFlota(
@@ -39,12 +47,19 @@ export function motivosFlota(d: Omit<DetectorFlota, 'motivos'>): MotivoFlota[] {
   if (d.horasFueraLimite > 0) motivos.push('fuera_limite');
   if (d.jornadasSinRegistrar > 0) motivos.push('sin_registro');
   if (d.estadoCalibracion === 'vencida') motivos.push('calibracion_vencida');
-  if (d.estadoCalibracion === 'sin_certificado') motivos.push('sin_certificado');
+  if (d.estadoCalibracion === 'sin_certificado')
+    motivos.push('sin_certificado');
   return motivos;
 }
 
 /** Una consulta para toda la flota; no trae lecturas ni series al navegador. */
-export function sqlFlota(programaId: string, inicio: string, fin: string, hasta: string, alarmas: SQL): SQL {
+export function sqlFlota(
+  programaId: string,
+  inicio: string,
+  fin: string,
+  hasta: string,
+  alarmas: SQL,
+): SQL {
   return sql`
     WITH dias AS (
       SELECT l.equipo, l.fecha_local::date AS fecha, array_agg(DISTINCT l.gas ORDER BY l.gas) AS gases
@@ -52,11 +67,24 @@ export function sqlFlota(programaId: string, inicio: string, fin: string, hasta:
       WHERE l.programa_id = ${programaId} AND NOT l.es_prueba
         AND l.fecha_local >= ${inicio}::timestamp AND l.fecha_local < ${fin}::timestamp
       GROUP BY l.equipo, l.fecha_local::date
-    ), dispositivos AS (
+    ), activos AS (
       SELECT d.equipo, COUNT(*) FILTER (WHERE r.equipo IS NULL)::int AS sin_registro
       FROM dias d LEFT JOIN gas_registro_seguridad r
         ON r.programa_id = ${programaId} AND r.equipo = d.equipo AND r.fecha = d.fecha
       GROUP BY d.equipo
+    ), catalogo AS (
+      SELECT btrim(serie) AS serie, 1 AS prioridad FROM gas_detectores WHERE programa_id = ${programaId}
+      UNION ALL
+      SELECT btrim(numero_serie), 2 FROM equipos WHERE programa_id = ${programaId}
+    ), dispositivos AS (
+      SELECT equipo, sin_registro, true AS activo FROM activos
+      UNION ALL
+      (SELECT DISTINCT ON (lower(c.serie)) c.serie, 0, false
+      FROM catalogo c
+      WHERE c.serie <> '' AND NOT EXISTS (
+        SELECT 1 FROM activos a WHERE lower(btrim(a.equipo)) = lower(c.serie)
+      )
+      ORDER BY lower(c.serie), c.prioridad, c.serie COLLATE "C")
     ), episodios AS (${alarmas}), recortados AS (
       SELECT equipo, gas, GREATEST(inicio::timestamp, ${inicio}::timestamp) AS inicio,
         LEAST(fin::timestamp, ${fin}::timestamp) AS fin
@@ -74,7 +102,8 @@ export function sqlFlota(programaId: string, inicio: string, fin: string, hasta:
     ), tiempos AS (
       SELECT equipo, SUM(EXTRACT(EPOCH FROM (fin - inicio)))::float8 / 3600 AS horas FROM unidos GROUP BY equipo
     )
-    SELECT d.equipo,
+    SELECT * FROM (
+    SELECT d.activo, d.equipo,
       ARRAY(SELECT DISTINCT unnest(x.gases) FROM dias x WHERE x.equipo = d.equipo ORDER BY 1) AS gases,
       (SELECT gas FROM recortados a WHERE a.equipo = d.equipo GROUP BY gas ORDER BY COUNT(*) DESC, gas LIMIT 1) AS gas_alarma,
       (SELECT COUNT(*)::int FROM recortados a WHERE a.equipo = d.equipo) AS alarmas,
@@ -100,6 +129,7 @@ export function sqlFlota(programaId: string, inicio: string, fin: string, hasta:
       LIMIT 1
     ) e ON TRUE
     LEFT JOIN gas_detectores gd ON gd.programa_id = ${programaId} AND lower(btrim(gd.serie)) = lower(btrim(d.equipo))
-    ORDER BY d.equipo
+    ) flota WHERE activo OR calibracion IN ('vencida', 'sin_certificado')
+    ORDER BY equipo
   `;
 }

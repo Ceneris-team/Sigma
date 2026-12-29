@@ -73,7 +73,7 @@ function EntradaFlota() {
   if (!resuelto) return <PlantillaEsqueleto />;
   return (
     <VistaFlota
-      key={filtros.toString()}
+      key={`${filtros.get("desde")}/${filtros.get("hasta")}`}
       desdeInicial={filtros.get("desde") ?? porDefecto?.desde ?? null}
       hastaInicial={filtros.get("hasta") ?? porDefecto?.hasta ?? null}
       solo={!["false", "0"].includes(filtros.get("soloExcepciones") ?? "")}
@@ -97,6 +97,8 @@ function VistaFlota({
   const hasta = hastaInicial ?? hoy;
   const [inicio, setInicio] = useState(desde);
   const [fin, setFin] = useState(hasta);
+  const [marcado, setMarcado] = useState(solo);
+  const limite = Date.parse(inicio + "T00:00:00Z") + 30 * 86400000;
   const [datos, setDatos] = useState<FlotaGases | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
@@ -121,7 +123,7 @@ function VistaFlota({
     };
   }, [desde, hasta, solo, revision]);
 
-  const consultar = (soloExcepciones = solo) => {
+  const consultar = (soloExcepciones = solo, aplicarFechas = true) => {
     if (inicio === desde && fin === hasta && soloExcepciones === solo) {
       setDatos(null);
       setError(null);
@@ -129,8 +131,8 @@ function VistaFlota({
       return;
     }
     const q = new URLSearchParams({
-      desde: inicio,
-      hasta: fin,
+      desde: aplicarFechas ? inicio : desde,
+      hasta: aplicarFechas ? fin : hasta,
       soloExcepciones: String(soloExcepciones),
     });
     router.replace(rutaEspacio(codigo, "/analisis-datos/flota") + "?" + q);
@@ -145,8 +147,7 @@ function VistaFlota({
         <div>
           <h1 className="text-2xl font-semibold">Vista de flota</h1>
           <p className="mt-1 text-sm text-[var(--lg-on-surface-variant)]">
-            Revisa los detectores con mediciones en el periodo y abre solo los
-            que requieren atención.
+            Revisa las mediciones y los detectores con calibración vencida o sin certificado, incluso sin lecturas.
           </p>
         </div>
         <Link
@@ -173,6 +174,7 @@ function VistaFlota({
             required
             type="date"
             min={inicio}
+            max={Number.isFinite(limite) ? new Date(limite).toISOString().slice(0, 10) : undefined}
             value={fin}
             onChange={(e) => setFin(e.target.value)}
             className={inputCls}
@@ -184,8 +186,14 @@ function VistaFlota({
         <label className="flex cursor-pointer items-center gap-2 py-2 text-sm">
           <input
             type="checkbox"
-            checked={solo}
-            onChange={(e) => consultar(e.target.checked)}
+            checked={marcado}
+            disabled={marcado !== solo}
+            onChange={(e) => {
+              setMarcado(e.target.checked);
+              setDatos(null);
+              setError(null);
+              consultar(e.target.checked, false);
+            }}
           />
           Solo excepciones
         </label>
@@ -225,8 +233,8 @@ function VistaFlota({
         <p className="mt-3 text-[var(--lg-on-surface-variant)]">
           Basta una condición para aparecer. Se muestran todos los motivos de
           cada detector. Una calibración solo «Por vencer» no activa este
-          filtro. Se incluyen únicamente detectores con mediciones válidas en el
-          periodo.
+          filtro. Si no hubo mediciones válidas, el detector solo aparece por
+          calibración vencida o falta de certificado.
         </p>
       </details>
       {error && <PlantillaError>{error}</PlantillaError>}
@@ -280,7 +288,7 @@ function VistaFlota({
                         scope="row"
                         className="whitespace-nowrap px-4 py-3 font-medium"
                       >
-                        <Link
+                        {d.gases.length ? <Link
                           className="underline underline-offset-4 focus-visible:outline focus-visible:outline-2"
                           href={enlaceSerieFlota(
                             codigo,
@@ -291,9 +299,9 @@ function VistaFlota({
                           )}
                         >
                           {d.equipo}
-                        </Link>
+                        </Link> : d.equipo}
                         <span className="mt-1 block text-xs font-normal text-[var(--lg-on-surface-variant)]">
-                          {d.gases.join(", ")}
+                          {d.gases.join(", ") || "Sin lecturas"}
                         </span>
                       </th>
                       <td className="px-4 py-3 tabular-nums">{d.alarmas}</td>

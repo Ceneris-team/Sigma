@@ -15,7 +15,12 @@ import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import * as schema from '../../db/schema';
-import { agentesMonitoreo, presetsFicha, programas, proyectos } from '../../db/schema/proyectos';
+import {
+  agentesMonitoreo,
+  presetsFicha,
+  programas,
+  proyectos,
+} from '../../db/schema/proyectos';
 import { fichasMonitoreo } from '../../db/schema/monitoreo';
 import { auditoriaAcciones, roles, usuarios } from '../../db/schema/auth';
 import {
@@ -31,7 +36,11 @@ import { planesConfigurados } from '../usuarios/cupo-usuarios';
 import { permitidosDelPlan } from './politica-modulos';
 import { DB } from '../../db/tokens';
 import { archivoProtegidoSql } from '../retencion/archivo-protegido';
-import { esMiembroDelPrograma, exigirAdministrarPrograma, type Actor } from '../../common/acceso-programa';
+import {
+  esMiembroDelPrograma,
+  exigirAdministrarPrograma,
+  type Actor,
+} from '../../common/acceso-programa';
 import { rolComplementario, rolesEfectivos } from '../../common/roles-hibridos';
 import {
   formatoExportPermitido,
@@ -95,7 +104,8 @@ export interface PresetFichaResponse {
   activo: boolean;
 }
 
-export interface NavegacionResponse extends MarcaEspacioResponse, PresetEspacio {
+export interface NavegacionResponse
+  extends MarcaEspacioResponse, PresetEspacio {
   /** Encendidos en el programa, para todos los roles (gating de rutas). */
   modulosActivos: string[];
   /** Encendidos Y visibles para el rol de quien pregunta, en orden de menú. */
@@ -226,7 +236,10 @@ export class ConfiguracionEspacioService {
       rutaBase: m.rutaBase,
       orden: m.orden,
       esCore: m.esCore,
-      requiere: deps.filter((d) => d.moduloClave === m.clave).map((d) => d.requiereClave).sort(),
+      requiere: deps
+        .filter((d) => d.moduloClave === m.clave)
+        .map((d) => d.requiereClave)
+        .sort(),
     }));
   }
 
@@ -244,24 +257,36 @@ export class ConfiguracionEspacioService {
     if (!filas.length) return [];
 
     const encendidos = await this.db
-      .select({ programaId: programaModulos.programaId, clave: programaModulos.moduloClave })
+      .select({
+        programaId: programaModulos.programaId,
+        clave: programaModulos.moduloClave,
+      })
       .from(programaModulos)
       .where(
         and(
-          inArray(programaModulos.programaId, filas.map((f) => f.id)),
+          inArray(
+            programaModulos.programaId,
+            filas.map((f) => f.id),
+          ),
           eq(programaModulos.activo, true),
         ),
       );
 
     return filas.map((f) => ({
       ...aEspacio(f),
-      modulosActivos: encendidos.filter((e) => e.programaId === f.id).map((e) => e.clave).sort(),
+      modulosActivos: encendidos
+        .filter((e) => e.programaId === f.id)
+        .map((e) => e.clave)
+        .sort(),
     }));
   }
 
   async obtenerEspacio(codigo: string): Promise<EspacioResponse> {
     const fila = await this._programa(codigo);
-    return { ...aEspacio(fila), modulosActivos: await this._modulosActivos(this.db, fila.id) };
+    return {
+      ...aEspacio(fila),
+      modulosActivos: await this._modulosActivos(this.db, fila.id),
+    };
   }
 
   // ── Presets de ficha ────────────────────────────────────────────────────
@@ -301,10 +326,17 @@ export class ConfiguracionEspacioService {
     const [preset] = await ejecutor
       .select()
       .from(presetsFicha)
-      .where(and(eq(presetsFicha.clave, clave.trim().toLowerCase()), eq(presetsFicha.activo, true)))
+      .where(
+        and(
+          eq(presetsFicha.clave, clave.trim().toLowerCase()),
+          eq(presetsFicha.activo, true),
+        ),
+      )
       .limit(1);
     if (!preset) {
-      const disponibles = (await this.listarPresets()).map((p) => p.clave).join(', ');
+      const disponibles = (await this.listarPresets())
+        .map((p) => p.clave)
+        .join(', ');
       throw new UnprocessableEntityException(
         `El preset de ficha "${clave}" no existe o está inactivo. Disponibles: ${disponibles || 'ninguno'}.`,
       );
@@ -312,24 +344,37 @@ export class ConfiguracionEspacioService {
     return preset;
   }
 
-  async actualizarEspacio(codigo: string, dto: ActualizarEspacioDto): Promise<EspacioResponse> {
+  async actualizarEspacio(
+    codigo: string,
+    dto: ActualizarEspacioDto,
+  ): Promise<EspacioResponse> {
     const programa = await this._programa(codigo);
     const cambios: Partial<typeof programas.$inferInsert> = {};
     if (dto.icono !== undefined) cambios.icono = dto.icono;
-    if (dto.colorRgb !== undefined) cambios.colorRgb = dto.colorRgb.replace(/\s+/g, '').split(',').join(', ');
+    if (dto.colorRgb !== undefined)
+      cambios.colorRgb = dto.colorRgb.replace(/\s+/g, '').split(',').join(', ');
     if (dto.imagenUrl !== undefined) cambios.imagenUrl = dto.imagenUrl;
     if (dto.estado !== undefined) cambios.estado = dto.estado;
     if (dto.iaHabilitada !== undefined) cambios.iaHabilitada = dto.iaHabilitada;
     if (dto.normaGases !== undefined) cambios.normaGases = dto.normaGases;
-    const cambiaPreset = dto.presetFicha !== undefined && dto.presetFicha !== programa.presetFicha;
+    const cambiaPreset =
+      dto.presetFicha !== undefined && dto.presetFicha !== programa.presetFicha;
 
     if (Object.keys(cambios).length || cambiaPreset) {
       // El preset y el catálogo de agentes van juntos: o cambian los dos o ninguno.
       await this.db.transaction(async (tx) => {
         if (cambiaPreset) {
-          const preset = await this._presetCambiable(tx, programa, dto.presetFicha!);
+          const preset = await this._presetCambiable(
+            tx,
+            programa,
+            dto.presetFicha!,
+          );
           cambios.presetFichaId = preset.id;
-          await this._reemplazarCatalogoAgentes(tx, programa.id, preset.programaBaseId);
+          await this._reemplazarCatalogoAgentes(
+            tx,
+            programa.id,
+            preset.programaBaseId,
+          );
         }
         await tx
           .update(programas)
@@ -337,7 +382,11 @@ export class ConfiguracionEspacioService {
           .where(eq(programas.id, programa.id));
       });
     }
-    if (cambios.imagenUrl !== undefined && programa.imagenUrl && programa.imagenUrl !== cambios.imagenUrl) {
+    if (
+      cambios.imagenUrl !== undefined &&
+      programa.imagenUrl &&
+      programa.imagenUrl !== cambios.imagenUrl
+    ) {
       await this._borrarPortadaSiHuerfana(programa.imagenUrl);
     }
     return this.obtenerEspacio(programa.codigo);
@@ -348,7 +397,11 @@ export class ConfiguracionEspacioService {
    * fichas dentro dejaría archivos de un motor bajo un programa del otro. Solo
    * se permite mientras el programa no tenga ninguna ficha.
    */
-  private async _presetCambiable(ejecutor: Ejecutor, programa: { id: string; nombre: string }, clave: string) {
+  private async _presetCambiable(
+    ejecutor: Ejecutor,
+    programa: { id: string; nombre: string },
+    clave: string,
+  ) {
     const preset = await this.presetPorClave(clave, ejecutor);
     const [ficha] = await ejecutor
       .select({ id: fichasMonitoreo.id })
@@ -357,7 +410,9 @@ export class ConfiguracionEspacioService {
       .where(eq(proyectos.programaId, programa.id))
       .limit(1);
     if (ficha) {
-      throw new UnprocessableEntityException(`${programa.nombre} ya tiene fichas: su preset no se puede cambiar.`);
+      throw new UnprocessableEntityException(
+        `${programa.nombre} ya tiene fichas: su preset no se puede cambiar.`,
+      );
     }
     return preset;
   }
@@ -379,9 +434,17 @@ export class ConfiguracionEspacioService {
    * La elección de agentes se rehace: todos los del catálogo nuevo, activos,
    * en orden alfabético, como en la siembra de un programa nuevo.
    */
-  private async _reemplazarCatalogoAgentes(ejecutor: Ejecutor, programaId: string, baseId: string | null) {
+  private async _reemplazarCatalogoAgentes(
+    ejecutor: Ejecutor,
+    programaId: string,
+    baseId: string | null,
+  ) {
     const actuales = await ejecutor
-      .select({ id: agentesMonitoreo.id, clave: agentesMonitoreo.clave, nombre: agentesMonitoreo.nombre })
+      .select({
+        id: agentesMonitoreo.id,
+        clave: agentesMonitoreo.clave,
+        nombre: agentesMonitoreo.nombre,
+      })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.programaId, programaId));
     const nuevos = !baseId
@@ -395,12 +458,20 @@ export class ConfiguracionEspacioService {
             tipoReferencia: agentesMonitoreo.tipoReferencia,
           })
           .from(agentesMonitoreo)
-          .where(and(eq(agentesMonitoreo.programaId, baseId), eq(agentesMonitoreo.activo, true)));
+          .where(
+            and(
+              eq(agentesMonitoreo.programaId, baseId),
+              eq(agentesMonitoreo.activo, true),
+            ),
+          );
 
     const clavesNuevas = new Set(nuevos.map((a) => a.clave));
     const sobran = actuales.filter((a) => !clavesNuevas.has(a.clave));
     if (sobran.length) {
-      const enUso = await ejecutor.execute<{ nombre: string; usos: string }>(sql`
+      const enUso = await ejecutor.execute<{
+        nombre: string;
+        usos: string;
+      }>(sql`
         SELECT a.nombre, string_agg(DISTINCT r.uso, ', ') AS usos
         FROM agentes_monitoreo a
         JOIN (
@@ -409,7 +480,10 @@ export class ConfiguracionEspacioService {
           UNION ALL SELECT agente_id, 'evaluaciones programadas' FROM evaluaciones_programadas
           UNION ALL SELECT agente_id, 'alcance de subproyectos' FROM proyecto_alcance_agentes
         ) r ON r.agente_id = a.id
-        WHERE a.id IN (${sql.join(sobran.map((a) => sql`${a.id}::uuid`), sql`, `)})
+        WHERE a.id IN (${sql.join(
+          sobran.map((a) => sql`${a.id}::uuid`),
+          sql`, `,
+        )})
         GROUP BY a.nombre ORDER BY a.nombre
       `);
       if (enUso.length) {
@@ -419,7 +493,12 @@ export class ConfiguracionEspacioService {
             '. Quítalos de los subproyectos antes de cambiar el preset.',
         );
       }
-      await ejecutor.delete(agentesMonitoreo).where(inArray(agentesMonitoreo.id, sobran.map((a) => a.id)));
+      await ejecutor.delete(agentesMonitoreo).where(
+        inArray(
+          agentesMonitoreo.id,
+          sobran.map((a) => a.id),
+        ),
+      );
     }
 
     const idPorClave = new Map(actuales.map((a) => [a.clave, a.id]));
@@ -440,19 +519,28 @@ export class ConfiguracionEspacioService {
     }
     const faltan = nuevos.filter((a) => !idPorClave.has(a.clave));
     if (faltan.length) {
-      await ejecutor.insert(agentesMonitoreo).values(faltan.map((a) => ({ ...a, activo: true, programaId })));
+      await ejecutor
+        .insert(agentesMonitoreo)
+        .values(faltan.map((a) => ({ ...a, activo: true, programaId })));
     }
 
-    await ejecutor.delete(programaAgentes).where(eq(programaAgentes.programaId, programaId));
+    await ejecutor
+      .delete(programaAgentes)
+      .where(eq(programaAgentes.programaId, programaId));
     const catalogo = await ejecutor
       .select({ id: agentesMonitoreo.id })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.programaId, programaId))
       .orderBy(asc(agentesMonitoreo.nombre));
     if (catalogo.length) {
-      await ejecutor
-        .insert(programaAgentes)
-        .values(catalogo.map((a, i) => ({ programaId, agenteId: a.id, activo: true, orden: i + 1 })));
+      await ejecutor.insert(programaAgentes).values(
+        catalogo.map((a, i) => ({
+          programaId,
+          agenteId: a.id,
+          activo: true,
+          orden: i + 1,
+        })),
+      );
     }
   }
 
@@ -466,14 +554,25 @@ export class ConfiguracionEspacioService {
     const archivo = basename(url);
     if (archivo !== url.slice(PREFIJO_PORTADAS.length)) return; // nada de ../
     try {
-      await this.db.transaction(async tx => {
+      await this.db.transaction(async (tx) => {
         await tx.execute(sql`SELECT pg_advisory_xact_lock(69365023)`);
         const [enUso] = await tx.execute(archivoProtegidoSql(url));
-        if (!enUso.protegido) await unlink(join(process.cwd(), 'uploads', 'portadas', archivo));
+        if (!enUso.protegido) {
+          await unlink(
+            join(process.cwd(), 'uploads', 'portadas', archivo),
+          ).catch((e: NodeJS.ErrnoException) => {
+            if (e.code !== 'ENOENT') throw e;
+          });
+          await tx.execute(
+            sql`DELETE FROM almacenamiento_subidas WHERE url=${url} AND estado='limpio'`,
+          );
+        }
       });
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {
-        this.logger.warn(`No se pudo borrar la portada ${archivo}: ${(e as Error).message}`);
+        this.logger.warn(
+          `No se pudo borrar la portada ${archivo}: ${(e as Error).message}`,
+        );
       }
     }
   }
@@ -484,12 +583,19 @@ export class ConfiguracionEspacioService {
    * Fija el conjunto completo de módulos encendidos. Se valida contra las
    * dependencias ANTES de escribir: un 422 no deja nada a medias.
    */
-  async fijarModulos(codigo: string, activos: string[]): Promise<EspacioResponse> {
+  async fijarModulos(
+    codigo: string,
+    activos: string[],
+  ): Promise<EspacioResponse> {
     return this._cambiarModulosConBloqueo(codigo, () => activos);
   }
 
   /** Enciende o apaga un solo módulo, con la misma validación que `fijarModulos`. */
-  async cambiarModulo(codigo: string, clave: string, activo: boolean): Promise<EspacioResponse> {
+  async cambiarModulo(
+    codigo: string,
+    clave: string,
+    activo: boolean,
+  ): Promise<EspacioResponse> {
     return this._cambiarModulosConBloqueo(codigo, (anteriores) => {
       const nuevos = new Set(anteriores);
       if (activo) nuevos.add(clave);
@@ -510,7 +616,11 @@ export class ConfiguracionEspacioService {
   ): Promise<EspacioResponse> {
     const programa = await this._programa(codigo);
     await this.db.transaction(async (tx) => {
-      await tx.select({ id: programas.id }).from(programas).where(eq(programas.id, programa.id)).for('update');
+      await tx
+        .select({ id: programas.id })
+        .from(programas)
+        .where(eq(programas.id, programa.id))
+        .for('update');
       const anteriores = await this._modulosActivos(tx, programa.id);
       const activos = calcular(anteriores);
       this._exigirPresetSiHayFichas(activos, programa.presetFicha !== null);
@@ -525,40 +635,83 @@ export class ConfiguracionEspacioService {
   /** Contrato de módulos de la organización del espacio. No modifica el plan contratado. */
   async politicaModulos(codigo: string) {
     const programa = await this._programa(codigo);
-    const [org] = await this.db.select({ id: organizaciones.id, plan: organizaciones.plan,
-      configuracion: organizaciones.configuracion }).from(programas)
+    const [org] = await this.db
+      .select({
+        id: organizaciones.id,
+        plan: organizaciones.plan,
+        configuracion: organizaciones.configuracion,
+      })
+      .from(programas)
       .innerJoin(organizaciones, eq(organizaciones.id, programas.tenantId))
-      .where(eq(programas.id, programa.id)).limit(1);
+      .where(eq(programas.id, programa.id))
+      .limit(1);
     if (!org) throw new NotFoundException('Organización no encontrada.');
     const planes = [...new Set([org.plan, ...planesConfigurados()])];
-    return { tenantId: org.id, planActual: org.plan,
-      planes: planes.map((plan) => ({ plan, permitidos: permitidosDelPlan(org.configuracion, plan) })),
-      efectivos: [...await this.modulosActivos.activos(programa.id)].sort() };
+    return {
+      tenantId: org.id,
+      planActual: org.plan,
+      planes: planes.map((plan) => ({
+        plan,
+        permitidos: permitidosDelPlan(org.configuracion, plan),
+      })),
+      efectivos: [...(await this.modulosActivos.activos(programa.id))].sort(),
+    };
   }
 
-  async guardarPoliticaModulos(codigo: string, plan: string, permitidos: string[], actor: Actor) {
-    if (actor.rolNombre !== ROL_OWNER) throw new ForbiddenException('Solo el owner cambia el contrato de módulos del tenant.');
+  async guardarPoliticaModulos(
+    codigo: string,
+    plan: string,
+    permitidos: string[],
+    actor: Actor,
+  ) {
+    if (actor.rolNombre !== ROL_OWNER)
+      throw new ForbiddenException(
+        'Solo el owner cambia el contrato de módulos del tenant.',
+      );
     const programa = await this._programa(codigo);
-    const [p] = await this.db.select({ tenantId: programas.tenantId }).from(programas)
-      .where(eq(programas.id, programa.id)).limit(1);
+    const [p] = await this.db
+      .select({ tenantId: programas.tenantId })
+      .from(programas)
+      .where(eq(programas.id, programa.id))
+      .limit(1);
     if (!p) throw new NotFoundException('Organización no encontrada.');
     await this.db.transaction(async (tx) => {
-      const [org] = await tx.select().from(organizaciones).where(eq(organizaciones.id, p.tenantId)).for('update');
+      const [org] = await tx
+        .select()
+        .from(organizaciones)
+        .where(eq(organizaciones.id, p.tenantId))
+        .for('update');
       if (!org) throw new NotFoundException('Organización no encontrada.');
       if (![org.plan, ...planesConfigurados()].includes(plan)) {
-        throw new UnprocessableEntityException('El plan no está configurado en la plataforma.');
+        throw new UnprocessableEntityException(
+          'El plan no está configurado en la plataforma.',
+        );
       }
       await this._validarModulos(permitidos, [], tx);
       const anterior = org.configuracion.modulosPorPlan;
-      const reglas = anterior && typeof anterior === 'object' && !Array.isArray(anterior)
-        ? anterior as Record<string, unknown> : {};
+      const reglas =
+        anterior && typeof anterior === 'object' && !Array.isArray(anterior)
+          ? (anterior as Record<string, unknown>)
+          : {};
       const nueva = { ...reglas, [plan]: [...new Set(permitidos)].sort() };
-      await tx.update(organizaciones).set({ configuracion: { ...org.configuracion, modulosPorPlan: nueva },
-        updatedAt: sql`now()` }).where(eq(organizaciones.id, org.id));
-      await tx.insert(auditoriaAcciones).values({ usuarioId: actor.sub,
-        accion: 'organizacion.modulos_plan.actualizar', tablaAfectada: 'organizaciones', registroId: org.id,
-        datosAntes: { plan, permitidos: permitidosDelPlan(org.configuracion, plan) },
-        datosDespues: { plan, permitidos: nueva[plan] } });
+      await tx
+        .update(organizaciones)
+        .set({
+          configuracion: { ...org.configuracion, modulosPorPlan: nueva },
+          updatedAt: sql`now()`,
+        })
+        .where(eq(organizaciones.id, org.id));
+      await tx.insert(auditoriaAcciones).values({
+        usuarioId: actor.sub,
+        accion: 'organizacion.modulos_plan.actualizar',
+        tablaAfectada: 'organizaciones',
+        registroId: org.id,
+        datosAntes: {
+          plan,
+          permitidos: permitidosDelPlan(org.configuracion, plan),
+        },
+        datosDespues: { plan, permitidos: nueva[plan] },
+      });
     });
     this.modulosActivos.invalidar();
     return this.politicaModulos(codigo);
@@ -582,10 +735,15 @@ export class ConfiguracionEspacioService {
     return filas;
   }
 
-  async fijarRolesModulos(codigo: string, asignaciones: AsignacionRolModuloDto[]) {
+  async fijarRolesModulos(
+    codigo: string,
+    asignaciones: AsignacionRolModuloDto[],
+  ) {
     const programa = await this._programa(codigo);
     if (asignaciones.some((a) => a.rol === ROL_OWNER && !a.visible)) {
-      throw new UnprocessableEntityException('El owner ve todos los módulos de todos los programas.');
+      throw new UnprocessableEntityException(
+        'El owner ve todos los módulos de todos los programas.',
+      );
     }
 
     if (!asignaciones.length) return this.rolesModulos(programa.codigo);
@@ -593,18 +751,32 @@ export class ConfiguracionEspacioService {
     const nombresRol = [...new Set(asignaciones.map((a) => a.rol))];
     const clavesModulo = [...new Set(asignaciones.map((a) => a.modulo))];
     const [rolesBd, modulosBd] = await Promise.all([
-      this.db.select({ id: roles.id, nombre: roles.nombre }).from(roles).where(inArray(roles.nombre, nombresRol)),
-      this.db.select({ clave: modulos.clave }).from(modulos).where(inArray(modulos.clave, clavesModulo)),
+      this.db
+        .select({ id: roles.id, nombre: roles.nombre })
+        .from(roles)
+        .where(inArray(roles.nombre, nombresRol)),
+      this.db
+        .select({ clave: modulos.clave })
+        .from(modulos)
+        .where(inArray(modulos.clave, clavesModulo)),
     ]);
     const rolId = new Map(rolesBd.map((r) => [r.nombre, r.id]));
     const rolesDesconocidos = nombresRol.filter((n) => !rolId.has(n));
-    const modulosDesconocidos = clavesModulo.filter((c) => !modulosBd.some((m) => m.clave === c));
+    const modulosDesconocidos = clavesModulo.filter(
+      (c) => !modulosBd.some((m) => m.clave === c),
+    );
     if (rolesDesconocidos.length || modulosDesconocidos.length) {
       throw new BadRequestException(
         [
-          rolesDesconocidos.length ? `Roles que no existen: ${rolesDesconocidos.join(', ')}.` : '',
-          modulosDesconocidos.length ? `Módulos que no existen: ${modulosDesconocidos.join(', ')}.` : '',
-        ].filter(Boolean).join(' '),
+          rolesDesconocidos.length
+            ? `Roles que no existen: ${rolesDesconocidos.join(', ')}.`
+            : '',
+          modulosDesconocidos.length
+            ? `Módulos que no existen: ${modulosDesconocidos.join(', ')}.`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
       );
     }
 
@@ -621,7 +793,11 @@ export class ConfiguracionEspacioService {
         })),
       )
       .onConflictDoUpdate({
-        target: [programaRolModulos.programaId, programaRolModulos.rolId, programaRolModulos.moduloClave],
+        target: [
+          programaRolModulos.programaId,
+          programaRolModulos.rolId,
+          programaRolModulos.moduloClave,
+        ],
         set: { visible: sqlExcluded('visible'), updatedAt: ahora },
       });
     // El ModuloActivoGuard restringe por esta visibilidad (HT-03): que se note ya.
@@ -666,12 +842,20 @@ export class ConfiguracionEspacioService {
         activo: f.activo ?? f.activoEnCatalogo,
         orden: f.orden ?? Number.MAX_SAFE_INTEGER,
       }))
-      .sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'))
-      .map((f, i) => ({ ...f, orden: f.orden === Number.MAX_SAFE_INTEGER ? i + 1 : f.orden }));
+      .sort(
+        (a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'),
+      )
+      .map((f, i) => ({
+        ...f,
+        orden: f.orden === Number.MAX_SAFE_INTEGER ? i + 1 : f.orden,
+      }));
   }
 
   /** Elige agentes por `clave`. Solo del catálogo del propio programa: los de otro son 422. */
-  async fijarAgentes(codigo: string, elegidos: AgenteProgramaDto[]): Promise<AgenteProgramaResponse[]> {
+  async fijarAgentes(
+    codigo: string,
+    elegidos: AgenteProgramaDto[],
+  ): Promise<AgenteProgramaResponse[]> {
     const programa = await this._programa(codigo);
     const catalogo = await this.db
       .select({
@@ -684,7 +868,9 @@ export class ConfiguracionEspacioService {
       .where(eq(agentesMonitoreo.programaId, programa.id));
     const idPorClave = new Map(catalogo.map((a) => [a.clave, a.id]));
 
-    const ajenos = elegidos.map((e) => e.clave).filter((c) => !idPorClave.has(c));
+    const ajenos = elegidos
+      .map((e) => e.clave)
+      .filter((c) => !idPorClave.has(c));
     if (ajenos.length) {
       throw new UnprocessableEntityException(
         `Estos agentes no están en el catálogo de ${programa.nombre}: ${ajenos.join(', ')}.`,
@@ -720,7 +906,11 @@ export class ConfiguracionEspacioService {
         )
         .onConflictDoUpdate({
           target: [programaAgentes.programaId, programaAgentes.agenteId],
-          set: { activo: sqlExcluded('activo'), orden: sqlExcluded('orden'), updatedAt: ahora },
+          set: {
+            activo: sqlExcluded('activo'),
+            orden: sqlExcluded('orden'),
+            updatedAt: ahora,
+          },
         });
     }
     return this.agentes(programa.codigo);
@@ -732,7 +922,10 @@ export class ConfiguracionEspacioService {
    * Comprueba que el programa pueda exportar en `formato`. 422 si es el
    * formato del otro preset o si el programa no tiene preset.
    */
-  async validarFormatoExport(codigo: string, formato: FormatoExport): Promise<void> {
+  async validarFormatoExport(
+    codigo: string,
+    formato: FormatoExport,
+  ): Promise<void> {
     this._exigirFormato(await this._programa(codigo), formato);
   }
 
@@ -743,9 +936,16 @@ export class ConfiguracionEspacioService {
    * Una ficha que no existe pasa: el handler responde su propio 404. Un
    * proyecto sin programa no tiene preset y no exporta (422).
    */
-  async validarFormatoExportDeFicha(fichaId: string, formato: FormatoExport): Promise<void> {
+  async validarFormatoExportDeFicha(
+    fichaId: string,
+    formato: FormatoExport,
+  ): Promise<void> {
     const [fila] = await this.db
-      .select({ nombre: programas.nombre, presetFicha: presetsFicha.clave, motorExport: presetsFicha.motorExport })
+      .select({
+        nombre: programas.nombre,
+        presetFicha: presetsFicha.clave,
+        motorExport: presetsFicha.motorExport,
+      })
       .from(fichasMonitoreo)
       .innerJoin(proyectos, eq(proyectos.id, fichasMonitoreo.proyectoId))
       .leftJoin(programas, eq(programas.id, proyectos.programaId))
@@ -753,11 +953,18 @@ export class ConfiguracionEspacioService {
       .where(eq(fichasMonitoreo.id, fichaId))
       .limit(1);
     if (!fila) return;
-    this._exigirFormato({ ...fila, nombre: fila.nombre ?? 'El proyecto de esta ficha' }, formato);
+    this._exigirFormato(
+      { ...fila, nombre: fila.nombre ?? 'El proyecto de esta ficha' },
+      formato,
+    );
   }
 
   private _exigirFormato(
-    programa: { nombre: string; presetFicha: string | null; motorExport: MotorExport | null },
+    programa: {
+      nombre: string;
+      presetFicha: string | null;
+      motorExport: MotorExport | null;
+    },
     formato: FormatoExport,
   ): void {
     if (!programa.presetFicha || !programa.motorExport) {
@@ -766,7 +973,10 @@ export class ConfiguracionEspacioService {
       );
     }
     if (!formatoExportPermitido(programa.motorExport, formato)) {
-      const propio = formatoPrimarioDeMotor(programa.motorExport) === 'pdf' ? 'PDF' : 'Excel';
+      const propio =
+        formatoPrimarioDeMotor(programa.motorExport) === 'pdf'
+          ? 'PDF'
+          : 'Excel';
       throw new UnprocessableEntityException(
         `${programa.nombre} usa el preset ${programa.presetFicha}, que exporta ${propio}. ` +
           `La exportación en ${formato === 'pdf' ? 'PDF' : 'Excel'} no está disponible para este programa.`,
@@ -785,24 +995,35 @@ export class ConfiguracionEspacioService {
    * que un 422 aquí deshace también el programa. La validación de módulos va
    * primero, antes de escribir nada.
    */
-  async sembrarPrograma(ejecutor: Ejecutor, programaId: string, opciones: OpcionesSiembra): Promise<void> {
+  async sembrarPrograma(
+    ejecutor: Ejecutor,
+    programaId: string,
+    opciones: OpcionesSiembra,
+  ): Promise<void> {
     const activos =
       opciones.modulos ??
       (opciones.baseProgramaId
         ? await this._modulosActivos(ejecutor, opciones.baseProgramaId)
-        : (await ejecutor.select({ clave: modulos.clave }).from(modulos).where(eq(modulos.esCore, true))).map((m) => m.clave));
+        : (
+            await ejecutor
+              .select({ clave: modulos.clave })
+              .from(modulos)
+              .where(eq(modulos.esCore, true))
+          ).map((m) => m.clave));
     this._exigirPresetSiHayFichas(activos, opciones.conPreset);
     await this._validarModulos(activos, [], ejecutor);
     await this._escribirModulos(ejecutor, programaId, activos);
 
-    const matriz = !opciones.baseProgramaId ? [] : await ejecutor
-      .select({
-        rolId: programaRolModulos.rolId,
-        moduloClave: programaRolModulos.moduloClave,
-        visible: programaRolModulos.visible,
-      })
-      .from(programaRolModulos)
-      .where(eq(programaRolModulos.programaId, opciones.baseProgramaId));
+    const matriz = !opciones.baseProgramaId
+      ? []
+      : await ejecutor
+          .select({
+            rolId: programaRolModulos.rolId,
+            moduloClave: programaRolModulos.moduloClave,
+            visible: programaRolModulos.visible,
+          })
+          .from(programaRolModulos)
+          .where(eq(programaRolModulos.programaId, opciones.baseProgramaId));
     if (matriz.length) {
       await ejecutor
         .insert(programaRolModulos)
@@ -811,7 +1032,12 @@ export class ConfiguracionEspacioService {
     }
 
     const agentes = await ejecutor
-      .select({ id: agentesMonitoreo.id, clave: agentesMonitoreo.clave, nombre: agentesMonitoreo.nombre, activo: agentesMonitoreo.activo })
+      .select({
+        id: agentesMonitoreo.id,
+        clave: agentesMonitoreo.clave,
+        nombre: agentesMonitoreo.nombre,
+        activo: agentesMonitoreo.activo,
+      })
       .from(agentesMonitoreo)
       .where(eq(agentesMonitoreo.programaId, programaId))
       .orderBy(asc(agentesMonitoreo.nombre));
@@ -843,7 +1069,10 @@ export class ConfiguracionEspacioService {
   // ── Notificaciones del panel ────────────────────────────────────────────
 
   /** Las últimas del programa, más recientes primero. Las crea el trigger de 0096. */
-  async notificaciones(codigo: string, limite = LIMITE_NOTIFICACIONES): Promise<NotificacionResponse[]> {
+  async notificaciones(
+    codigo: string,
+    limite = LIMITE_NOTIFICACIONES,
+  ): Promise<NotificacionResponse[]> {
     const programa = await this._programa(codigo);
     const filas = await this.db
       .select({
@@ -862,14 +1091,30 @@ export class ConfiguracionEspacioService {
   }
 
   /** Marca una como leída para todo el espacio. 404 si no es de este programa. */
-  async marcarNotificacionLeida(codigo: string, id: string, usuarioId: string): Promise<void> {
+  async marcarNotificacionLeida(
+    codigo: string,
+    id: string,
+    usuarioId: string,
+  ): Promise<void> {
     const programa = await this._programa(codigo);
     const actualizadas = await this.db
       .update(notificacionesEspacio)
-      .set({ leida: true, leidaPor: usuarioId, leidaEn: new Date().toISOString() })
-      .where(and(eq(notificacionesEspacio.id, id), eq(notificacionesEspacio.programaId, programa.id)))
+      .set({
+        leida: true,
+        leidaPor: usuarioId,
+        leidaEn: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(notificacionesEspacio.id, id),
+          eq(notificacionesEspacio.programaId, programa.id),
+        ),
+      )
       .returning({ id: notificacionesEspacio.id });
-    if (!actualizadas.length) throw new NotFoundException('Notificación no encontrada en este espacio.');
+    if (!actualizadas.length)
+      throw new NotFoundException(
+        'Notificación no encontrada en este espacio.',
+      );
   }
 
   // ── Acceso ──────────────────────────────────────────────────────────────
@@ -883,7 +1128,13 @@ export class ConfiguracionEspacioService {
     if (!esMiembroDelPrograma(actor, programa.id)) {
       throw new ForbiddenException(`No perteneces a ${programa.nombre}.`);
     }
-    return { codigo: programa.codigo, nombre: programa.nombre, icono: programa.icono, colorRgb: programa.colorRgb, identidadVisual: await this.identidad.obtener(programa.id) };
+    return {
+      codigo: programa.codigo,
+      nombre: programa.nombre,
+      icono: programa.icono,
+      colorRgb: programa.colorRgb,
+      identidadVisual: await this.identidad.obtener(programa.id),
+    };
   }
 
   /**
@@ -912,7 +1163,12 @@ export class ConfiguracionEspacioService {
       })
       .from(programaModulos)
       .innerJoin(modulos, eq(modulos.clave, programaModulos.moduloClave))
-      .where(and(eq(programaModulos.programaId, programa.id), eq(programaModulos.activo, true)))
+      .where(
+        and(
+          eq(programaModulos.programaId, programa.id),
+          eq(programaModulos.activo, true),
+        ),
+      )
       .orderBy(asc(modulos.orden));
 
     const efectivos = await this.modulosActivos.activos(programa.id);
@@ -923,7 +1179,10 @@ export class ConfiguracionEspacioService {
       const rolesUsuario = await this._rolesEfectivos(actor);
       const consultaMonitorista = rolesUsuario.includes(ROL_MONITORISTA);
       const permitidos = await this.db
-        .select({ clave: programaRolModulos.moduloClave, visible: programaRolModulos.visible })
+        .select({
+          clave: programaRolModulos.moduloClave,
+          visible: programaRolModulos.visible,
+        })
         .from(programaRolModulos)
         .innerJoin(roles, eq(roles.id, programaRolModulos.rolId))
         .where(
@@ -931,13 +1190,21 @@ export class ConfiguracionEspacioService {
             eq(programaRolModulos.programaId, programa.id),
             inArray(roles.nombre, rolesUsuario),
             consultaMonitorista
-              ? or(eq(programaRolModulos.visible, true), eq(programaRolModulos.moduloClave, 'analisis_datos'))
+              ? or(
+                  eq(programaRolModulos.visible, true),
+                  eq(programaRolModulos.moduloClave, 'analisis_datos'),
+                )
               : eq(programaRolModulos.visible, true),
           ),
         );
-      const claves = new Set(permitidos.filter((p) => p.visible).map((p) => p.clave));
+      const claves = new Set(
+        permitidos.filter((p) => p.visible).map((p) => p.clave),
+      );
       // El guard acepta el módulo activo si el espacio aún no fijó su visibilidad.
-      if (consultaMonitorista && !permitidos.some((p) => p.clave === 'analisis_datos'))
+      if (
+        consultaMonitorista &&
+        !permitidos.some((p) => p.clave === 'analisis_datos')
+      )
         claves.add('analisis_datos');
       visibles = encendidos.filter((m) => claves.has(m.clave));
     }
@@ -964,7 +1231,8 @@ export class ConfiguracionEspacioService {
       .from(usuarios)
       .where(eq(usuarios.id, actor.sub))
       .limit(1);
-    const vigente = !!fila?.hibrido && !(fila.expira && new Date(fila.expira) <= new Date());
+    const vigente =
+      !!fila?.hibrido && !(fila.expira && new Date(fila.expira) <= new Date());
     return rolesEfectivos(actor.rolNombre, vigente);
   }
 
@@ -989,15 +1257,26 @@ export class ConfiguracionEspacioService {
       .leftJoin(presetsFicha, eq(presetsFicha.id, programas.presetFichaId))
       .where(eq(programas.codigo, codigo.toUpperCase()))
       .limit(1);
-    if (!fila) throw new NotFoundException(`Programa con código ${codigo} no encontrado.`);
+    if (!fila)
+      throw new NotFoundException(
+        `Programa con código ${codigo} no encontrado.`,
+      );
     return fila;
   }
 
-  private async _modulosActivos(ejecutor: Ejecutor, programaId: string): Promise<string[]> {
+  private async _modulosActivos(
+    ejecutor: Ejecutor,
+    programaId: string,
+  ): Promise<string[]> {
     const filas = await ejecutor
       .select({ clave: programaModulos.moduloClave })
       .from(programaModulos)
-      .where(and(eq(programaModulos.programaId, programaId), eq(programaModulos.activo, true)));
+      .where(
+        and(
+          eq(programaModulos.programaId, programaId),
+          eq(programaModulos.activo, true),
+        ),
+      );
     return filas.map((f) => f.clave).sort();
   }
 
@@ -1009,9 +1288,19 @@ export class ConfiguracionEspacioService {
     );
   }
 
-  private async _validarModulos(activos: string[], anteriores: string[], ejecutor: Ejecutor = this.db) {
+  private async _validarModulos(
+    activos: string[],
+    anteriores: string[],
+    ejecutor: Ejecutor = this.db,
+  ) {
     const [catalogo, deps] = await Promise.all([
-      ejecutor.select({ clave: modulos.clave, etiqueta: modulos.etiqueta, esCore: modulos.esCore }).from(modulos),
+      ejecutor
+        .select({
+          clave: modulos.clave,
+          etiqueta: modulos.etiqueta,
+          esCore: modulos.esCore,
+        })
+        .from(modulos),
       ejecutor.select().from(moduloDependencias),
     ]);
     const r = validarModulosActivos(activos, catalogo, deps, anteriores);
@@ -1028,8 +1317,14 @@ export class ConfiguracionEspacioService {
   }
 
   /** Una fila por módulo del catálogo: encendido si está en `activos`. */
-  private async _escribirModulos(ejecutor: Ejecutor, programaId: string, activos: string[]) {
-    const catalogo = await ejecutor.select({ clave: modulos.clave }).from(modulos);
+  private async _escribirModulos(
+    ejecutor: Ejecutor,
+    programaId: string,
+    activos: string[],
+  ) {
+    const catalogo = await ejecutor
+      .select({ clave: modulos.clave })
+      .from(modulos);
     const encendidos = new Set(activos);
     const ahora = new Date().toISOString();
     await ejecutor
@@ -1050,7 +1345,10 @@ export class ConfiguracionEspacioService {
 }
 
 /** Fila de SELECT_ESPACIO → respuesta: la capacidad de firma final con su nombre público. */
-function aEspacio<T extends { firmaFinalPreset: boolean | null }>({ firmaFinalPreset, ...resto }: T) {
+function aEspacio<T extends { firmaFinalPreset: boolean | null }>({
+  firmaFinalPreset,
+  ...resto
+}: T) {
   return { ...resto, firmaFinal: firmaFinalPreset ?? false };
 }
 

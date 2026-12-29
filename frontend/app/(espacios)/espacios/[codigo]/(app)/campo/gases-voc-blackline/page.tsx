@@ -1113,7 +1113,7 @@ function GasesVocBlacklinePlantillaExcelContent() {
         <div className={sectionAnim(1)}>
           <SectionHeader title="Información Técnica" />
           <div className="bg-white border border-t-0 border-[#ccc] p-4">
-            <datalist id="cv-modelos-blackline">
+            <datalist id="plantilla-modelos-blackline">
               {optsModeloBlackline.map((o) => <option key={o} value={o} />)}
             </datalist>
 
@@ -1122,7 +1122,7 @@ function GasesVocBlacklinePlantillaExcelContent() {
               {/* ── Equipo de lectura directa ──────────────────────────── */}
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1.4fr]">
                 <Celda label="Modelo">
-                  <input className={`${inputCls} text-center`} list="cv-modelos-blackline"
+                  <input className={`${inputCls} text-center`} list="plantilla-modelos-blackline"
                     placeholder={MODELO_BLACKLINE_OPTS[0]}
                     value={modeloEquipo} onChange={(e) => setModeloEquipo(e.target.value)} />
                 </Celda>
@@ -1259,7 +1259,7 @@ function GasesVocBlacklinePlantillaExcelContent() {
 
               {/* Bloque derecha — Verificación de Controles Implementados */}
               <div className="flex flex-col gap-[2px] min-w-0">
-                <datalist id="cv-controles-implementados">
+                <datalist id="plantilla-controles-implementados">
                   {controlesImplementados.map((o) => (
                     <option key={o} value={o} />
                   ))}
@@ -1284,7 +1284,7 @@ function GasesVocBlacklinePlantillaExcelContent() {
                            no está en la lista, el monitorista lo escribe. */}
                         <input
                           className={gridInputCls}
-                          list="cv-controles-implementados"
+                          list="plantilla-controles-implementados"
                           placeholder={`Control ${idx + 1}`}
                           value={estadoEquipo[idx]?.campo ?? ''}
                           onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}

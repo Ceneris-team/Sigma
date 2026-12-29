@@ -15,7 +15,11 @@ export class ArchivosJsonInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler) {
     const req = context.switchToHttp().getRequest<Request>();
     if (
-      !req.is('application/json') ||
+      !req.is([
+        'application/json',
+        'application/x-www-form-urlencoded',
+        'application/*+json',
+      ]) ||
       ['GET', 'HEAD', 'OPTIONS'].includes(req.method)
     )
       return next.handle();

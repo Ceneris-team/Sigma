@@ -20,6 +20,7 @@ import {
 import {
   IconAlertTriangle,
   IconArrowRight,
+  IconCalendarEvent,
   IconChartBar,
   IconChartDonut,
   IconClipboardList,
@@ -544,7 +545,7 @@ function textoCierre(diasRestantes: number): string {
   return `-${vencidos} ${vencidos === 1 ? 'día' : 'días'}`;
 }
 
-/** Avance del monitoreo de un proyecto frente a su plan, con lo que hay que atender. */
+/** AVANCE DEL MONITOREO de un proyecto frente a su plan, con lo que hay que atender. */
 export function PanoramaAvance({ resumen, conCampo }: { resumen: ResumenProyecto; conCampo: boolean }) {
   const { proyectos, proyectoId, elegirProyecto, avance, monitoristas, loading, error } = resumen;
 
@@ -568,11 +569,11 @@ export function PanoramaAvance({ resumen, conCampo }: { resumen: ResumenProyecto
 
   return (
     <>
-    <section>
+    <section className="motion-safe:animate-fade-in-up motion-safe:[animation-delay:230ms]">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
-            Avance del monitoreo
+          <h2 className="text-xs font-bold tracking-[0.14em] text-gray-900 dark:text-slate-300">
+            AVANCE DEL MONITOREO
           </h2>
           {conDatos && (
             <span className="text-[12px] text-gray-500 dark:text-[#7a9ab5]">
@@ -580,14 +581,14 @@ export function PanoramaAvance({ resumen, conCampo }: { resumen: ResumenProyecto
             </span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           {conDatos && <EstadoFrenteAlPlan completado={totales.porcentajeCompletado} esperado={plazo.esperado} />}
-          {proyectos.length > 1 && (
+          {proyectos.length > 0 && (
             <select
               aria-label="Proyecto"
               value={proyectoId}
               onChange={(e) => elegirProyecto(e.target.value)}
-              className="max-w-[260px] rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] px-2.5 py-1.5 text-[12px] text-gray-700 dark:text-[#8ab4cc]"
+              className="min-w-0 max-w-full sm:max-w-[260px] rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[var(--lg-surface)] px-3 min-h-10 text-sm text-gray-700 dark:text-slate-200"
             >
               {proyectos.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -598,9 +599,9 @@ export function PanoramaAvance({ resumen, conCampo }: { resumen: ResumenProyecto
           )}
           <Link
             href={hrefInformes}
-            className="flex items-center gap-1 text-[11px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:gap-1.5 transition-all"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#ffca60] px-4 text-sm font-semibold text-[#241a08] hover:bg-[#ffda89] focus-visible:outline-offset-4"
           >
-            Ver informes <IconArrowRight size={11} />
+            Ver informes <IconArrowRight size={16} />
           </Link>
         </div>
       </div>
@@ -612,10 +613,18 @@ export function PanoramaAvance({ resumen, conCampo }: { resumen: ResumenProyecto
           {error}
         </div>
       ) : !conDatos ? (
-        <div className="rounded-2xl border border-dashed border-black/[0.12] dark:border-white/[0.1] px-5 py-8 text-center text-[12.5px] text-gray-500 dark:text-[#5b7a8e]">
-          {proyectos.length === 0
-            ? 'Aún no hay proyectos en este espacio.'
-            : 'Este proyecto todavía no tiene evaluaciones programadas. Prográmalas en Informes para ver aquí su avance.'}
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-14 text-center dark:border-white/10 dark:bg-white/[0.035]">
+          <IconCalendarEvent size={64} stroke={1.5} className="rounded-2xl bg-amber-400/10 p-3 text-amber-700 dark:text-[#ffca60]" aria-hidden />
+          <div>
+            <p className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+              {proyectos.length === 0
+                ? 'Aún no hay proyectos en este espacio.'
+                : 'Este proyecto todavía no tiene evaluaciones programadas.'}
+            </p>
+            {proyectos.length > 0 && (
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Prográmalas en Informes para ver aquí su avance.</p>
+            )}
+          </div>
         </div>
       ) : (
         <div className="space-y-4">

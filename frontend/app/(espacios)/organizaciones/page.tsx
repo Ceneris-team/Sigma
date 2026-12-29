@@ -10,7 +10,10 @@ import { useEffect, useState } from 'react';
 import { DialogoOperacion, type Operacion } from './DialogoOperacion';
 import { HistorialAuditoria } from './HistorialAuditoria';
 import { IndicadoresNegocio } from './IndicadoresNegocio';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { WorkspaceHeader } from '@/components/espacios/selector/WorkspaceHeader';
+import shared from '@/components/espacios/selector/Projects.module.css';
+import styles from './Organizations.module.css';
+import { IconArrowUpRight, IconBuilding, IconSearch } from '@tabler/icons-react';
 import { getErrorMessage } from '@/lib/api';
 import { setProgramaActivo } from '@/lib/programa-activo';
 import { rutaPanelEspacio } from '@/lib/rutas-espacio';
@@ -132,36 +135,28 @@ function PanelOrganizaciones() {
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col">
-      <AppHeader />
-
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-12 text-[var(--lg-on-surface)]">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div className={shared.projects}>
+      <WorkspaceHeader current="organizations" />
+      <main className={`${shared.container} ${styles.dashboard}`}>
+        <div className={shared.heading}>
           <div>
-            <Link
-              href="/seleccionar-espacio"
-              className="inline-flex items-center gap-1 text-sm text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-primary)]"
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>arrow_back</span>
-              Proyectos
-            </Link>
-            <h1 className="text-3xl font-semibold mt-2">Organizaciones</h1>
-            <p className="text-sm text-[var(--lg-on-surface-variant)] mt-1">
-              Panel de Ceneris: todos los clientes de la plataforma con su plan, estado y uso.
-            </p>
+            <h1>Organizaciones</h1>
+            <p>Gestiona los planes, el acceso y el uso de cada organización.</p>
           </div>
-          {datos && (
-            <p className="text-sm text-[var(--lg-on-surface-variant)]" aria-live="polite">
-              {hayFiltros
-                ? `${datos.items.length} de ${datos.total} organizaciones`
-                : `${datos.total} organizaciones`}
-            </p>
-          )}
         </div>
 
         {/* Se recargan tras cada operación: suspender o cambiar el plan mueve el MRR. */}
         <IndicadoresNegocio version={intento} />
 
+        <div className={styles.directory}>
+          <h2>Directorio</h2>
+          {datos && (
+            <p aria-live="polite">
+              {hayFiltros ? `${datos.items.length} de ${datos.total}` : datos.total}
+              {datos.total === 1 ? ' organización' : ' organizaciones'}
+            </p>
+          )}
+        </div>
         <form
           role="search"
           aria-label="Filtrar organizaciones"
@@ -170,12 +165,7 @@ function PanelOrganizaciones() {
         >
           <label className="relative flex-1 min-w-[220px]">
             <span className="sr-only">Buscar por nombre o código</span>
-            <span
-              className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[var(--lg-on-surface-variant)]"
-              style={{ fontSize: 18 }}
-            >
-              search
-            </span>
+            <IconSearch size={18} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
             <input
               type="search"
               value={texto}
@@ -253,7 +243,7 @@ function PanelOrganizaciones() {
         {/* SS-278 (OBS-106): `relative` hace que el contenedor recorte también los
             textos ocultos (sr-only, absolutos); sin él ensanchaban la página.
             En celular cada fila se vuelve una tarjeta, sin desplazamiento lateral. */}
-        <div className="relative overflow-x-auto rounded-xl border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container-low,transparent)] max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+        <div className={`${styles.directoryTable} relative overflow-x-auto rounded-xl border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container-low,transparent)] max-md:overflow-visible max-md:border-0 max-md:bg-transparent`}>
           <table className="w-full text-sm max-md:block" aria-busy={cargando}>
             <thead className="max-md:hidden">
               <tr className="text-left text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)] border-b border-[var(--lg-outline-variant)]">
@@ -263,7 +253,7 @@ function PanelOrganizaciones() {
                 <th scope="col" className="px-4 py-3 font-medium text-right">Usuarios</th>
                 <th scope="col" className="px-4 py-3 font-medium text-right">Subproyectos</th>
                 <th scope="col" className="px-4 py-3 font-medium">Último acceso</th>
-                <th scope="col" className="px-4 py-3 font-medium"><span className="sr-only">Acciones</span></th>
+                <th scope="col" className="px-4 py-3 font-medium text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="max-md:block">
@@ -276,6 +266,7 @@ function PanelOrganizaciones() {
                   >
                     <td className="px-4 py-3 max-md:block">
                       <div className="font-medium flex items-center gap-2">
+                        <IconBuilding size={19} className="shrink-0 text-[var(--lg-primary)]" aria-hidden="true" />
                         {o.nombre}
                         {o.tipo === 'demo' && (
                           <span className="rounded-full border border-[var(--lg-secondary)]/40 px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--lg-secondary)]">
@@ -310,36 +301,49 @@ function PanelOrganizaciones() {
                     <td data-etiqueta="Subproyectos" className={`px-4 py-3 text-right tabular-nums ${CELDA_MOVIL}`}>{o.uso.proyectos}</td>
                     <td data-etiqueta="Último acceso" className={`px-4 py-3 text-[var(--lg-on-surface-variant)] ${CELDA_MOVIL}`}>{fecha(o.uso.ultimoAcceso)}</td>
                     <td className="px-4 py-3 max-md:block">
-                      <div className="flex items-center justify-end gap-1 max-md:flex-wrap max-md:justify-start" aria-label={`Acciones de ${o.nombre}`}>
-                        <button
-                          type="button"
-                          className={CLASE_ACCION}
-                          onClick={() => setOperacion({ tipo: 'plan', org: o })}
+                      <div className={styles.actions} aria-label={`Acciones de ${o.nombre}`}>
+                        <details
+                          className={styles.manage}
+                          onKeyDown={event => {
+                            if (event.key === 'Escape') {
+                              event.currentTarget.open = false;
+                              event.currentTarget.querySelector('summary')?.focus();
+                            }
+                          }}
                         >
-                          Cambiar plan
-                        </button>
-                        {o.suspension ? (
-                          <button
-                            type="button"
-                            className={CLASE_ACCION}
-                            onClick={() => setOperacion({ tipo: 'reactivar', org: o })}
-                          >
-                            Reactivar
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className={`${CLASE_ACCION} !text-[var(--lg-error)] hover:!bg-[var(--lg-error)]/10`}
-                            onClick={() => setOperacion({ tipo: 'suspender', org: o })}
-                          >
-                            Suspender
-                          </button>
-                        )}
-                        <button type="button" className={CLASE_ACCION} onClick={() => setHistorial(o)}>
-                          Historial
-                        </button>
-                        <Link href={rutaPanelEspacio(o.codigo)} className={CLASE_ACCION}>
-                          Abrir panel
+                          <summary>Gestionar<span className="sr-only"> {o.nombre}</span></summary>
+                          <div>
+                            <button
+                              type="button"
+                              className={CLASE_ACCION}
+                              onClick={() => setOperacion({ tipo: 'plan', org: o })}
+                            >
+                              Cambiar plan
+                            </button>
+                            {o.suspension ? (
+                              <button
+                                type="button"
+                                className={CLASE_ACCION}
+                                onClick={() => setOperacion({ tipo: 'reactivar', org: o })}
+                              >
+                                Reactivar
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className={`${CLASE_ACCION} !text-[var(--lg-error)] hover:!bg-[var(--lg-error)]/10`}
+                                onClick={() => setOperacion({ tipo: 'suspender', org: o })}
+                              >
+                                Suspender
+                              </button>
+                            )}
+                            <button type="button" className={CLASE_ACCION} onClick={() => setHistorial(o)}>
+                              Historial
+                            </button>
+                          </div>
+                        </details>
+                        <Link href={rutaPanelEspacio(o.codigo)} className={styles.open}>
+                          Abrir panel <IconArrowUpRight size={16} aria-hidden="true" />
                         </Link>
                       </div>
                     </td>

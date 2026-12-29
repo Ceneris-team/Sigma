@@ -75,7 +75,7 @@ describeSql('HU-12 · configuración de gases en PostgreSQL (rollback)', () => {
           })
           .returning()) as Programa[];
         const [rol] = (await tx.execute(sql`INSERT INTO roles (nombre, etiqueta)
-          VALUES (${`qa-hu12-${randomUUID().slice(0, 8)}`}, 'QA HU12') RETURNING id`)) as Fila[];
+          VALUES (${`qa_hu12_${randomUUID().slice(0, 8)}`}, 'QA HU12') RETURNING id`)) as Fila[];
         const [usuario] =
           (await tx.execute(sql`INSERT INTO usuarios (rol_id,nombres,apellidos,email,password_hash,programa_id)
           VALUES (${rol.id}, 'Técnico', 'HU12', ${`qa-hu12-${randomUUID()}@sigma.test`}, 'inutilizable-qa', ${p.id}) RETURNING id`)) as Fila[];

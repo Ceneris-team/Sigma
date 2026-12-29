@@ -49,6 +49,10 @@ test('SS-50: sincroniza una ficha antigua y reintenta fotos sin duplicar la fich
   let falloFoto = true;
   const almacen = {
     migrarDesdeLocalStorage: async () => {},
+    migrarColeccionOffline: async (origen, destino) => {
+      assert.equal(origen, 'campo-cv-fichas');
+      assert.equal(destino, 'campo-plantilla-fichas');
+    },
     obtenerOffline: async () => registro && ({ valor: structuredClone(registro) }),
     guardarOffline: async (_coleccion, _id, valor) => { registro = structuredClone(valor); },
     eliminarOffline: async () => { registro = null; },

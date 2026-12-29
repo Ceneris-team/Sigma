@@ -32,6 +32,7 @@ import {
   listarMetaOffline,
   listarOffline,
   migrarDesdeLocalStorage,
+  migrarColeccionOffline,
   obtenerOffline,
   solicitarPersistenciaOffline,
   suscribirCambiosOffline,
@@ -45,7 +46,7 @@ const CLAVE_PENDIENTES = 'cv_offline_pendientes_v1';
 
 /** Evento in-app para que el badge de la pestaña y el panel se reconteen sin
  *  recargar. `storage` solo avisa a OTRAS pestañas, no a la que escribió. */
-export const EVENTO_PENDIENTES_PLANTILLA = 'cv:pendientes-cambiaron';
+export const EVENTO_PENDIENTES_PLANTILLA = 'plantilla:pendientes-cambiaron';
 
 /** Las fichas aún no sincronizadas usan este prefijo como id, para que nunca
  *  se confundan con un UUID real del backend. */
@@ -139,14 +140,15 @@ export interface FichaPendientePlantilla {
 }
 
 /** Colección cifrada del motor Excel; el nombre persistido es histórico. */
-const COLECCION_PLANTILLA = 'campo-cv-fichas';
+const COLECCION_PLANTILLA = 'campo-plantilla-fichas';
 
 function metaPlantilla(f: FichaPendientePlantilla): MetaRegistro {
   return { conError: !!f.ultimoError, rechazada: !!f.rechazada };
 }
 
 /** Pasa la cola vieja de localStorage (texto plano) al almacén cifrado. */
-function asegurarMigracionPlantilla(): Promise<void> {
+async function asegurarMigracionPlantilla(): Promise<void> {
+  await migrarColeccionOffline('campo-cv-fichas', COLECCION_PLANTILLA);
   return migrarDesdeLocalStorage<FichaPendientePlantilla>(CLAVE_PENDIENTES, COLECCION_PLANTILLA, (f) => {
     const ficha = { ...f, fotos: f.fotos ?? [] };
     return { id: ficha.idLocal, valor: ficha, meta: metaPlantilla(ficha) };
@@ -551,7 +553,7 @@ export async function sincronizarPendientesPlantilla(
     await asegurarMigracionPlantilla();
     const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
     const resultado = locks
-      ? await locks.request('sigma-sync-campo-cv', { ifAvailable: true }, async (lock) => (lock ? tarea() : vacio))
+      ? await locks.request('sigma-sync-campo-plantilla', { ifAvailable: true }, async (lock) => (lock ? tarea() : vacio))
       : await tarea();
     notificarCambio();
     return resultado;

@@ -1,19 +1,19 @@
 'use client';
 
-import Link from 'next/link';
+import { WorkspaceHeader } from '@/components/espacios/selector/WorkspaceHeader';
+import { IconPlus } from '@tabler/icons-react';
+import styles from '@/components/espacios/selector/Projects.module.css';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { setProgramaActivo } from '@/lib/programa-activo';
 import { rutaPanelEspacio } from '@/lib/rutas-espacio';
-import { AppHeader } from '@/components/layout/AppHeader';
 import { CreateEspacioModal } from '@/components/espacios/selector/CreateEspacioModal';
-import { ProjectCarousel } from '@/components/espacios/selector/ProjectCarousel';
+import { ProjectGrid } from '@/components/espacios/selector/ProjectGrid';
 import { TransitionOverlay } from '@/components/espacios/selector/TransitionOverlay';
 import { GlassModal } from '@/components/espacios/ui/GlassModal';
 import { GlassButton } from '@/components/espacios/ui/GlassButton';
 import { esEspacioEliminable } from '@/modules/espacios/api';
 import { useEspacios } from '@/modules/espacios/hooks';
-import { useAuth } from '@/modules/auth/hooks/useAuth';
 import type { CrearEspacioInput, Espacio } from '@/modules/espacios/types';
 
 const TRANSITION_MS = 600;
@@ -21,9 +21,7 @@ const TRANSITION_MS = 600;
 export default function SeleccionarEspacioPage() {
   const router = useRouter();
   const { espacios, loading, error, crear, eliminar, recargar } = useEspacios();
-  const { logout } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
-  const [exitModalOpen, setExitModalOpen] = useState(false);
   const [navegando, setNavegando] = useState(false);
   // Demo pendiente de confirmar su eliminación (los programas reales nunca llegan aquí).
   const [demoAEliminar, setDemoAEliminar] = useState<Espacio | null>(null);
@@ -79,21 +77,22 @@ export default function SeleccionarEspacioPage() {
   }
 
   return (
-    <div className="page-fade-in h-screen w-screen flex flex-col overflow-hidden">
+    <div className={styles.projects}>
       <TransitionOverlay visible={navegando} />
+      <WorkspaceHeader current="projects" />
 
-      <AppHeader onSalirDelProyecto={() => setExitModalOpen(true)} />
-
-      <main className="flex-1 w-full h-full relative flex items-center justify-center overflow-hidden pt-16">
-        <div className="blob-enter absolute top-1/4 left-1/4 w-96 h-96 bg-[var(--lg-primary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
-        <div className="blob-enter absolute bottom-1/4 right-1/4 w-96 h-96 bg-[var(--lg-secondary-container)]/10 rounded-full blur-[120px] pointer-events-none" />
-
-        {!modalOpen && !navegando && (
-          <div className="text-3xl font-semibold absolute top-24 text-center w-full z-10 text-[var(--lg-on-surface)]">
-            Seleccionar Proyecto
+      <main className={styles.container}>
+        <div className={styles.heading}>
+          <div>
+            <h1>Proyectos</h1>
+            <p>Selecciona un proyecto para empezar.</p>
           </div>
-        )}
+          <button type="button" onClick={() => setModalOpen(true)} className={styles.create}>
+            <IconPlus size={20} aria-hidden="true" /> Crear proyecto
+          </button>
+        </div>
 
+        {loading && <p role="status">Cargando proyectos…</p>}
         {!loading && error && !modalOpen && !navegando && (
           <div role="alert" className="relative z-10 max-w-md px-6 text-center text-[var(--lg-on-surface)]">
             <p className="font-medium">No se pudieron cargar los proyectos.</p>
@@ -105,33 +104,10 @@ export default function SeleccionarEspacioPage() {
           </div>
         )}
 
-        {!loading && !error && !modalOpen && !navegando && (
-          <ProjectCarousel espacios={espacios} onSelect={handleSelect} onDelete={pedirEliminar} />
+        {!loading && !error && (
+          <ProjectGrid espacios={espacios} onSelect={handleSelect} onDelete={pedirEliminar} />
         )}
       </main>
-
-      {/* HU-46: panel de Ceneris con todas las organizaciones. Al selector solo llega el owner. */}
-      {!modalOpen && !navegando && (
-        <Link
-          href="/organizaciones"
-          className="fixed bottom-12 left-12 z-[200] flex items-center gap-2 rounded-full border border-[var(--lg-outline-variant)] bg-[var(--lg-surface-container-highest)]/80 backdrop-blur px-5 py-3 text-sm text-[var(--lg-on-surface)] hover:border-[var(--lg-primary)] hover:text-[var(--lg-primary)] transition-colors"
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: 20 }}>domain</span>
-          Organizaciones
-        </Link>
-      )}
-
-      <button
-        className="fixed bottom-12 right-12 z-[200] w-16 h-16 rounded-full bg-[var(--lg-primary)] text-[var(--lg-on-primary)] flex items-center justify-center shadow-[0_0_25px_rgba(0,245,255,0.4)] hover:scale-110 hover:shadow-[0_0_35px_rgba(0,245,255,0.6)] transition-all duration-300 group"
-        onClick={() => setModalOpen(true)}
-      >
-        <span className="material-symbols-outlined text-3xl group-hover:rotate-90 transition-transform duration-300">
-          add
-        </span>
-        <span className="absolute right-20 bg-[var(--lg-surface-container-highest)] text-[var(--lg-on-surface)] px-4 py-2 rounded-lg text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 border border-white/10">
-          Crear proyecto
-        </span>
-      </button>
 
       <CreateEspacioModal
         open={modalOpen}
@@ -140,20 +116,7 @@ export default function SeleccionarEspacioPage() {
         espacios={espacios}
       />
 
-      <GlassModal open={exitModalOpen} onClose={() => setExitModalOpen(false)} title="Salir del panel de proyectos">
-        <p className="text-sm text-[var(--lg-on-surface-variant)] mb-8">
-          Vas a salir del <span className="text-[var(--lg-on-surface)] font-medium">panel de proyectos</span> y
-          volverás al inicio de sesión.
-        </p>
-        <div className="flex gap-3">
-          <GlassButton variant="danger" type="button" className="flex-1" onClick={logout}>
-            Salir del panel
-          </GlassButton>
-          <GlassButton variant="ghost" type="button" className="flex-1" onClick={() => setExitModalOpen(false)}>
-            Cancelar
-          </GlassButton>
-        </div>
-      </GlassModal>
+
 
       <GlassModal
         open={demoAEliminar !== null}

@@ -1,3 +1,4 @@
+import { registrarFirma } from '../upload/registro-firmas';
 import { uploadPath } from '../../common/upload-path';
 import { BadRequestException } from '@nestjs/common';
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
@@ -24,11 +25,15 @@ function guardarPngBase64(
   try {
     buffer = Buffer.from(match[1], 'base64');
   } catch {
-    throw new BadRequestException(`Imagen de ${etiquetaError.toLowerCase()} inválida.`);
+    throw new BadRequestException(
+      `Imagen de ${etiquetaError.toLowerCase()} inválida.`,
+    );
   }
 
   if (buffer.length < 32 || buffer.length > 4 * 1024 * 1024) {
-    throw new BadRequestException(`Tamaño de imagen de ${etiquetaError.toLowerCase()} no válido.`);
+    throw new BadRequestException(
+      `Tamaño de imagen de ${etiquetaError.toLowerCase()} no válido.`,
+    );
   }
 
   mkdirSync(dir, { recursive: true });
@@ -62,11 +67,15 @@ function guardarImagenFirmaBase64(
   try {
     buffer = Buffer.from(match[2], 'base64');
   } catch {
-    throw new BadRequestException(`Imagen de ${etiquetaError.toLowerCase()} inválida.`);
+    throw new BadRequestException(
+      `Imagen de ${etiquetaError.toLowerCase()} inválida.`,
+    );
   }
 
   if (buffer.length < 32 || buffer.length > 4 * 1024 * 1024) {
-    throw new BadRequestException(`Tamaño de imagen de ${etiquetaError.toLowerCase()} no válido.`);
+    throw new BadRequestException(
+      `Tamaño de imagen de ${etiquetaError.toLowerCase()} no válido.`,
+    );
   }
 
   const filename = `${filenameBase}.${ext}`;
@@ -82,14 +91,27 @@ export function guardarImagenFirmaPng(
 ): string {
   const unique = randomBytes(6).toString('hex');
   const base = `${fichaId}_${rolFirmante}_${Date.now()}_${unique}`;
-  const filename = guardarImagenFirmaBase64(imagenBase64, FIRMAS_DIR, base, 'La firma');
-  return `/uploads/firmas/${filename}`;
+  const filename = guardarImagenFirmaBase64(
+    imagenBase64,
+    FIRMAS_DIR,
+    base,
+    'La firma',
+  );
+  return registrarFirma(`/uploads/firmas/${filename}`);
 }
 
-export function guardarImagenGraficoCampoPng(imagenBase64: string, fichaId: string): string {
+export function guardarImagenGraficoCampoPng(
+  imagenBase64: string,
+  fichaId: string,
+): string {
   const unique = randomBytes(6).toString('hex');
   const filename = `${fichaId}_grafico_iluminacion_${Date.now()}_${unique}.png`;
-  guardarPngBase64(imagenBase64, CAMPO_GRAFICOS_DIR, filename, 'El gráfico referencial');
+  guardarPngBase64(
+    imagenBase64,
+    CAMPO_GRAFICOS_DIR,
+    filename,
+    'El gráfico referencial',
+  );
   return `/uploads/campo-graficos/${filename}`;
 }
 
@@ -100,7 +122,9 @@ export function guardarImagenGraficoCampoPng(imagenBase64: string, fichaId: stri
  * ficha es una copia con nombre único), así que solo el contenido dice si el
  * monitorista cambió su firma. Devuelve null si el archivo ya no existe.
  */
-export function huellaArchivoFirma(url: string | null | undefined): string | null {
+export function huellaArchivoFirma(
+  url: string | null | undefined,
+): string | null {
   if (!url || url.startsWith('http')) return null;
   try {
     const buffer = readFileSync(uploadPath(url));
@@ -112,10 +136,17 @@ export function huellaArchivoFirma(url: string | null | undefined): string | nul
 
 /** Lee una imagen de firma guardada y la devuelve como data URL, para poder
  *  re-estamparla en una ficha sin que el navegador tenga que volver a subirla. */
-export function leerFirmaComoDataUrl(url: string | null | undefined): string | null {
+export function leerFirmaComoDataUrl(
+  url: string | null | undefined,
+): string | null {
   if (!url || url.startsWith('http')) return null;
   const ext = (url.split('.').pop() ?? '').toLowerCase();
-  const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'png' ? 'image/png' : null;
+  const mime =
+    ext === 'jpg' || ext === 'jpeg'
+      ? 'image/jpeg'
+      : ext === 'png'
+        ? 'image/png'
+        : null;
   if (!mime) return null;
   try {
     const buffer = readFileSync(uploadPath(url));

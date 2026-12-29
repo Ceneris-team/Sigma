@@ -136,7 +136,7 @@ export function PanoramaGases() {
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div>
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
+          <h2 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-slate-100">
             Análisis de gases
           </h2>
           {flota && (
@@ -146,7 +146,7 @@ export function PanoramaGases() {
           )}
         </div>
         <Link
-          href={enEspacio(flota ? `/analisis-datos/flota?desde=${flota.desde}&hasta=${flota.hasta}` : '/analisis-datos')}
+          href={enEspacio(flota ? `/analisis-datos/flota?desde=${flota.desde}&hasta=${flota.hasta}&soloExcepciones=false` : '/analisis-datos')}
           className="flex items-center gap-1.5 rounded-lg border border-[#185FA5]/25 dark:border-[#5ba3d9]/30 px-3 py-1.5 text-[12px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:gap-2 transition-all"
         >
           Abrir análisis de gases <IconArrowRight size={13} />

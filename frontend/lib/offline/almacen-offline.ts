@@ -247,6 +247,25 @@ async function descifrar<T>(registro: RegistroAlmacenado): Promise<EntradaOfflin
   }
 }
 
+/** La clave de colección forma parte de la autenticación del registro cifrado. */
+export async function migrarColeccionOffline(origen: string, destino: string) {
+  for (const anterior of await registrosDe(origen)) {
+    const entrada = await descifrar<unknown>(anterior);
+    if (!entrada) continue;
+    const clave = claveDe(destino, anterior.id);
+    const cifrado = await cifrarJson(await obtenerLlave(), entrada.valor, clave);
+    const db = await abrirDb();
+    const tx = db.transaction(STORE_REGISTROS, 'readwrite');
+    const store = tx.objectStore(STORE_REGISTROS);
+    const actual = await promesa(store.get(anterior.clave)) as RegistroAlmacenado | undefined;
+    if (actual?.actualizadoEn === anterior.actualizadoEn && !(await promesa(store.get(clave)))) {
+      store.add({ ...anterior, ...cifrado, clave, coleccion: destino });
+      store.delete(anterior.clave);
+    }
+    await finTransaccion(tx);
+  }
+}
+
 async function registrosDe(coleccion: string): Promise<RegistroAlmacenado[]> {
   const db = await abrirDb();
   const index = db.transaction(STORE_REGISTROS).objectStore(STORE_REGISTROS).index('coleccion');

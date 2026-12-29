@@ -52,6 +52,7 @@ class EntradaPrueba {
   @Post()
   @UseInterceptors(
     FileInterceptor('archivo', {
+      limits: { fileSize: MIB },
       storage: diskStorage({
         destination: (_req, _file, cb) =>
           cb(null, join(process.cwd(), 'uploads/sustentos')),
@@ -117,6 +118,9 @@ class EntradaPrueba {
           join(cwd, 'drizzle/0149_ss31_cuotas_seguridad_archivos.sql'),
           'utf8',
         ),
+      );
+      await client.unsafe(
+        await readFile(join(cwd, 'drizzle/0153_ss31_reservas.sql'), 'utf8'),
       );
       await client.unsafe(
         `CREATE ROLE "${rol}" NOLOGIN; GRANT USAGE ON SCHEMA "${ns}" TO "${rol}"; GRANT SELECT,INSERT ON almacenamiento_subidas TO "${rol}"`,
@@ -204,6 +208,27 @@ class EntradaPrueba {
         .set('x-test-rol', 'owner')
         .send({ imagen })
         .expect(422);
+    });
+    it.each(['json', 'form'])(
+      'escanea firmas con espacios en %s',
+      async (tipo) => {
+        escanear.mockResolvedValueOnce('infectado');
+        await request(app.getHttpServer())
+          .post('/ss31-prueba/firma')
+          .set('x-test-rol', 'owner')
+          .type(tipo)
+          .send({ imagen: ' data:image/png;base64,YWJj ' })
+          .expect(422);
+        expect(escanear).toHaveBeenCalledWith(Buffer.from('abc'));
+      },
+    );
+    it('informa el límite real del formulario en español', async () => {
+      const r = await request(app.getHttpServer())
+        .post('/ss31-prueba')
+        .set('x-test-rol', 'owner')
+        .attach('archivo', Buffer.alloc(MIB + 1), 'grande.pdf')
+        .expect(413);
+      expect(r.text).toContain('1 MiB');
     });
     beforeEach(async () => {
       escanear.mockReset().mockResolvedValue('limpio');
@@ -367,7 +392,23 @@ class EntradaPrueba {
         0,
       );
     });
-    it('dos instancias no pueden consumir la misma cuota simultáneamente', async () => {
+    it('acepta diez subidas simultáneas y libera sus reservas', async () => {
+      await Promise.all(
+        Array.from({ length: 10 }, () =>
+          dentro(a, () =>
+            service.proteger(
+              [{ nombre: 'foto', buffer: Buffer.alloc(1024) }],
+              () => Promise.resolve(),
+              () => Promise.resolve('ok'),
+            ),
+          ),
+        ),
+      );
+      expect(await client`SELECT * FROM almacenamiento_reservas`).toHaveLength(
+        0,
+      );
+    });
+    it('una importación reserva su cupo y permite subidas concurrentes con saldo', async () => {
       let liberar!: () => void, inicio!: () => void;
       const iniciado = new Promise<void>((r) => {
         inicio = r;
@@ -375,6 +416,7 @@ class EntradaPrueba {
       const espera = new Promise<void>((r) => {
         liberar = r;
       });
+      await client`UPDATE organizaciones SET configuracion=${JSON.stringify({ archivos: { ...CUOTAS_DEFECTO, cuotaBytes: MIB } })}::jsonb WHERE id=${a}`;
       const primera = dentro(a, () =>
         service.proteger(
           [{ nombre: 'a.pdf', buffer: Buffer.from('a') }],
@@ -393,10 +435,19 @@ class EntradaPrueba {
             paralelo.proteger(
               [{ nombre: 'b.pdf', buffer: Buffer.from('b') }],
               () => Promise.resolve(),
+              () => Promise.resolve('ok'),
+            ),
+          ),
+        ).resolves.toBe('ok');
+        await expect(
+          dentro(a, () =>
+            paralelo.proteger(
+              [{ nombre: 'lleno.pdf', buffer: Buffer.alloc(MIB) }],
+              () => Promise.resolve(),
               () => Promise.resolve('no'),
             ),
           ),
-        ).rejects.toMatchObject({ status: 409 });
+        ).rejects.toMatchObject({ status: 413 });
         // El bloqueo de A no impide subir en B.
         await expect(
           dentro(b, () =>

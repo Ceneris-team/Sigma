@@ -74,7 +74,7 @@ function BarraLateral({ espacio, menu, cerrar }: {
   const ruta = useRutaEspacio();
   const { usuario, logout, cerrarSesionEnTodos } = useAuth();
   const { theme } = useTheme();
-  const A = acento(espacio.colorRgb, theme === 'light');
+  const A = acento(moduloDeRuta(pathname) === "inicio" ? "255, 190, 64" : espacio.colorRgb, theme === 'light');
   const moduloActual = moduloDeRuta(pathname);
   const [abierto, setAbierto] = useState<string | null>(moduloActual);
 
@@ -152,7 +152,7 @@ function BarraLateral({ espacio, menu, cerrar }: {
               />
             );
             const estiloActivo = activo
-              ? { background: A.alfa(0.1), boxShadow: `inset 0 0 0 1px ${A.alfa(0.3)}` }
+              ? { background: A.alfa(0.09) }
               : undefined;
 
             if (!item.subItems) {
@@ -161,9 +161,7 @@ function BarraLateral({ espacio, menu, cerrar }: {
                   {marcaActiva}
                   {icono}
                   <span className="flex-1 truncate">{item.label}</span>
-                  {activo && (
-                    <span className="h-1.5 w-1.5 rounded-full animate-pulse-dot" style={{ background: A.solido }} />
-                  )}
+
                 </Link>
               );
             }
@@ -186,7 +184,8 @@ function BarraLateral({ espacio, menu, cerrar }: {
                     className={`shrink-0 transition-transform duration-200 ${desplegado ? 'rotate-180' : ''}`}
                   />
                 </button>
-                {desplegado && (
+                <div inert={!desplegado} className={`grid motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${desplegado ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                  <div className="overflow-hidden">
                   <div className="ml-[22px] mt-1 mb-1 flex flex-col gap-0.5 border-l border-[var(--lg-overlay-border)] pl-3">
                     {item.subItems
                       .filter((sub) => !sub.roles || (usuario?.rol?.nombre && sub.roles.includes(usuario.rol.nombre)))
@@ -209,7 +208,8 @@ function BarraLateral({ espacio, menu, cerrar }: {
                       );
                     })}
                   </div>
-                )}
+                  </div>
+                </div>
               </div>
             );
           })}
@@ -366,7 +366,7 @@ export function AppShell({
       <div className="flex min-h-screen min-w-0 flex-col lg:ml-[250px]">
         <header
           style={{ visibility: espacio.resuelta ? 'visible' : 'hidden' }}
-          className="sticky top-0 z-30 flex h-[74px] items-center justify-between gap-2 border-b border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/90 px-3 backdrop-blur-xl lg:px-8"
+          className={`${moduloDeRuta(pathname) === "inicio" ? "motion-safe:animate-fade-in-up" : ""} sticky top-0 z-30 flex h-[74px] items-center justify-between gap-2 border-b border-[var(--lg-overlay-border)] bg-[var(--lg-surface)]/90 px-3 backdrop-blur-xl lg:px-8`}
         >
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
