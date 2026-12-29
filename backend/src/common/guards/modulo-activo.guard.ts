@@ -24,7 +24,7 @@
  *
  * Es un APP_GUARD global (app.module), detrás de JwtAuthGuard. Los
  * controladores que quedan sin cubrir, y por qué, están en
- * FASE3_GATING_API.md (raíz del repo).
+ * docs/archive/seguridad/FASE3_GATING_API.md.
  */
 import { applyDecorators, CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';

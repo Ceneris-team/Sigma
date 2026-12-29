@@ -18,3 +18,8 @@
 - [2026-08-19 · consistencia-flujos-y-export-sonometria](cerro-verde/handoffs/HANDOFF_2026-08-19_cerro-verde-consistencia-flujos-y-export-sonometria.md)
 - [2026-08-20 · pdf-espacios-laterales-fotos-centradas](cerro-verde/handoffs/HANDOFF_2026-08-20_cerro-verde-pdf-espacios-laterales-fotos-centradas.md)
 - [2026-08-21 · catalogos-por-cadena-y-rol-supervisor](cerro-verde/handoffs/HANDOFF_2026-08-21_cerro-verde-catalogos-por-cadena-y-rol-supervisor.md)
+
+## Seguridad
+
+- [Fase 0 · Inventario de endpoints públicos](seguridad/FASE0_INVENTARIO_ENDPOINTS_PUBLICOS.md)
+- [Fase 3 · Control de acceso a módulos en la API](seguridad/FASE3_GATING_API.md)
