@@ -23,4 +23,9 @@ recibir y cotejar esos materiales; no se presenta como verificada.
 
 - [HT-44: worker PDF, escalado y evidencia de rendimiento](../backend/docs/ht44-worker-pdf.md)
 
+## Operación del SaaS
+
+- [Fichas de monitoreo, agentes y entregables por espacio](arquitectura/fichas-monitoreo.md)
+- [Sesiones, permisos y aislamiento de la API](seguridad/acceso-api.md)
+
 - [Archivo histórico de SIGMA](archive/README.md)

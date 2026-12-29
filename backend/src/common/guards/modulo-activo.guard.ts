@@ -1,5 +1,5 @@
 /**
- * Gating por módulo en el API (Fase 3, tarea 4).
+ * Control de acceso a la API por módulo.
  *
  * `@RequiereModulo('comercial')` en un controlador (o en un método, que manda
  * sobre el del controlador) hace que sus endpoints respondan 403 cuando el
@@ -22,9 +22,7 @@
  *
  * Todo endpoint con módulo requerido responde 403 sin contexto de espacio (HT-25).
  *
- * Es un APP_GUARD global (app.module), detrás de JwtAuthGuard. Los
- * controladores que quedan sin cubrir, y por qué, están en
- * docs/archive/seguridad/FASE3_GATING_API.md.
+ * Es un APP_GUARD global (app.module), detrás de JwtAuthGuard. Ver docs/seguridad/acceso-api.md.
  */
 import { applyDecorators, CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
