@@ -187,6 +187,7 @@ export const MIGRACIONES: readonly string[] = [
   '0150_ss57_motor_calculos.sql', // HT-33: fórmulas declarativas versionadas
   '0151_ss307_consulta_gases.sql', // HU-15: consulta de gases sin revisión de fichas
   '0152_ss21_importar_gases.sql',
+  '0153_ss31_reservas.sql',
 ];
 
 /** Cadena completa que ejecuta `db:migrate` sobre una base vacía. */
