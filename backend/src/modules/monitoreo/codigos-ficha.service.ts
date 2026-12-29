@@ -72,6 +72,30 @@ export class CodigosFichaService {
     return `GLO.SM.${numProy}-${numAgente}-${yy}-${correlativo}`;
   }
 
+  /** Sube el contador hasta `minimo` para que no repita códigos dados por posición. */
+  async asegurarContador(
+    proyectoId: string,
+    agenteId: string,
+    subtipo: string,
+    minimo: number,
+    db = this.db,
+  ): Promise<void> {
+    await db
+      .insert(contadoresCodigoFicha)
+      .values({ proyectoId, agenteId, subtipo, contador: minimo })
+      .onConflictDoUpdate({
+        target: [
+          contadoresCodigoFicha.proyectoId,
+          contadoresCodigoFicha.agenteId,
+          contadoresCodigoFicha.subtipo,
+        ],
+        set: {
+          contador: sql`greatest(${contadoresCodigoFicha.contador}, excluded.contador)`,
+          actualizadoEn: sql`now()`,
+        },
+      });
+  }
+
   /**
    * Código de cadena por día (motor excel_plantilla): `{DD.MM}_{prefijo}-{correlativo del día}_{superintendencia}_{SEG}_{código SAP del colaborador}`.
    * El correlativo se cuenta sobre las fichas ya guardadas ese mismo día para

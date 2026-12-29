@@ -7,6 +7,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from '../../db/schema';
 import { programaContextoStorage } from '../../common/programa-contexto';
+import { CadenasCustodiaService } from '../cadenas-custodia/cadenas-custodia.service';
 import { CodigosFichaService } from './codigos-ficha.service';
 import { MonitoreoBiologicosService } from './monitoreo-biologicos.service';
 import { MonitoreoDisergonomicosService } from './monitoreo-disergonomicos.service';
@@ -89,10 +90,8 @@ suite('Precarga y guardado de variantes de higiene', () => {
                   })
                   .from(schema.contadoresCodigoFicha)
                   .where(eq(schema.contadoresCodigoFicha.agenteId, agente.id));
-              if (bio) {
-                expect(inicial.codigoCadena).toBe('');
-                expect(await contadores()).toEqual([]);
-              }
+              expect(inicial.codigoCadena).toBe('');
+              expect(await contadores()).toEqual([]);
               const fechaCampo = '2026-05-10';
               const dni = String((parseInt(codigo, 16) % 90000000) + 10000000);
               if (!bio) {
@@ -235,11 +234,17 @@ suite('Precarga y guardado de variantes de higiene', () => {
                   notasCampo: 'Revisada',
                 },
               ]);
-              if (!bio) return;
 
-              const subtipo = tipo === 'aire' ? 'AMB' : 'SUP';
+              const subtipo = {
+                superficie: 'SUP',
+                aire: 'AMB',
+                general: '',
+                pantallas: 'PVD',
+              }[tipo]!;
               const patron = (n: string) =>
-                new RegExp(`^GLO\\.SM\\.\\d{2,}-15-\\d{2}-${subtipo}-${n}$`);
+                new RegExp(
+                  `^GLO\\.SM\\.\\d{2,}-${bio ? 15 : 16}-\\d{2}${subtipo && '-' + subtipo}-${n}$`,
+                );
               expect(primera.codigoCadena).toMatch(patron('001'));
               // Dos altas con el mismo código (reintento o cola offline antigua).
               const repetido = {
@@ -271,6 +276,12 @@ suite('Precarga y guardado de variantes de higiene', () => {
                 id: string;
               }>(sql`INSERT INTO proyectos (nombre, cliente_id, sede_minera_id, programa_id, fecha_inicio, fecha_fin)
             VALUES ('QA 2', ${cliente.id}, ${sede.id}, ${id}, '2026-01-01', '2026-12-31') RETURNING id`);
+              await tx.execute(
+                sql`INSERT INTO proyecto_personal (proyecto_id,personal_id,fecha_asignacion) SELECT ${destino.id},personal_id,fecha_asignacion FROM proyecto_personal WHERE proyecto_id=${proyectoId}`,
+              );
+              await tx.execute(
+                sql`INSERT INTO proyecto_equipos (proyecto_id,equipo_id,fecha_asignacion) SELECT ${destino.id},equipo_id,fecha_asignacion FROM proyecto_equipos WHERE proyecto_id=${proyectoId}`,
+              );
               const movida = await guardar({
                 ...edicion,
                 proyectoId: destino.id,
@@ -280,6 +291,68 @@ suite('Precarga y guardado de variantes de higiene', () => {
               await expect(
                 guardar({ ...edicion, fichaId: randomUUID() }),
               ).rejects.toThrow('Ficha no encontrada');
+
+              // PDF e informe usan la misma serie y no provocan repetidos.
+              const cadenas = new CadenasCustodiaService(
+                {} as never,
+                tx,
+                {} as never,
+                codigos,
+                {} as never,
+                {} as never,
+              );
+              const heredar = () =>
+                tx.execute(
+                  sql`UPDATE fichas_monitoreo SET codigo_cadena='QA-'||left(id::text,8) WHERE proyecto_id=${proyectoId}`,
+                );
+              const codigosDe = async () =>
+                (await leer()).map((f) => f.codigoCadena).sort();
+              await heredar();
+              for (const f of await leer())
+                await cadenas['_obtenerOGenerarCodigo'](
+                  f.id,
+                  f.codigoCadena,
+                  proyectoId,
+                  f.agenteId,
+                  subtipo,
+                );
+              const exportados = await codigosDe();
+              expect(exportados[0]).toMatch(patron('001'));
+              expect(exportados[1]).toMatch(patron('002'));
+              // Si la posición ya está ocupada, se toma un número libre.
+              const [a, b] = await leer();
+              const ocupado = b.codigoCadena;
+              await tx
+                .update(schema.fichasMonitoreo)
+                .set({ codigoCadena: ocupado })
+                .where(eq(schema.fichasMonitoreo.id, a.id));
+              await tx
+                .update(schema.fichasMonitoreo)
+                .set({ codigoCadena: 'QA-B' })
+                .where(eq(schema.fichasMonitoreo.id, b.id));
+              expect(
+                await cadenas['_obtenerOGenerarCodigo'](
+                  b.id,
+                  'QA-B',
+                  proyectoId,
+                  b.agenteId,
+                  subtipo,
+                ),
+              ).toMatch(patron('004'));
+              await tx
+                .delete(schema.contadoresCodigoFicha)
+                .where(eq(schema.contadoresCodigoFicha.agenteId, agente.id));
+              await heredar();
+              await cadenas.regenerarFichasCampoPorAgente(
+                proyectoId,
+                agente.id,
+              );
+              const renumerados = await codigosDe();
+              expect(renumerados[0]).toMatch(patron('001'));
+              expect(renumerados[1]).toMatch(patron('002'));
+              expect((await guardar(repetido)).codigoCadena).toMatch(
+                patron('003'),
+              );
             },
           );
           throw rollback;

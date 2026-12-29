@@ -123,10 +123,8 @@ export class MonitoreoDisergonomicosService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(
-      proyectoId,
-      agente.id,
-    );
+    // El código no se reserva aquí: cada precarga gastaría un correlativo y aún
+    // no se conoce la variante (general/PVD). Lo asigna `guardar`.
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -140,7 +138,7 @@ export class MonitoreoDisergonomicosService {
       },
       sede: { id: row.sedeId, nombre: row.sedeNombre },
       fechaCampo: hoy,
-      codigoCadena,
+      codigoCadena: '',
       trabajador,
       datosPorDefecto: {
         factoresRiesgo: respuestasFactoresVacias(),
@@ -236,16 +234,24 @@ export class MonitoreoDisergonomicosService {
     const tipoDisergonomico: 'general' | 'pantallas' =
       datos['tipoDisergonomico'] === 'pantallas' ? 'pantallas' : 'general';
 
-    let codigoCadena =
-      dto.codigoCadena?.trim() ||
-      (
-        await this.generarCodigoEvaluacion(
-          dto.proyectoId,
-          dto.agenteId,
-          tipoDisergonomico,
-        )
-      ).codigoCadena;
-    if (codigoCadena.length > 30) {
+    // El código del cliente no se usa: puede venir de otro proyecto o repetirse
+    // en dos envíos. Una ficha guardada conserva el suyo mientras siga en el
+    // mismo proyecto.
+    let codigoCadena = '';
+    if (dto.fichaId) {
+      const [existente] = await this.db
+        .select({
+          proyectoId: fichasMonitoreo.proyectoId,
+          codigoCadena: fichasMonitoreo.codigoCadena,
+        })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, dto.fichaId))
+        .limit(1);
+      if (!existente) throw new NotFoundException('Ficha no encontrada');
+      if (existente.proyectoId === dto.proyectoId)
+        codigoCadena = existente.codigoCadena?.trim() ?? '';
+    }
+    if (!codigoCadena) {
       codigoCadena = (
         await this.generarCodigoEvaluacion(
           dto.proyectoId,
@@ -287,12 +293,6 @@ export class MonitoreoDisergonomicosService {
 
     let fichaId = dto.fichaId;
     if (fichaId) {
-      const [existente] = await this.db
-        .select({ id: fichasMonitoreo.id })
-        .from(fichasMonitoreo)
-        .where(eq(fichasMonitoreo.id, fichaId))
-        .limit(1);
-      if (!existente) throw new NotFoundException('Ficha no encontrada');
       await this.db
         .update(fichasMonitoreo)
         .set(valores)

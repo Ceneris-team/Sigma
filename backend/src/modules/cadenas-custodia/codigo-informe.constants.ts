@@ -45,6 +45,22 @@ export function numeroAgente(nombreAgente: string): string {
   return '00';
 }
 
+/** Serie propia de una variante dentro del agente; vacía si usa la general. */
+export function subtipoCodigoFicha(
+  nombreAgente: string,
+  datosAgente: unknown,
+): string {
+  const datos = (datosAgente ?? {}) as Record<string, unknown>;
+  if (nombreAgente === 'Biológicos')
+    return datos['tipoBiologico'] === 'aire' ? 'AMB' : 'SUP';
+  if (
+    nombreAgente === 'F. Disergonómicos' &&
+    datos['tipoDisergonomico'] === 'pantallas'
+  )
+    return 'PVD';
+  return '';
+}
+
 /**
  * Extrae el número de proyecto (2 dígitos) de un código con formato
  * `GLO.SM.NN-...`. Si no coincide, devuelve '01' por defecto.

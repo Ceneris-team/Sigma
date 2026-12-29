@@ -78,6 +78,7 @@ import {
   codigoInformePorAgente,
   numeroAgente,
   numeroProyectoDeCodigo,
+  subtipoCodigoFicha,
 } from './codigo-informe.constants';
 import { plantillaFichaCampoPorAgente } from './ficha-campo-agentes.constants';
 import { CodigosFichaService } from '../monitoreo/codigos-ficha.service';
@@ -154,14 +155,17 @@ export class CadenasCustodiaService {
     // el contador atómico: así la ficha conserva el lugar que le corresponde y
     // exportar dos veces devuelve siempre el mismo código. El contador solo se
     // consume para fichas nuevas, donde sí hace falta protección ante carreras.
-    const codigo = existente
+    const porPosicion = existente
       ? await this._codigoPorPosicion(fichaId, proyectoId, agenteId, agente?.nombre ?? '', subtipo)
-      : await this.codigosFichaService.generarCodigo(
+      : null;
+    const codigo =
+      porPosicion ??
+      (await this.codigosFichaService.generarCodigo(
           proyectoId,
           agenteId,
           agente?.nombre ?? '',
           subtipo,
-        );
+        ));
 
     await this.db
       .update(fichasMonitoreo)
@@ -175,6 +179,7 @@ export class CadenasCustodiaService {
    * Código de evaluación derivado de la posición de la ficha dentro de su grupo
    * (proyecto + agente + subtipo), ordenando por fecha de creación. Misma regla
    * que `regenerarFichasCampoPorAgente`, de modo que ambos caminos coinciden.
+   * Devuelve `null` si otra ficha del grupo ya tiene ese código.
    */
   private async _codigoPorPosicion(
     fichaId: string,
@@ -182,12 +187,13 @@ export class CadenasCustodiaService {
     agenteId: string,
     agenteNombre: string,
     subtipo: string,
-  ): Promise<string> {
+  ): Promise<string | null> {
     const hermanas = await this.db
       .select({
         id: fichasMonitoreo.id,
         fechaCampo: fichasMonitoreo.fechaCampo,
         datosAgente: fichasMonitoreo.datosAgente,
+        codigoCadena: fichasMonitoreo.codigoCadena,
       })
       .from(fichasMonitoreo)
       .where(
@@ -195,14 +201,7 @@ export class CadenasCustodiaService {
       )
       .orderBy(asc(fichasMonitoreo.createdAt), asc(fichasMonitoreo.id));
 
-    const esBiologicos = agenteNombre === 'Biológicos';
-    const subtipoDe = (datos: unknown): string => {
-      if (!esBiologicos) return '';
-      const d = (datos ?? {}) as Record<string, unknown>;
-      return d['tipoBiologico'] === 'aire' ? 'AMB' : 'SUP';
-    };
-
-    const grupo = hermanas.filter((f) => subtipoDe(f.datosAgente) === subtipo);
+    const grupo = hermanas.filter((f) => subtipoCodigoFicha(agenteNombre, f.datosAgente) === subtipo);
     const indice = grupo.findIndex((f) => f.id === fichaId);
     const posicion = indice >= 0 ? indice + 1 : grupo.length + 1;
 
@@ -213,9 +212,11 @@ export class CadenasCustodiaService {
     ).slice(-2);
     const correlativo = String(posicion).padStart(3, '0');
 
-    return subtipo
+    const codigo = subtipo
       ? `GLO.SM.${numProy}-${numAgente}-${yy}-${subtipo}-${correlativo}`
       : `GLO.SM.${numProy}-${numAgente}-${yy}-${correlativo}`;
+    await this.codigosFichaService.asegurarContador(proyectoId, agenteId, subtipo, posicion);
+    return hermanas.some((f) => f.id !== fichaId && f.codigoCadena === codigo) ? null : codigo;
   }
 
   private async _generarCodigo(proyectoCodigo: string | null, agenteId: string): Promise<string> {
@@ -606,7 +607,6 @@ export class CadenasCustodiaService {
 
     const numProy = await this.codigosFichaService.numeroProyecto(proyectoId);
     const numAgente = numeroAgente(agente?.nombre ?? '');
-    const esBiologicos = agente?.nombre === 'Biológicos';
 
     // Se traen todas las fichas del agente ordenadas por fecha de creación. El
     // correlativo se deriva de la POSICIÓN de cada ficha dentro de su grupo
@@ -627,8 +627,8 @@ export class CadenasCustodiaService {
       )
       .orderBy(asc(fichasMonitoreo.createdAt), asc(fichasMonitoreo.id));
 
-    // Contador posicional por subtipo (biológicos separa AMB de SUP; el resto
-    // usa una sola serie con clave '').
+    // Contador posicional por subtipo (biológicos separa AMB de SUP y
+    // disergonómicos, PVD; el resto usa una sola serie con clave '').
     const correlativos = new Map<string, number>();
 
     let regeneradas = 0;
@@ -636,12 +636,7 @@ export class CadenasCustodiaService {
 
     for (const ficha of fichas) {
       try {
-        const datos = (ficha.datosAgente ?? {}) as Record<string, unknown>;
-        const subtipo = esBiologicos
-          ? datos['tipoBiologico'] === 'aire'
-            ? 'AMB'
-            : 'SUP'
-          : '';
+        const subtipo = subtipoCodigoFicha(agente?.nombre ?? '', ficha.datosAgente);
 
         const posicion = (correlativos.get(subtipo) ?? 0) + 1;
         correlativos.set(subtipo, posicion);
@@ -665,6 +660,10 @@ export class CadenasCustodiaService {
       } catch {
         errores++;
       }
+    }
+
+    for (const [subtipo, posicion] of correlativos) {
+      await this.codigosFichaService.asegurarContador(proyectoId, agenteId, subtipo, posicion);
     }
 
     return { regeneradas, errores };
