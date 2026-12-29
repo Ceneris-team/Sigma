@@ -1313,7 +1313,7 @@ function GasesVocPlantillaExcelContent() {
 
               {/* Bloque derecha — Estado del equipo, con la rejilla gris del formato oficial */}
               <div className="flex flex-col gap-[2px] min-w-0">
-                <datalist id="cv-controles-implementados">
+                <datalist id="plantilla-controles-implementados">
                   {controlesImplementados.map((o) => (
                     <option key={o} value={o} />
                   ))}
@@ -1347,7 +1347,7 @@ function GasesVocPlantillaExcelContent() {
                              no está en la lista, el monitorista lo escribe. */
                           <input
                             className={gridInputCls}
-                            list="cv-controles-implementados"
+                            list="plantilla-controles-implementados"
                             placeholder={`Control ${idx + 1}`}
                             value={estadoEquipo[idx]?.campo ?? ''}
                             onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}

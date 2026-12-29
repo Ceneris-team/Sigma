@@ -179,6 +179,14 @@ test("conserva contratos del inventario con las rutas canónicas de SS-50", () =
     );
 });
 
+test("SS-414: la cola y los formularios usan identificadores técnicos", () => {
+  const indicador = fs.readFileSync(path.join(root, "frontend/components/offline/IndicadorOffline.tsx"), "utf8");
+  assert.doesNotMatch(indicador, /['"](cv|sm)['"]/);
+  for (const archivo of fs.globSync("frontend/app/**/campo/**/*.tsx", { cwd: root })) {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, archivo), "utf8"), /(?:id|list)=["']cv-/);
+  }
+});
+
 test("conserva claves persistidas y colección cifrada de fichas pendientes", () => {
   const fuente = fs.readFileSync(
     path.join(root, "frontend/modules/fichas-plantilla/plantilla-offline.ts"),
@@ -190,6 +198,8 @@ test("conserva claves persistidas y colección cifrada de fichas pendientes", ()
     "campo-cv-fichas",
   ])
     assert.ok(fuente.includes(clave));
+  assert.match(fuente, /migrarColeccionOffline.*COLECCION_PLANTILLA/);
+  assert.match(fuente, /COLECCION_PLANTILLA = 'campo-plantilla-fichas'/);
   const tema = fs.readFileSync(
     path.join(root, "frontend/modules/theme/ThemeContext.tsx"),
     "utf8",
