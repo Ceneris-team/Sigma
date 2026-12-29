@@ -1,3 +1,4 @@
+import { textoAgente } from './texto-agente';
 import { imagenDeFicha } from '../upload/propiedad-upload';
 import {
   BadRequestException,
@@ -99,11 +100,14 @@ export class MonitoreoIluminacionService {
 
       .from(agentesMonitoreo)
 
-      .innerJoin(proyectos, and(
-        eq(proyectos.id, proyectoId),
-        eq(proyectos.programaId, agentesMonitoreo.programaId),
-        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-      ))
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_ILUMINACION))
 
       .limit(1);
@@ -286,10 +290,10 @@ export class MonitoreoIluminacionService {
       );
     }
 
-    const area = String(dto.datosAgente?.['area'] ?? '').trim();
+    const area = textoAgente(dto.datosAgente?.['area']).trim();
 
     const zona = (
-      dto.puntoMonitoreo ?? String(dto.datosAgente?.['zonaEvaluacion'] ?? '')
+      dto.puntoMonitoreo ?? textoAgente(dto.datosAgente?.['zonaEvaluacion'])
     ).trim();
 
     if (!area) throw new BadRequestException('El área es obligatoria.');
@@ -318,14 +322,21 @@ export class MonitoreoIluminacionService {
       ).codigoCadena;
     }
 
-    const datosAgente = { ...dto.datosAgente, empresa: EMPRESA_DEFAULT };
+    const datosAgente: Record<string, unknown> = {
+      ...dto.datosAgente,
+      empresa: EMPRESA_DEFAULT,
+    };
 
     const graficoImagenRaw = datosAgente['graficoReferencialImagen'];
 
     const graficoUrlEnviada = datosAgente['graficoReferencialUrl'];
 
-    if (graficoUrlEnviada != null && graficoUrlEnviada !== '' &&
-        (!dto.fichaId || !imagenDeFicha(graficoUrlEnviada, dto.fichaId, 'grafico'))) {
+    if (
+      graficoUrlEnviada != null &&
+      graficoUrlEnviada !== '' &&
+      (!dto.fichaId ||
+        !imagenDeFicha(graficoUrlEnviada, dto.fichaId, 'grafico'))
+    ) {
       throw new BadRequestException('El gráfico no pertenece a esta ficha.');
     }
     delete datosAgente['graficoReferencialImagen'];
@@ -387,10 +398,10 @@ export class MonitoreoIluminacionService {
 
     const zona =
       (
-        dto.puntoMonitoreo ?? String(datosAgente['zonaEvaluacion'] ?? '')
+        dto.puntoMonitoreo ?? textoAgente(datosAgente['zonaEvaluacion'])
       ).trim() || null;
 
-    const area = String(datosAgente['area'] ?? '').trim() || null;
+    const area = textoAgente(datosAgente['area']).trim() || null;
 
     const valores = {
       proyectoId: dto.proyectoId,

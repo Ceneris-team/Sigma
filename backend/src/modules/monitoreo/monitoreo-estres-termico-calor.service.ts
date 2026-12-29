@@ -1,3 +1,4 @@
+import { textoAgente } from './texto-agente';
 import {
   BadRequestException,
   Inject,
@@ -66,11 +67,14 @@ export class MonitoreoEstresTermicoCalorService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-      .innerJoin(proyectos, and(
-        eq(proyectos.id, proyectoId),
-        eq(proyectos.programaId, agentesMonitoreo.programaId),
-        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-      ))
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_ET_CALOR))
       .limit(1);
     if (!agente)
@@ -188,10 +192,8 @@ export class MonitoreoEstresTermicoCalorService {
 
   private validarFirmas(dto: GuardarFichaEstresTermicoCalorDto) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
-    const monIni = String(
-      dto.datosAgente?.['horaMonitoreoInicio'] ?? '',
-    ).trim();
-    const monFin = String(dto.datosAgente?.['horaMonitoreoFin'] ?? '').trim();
+    const monIni = textoAgente(dto.datosAgente?.['horaMonitoreoInicio']).trim();
+    const monFin = textoAgente(dto.datosAgente?.['horaMonitoreoFin']).trim();
     if (monIni && monFin && monFin <= monIni) {
       throw new BadRequestException(
         'La hora de fin de monitoreo debe ser posterior a la de inicio.',
@@ -235,7 +237,10 @@ export class MonitoreoEstresTermicoCalorService {
       ).codigoCadena;
     }
 
-    const datosAgente = { ...dto.datosAgente, empresa: EMPRESA_DEFAULT };
+    const datosAgente: Record<string, unknown> = {
+      ...dto.datosAgente,
+      empresa: EMPRESA_DEFAULT,
+    };
 
     const valores = {
       proyectoId: dto.proyectoId,

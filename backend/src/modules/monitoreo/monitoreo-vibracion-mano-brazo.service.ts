@@ -8,7 +8,10 @@ import {
 import { and, eq, isNull } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichaArchivosEquipo, fichasMonitoreo } from '../../db/schema/monitoreo';
+import {
+  fichaArchivosEquipo,
+  fichasMonitoreo,
+} from '../../db/schema/monitoreo';
 import {
   agentesMonitoreo,
   proyectoPersonal,
@@ -26,7 +29,10 @@ import { GuardarFichaVibracionManoBrazoDto } from './dto/guardar-ficha-vibracion
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { CodigosFichaService } from './codigos-ficha.service';
-import { generarGraficaExposicionSvg, generarGraficaPerfilMagnitudesSvg } from './grafica-exposicion.util';
+import {
+  generarGraficaExposicionSvg,
+  generarGraficaPerfilMagnitudesSvg,
+} from './grafica-exposicion.util';
 
 const AGENTE_VIBRACION = 'Vibración Mano Brazo';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
@@ -72,11 +78,14 @@ export class MonitoreoVibracionManoBrazoService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-      .innerJoin(proyectos, and(
-        eq(proyectos.id, proyectoId),
-        eq(proyectos.programaId, agentesMonitoreo.programaId),
-        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-      ))
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_VIBRACION))
       .limit(1);
     if (!agente)
@@ -386,7 +395,8 @@ export class MonitoreoVibracionManoBrazoService {
 
     const incluir = datosAgente['incluirGraficaPdf'] === true;
 
-    const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+    const numOrNull = (v: unknown): number | null =>
+      typeof v === 'number' ? v : null;
 
     const puntosConEtiqueta = serie
       .filter(
@@ -436,7 +446,11 @@ export class MonitoreoVibracionManoBrazoService {
     // (líneas x/y/z/Sum + leyenda) en vez del gráfico de tiempo genérico.
     const graficaUrl =
       puntosConEtiqueta.length >= 2
-        ? generarGraficaPerfilMagnitudesSvg(puntosConEtiqueta, archivoId, 'm/s²')
+        ? generarGraficaPerfilMagnitudesSvg(
+            puntosConEtiqueta,
+            archivoId,
+            'm/s²',
+          )
         : generarGraficaExposicionSvg(
             puntos,
             limitePermisible,

@@ -5,14 +5,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { fichaArchivosEquipo, fichasMonitoreo, historialFicha } from '../../db/schema/monitoreo';
+import {
+  fichaArchivosEquipo,
+  fichasMonitoreo,
+  historialFicha,
+} from '../../db/schema/monitoreo';
 import { generarGraficaExposicionSvg } from './grafica-exposicion.util';
 import {
   agentesMonitoreo,
-  programas,
   proyectoPersonal,
   proyectos,
   sedesMineras,
@@ -60,11 +63,14 @@ export class MonitoreoDosimetriaService {
       const [agente] = await this.db
         .select({ id: agentesMonitoreo.id })
         .from(agentesMonitoreo)
-        .innerJoin(proyectos, and(
-          eq(proyectos.id, proyectoId),
-          eq(proyectos.programaId, agentesMonitoreo.programaId),
-          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-        ))
+        .innerJoin(
+          proyectos,
+          and(
+            eq(proyectos.id, proyectoId),
+            eq(proyectos.programaId, agentesMonitoreo.programaId),
+            eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+          ),
+        )
         .where(eq(agentesMonitoreo.nombre, AGENTE_DOSIMETRIA))
         .limit(1);
       if (!agente)
@@ -72,15 +78,19 @@ export class MonitoreoDosimetriaService {
       id = agente.id;
     }
 
-    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, proyectoId);
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(
+      this.db,
+      proyectoId,
+    );
 
     if (usaPlantillaExcel) {
-      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaPorDia(
-        proyectoId,
-        id,
-        'DOS',
-        datosCadena,
-      );
+      const codigoCadena =
+        await this.codigosFichaService.generarCodigoCadenaPorDia(
+          proyectoId,
+          id,
+          'DOS',
+          datosCadena,
+        );
       return { codigoCadena };
     }
 
@@ -114,11 +124,14 @@ export class MonitoreoDosimetriaService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-      .innerJoin(proyectos, and(
-        eq(proyectos.id, proyectoId),
-        eq(proyectos.programaId, agentesMonitoreo.programaId),
-        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-      ))
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_DOSIMETRIA))
       .limit(1);
     if (!agente)
@@ -432,7 +445,7 @@ export class MonitoreoDosimetriaService {
           // queda de respaldo para fichas viejas sin `seg` en datosAgente.
           seg:
             typeof dto.datosAgente?.['seg'] === 'string'
-              ? (dto.datosAgente['seg'] as string)
+              ? dto.datosAgente['seg']
               : null,
           puestoTrabajo: dto.puestoEvaluado ?? null,
           personalId: dto.personalId ?? null,
@@ -444,7 +457,10 @@ export class MonitoreoDosimetriaService {
     // salta cuando la ficha ya trae código propio): hace falta saber si el
     // proyecto usa plantilla Excel para decidir más abajo si corresponde generar
     // la cadena de custodia de San Martín.
-    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, dto.proyectoId);
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(
+      this.db,
+      dto.proyectoId,
+    );
 
     const datosCapturados = {
       ...dto.datosAgente,
@@ -495,15 +511,17 @@ export class MonitoreoDosimetriaService {
     // incompleta y la devolvía a Borrador. Al volverse opcional la firma, la
     // ficha se quedaba en `completa` y desaparecía de Borradores.
     const promuevePorGenerar = estricto && usaPlantillaExcel;
-    const estado: 'completa' | 'pendiente_oficina' | 'borrador' = promuevePorGenerar
-      ? 'completa'
-      : pasandoARevision
-        ? 'pendiente_oficina'
-        : 'borrador';
+    const estado: 'completa' | 'pendiente_oficina' | 'borrador' =
+      promuevePorGenerar
+        ? 'completa'
+        : pasandoARevision
+          ? 'pendiente_oficina'
+          : 'borrador';
     // Se congela la primera vez que la cadena sale de 'borrador' (al pasarla a
     // revisión, o si alguien la genera de un tirón sin pasar por ese paso).
     // Una vez fijada, nunca se vuelve a tocar — es "lo que dejó campo".
-    const primeraSalidaDeBorrador = (pasandoARevision || estricto) && !datosAgenteCampoExistente;
+    const primeraSalidaDeBorrador =
+      (pasandoARevision || estricto) && !datosAgenteCampoExistente;
     const valoresFila = {
       // En edición de revisión el estado NO se toca: la ficha sigue donde estaba
       // (completa/observado/aprobada) y solo cambian los datos corregidos.
@@ -578,9 +596,11 @@ export class MonitoreoDosimetriaService {
       // promoverla. Sin esto, reabrir una ficha ya generada para agregar/corregir
       // algo y guardarla sin querer como borrador la volvía invisible para gabinete.
       const conservarEstadoActual =
-        esEdicionRevision || (!promuevePorGenerar && existente.estado !== 'borrador');
+        esEdicionRevision ||
+        (!promuevePorGenerar && existente.estado !== 'borrador');
       if (conservarEstadoActual) estadoFinal = existente.estado;
-      const { estado: _estadoIgnorado, ...valoresSinEstado } = valores;
+      const valoresSinEstado: Partial<typeof valores> = { ...valores };
+      delete valoresSinEstado.estado;
       await this.db
         .update(fichasMonitoreo)
         .set(conservarEstadoActual ? valoresSinEstado : valores)

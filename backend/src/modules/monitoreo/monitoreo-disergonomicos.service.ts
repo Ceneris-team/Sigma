@@ -73,16 +73,22 @@ export class MonitoreoDisergonomicosService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-.innerJoin(proyectos, and(
-        eq(proyectos.id, proyectoId),
-        eq(proyectos.programaId, agentesMonitoreo.programaId),
-        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-      ))
-      .innerJoin(proyectos, and(
-        eq(proyectos.id, proyectoId),
-        eq(proyectos.programaId, agentesMonitoreo.programaId),
-        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-      ))
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_DISERGONOMICOS))
       .limit(1);
     if (!agente)
@@ -234,17 +240,26 @@ export class MonitoreoDisergonomicosService {
 
     const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId);
 
-    const datos = (dto.datosAgente ?? {}) as Record<string, unknown>;
+    const datos = dto.datosAgente ?? {};
     const tipoDisergonomico: 'general' | 'pantallas' =
       datos['tipoDisergonomico'] === 'pantallas' ? 'pantallas' : 'general';
 
     let codigoCadena =
       dto.codigoCadena?.trim() ||
-      (await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId, tipoDisergonomico))
-        .codigoCadena;
+      (
+        await this.generarCodigoEvaluacion(
+          dto.proyectoId,
+          dto.agenteId,
+          tipoDisergonomico,
+        )
+      ).codigoCadena;
     if (codigoCadena.length > 30) {
       codigoCadena = (
-        await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId, tipoDisergonomico)
+        await this.generarCodigoEvaluacion(
+          dto.proyectoId,
+          dto.agenteId,
+          tipoDisergonomico,
+        )
       ).codigoCadena;
     }
 

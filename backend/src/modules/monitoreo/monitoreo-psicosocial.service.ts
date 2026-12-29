@@ -76,11 +76,14 @@ export class MonitoreoPsicosocialService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-      .innerJoin(proyectos, and(
-        eq(proyectos.id, proyectoId),
-        eq(proyectos.programaId, agentesMonitoreo.programaId),
-        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-      ))
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_PSICOSOCIAL))
       .limit(1);
     if (!agente)
@@ -189,11 +192,17 @@ export class MonitoreoPsicosocialService {
       .limit(1);
     if (!row) return null;
 
-    const limpiar = (s: string | null) => (s ?? '').replace(/^[,\s]+|[,\s]+$/g, '').trim();
-    const planilla = [limpiar(row.planillaApellidos), limpiar(row.planillaNombres)]
+    const limpiar = (s: string | null) =>
+      (s ?? '').replace(/^[,\s]+|[,\s]+$/g, '').trim();
+    const planilla = [
+      limpiar(row.planillaApellidos),
+      limpiar(row.planillaNombres),
+    ]
       .filter(Boolean)
       .join(', ');
-    const cuenta = [limpiar(row.apellidos), limpiar(row.nombres)].filter(Boolean).join(', ');
+    const cuenta = [limpiar(row.apellidos), limpiar(row.nombres)]
+      .filter(Boolean)
+      .join(', ');
     return planilla || cuenta || null;
   }
 
@@ -293,13 +302,16 @@ export class MonitoreoPsicosocialService {
       // JSON se perdía el monitorista ya estampado (y su enlace a planilla) si
       // la ficha había pasado antes por el panel de firmas.
       const previos = (existente.datosAgente ?? {}) as Record<string, unknown>;
-      if (previos['monitorista']) datosAgente['monitorista'] = previos['monitorista'];
+      if (previos['monitorista'])
+        datosAgente['monitorista'] = previos['monitorista'];
       if (previos['monitoristaPersonalId'])
         datosAgente['monitoristaPersonalId'] = previos['monitoristaPersonalId'];
       // Si nunca se estampó, se toma de quien creó la ficha en campo (no de quien
       // la edita ahora, que puede ser el supervisor revisando el borrador).
       if (!datosAgente['monitorista']) {
-        const nombre = await this.nombreMonitoristaUsuario(existente.creadoPor ?? usuarioId);
+        const nombre = await this.nombreMonitoristaUsuario(
+          existente.creadoPor ?? usuarioId,
+        );
         if (nombre) datosAgente['monitorista'] = nombre;
       }
 

@@ -1,3 +1,4 @@
+import { textoAgente } from './texto-agente';
 import { prepararCalculosFicha } from './calculos-ficha.util';
 import {
   BadRequestException,
@@ -68,11 +69,14 @@ export class MonitoreoSonometriaService {
     const [agente] = await this.db
       .select({ id: agentesMonitoreo.id, nombre: agentesMonitoreo.nombre })
       .from(agentesMonitoreo)
-      .innerJoin(proyectos, and(
-        eq(proyectos.id, proyectoId),
-        eq(proyectos.programaId, agentesMonitoreo.programaId),
-        eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-      ))
+      .innerJoin(
+        proyectos,
+        and(
+          eq(proyectos.id, proyectoId),
+          eq(proyectos.programaId, agentesMonitoreo.programaId),
+          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
+        ),
+      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_SONOMETRIA))
       .limit(1);
     if (!agente)
@@ -197,7 +201,7 @@ export class MonitoreoSonometriaService {
     }
     const area =
       dto.puntoMonitoreo?.trim() ||
-      String(dto.datosAgente?.['areaEvaluada'] ?? '').trim();
+      textoAgente(dto.datosAgente?.['areaEvaluada']).trim();
     if (!area) {
       throw new BadRequestException('El área evaluada es obligatoria.');
     }
@@ -271,10 +275,10 @@ export class MonitoreoSonometriaService {
       dniEvaluado: null,
       nombreEvaluado: null,
       puestoEvaluado: null,
-      areaEvaluado: String(datosAgente['areaEvaluada'] ?? '').trim() || null,
+      areaEvaluado: textoAgente(datosAgente['areaEvaluada']).trim() || null,
       puntoMonitoreo:
         (
-          dto.puntoMonitoreo ?? String(datosAgente['areaEvaluada'] ?? '')
+          dto.puntoMonitoreo ?? textoAgente(datosAgente['areaEvaluada'])
         ).trim() || null,
       valorMin: dto.valorMin?.toString() ?? null,
       valorMax: dto.valorMax?.toString() ?? null,
@@ -323,7 +327,11 @@ export class MonitoreoSonometriaService {
     }
 
     if (!fichaId || !dto.equipoId) {
-      return { fichaId, codigoCadena, siguientePaso: estricto ? 'firmas' : 'borrador' };
+      return {
+        fichaId,
+        codigoCadena,
+        siguientePaso: estricto ? 'firmas' : 'borrador',
+      };
     }
 
     await this.sincronizarGraficaSerieTemporal(
