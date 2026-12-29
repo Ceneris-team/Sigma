@@ -89,7 +89,10 @@ describe('SS-27 · permisos de archivos', () => {
   });
 
   it('CP-426 · rechaza la URL ajena antes de escribir la ficha', async () => {
-    const servicio = new MonitoreoIluminacionService({} as never, {} as never);
+    const servicio = new MonitoreoIluminacionService(
+      {} as never,
+      { codigoDeFicha: () => Promise.resolve('LUX-001') } as never,
+    );
     await expect(
       servicio.guardar({
         codigoCadena: 'prueba',
