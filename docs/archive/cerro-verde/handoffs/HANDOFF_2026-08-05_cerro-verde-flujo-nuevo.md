@@ -93,7 +93,7 @@ En `MonitoreoDosimetriaService.guardarFicha`, `MonitoreoPolvoService.guardar` y 
 
 La pestaña "Revisión" y "Aprobadas" de CV usaban `RevisionFichaModal` (componente de San Martín): mostraba la ficha de campo genérica en PDF (formato `GLO.SM...`, "FICHA DE CAMPO - DOSIMETRÍA DE RUIDO", nada que ver con el formato de CV) y firmas de Colaborador/Monitorista/Jefe SSOMAC que tampoco aplican a CV.
 
-**Se creó** [`CvRevisionFichaModal.tsx`](frontend/components/cerro-verde/CvRevisionFichaModal.tsx), específico de CV:
+**Se creó** [`CvRevisionFichaModal.tsx`](https://github.com/Ceneris-team/Sigma/blob/8ddb415534da7267b2f2379aa51845f127b59b7c/frontend/components/cerro-verde/CvRevisionFichaModal.tsx), específico de CV:
 - Sin previsualización de PDF (ni de San Martín ni de ningún otro).
 - Sin sección de Firmas.
 - Solo dos acciones: **Aprobar** y **Editar** (edición inline de campos generales vía `PATCH /monitoreo/fichas/:id/campos-generales`, mismo endpoint genérico de siempre).
@@ -119,7 +119,7 @@ Es decir: si la ficha es de programa CV, cualquier monitorista la ve (campo u of
 
 ### 4.2 Widget "Cadenas por completar" en el panel principal de CV
 
-Nuevo [`PorCompletarWidget.tsx`](frontend/components/cerro-verde/PorCompletarWidget.tsx), insertado en `inicioCV/page.tsx`, **visible solo para rol `monitorista`**. Muestra hasta 6 cadenas en borrador con código de cadena, agente, y **quién la guardó** (`nombreMonitorista`, ya venía seleccionado por la query pero no se usaba en el frontend). Clic → abre la ficha en su pantalla de agente para continuarla. Enlace "Ver todas →" a la pestaña Borradores completa.
+Nuevo [`PorCompletarWidget.tsx`](https://github.com/Ceneris-team/Sigma/blob/8ddb415534da7267b2f2379aa51845f127b59b7c/frontend/components/cerro-verde/PorCompletarWidget.tsx), insertado en `inicioCV/page.tsx`, **visible solo para rol `monitorista`**. Muestra hasta 6 cadenas en borrador con código de cadena, agente, y **quién la guardó** (`nombreMonitorista`, ya venía seleccionado por la query pero no se usaba en el frontend). Clic → abre la ficha en su pantalla de agente para continuarla. Enlace "Ver todas →" a la pestaña Borradores completa.
 
 ### 4.3 Pestaña Borradores mejorada
 
@@ -133,7 +133,7 @@ Nuevo [`PorCompletarWidget.tsx`](frontend/components/cerro-verde/PorCompletarWid
 
 **Primer intento**: reutilicé `SignaturePad` (el componente de firma-con-mouse que ya usa San Martín para colaborador/monitorista/cliente). El usuario lo rechazó explícitamente y mandó ejemplos reales (PDFs + capturas) de cómo se ve una firma real en el formato CEN.DS-01.1 del cliente: **una imagen subida** (foto/escaneo de firma o sello físico con nombre + título + N° de colegiatura ya integrados en la imagen), no un garabato hecho con el mouse.
 
-**Se cambió** [`/inicioCV/mi-firma/page.tsx`](frontend/app/(cerro-verde)/inicioCV/mi-firma/page.tsx) a un selector de archivo (JPG/PNG, máx. 4 MB) con vista previa, sin ningún canvas de dibujo. El backend no cambió — ya aceptaba cualquier imagen en base64, solo cambió cómo el frontend genera ese base64 (`FileReader` sobre el archivo elegido, en vez de `canvas.toDataURL()`).
+**Se cambió** [`/inicioCV/mi-firma/page.tsx`](https://github.com/Ceneris-team/Sigma/blob/8ddb415534da7267b2f2379aa51845f127b59b7c/frontend/app/%28cerro-verde%29/inicioCV/mi-firma/page.tsx) a un selector de archivo (JPG/PNG, máx. 4 MB) con vista previa, sin ningún canvas de dibujo. El backend no cambió — ya aceptaba cualquier imagen en base64, solo cambió cómo el frontend genera ese base64 (`FileReader` sobre el archivo elegido, en vez de `canvas.toDataURL()`).
 
 ### 5.2 Backend
 
@@ -144,7 +144,7 @@ Nuevo [`PorCompletarWidget.tsx`](frontend/components/cerro-verde/PorCompletarWid
 
 ### 5.3 Estampado en el PDF (nunca en el Excel)
 
-**Nuevo [`FirmaAprobadorService`](backend/src/modules/monitoreo/firma-aprobador.service.ts)**: busca la **última acción `aprobada`** en `historial_ficha` para esa ficha → identifica al gabinetista que aprobó (no a quien está exportando en ese momento) → si tiene firma propia guardada, la estampa como imagen **sobre el `Workbook` ya construido, solo dentro del servicio de export a PDF**, justo antes de renderizar. El Excel se genera con su propia llamada a `construirWorkbook()` en cada request — nunca comparte el workbook mutado del PDF, así que jamás lleva firma.
+**Nuevo [`FirmaAprobadorService`](https://github.com/Ceneris-team/Sigma/blob/8ddb415534da7267b2f2379aa51845f127b59b7c/backend/src/modules/monitoreo/firma-aprobador.service.ts)**: busca la **última acción `aprobada`** en `historial_ficha` para esa ficha → identifica al gabinetista que aprobó (no a quien está exportando en ese momento) → si tiene firma propia guardada, la estampa como imagen **sobre el `Workbook` ya construido, solo dentro del servicio de export a PDF**, justo antes de renderizar. El Excel se genera con su propia llamada a `construirWorkbook()` en cada request — nunca comparte el workbook mutado del PDF, así que jamás lleva firma.
 
 Wireado en `DosimetriaPdfExportService` y `VibracionCvPdfExportService` (los dos únicos agentes con export real hoy), anclado sobre la celda "Supervisor Responsable" de cada plantilla:
 - Dosimetría: `AB78:AL78` (0-indexado `col 27-38, row 77-77.6`).
@@ -171,7 +171,7 @@ Se agregó a los 5 lugares de la capa de gestión de usuarios (mismo patrón que
 
 ### 6.2 Bandeja "Cadenas por firmar"
 
-Nueva página [`/inicioCV/firmar-cadenas`](frontend/app/(cerro-verde)/inicioCV/firmar-cadenas/page.tsx), visible solo para este rol. Lista **todas** las cadenas de CV con `estado='aprobada'` (de cualquier gabinetista, no solo "por mí" como la bandeja de gabinete — nuevo método `MonitoreoService.listarFichasAprobadasParaAdminContrato`), con quién la aprobó. Botón **Firmar / Quitar firma** por fila (no cambia `estado`, solo inserta/borra la fila `'firmada'` en `historial_ficha`), y los mismos botones de exportar Excel/PDF que ya existían.
+Nueva página [`/inicioCV/firmar-cadenas`](https://github.com/Ceneris-team/Sigma/blob/8ddb415534da7267b2f2379aa51845f127b59b7c/frontend/app/%28cerro-verde%29/inicioCV/firmar-cadenas/page.tsx), visible solo para este rol. Lista **todas** las cadenas de CV con `estado='aprobada'` (de cualquier gabinetista, no solo "por mí" como la bandeja de gabinete — nuevo método `MonitoreoService.listarFichasAprobadasParaAdminContrato`), con quién la aprobó. Botón **Firmar / Quitar firma** por fila (no cambia `estado`, solo inserta/borra la fila `'firmada'` en `historial_ficha`), y los mismos botones de exportar Excel/PDF que ya existían.
 
 Endpoints nuevos en `monitoreo.controller.ts`, gateados con `@RequierePermiso('campo','fichas_revisar')` **más** un chequeo de rol explícito (`rolNombre !== 'administrador_contrato'` → 403), porque el permiso `fichas_revisar` también lo tienen gabinete/líder/admin y no deben poder firmar como si fueran el administrador de contrato:
 - `GET /monitoreo/fichas/aprobadas-para-firmar`
@@ -210,10 +210,10 @@ El usuario mandó `v3. Base de datos de monitoreos realizados CENERIS - Julio 29
 ### 7.3 Backend
 
 - **Migración `0061_base_datos_overrides.sql`**: `fichas_monitoreo.base_datos_overrides` (jsonb, nullable) — correcciones manuales por columna, capa aparte que nunca toca `datos_agente`.
-- **[`base-datos.util.ts`](backend/src/modules/monitoreo/base-datos.util.ts)**: el manifiesto de columnas (`COLUMNAS_BASE_DATOS`, array ordenado con `{codigo, encabezado, grupo?}` — 65 columnas, mismo orden y mismos nombres que el Excel real) + `mapearFichaABaseDatos()`, que deriva cada columna desde la ficha con **fallbacks defensivos** (prueba varias rutas posibles dentro de `datosAgente`, porque cada agente tiene una forma ligeramente distinta — algunos anidan en `resultados`/`protectorRespiratorio`, otros no).
+- **[`base-datos.util.ts`](https://github.com/Ceneris-team/Sigma/blob/8ddb415534da7267b2f2379aa51845f127b59b7c/backend/src/modules/monitoreo/base-datos.util.ts)**: el manifiesto de columnas (`COLUMNAS_BASE_DATOS`, array ordenado con `{codigo, encabezado, grupo?}` — 65 columnas, mismo orden y mismos nombres que el Excel real) + `mapearFichaABaseDatos()`, que deriva cada columna desde la ficha con **fallbacks defensivos** (prueba varias rutas posibles dentro de `datosAgente`, porque cada agente tiene una forma ligeramente distinta — algunos anidan en `resultados`/`protectorRespiratorio`, otros no).
   - **Mapeo verificado con confianza alta** (nombres de campo confirmados leyendo el código fuente de cada página, no adivinados): columnas comunes (fecha, horas, superintendencia, supervisor, puesto, equipo, jornada, nombre, registro, agente, EPP, descripción de tarea, monitorista responsable) + bloque **DATOS DE RUIDO** completo desde Dosimetría (`valorMax/Min/Pico/Twa` de la ficha + `datosAgente.lpAeqT`/`dosisPorcentaje`) + bloque **DATOS DE VIBRACION** completo desde Vibración (`datosAgente.aeqEjeX/Y/Z`).
   - **Columnas que quedan en blanco a propósito**: Gerencia General/Gerencia (si el colaborador no tiene código SAP cargado o no está en el listado importado — cuando sí, se enriquecen con un `LEFT JOIN personal_sap`), resultados de laboratorio (SIGMA no los captura hoy, llegan días después por otro canal), y los bloques de Iluminación/Gases/Polvo de Área (agentes sin pantalla CV todavía).
-- **[`base-datos.service.ts`](backend/src/modules/monitoreo/base-datos.service.ts)**: `listar()` (fichas aprobadas + programa CV, enriquecidas con `personal_sap`), `actualizarOverride(fichaId, codigo, valor)`, `exportarExcel()` (workbook nuevo con 2 filas de encabezado — grupo + columna, igual que el archivo real — y una fila por ficha).
+- **[`base-datos.service.ts`](https://github.com/Ceneris-team/Sigma/blob/8ddb415534da7267b2f2379aa51845f127b59b7c/backend/src/modules/monitoreo/base-datos.service.ts)**: `listar()` (fichas aprobadas + programa CV, enriquecidas con `personal_sap`), `actualizarOverride(fichaId, codigo, valor)`, `exportarExcel()` (workbook nuevo con 2 filas de encabezado — grupo + columna, igual que el archivo real — y una fila por ficha).
 - Endpoints en `monitoreo.controller.ts`, gateados a `['gabinete', 'administrador_contrato']` (chequeo de rol explícito, mismo patrón que §6.2):
   - `GET /monitoreo/base-datos`
   - `PATCH /monitoreo/base-datos/:id` (body `{codigo, valor}`)
@@ -221,7 +221,7 @@ El usuario mandó `v3. Base de datos de monitoreos realizados CENERIS - Julio 29
 
 ### 7.4 Frontend
 
-Nueva página [`/inicioCV/base-datos`](frontend/app/(cerro-verde)/inicioCV/base-datos/page.tsx) (roles `gabinete`/`administrador_contrato`, sidebar nuevo). Tabla grande con scroll horizontal (65 columnas), primera columna fija con acciones por fila (editar / Excel / PDF, reutilizando los export ya existentes). "Editar" → `window.confirm('¿De verdad quieres editar esta fila?...')` → modal con los 65 campos como inputs, guarda solo lo que cambió (una llamada `PATCH` por campo modificado). Botón "Exportar todo (Excel)" arriba.
+Nueva página [`/inicioCV/base-datos`](https://github.com/Ceneris-team/Sigma/blob/8ddb415534da7267b2f2379aa51845f127b59b7c/frontend/app/%28cerro-verde%29/inicioCV/base-datos/page.tsx) (roles `gabinete`/`administrador_contrato`, sidebar nuevo). Tabla grande con scroll horizontal (65 columnas), primera columna fija con acciones por fila (editar / Excel / PDF, reutilizando los export ya existentes). "Editar" → `window.confirm('¿De verdad quieres editar esta fila?...')` → modal con los 65 campos como inputs, guarda solo lo que cambió (una llamada `PATCH` por campo modificado). Botón "Exportar todo (Excel)" arriba.
 
 **Verificado extremo a extremo contra el backend y la BD reales**: listé la bandeja (3 fichas reales), edité "Gerencia General" con un override de prueba, confirmé que aparece tanto en la tabla como en el Excel exportado (inspeccionado con ExcelJS: 2 filas de encabezado correctas, dato override en la celda correcta), lo revertí al terminar.
 
@@ -239,7 +239,7 @@ Al revisar `subirFotos()` de las 8 pantallas para implementar el "recordar posic
 
 ### 8.2 Mecanismo de "recordar posición"
 
-- **[`useFotosGuardadas.ts`](frontend/modules/monitoreo/useFotosGuardadas.ts)** (nuevo hook compartido): trae `GET /monitoreo/fichas/:id/fotos`, expone `porNombre(nombre)`, `eliminar(fotoId)`, `recargar()`.
+- **[`useFotosGuardadas.ts`](https://github.com/Ceneris-team/Sigma/blob/8ddb415534da7267b2f2379aa51845f127b59b7c/frontend/modules/monitoreo/useFotosGuardadas.ts)** (nuevo hook compartido): trae `GET /monitoreo/fichas/:id/fotos`, expone `porNombre(nombre)`, `eliminar(fotoId)`, `recargar()`.
 - **`ImagePasteInput.tsx`** extendido: props nuevas `savedUrl`/`onDeleteSaved`/`eliminandoSaved`. Si hay un `value` (File local recién elegido) se muestra ese; si no, y hay `savedUrl`, se muestra la foto ya guardada con un sello verde "Guardada" y botón de eliminar.
 - En cada una de las 8 pantallas: helper local `propsFotoGuardada(nombre)` que arma esos 3 props a partir del hook, cableado en Fotografía 1/2, Precalibración, Postcalibración y Gráfico histórico (donde aplica por agente).
 - Para el bloque dinámico "ambiente de trabajo" (`photoFields`, sin nombre fijo — se llaman por su descripción o `Registro fotográfico N`): las fotos guardadas que **no** coinciden con ningún nombre fijo se toman como las de ambiente, en el mismo orden (`orden, createdAt`) con el que ya se emparejan al exportar — se hace `fotosAmbienteGuardadas[idx]` contra `photoFields[idx]`.

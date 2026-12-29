@@ -3,7 +3,7 @@
 Generado el 2026-09-30 sobre `main` (`ee49c2e`). Solo lectura: **no se modificó código**.
 
 Método: `JwtAuthGuard` está registrado como `APP_GUARD` global en
-[app.module.ts:78](backend/src/app.module.ts:78), así que **todo endpoint está protegido
+[app.module.ts:78](https://github.com/Ceneris-team/Sigma/blob/bc212702c6881f044cd3e439c2d4d93cd93dc6ee/backend/src/app.module.ts#L78), así que **todo endpoint está protegido
 por defecto** y `@Public()` es la excepción. Un endpoint se considera público si tiene
 `@Public()` en el método, o si su clase lo tiene y el método no lo revierte con
 `@RequiereAuth()`.
@@ -41,7 +41,7 @@ Dentro de una clase `@Public()`, poner `@UseGuards(JwtAuthGuard)` en un método 
 nada**: el guard vuelve a leer el metadato con
 `getAllAndOverride(IS_PUBLIC_KEY, [handler, class])`, no encuentra nada en el handler, cae a
 la clase y devuelve `true`. Hace falta `@RequiereAuth()`
-([public.decorator.ts:18](backend/src/modules/auth/decorators/public.decorator.ts:18)).
+([public.decorator.ts:18](https://github.com/Ceneris-team/Sigma/blob/bc212702c6881f044cd3e439c2d4d93cd93dc6ee/backend/src/modules/auth/decorators/public.decorator.ts#L18)).
 
 Buena noticia: el patrón ya está aplicado de forma consistente — 71 usos en
 `monitoreo.controller.ts` y 1 en `equipos.controller.ts`, y **no encontré ningún endpoint
@@ -52,9 +52,9 @@ cualquier endpoint nuevo que se añada a `MonitoreoController` copiando el patr�
 ## Criterio de decisión
 
 Todas las llamadas del frontend pasan por `apiFetch` con `credentials: 'include'`
-([lib/api.ts:75](frontend/lib/api.ts:75)), y los pocos `fetch` sueltos
+([lib/api.ts:75](https://github.com/Ceneris-team/Sigma/blob/bc212702c6881f044cd3e439c2d4d93cd93dc6ee/frontend/lib/api.ts#L75)), y los pocos `fetch` sueltos
 (`headcounts/api.ts`, `informes.service.ts`, `export.api.ts`, `personal-sap.api.ts`) también
-lo llevan. El único `window.open` ([informes.service.ts:196](frontend/modules/informes/informes.service.ts:196))
+lo llevan. El único `window.open` ([informes.service.ts:196](https://github.com/Ceneris-team/Sigma/blob/bc212702c6881f044cd3e439c2d4d93cd93dc6ee/frontend/modules/informes/informes.service.ts#L196))
 apunta a `/api/...`, mismo origen, así que la cookie viaja.
 
 **La única pantalla que consume el API sin sesión es `/login`.** Por tanto: cerrar los 150
@@ -145,16 +145,16 @@ monitoreo ocupacional, que es un documento con valor legal frente al cliente.
 
 ## Hallazgos que corrigen o completan el enunciado de la Fase 0
 
-1. **No hay healthcheck público.** `GET /` ([app.controller.ts](backend/src/app.controller.ts))
+1. **No hay healthcheck público.** `GET /` ([app.controller.ts](https://github.com/Ceneris-team/Sigma/blob/bc212702c6881f044cd3e439c2d4d93cd93dc6ee/backend/src/app.controller.ts))
    no tiene `@Public()`, así que responde 401. El criterio «solo login, healthcheck y lo que
    el frontend consume sin sesión» no tiene un healthcheck que preservar. El badge de conexión
    de CV lo llama y sobrevive porque trata `status < 500` como «conectado»
-   ([EstadoConexionBadge.tsx:53](frontend/components/cerro-verde/EstadoConexionBadge.tsx:53)).
+   ([EstadoConexionBadge.tsx:53](https://github.com/Ceneris-team/Sigma/blob/bc212702c6881f044cd3e439c2d4d93cd93dc6ee/frontend/components/cerro-verde/EstadoConexionBadge.tsx#L53)).
    Si nginx/pm2 sondea `/`, hoy recibe 401. **Decisión pendiente:** ¿añado un
    `GET /health` público?
 
 2. **La tarea 3 ya está medio hecha.** `eliminarDemo` ya rechaza `es_demo = false` con 403
-   ([programas.service.ts:201](backend/src/modules/programas/programas.service.ts:201)). Lo
+   ([programas.service.ts:201](https://github.com/Ceneris-team/Sigma/blob/bc212702c6881f044cd3e439c2d4d93cd93dc6ee/backend/src/modules/programas/programas.service.ts#L201)). Lo
    que falta es únicamente la exigencia de rol `owner`.
 
 3. **`.gitignore` de la raíz ya cubre `.env`.** Tiene `.env`, `.env.*` y `!.env.example`
@@ -181,7 +181,7 @@ monitoreo ocupacional, que es un documento con valor legal frente al cliente.
 - `POST /monitoreo/*/extraer-pdf` acepta un PDF arbitrario sin sesión y lo parsea. Aparte
   del acceso, es una superficie de parsing sin límite de tamaño declarado. No lo toco.
 - `ProgramaContextoMiddleware` atrapa todas las excepciones y degrada a `ctx = null`
-  ([programa-contexto.middleware.ts:50](backend/src/modules/programas/programa-contexto.middleware.ts:50)).
+  ([programa-contexto.middleware.ts:50](https://github.com/Ceneris-team/Sigma/blob/bc212702c6881f044cd3e439c2d4d93cd93dc6ee/backend/src/modules/programas/programa-contexto.middleware.ts#L50)).
   Con la tenencia estricta de la Fase 1, un fallo transitorio de BD pasaría de «contexto
   compartido» a «contexto nulo», y habrá que decidir si eso es 500 o lista vacía. Lo anoto
   para la Fase 1.
