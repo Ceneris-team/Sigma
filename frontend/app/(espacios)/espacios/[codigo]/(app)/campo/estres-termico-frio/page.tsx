@@ -105,7 +105,9 @@ function EstresTermicoFrioForm() {
 
   // Equipos
   const [equipoId, setEquipoId] = useState('');
-  const [equipo2, setEquipo2] = useState<EquipoProyectoCache | null>(null);
+  const [equipo2Elegido, setEquipo2Elegido] = useState('');
+  // Con un solo equipo en el proyecto, ambos selectores lo eligen por defecto.
+  const equipo2Id = equipo2Elegido === equipoId ? '' : equipo2Elegido;
 
   // Monitoreo
   const [horaInicioMonitoreo, setHoraInicioMonitoreo] = useState('');
@@ -283,6 +285,7 @@ function EstresTermicoFrioForm() {
     setArea(f.areaEvaluado ?? '');
     setPersonalId(f.personalId ?? '');
     setEquipoId(f.equipoId ?? '');
+    setEquipo2Elegido(str(d.equipo2Id));
     setZonaLabora(f.puntoMonitoreo ?? '');
     setHoraInicioMonitoreo(hhmm(str(d.horaInicioMonitoreo)));
     setHoraFinMonitoreo(hhmm(str(d.horaFinMonitoreo)));
@@ -321,7 +324,7 @@ function EstresTermicoFrioForm() {
   const handleProyectoChange = (nextId: string) => {
     setProyectoId(nextId);
     setEquipoId('');
-    setEquipo2(null);
+    setEquipo2Elegido('');
     limpiarTrabajador();
     if (nextId) {
       void cargarPrefill(nextId);
@@ -352,7 +355,7 @@ function EstresTermicoFrioForm() {
     puntoMonitoreo: zonaLabora || undefined,
     notasCampo: observaciones || undefined,
     equipoId: equipoId || undefined,
-    equipoId2: equipo2?.id || undefined,
+    equipoId2: equipo2Id || undefined,
     datosAgente: {
       horaInicioMonitoreo,
       horaFinMonitoreo,
@@ -548,8 +551,8 @@ function EstresTermicoFrioForm() {
           <EquipoSelector
             titulo="Equipo 2 (Marca / Modelo) — Opcional"
             proyectoId={proyectoId}
-            value={equipo2?.id ?? ''}
-            onChange={(e) => setEquipo2(e?.id !== equipoId ? e : null)}
+            value={equipo2Id}
+            onChange={(e) => setEquipo2Elegido(e?.id ?? '')}
           />
         </div>
         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-black/[0.06]">

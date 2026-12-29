@@ -400,7 +400,13 @@ export class MonitoreoEstresTermicoFrioService {
       )) ||
       (await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId))
         .codigoCadena;
-    const datosAgente = { ...dto.datosAgente, empresa: EMPRESA_DEFAULT };
+    const datosAgente = {
+      ...dto.datosAgente,
+      empresa: EMPRESA_DEFAULT,
+      // La ficha solo tiene columna para un equipo; la cadena de custodia lee
+      // el segundo de aquí.
+      equipo2Id: dto.equipoId2 ?? null,
+    };
 
     const valoresBase = {
       proyectoId: dto.proyectoId,
