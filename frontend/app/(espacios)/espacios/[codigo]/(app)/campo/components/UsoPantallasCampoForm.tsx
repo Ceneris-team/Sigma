@@ -213,7 +213,8 @@ export function UsoPantallasCampoForm() {
         );
         setProyectos(proys);
         const up = agentes.find((a) => a.nombre === 'Uso de Pantallas de Visualización');
-        if (!up && !offline) console.warn('Agente Uso de Pantallas de Visualización no encontrado');
+        if (up) setAgenteId(up.id);
+        else if (!offline) console.warn('Agente Uso de Pantallas de Visualización no encontrado');
         if (proyectoIdParam) {
           setProyectoId(proyectoIdParam);
           // Al editar un borrador, `useCargarBorrador` rehidrata la ficha.
@@ -272,7 +273,7 @@ export function UsoPantallasCampoForm() {
         return;
       }
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
-        '/monitoreo/fichas/uso-pantallas', { method: 'POST', body: JSON.stringify(buildPayload(accion)) }
+        '/monitoreo/fichas/uso-pantallas', { method: 'POST', body: buildPayload(accion) }
       );
       setFichaId(res.fichaId); setCodigoCadena(res.codigoCadena);
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
