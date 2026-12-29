@@ -3,7 +3,7 @@
  *
  * Confirmados contra la celda CÓDIGO de Excel emitidos reales del cliente:
  * `DOS` (Dosimetría), `VIBCC` (Vibración Cuerpo Completo, ver
- * HANDOFF_2026-08-03_cerro-verde-vibracion.md), `PRYSI` (Polvo Respirable y
+ * docs/archive/cerro-verde/handoffs/HANDOFF_2026-08-03_cerro-verde-vibracion.md), `PRYSI` (Polvo Respirable y
  * Sílice: `20.07_PRYSI-01_...`, `20.07_PRYSI-05_...`, `02.01_PRYSI-02_...`) y
  * `AS` (Arsénico: `25.06_AS-01_Desarrollo Metalurgico_Tecnico Metalurgia_68562`),
  * `HM` (Humos Metálicos:
