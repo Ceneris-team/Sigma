@@ -112,7 +112,6 @@ import {
   type FirmaFichaResumen,
 } from './ficha-completitud.util';
 import {
-  filtrarPersonalIdsSinAusenciaEnFecha,
   normalizarDniTrabajador,
   obtenerAusenciaBloqueoEnFecha,
   validarTrabajadorEvaluadoParaFichaCampo,
@@ -126,6 +125,7 @@ import {
   puedeObservar,
 } from './permisos-ficha.helper';
 import { registrarEventoNotificacion } from '../notificaciones-organizacion/notificaciones.service';
+import { aTexto } from './texto-agente';
 
 /**
  * Muro por programa tomado de la RUTA (`?programa=<código del espacio>`), no del
@@ -270,7 +270,7 @@ export class MonitoreoService {
       .limit(1);
     if (!agente)
       throw new NotFoundException('Agente de monitoreo no encontrado');
-    return agente.tipoReferencia as TipoReferenciaAgente;
+    return agente.tipoReferencia;
   }
 
   async buscarEquipos(
@@ -374,6 +374,7 @@ export class MonitoreoService {
   async buscarPersonalPorPrefijo(
     q: string,
     proyectoId?: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- parámetro público de la búsqueda
     fechaCampo?: string,
   ) {
     const prefix = q.trim().replace(/\D/g, '');
@@ -680,7 +681,7 @@ export class MonitoreoService {
     return rows.map((r) => ({ ...r, area: resolverAreaPersonal(r.area) }));
   }
 
-  async crearFicha(dto: CrearFichaDto, usuarioId?: string) {
+  async crearFicha(dto: CrearFichaDto, usuarioId?: string | null) {
     const datosAgente = dto.datosAgente ?? {};
     const tipoReferencia = await this.obtenerTipoReferenciaAgente(dto.agenteId);
 
@@ -744,7 +745,7 @@ export class MonitoreoService {
         valorTwa: dto.valorTwa?.toString() ?? null,
         unidad:
           dto.unidad?.trim() ||
-          String(datosAgente['unidad'] ?? '').trim() ||
+          aTexto(datosAgente['unidad'] ?? '').trim() ||
           '—',
         limitePermisible:
           limiteNum != null && !Number.isNaN(limiteNum)
@@ -966,9 +967,9 @@ export class MonitoreoService {
         ? cassettesRaw
             .map((c) => {
               const row = c as Record<string, unknown>;
-              const cod = String(row['codigo'] ?? '').trim();
-              const hi = String(row['horaInicio'] ?? '').slice(0, 5);
-              const hf = String(row['horaFin'] ?? '').slice(0, 5);
+              const cod = aTexto(row['codigo'] ?? '').trim();
+              const hi = aTexto(row['horaInicio'] ?? '').slice(0, 5);
+              const hf = aTexto(row['horaFin'] ?? '').slice(0, 5);
               if (!cod && !hi && !hf) return '';
               return [cod, hi && hf ? `${hi}-${hf}` : hi || hf]
                 .filter(Boolean)
@@ -976,7 +977,7 @@ export class MonitoreoService {
             })
             .filter(Boolean)
             .join(' | ')
-        : String(datos['codigoCassette'] ?? '');
+        : aTexto(datos['codigoCassette'] ?? '');
 
       const tareasRaw = datos['tareasMonitoreo'];
       const tareasTexto = Array.isArray(tareasRaw)
@@ -987,7 +988,7 @@ export class MonitoreoService {
               const hora = row['hora'] ?? '';
               const desc = row['descripcion'] ?? '';
               const ub = row['ubicacion'] ?? '';
-              return `${n}. ${hora} ${desc}${ub ? ` (${ub})` : ''}`.trim();
+              return `${aTexto(n)}. ${aTexto(hora)} ${aTexto(desc)}${ub ? ` (${aTexto(ub)})` : ''}`.trim();
             })
             .join(' | ')
         : '';
@@ -1001,7 +1002,7 @@ export class MonitoreoService {
         : '';
 
       const horarioTrabajo =
-        String(datos['horarioTrabajo'] ?? '').trim() ||
+        aTexto(datos['horarioTrabajo'] ?? '').trim() ||
         (r.horaInicio && r.horaFin ? `${r.horaInicio} - ${r.horaFin}` : '—');
 
       const plantilla = plantillaFichaCampoPorAgente(r.agenteNombre ?? '');
@@ -1021,10 +1022,10 @@ export class MonitoreoService {
           const block = (z[pos] ?? {}) as Record<string, unknown>;
           for (const alt of ['cabeza', 'abdomen', 'tobillos'] as const) {
             const m = (block[alt] ?? {}) as Record<string, unknown>;
-            const tg = String(m['tg'] ?? '').trim();
+            const tg = aTexto(m['tg'] ?? '').trim();
             if (!tg) continue;
             partes.push(
-              `${pos}/${alt}: TG ${tg} TBH ${m['tbh'] ?? '—'} TA ${m['ta'] ?? '—'} HR ${m['humedad'] ?? '—'} V ${m['viento'] ?? '—'}`,
+              `${pos}/${alt}: TG ${tg} TBH ${aTexto(m['tbh'] ?? '—')} TA ${aTexto(m['ta'] ?? '—')} HR ${aTexto(m['humedad'] ?? '—')} V ${aTexto(m['viento'] ?? '—')}`,
             );
           }
         }
@@ -1046,9 +1047,9 @@ export class MonitoreoService {
         ? tareasFdRaw
             .map((t) => {
               const row = t as Record<string, unknown>;
-              const desc = String(row['descripcion'] ?? '').trim();
+              const desc = aTexto(row['descripcion'] ?? '').trim();
               if (!desc) return '';
-              return `${row['item'] ?? ''}: ${desc} (${row['duracion'] ?? ''})`.trim();
+              return `${aTexto(row['item'] ?? '')}: ${desc} (${aTexto(row['duracion'] ?? '')})`.trim();
             })
             .filter(Boolean)
             .join(' | ')
@@ -1059,9 +1060,9 @@ export class MonitoreoService {
         ? posturasFdRaw
             .map((p) => {
               const row = p as Record<string, unknown>;
-              const obs = String(row['observacion'] ?? '').trim();
+              const obs = aTexto(row['observacion'] ?? '').trim();
               if (!obs) return '';
-              return `${obs} (${row['tiempo'] ?? ''})`.trim();
+              return `${obs} (${aTexto(row['tiempo'] ?? '')})`.trim();
             })
             .filter(Boolean)
             .join(' | ')
@@ -1093,9 +1094,9 @@ export class MonitoreoService {
         ? mobFdRaw
             .map((m) => {
               const row = m as Record<string, unknown>;
-              const desc = String(row['descripcion'] ?? '').trim();
+              const desc = aTexto(row['descripcion'] ?? '').trim();
               if (!desc) return '';
-              return `${row['numero'] ?? ''}: ${desc}`;
+              return `${aTexto(row['numero'] ?? '')}: ${desc}`;
             })
             .filter(Boolean)
             .join(' | ')
@@ -1121,10 +1122,10 @@ export class MonitoreoService {
         ? tareasPsRaw
             .map((t) => {
               const row = t as Record<string, unknown>;
-              const desc = String(row['descripcion'] ?? '').trim();
+              const desc = aTexto(row['descripcion'] ?? '').trim();
               if (!desc) return '';
               const pct = row['duracionPct'] ?? row['duracion'] ?? '';
-              return `${row['item'] ?? ''}: ${desc} (${pct}%)`.trim();
+              return `${aTexto(row['item'] ?? '')}: ${desc} (${aTexto(pct)}%)`.trim();
             })
             .filter(Boolean)
             .join(' | ')
@@ -1144,9 +1145,9 @@ export class MonitoreoService {
         ? resultadosIlRaw
             .map((r) => {
               const row = r as Record<string, unknown>;
-              const pt = String(row['puntoReferencial'] ?? '').trim();
+              const pt = aTexto(row['puntoReferencial'] ?? '').trim();
               if (!pt && !row['max'] && !row['min']) return '';
-              return `${row['numero']}: max ${row['max'] ?? '—'} min ${row['min'] ?? '—'} avg ${row['avg'] ?? '—'} @ ${pt}`;
+              return `${aTexto(row['numero'])}: max ${aTexto(row['max'] ?? '—')} min ${aTexto(row['min'] ?? '—')} avg ${aTexto(row['avg'] ?? '—')} @ ${pt}`;
             })
             .filter(Boolean)
             .join(' | ')
@@ -1157,9 +1158,9 @@ export class MonitoreoService {
         ? puestosIlRaw
             .map((p) => {
               const row = p as Record<string, unknown>;
-              const puesto = String(row['puesto'] ?? '').trim();
+              const puesto = aTexto(row['puesto'] ?? '').trim();
               if (!puesto) return '';
-              return `${puesto}: ${row['actividades'] ?? ''}`;
+              return `${puesto}: ${aTexto(row['actividades'] ?? '')}`;
             })
             .filter(Boolean)
             .join(' | ')
@@ -1174,7 +1175,7 @@ export class MonitoreoService {
               const label =
                 TIPOS_LUMINARIA.find((x) => x.key === row['key'])?.label ??
                 row['key'];
-              return `${label} (cant ${row['cantidad'] ?? '—'})`;
+              return `${aTexto(label)} (cant ${aTexto(row['cantidad'] ?? '—')})`;
             })
             .filter(Boolean)
             .join(' | ')
@@ -1198,7 +1199,7 @@ export class MonitoreoService {
         ? actividadesEtRaw
             .map((a) => {
               const row = a as Record<string, unknown>;
-              return `${row['numero']}. ${row['descripcion'] ?? ''} (${row['ubicacion'] ?? ''}) ${row['tiempo'] ?? ''}`.trim();
+              return `${aTexto(row['numero'])}. ${aTexto(row['descripcion'] ?? '')} (${aTexto(row['ubicacion'] ?? '')}) ${aTexto(row['tiempo'] ?? '')}`.trim();
             })
             .filter(Boolean)
             .join(' | ')
@@ -1209,8 +1210,8 @@ export class MonitoreoService {
         ? filasGasesRaw
             .map((f) => {
               const row = f as Record<string, unknown>;
-              const ag = String(row['agenteEvaluado'] ?? '').trim();
-              const res = String(row['resultado'] ?? '').trim();
+              const ag = aTexto(row['agenteEvaluado'] ?? '').trim();
+              const res = aTexto(row['resultado'] ?? '').trim();
               if (!ag && !res) return '';
               return `${ag}: ${res}`.trim();
             })
@@ -1223,7 +1224,7 @@ export class MonitoreoService {
         ? muestrasBioRaw
             .map((m) => {
               const row = m as Record<string, unknown>;
-              const n = String(row['numero'] ?? '').padStart(2, '0');
+              const n = aTexto(row['numero'] ?? '').padStart(2, '0');
               const cant = row['cantidad'] ?? '';
               const hora = row['hora'] ?? '';
               const tipo = row['tipoMuestreo'] ?? '';
@@ -1232,7 +1233,7 @@ export class MonitoreoService {
               if (row['eColi']) agentes.push('E.Coli');
               if (row['salmonella']) agentes.push('Salmonella');
               const ag = agentes.length ? ` [${agentes.join(', ')}]` : '';
-              return `${n}: cant ${cant} ${hora} ${tipo} ${cod}${ag}`.trim();
+              return `${n}: cant ${aTexto(cant)} ${aTexto(hora)} ${aTexto(tipo)} ${aTexto(cod)}${ag}`.trim();
             })
             .filter((s) => s.replace(/^0\d: cant\s*---/, '').length > 4)
             .join(' | ')
@@ -1243,7 +1244,7 @@ export class MonitoreoService {
         ? muestrasBioAireRaw
             .map((m) => {
               const row = m as Record<string, unknown>;
-              const n = String(row['numero'] ?? '').padStart(2, '0');
+              const n = aTexto(row['numero'] ?? '').padStart(2, '0');
               const cant = row['cantidad'] ?? '';
               const hora = row['hora'] ?? '';
               const tipo = row['tipoMuestreo'] ?? '';
@@ -1253,7 +1254,7 @@ export class MonitoreoService {
               if (row['levaduras']) agentes.push('Levaduras');
               if (row['aerobiosMesofilos']) agentes.push('Aerobios Mesófilos');
               const ag = agentes.length ? ` [${agentes.join(', ')}]` : '';
-              return `${n}: cant ${cant} ${hora} ${tipo} ${cod}${ag}`.trim();
+              return `${n}: cant ${aTexto(cant)} ${aTexto(hora)} ${aTexto(tipo)} ${aTexto(cod)}${ag}`.trim();
             })
             .filter((s) => s.replace(/^0\d: cant\s*---/, '').length > 4)
             .join(' | ')
@@ -1276,19 +1277,19 @@ export class MonitoreoService {
         horaFin: r.horaFin,
         horarioTrabajo,
         codigoEvaluacion: r.codigoCadena ?? '—',
-        agenteEvaluado: String(
+        agenteEvaluado: aTexto(
           datos['agenteEvaluadoCorto'] ?? r.agenteNombre ?? '—',
         ),
-        flujoEvaluacion: String(
+        flujoEvaluacion: aTexto(
           datos['flujoEvaluacion'] ?? datos['flujoMuestreo'] ?? '—',
         ),
-        tiempoExposicion: String(datos['tiempoExposicion'] ?? '—'),
+        tiempoExposicion: aTexto(datos['tiempoExposicion'] ?? '—'),
         cassettes: cassettesTexto || '—',
         tareasMonitoreo: tareasTexto || '—',
-        mayorGeneracion: mayorGen ? String(mayorGen).padStart(2, '0') : '—',
-        serieCalibrador: String(datos['serieCalibrador'] ?? '—'),
-        fuenteExposicion: String(datos['fuenteExposicion'] ?? '—'),
-        medidasControl: String(
+        mayorGeneracion: mayorGen ? aTexto(mayorGen).padStart(2, '0') : '—',
+        serieCalibrador: aTexto(datos['serieCalibrador'] ?? '—'),
+        fuenteExposicion: aTexto(datos['fuenteExposicion'] ?? '—'),
+        medidasControl: aTexto(
           datos['medidasControl'] ?? datos['observaciones'] ?? '—',
         ),
         lmp: r.limitePermisible ?? datos['lmp'] ?? '—',
@@ -1299,33 +1300,33 @@ export class MonitoreoService {
         unidad: r.unidad,
         supera: r.superaLimite ? 'Sí' : 'No',
         extra: extraParts.length ? extraParts.join(' | ') : '—',
-        zonaEvaluada: String(datos['zonaEvaluada'] ?? r.puntoMonitoreo ?? '—'),
+        zonaEvaluada: aTexto(datos['zonaEvaluada'] ?? r.puntoMonitoreo ?? '—'),
         muestrasBiologicos: muestrasBiologicosTexto || '—',
         muestrasBiologicosAire: muestrasBiologicosAireTexto || '—',
-        ventilacion: String(datos['ventilacion'] ?? '—'),
-        descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
-        detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
-        horaMonitoreoInicio: String(datos['horaMonitoreoInicio'] ?? '—').slice(
+        ventilacion: aTexto(datos['ventilacion'] ?? '—'),
+        descripcionAmbiente: aTexto(datos['descripcionAmbiente'] ?? '—'),
+        detallesDesinfeccion: aTexto(datos['detallesDesinfeccion'] ?? '—'),
+        horaMonitoreoInicio: aTexto(datos['horaMonitoreoInicio'] ?? '—').slice(
           0,
           5,
         ),
-        horaMonitoreoFin: String(datos['horaMonitoreoFin'] ?? '—').slice(0, 5),
+        horaMonitoreoFin: aTexto(datos['horaMonitoreoFin'] ?? '—').slice(0, 5),
         filasAgentesGases: filasAgentesGasesTexto || '—',
-        materialCompuesto: String(datos['materialCompuesto'] ?? '—'),
-        frecuenciaTiempoUso: String(datos['frecuenciaTiempoUso'] ?? '—'),
-        ubicacionMonitoreo: String(
+        materialCompuesto: aTexto(datos['materialCompuesto'] ?? '—'),
+        frecuenciaTiempoUso: aTexto(datos['frecuenciaTiempoUso'] ?? '—'),
+        ubicacionMonitoreo: aTexto(
           datos['ubicacionMonitoreo'] ?? datos['ubicacion'] ?? '—',
         ),
-        descripcionTareasMonitoreo: String(
+        descripcionTareasMonitoreo: aTexto(
           datos['descripcionTareasMonitoreo'] ?? '—',
         ),
-        duracionFrecuenciaTarea: String(
+        duracionFrecuenciaTarea: aTexto(
           datos['duracionFrecuenciaTarea'] ?? '—',
         ),
-        descripcionActividadesPuesto: String(
+        descripcionActividadesPuesto: aTexto(
           datos['descripcionActividadesPuesto'] ?? '—',
         ),
-        descripcionAreaZona: String(datos['descripcionAreaZona'] ?? '—'),
+        descripcionAreaZona: aTexto(datos['descripcionAreaZona'] ?? '—'),
         aclimatado:
           datos['aclimatado'] === false
             ? 'No'
@@ -1351,9 +1352,9 @@ export class MonitoreoService {
         apartado5Ps:
           formatRespuestasPs(datos['apartado5'], APARTADO_5_DOMESTICO) || '—',
         apartado6Ps: formatRespuestasPs(datos['apartado6'], APARTADO_6) || '—',
-        cambiosPuestoPs: String(datos['cambiosPuesto'] ?? '').trim() || '—',
+        cambiosPuestoPs: aTexto(datos['cambiosPuesto'] ?? '').trim() || '—',
         observacionesPs:
-          String(datos['observacionesCuestionario'] ?? '').trim() || '—',
+          aTexto(datos['observacionesCuestionario'] ?? '').trim() || '—',
         resultadosIl: resultadosIlTexto || '—',
         puestosAreaIl: puestosAreaIlTexto || '—',
         tiposLuminariaIl: tiposLuminariaIlTexto || '—',
@@ -2656,7 +2657,7 @@ export class MonitoreoService {
   async vincularArchivoEquipo(
     fichaId: string,
     archivo: Express.Multer.File,
-    usuarioId?: string,
+    usuarioId?: string | null,
   ) {
     const [ficha] = await this.db
       .select({
@@ -3800,7 +3801,7 @@ export class MonitoreoService {
             nombreFirmante: firmaActual?.nombreFirmante ?? yo.nombreCompleto,
           },
         ],
-      } as GuardarFirmasDto,
+      },
       usuarioActual?.sub ?? null,
     );
   }
@@ -5154,7 +5155,7 @@ export class MonitoreoService {
   async adjuntarFotoFicha(
     fichaId: string,
     archivo: Express.Multer.File,
-    usuarioId?: string,
+    usuarioId?: string | null,
     fotoNombre?: string,
   ) {
     const [ficha] = await this.db
@@ -5346,7 +5347,7 @@ export class MonitoreoService {
     return rows;
   }
 
-  async sincronizarOffline(fichas: CrearFichaDto[], usuarioId?: string) {
+  async sincronizarOffline(fichas: CrearFichaDto[], usuarioId?: string | null) {
     const results: Awaited<ReturnType<typeof this.crearFicha>>[] = [];
     for (const dto of fichas) {
       const resuelta = await this.resolverPersonalParaSync(dto);

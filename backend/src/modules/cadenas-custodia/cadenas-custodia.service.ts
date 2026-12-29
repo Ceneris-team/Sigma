@@ -41,7 +41,6 @@ import {
   proyectos,
   agentesMonitoreo,
   sedesMineras,
-  programas,
 } from '../../db/schema/proyectos';
 import { equipos } from '../../db/schema/equipos';
 import { personal, usuarios } from '../../db/schema/auth';
@@ -121,6 +120,7 @@ import {
 } from '../monitoreo/psicosocial-cuestionario.constants';
 import { TIPOS_LUMINARIA } from '../monitoreo/iluminacion.constants';
 import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
+import { aTexto } from '../monitoreo/texto-agente';
 
 const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'cadenas-custodia');
 
@@ -263,10 +263,7 @@ export class CadenasCustodiaService {
       : codigo;
   }
 
-  private async _generarCodigo(
-    proyectoCodigo: string | null,
-    agenteId: string,
-  ): Promise<string> {
+  private async _generarCodigo(proyectoCodigo: string | null): Promise<string> {
     const prefijo = `CC-${proyectoCodigo ?? 'SM'}-`;
     const existentes = await this.db
       .select({ codigo: cadenasCustodia.codigo })
@@ -445,7 +442,7 @@ export class CadenasCustodiaService {
       equiposMap = new Map(eqsRows.map((e) => [e.id, e.numeroSerie]));
     }
 
-    const codigo = await this._generarCodigo(proy.codigo, agenteId);
+    const codigo = await this._generarCodigo(proy.codigo);
 
     const [cadena] = await this.db
       .insert(cadenasCustodia)
@@ -504,7 +501,7 @@ export class CadenasCustodiaService {
       sedeNombre: cadenaCompleta.sedeNombre ?? null,
       agenteNombre: cadenaCompleta.agenteNombre ?? '(sin agente)',
     };
-    const pdfBuffer = await this.pdfService.generar(pdfData as any);
+    const pdfBuffer = await this.pdfService.generar(pdfData);
     // Ruta común: aplica configuración efectiva y conserva su revisión en PDF y BD.
     await this._guardarPdfBuffer(cadena.id, codigo, pdfBuffer);
     return this.obtener(cadena.id);
@@ -648,8 +645,7 @@ export class CadenasCustodiaService {
       .limit(1);
 
     const codigo =
-      ficha.codigoCadena ??
-      (await this._generarCodigo(proy.codigo, ficha.agenteId));
+      ficha.codigoCadena ?? (await this._generarCodigo(proy.codigo));
 
     const [cadena] = await this.db
       .insert(cadenasCustodia)
@@ -712,6 +708,7 @@ export class CadenasCustodiaService {
   async regenerarFichasCampoPorAgente(
     proyectoId: string,
     agenteId: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- lo envía InformesService
     generadoPor?: string,
   ): Promise<{ regeneradas: number; errores: number }> {
     // Este renumerado masivo produce códigos con el formato de San Martín
@@ -1045,10 +1042,10 @@ export class CadenasCustodiaService {
       if (raw && typeof raw === 'object') {
         const r = raw as Record<string, unknown>;
         return {
-          descripcionUso: String(r['descripcionUso'] ?? '—'),
-          marca: String(r['marca'] ?? '—'),
-          modelo: String(r['modelo'] ?? '—'),
-          nrr: r['nrr'] != null ? `${r['nrr']} dB` : '—',
+          descripcionUso: aTexto(r['descripcionUso'] ?? '—'),
+          marca: aTexto(r['marca'] ?? '—'),
+          modelo: aTexto(r['modelo'] ?? '—'),
+          nrr: r['nrr'] != null ? `${aTexto(r['nrr'])} dB` : '—',
           usoConstante: Boolean(r['usoConstante']),
         };
       }
@@ -1062,12 +1059,12 @@ export class CadenasCustodiaService {
         };
       }
       return {
-        descripcionUso: String(
+        descripcionUso: aTexto(
           prot['descripcionUso'] ?? datos['proteccionDescripcion'] ?? '—',
         ),
-        marca: String(prot['marca'] ?? datos['proteccionMarca'] ?? '—'),
-        modelo: String(prot['modelo'] ?? datos['proteccionModelo'] ?? '—'),
-        nrr: prot['nrr'] != null ? `${prot['nrr']} dB` : '—',
+        marca: aTexto(prot['marca'] ?? datos['proteccionMarca'] ?? '—'),
+        modelo: aTexto(prot['modelo'] ?? datos['proteccionModelo'] ?? '—'),
+        nrr: prot['nrr'] != null ? `${aTexto(prot['nrr'])} dB` : '—',
         usoConstante: Boolean(
           prot['usoConstante'] ?? datos['proteccionUsoConstante'],
         ),
@@ -1098,7 +1095,7 @@ export class CadenasCustodiaService {
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -1116,37 +1113,38 @@ export class CadenasCustodiaService {
       horaFin,
       lmp:
         ficha.limitePermisible ??
-        (datos['lmp'] != null ? String(datos['lmp']) : null),
-      tasaPonderacionRespuesta: `${tasa} dB / ${pond} / ${resp}`,
+        (datos['lmp'] != null ? aTexto(datos['lmp']) : null),
+      tasaPonderacionRespuesta: `${aTexto(tasa)} dB / ${aTexto(pond)} / ${aTexto(resp)}`,
       dosimetroMarcaModelo:
         [dosimetro?.marca, dosimetro?.modelo].filter(Boolean).join(' / ') ||
         '—',
       dosimetroSerie:
-        dosimetro?.serie ?? String(datos['serieDosimetro'] ?? '—'),
+        dosimetro?.serie ?? aTexto(datos['serieDosimetro'] ?? '—'),
       calibradorMarcaModelo:
         [calibrador?.marca, calibrador?.modelo].filter(Boolean).join(' / ') ||
         '—',
       calibradorSerie:
-        calibrador?.serie ?? String(datos['serieCalibrador'] ?? '—'),
+        calibrador?.serie ?? aTexto(datos['serieCalibrador'] ?? '—'),
       tareas: this._armarTareasMonitoreo(datos, horario, zona),
       precalibracion:
         datos['precalibracionDb'] != null
-          ? String(datos['precalibracionDb'])
+          ? aTexto(datos['precalibracionDb'])
           : '—',
       postcalibracion:
         datos['postcalibracionDb'] != null
-          ? String(datos['postcalibracionDb'])
+          ? aTexto(datos['postcalibracionDb'])
           : '—',
       valorMax: ficha.valorMax ? `${ficha.valorMax} dB(A)` : '—',
       valorMin: ficha.valorMin ? `${ficha.valorMin} dB(A)` : '—',
       valorPico: ficha.valorPico ? `${ficha.valorPico} dB(C)` : '—',
       dosis:
         datos['dosisPorcentaje'] != null
-          ? `${datos['dosisPorcentaje']} %`
+          ? `${aTexto(datos['dosisPorcentaje'])} %`
           : '—',
-      leq: datos['lpAeqT'] != null ? `${datos['lpAeqT']} dB(A)` : '—',
+      leq: datos['lpAeqT'] != null ? `${aTexto(datos['lpAeqT'])} dB(A)` : '—',
       valorTwa: ficha.valorTwa ? `${ficha.valorTwa} dB(A)` : '—',
-      twa12: datos['twa12DbA'] != null ? `${datos['twa12DbA']} dB(A)` : '—',
+      twa12:
+        datos['twa12DbA'] != null ? `${aTexto(datos['twa12DbA'])} dB(A)` : '—',
       proteccionAuditiva: {
         orejeras: buildProteccionItem(
           prot['orejeras'],
@@ -1161,20 +1159,20 @@ export class CadenasCustodiaService {
           if (Array.isArray(prot['items'])) {
             const items = (prot['items'] as Array<Record<string, unknown>>).map(
               (it) => {
-                const tipo = String(it['tipo'] ?? '');
+                const tipo = aTexto(it['tipo'] ?? '');
                 const protector =
                   tipo === 'otros'
-                    ? String(it['otrosDetalle'] ?? '').trim() || 'OTROS'
-                    : String(
+                    ? aTexto(it['otrosDetalle'] ?? '').trim() || 'OTROS'
+                    : aTexto(
                         it['protector'] ??
                           (tipo === 'tapon' ? 'TAPONES' : 'OREJERAS'),
                       );
                 return {
                   protector,
-                  descripcionUso: String(it['descripcionUso'] ?? '—'),
-                  marca: String(it['marca'] ?? '—'),
-                  modelo: String(it['modelo'] ?? '—'),
-                  nrr: it['nrr'] != null ? `${it['nrr']} dB` : '—',
+                  descripcionUso: aTexto(it['descripcionUso'] ?? '—'),
+                  marca: aTexto(it['marca'] ?? '—'),
+                  modelo: aTexto(it['modelo'] ?? '—'),
+                  nrr: it['nrr'] != null ? `${aTexto(it['nrr'])} dB` : '—',
                   usoConstante: Boolean(it['usoConstante']),
                 };
               },
@@ -1189,7 +1187,9 @@ export class CadenasCustodiaService {
             | { seleccion?: Record<string, unknown> }
             | undefined;
           const oidosRaw = epp?.seleccion?.['oidos'];
-          const oidos = Array.isArray(oidosRaw) ? oidosRaw[0] : oidosRaw;
+          const oidos: unknown = Array.isArray(oidosRaw)
+            ? oidosRaw[0]
+            : oidosRaw;
           if (oidos === undefined) return {};
           const tipos: string[] = oidos
             ? [oidos === 'tapones_auditivo_cordon' ? 'tapon' : 'orejera']
@@ -1199,9 +1199,9 @@ export class CadenasCustodiaService {
       },
       descripcionAmbiente:
         ficha.notasCampo ??
-        String(datos['descripcionAmbiente'] ?? datos['observaciones'] ?? '—'),
-      puestosLaboresConjuntas: String(datos['puestosLaboresConjuntas'] ?? '—'),
-      informacionAdicional: String(
+        aTexto(datos['descripcionAmbiente'] ?? datos['observaciones'] ?? '—'),
+      puestosLaboresConjuntas: aTexto(datos['puestosLaboresConjuntas'] ?? '—'),
+      informacionAdicional: aTexto(
         datos['informacionAdicional'] ??
           datos['actividadesMedicion'] ??
           ficha.notasCampo ??
@@ -1518,16 +1518,16 @@ export class CadenasCustodiaService {
         const row = t as Record<string, unknown>;
         return {
           numero: Number(row['numero'] ?? i + 1),
-          hora: String(row['hora'] ?? horarioDefault),
-          descripcion: String(row['descripcion'] ?? '—'),
-          ubicacion: String(row['ubicacion'] ?? zonaDefault),
-          fuente: String(row['fuente'] ?? '—'),
+          hora: aTexto(row['hora'] ?? horarioDefault),
+          descripcion: aTexto(row['descripcion'] ?? '—'),
+          ubicacion: aTexto(row['ubicacion'] ?? zonaDefault),
+          fuente: aTexto(row['fuente'] ?? '—'),
         };
       });
     }
 
-    const actividades = String(datos['actividadesMedicion'] ?? '').trim();
-    const fuentes = String(datos['fuentesRuido'] ?? '').trim();
+    const actividades = aTexto(datos['actividadesMedicion'] ?? '').trim();
+    const fuentes = aTexto(datos['fuentesRuido'] ?? '').trim();
     const actLines = actividades
       ? actividades
           .split(/\n+/)
@@ -1699,12 +1699,8 @@ export class CadenasCustodiaService {
       );
       const buffer =
         tipoBiologico === 'aire'
-          ? await this.pdfService.generarBiologicosAire(
-              payload as BiologicosAireFichaPdfData,
-            )
-          : await this.pdfService.generarBiologicos(
-              payload as BiologicosFichaPdfData,
-            );
+          ? await this.pdfService.generarBiologicosAire(payload)
+          : await this.pdfService.generarBiologicos(payload);
       const slug = (payload.zonaEvaluada ?? 'biologicos')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -2000,7 +1996,7 @@ export class CadenasCustodiaService {
     const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
     const horaIni = fmtHora(String(ficha.horaInicio));
     const horaFin = fmtHora(String(ficha.horaFin));
-    const horarioStored = String(datos['horarioTrabajo'] ?? '').trim();
+    const horarioStored = aTexto(datos['horarioTrabajo'] ?? '').trim();
     const horario = horarioStored || `${horaIni} - ${horaFin}`;
     const zona =
       (datos['ubicacion'] as string | undefined) ?? ficha.puntoMonitoreo ?? '—';
@@ -2026,9 +2022,9 @@ export class CadenasCustodiaService {
           .map((c) => {
             const row = c as Record<string, unknown>;
             return {
-              codigo: String(row['codigo'] ?? '').trim(),
-              horaInicio: fmtHora(String(row['horaInicio'] ?? '')),
-              horaFin: fmtHora(String(row['horaFin'] ?? '')),
+              codigo: aTexto(row['codigo'] ?? '').trim(),
+              horaInicio: fmtHora(aTexto(row['horaInicio'] ?? '')),
+              horaFin: fmtHora(aTexto(row['horaFin'] ?? '')),
             };
           })
           .filter(
@@ -2038,7 +2034,7 @@ export class CadenasCustodiaService {
               (c.horaFin !== '—' && c.horaFin),
           )
       : [];
-    const cassetteLegacy = String(
+    const cassetteLegacy = aTexto(
       datos['codigoCassette'] ?? datos['cassette'] ?? '',
     ).trim();
     if (!cassettes.length && cassetteLegacy) {
@@ -2066,10 +2062,10 @@ export class CadenasCustodiaService {
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
       agenteEvaluado:
-        String(datos['agenteEvaluadoCorto'] ?? '').trim() ||
+        aTexto(datos['agenteEvaluadoCorto'] ?? '').trim() ||
         agente?.nombre ||
         'Sílice',
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -2085,14 +2081,14 @@ export class CadenasCustodiaService {
         [calibrador?.marca, calibrador?.modelo].filter(Boolean).join(' / ') ||
         '—',
       calibradorSerie:
-        calibrador?.serie ?? String(datos['serieCalibrador'] ?? '—'),
+        calibrador?.serie ?? aTexto(datos['serieCalibrador'] ?? '—'),
       lmp:
         ficha.limitePermisible ??
-        (datos['lmp'] != null ? String(datos['lmp']) : null),
+        (datos['lmp'] != null ? aTexto(datos['lmp']) : null),
       flujoEvaluacion:
         (datos['flujoEvaluacion'] as string | undefined) ??
         (datos['flujoMuestreo'] != null
-          ? `${datos['flujoMuestreo']} L/min`
+          ? `${aTexto(datos['flujoMuestreo'])} L/min`
           : '2.5 L/min'),
       tiempoExposicion:
         (datos['tiempoExposicion'] as string | undefined) ??
@@ -2104,53 +2100,53 @@ export class CadenasCustodiaService {
       flujoPre: this._armarFlujoCalibracion(datos, 'pre'),
       flujoPost: this._armarFlujoCalibracion(datos, 'post'),
       flujoPromedio: this._calcFlujoPromedio(datos),
-      tareas: this._armarTareasQuimico(datos, horario, zona),
+      tareas: this._armarTareasQuimico(datos, horario),
       proteccionRespiratoria: {
         cuentaRespirador: Boolean(
           epp['cuentaRespirador'] ?? datos['cuentaRespirador'] ?? false,
         ),
-        marcaModeloSerie: String(
+        marcaModeloSerie: aTexto(
           epp['marcaModeloSerie'] ??
             datos['respiradorMarca'] ??
             datos['respiradorModelo'] ??
             '—',
         ),
-        frecuenciaCambio: String(
+        frecuenciaCambio: aTexto(
           epp['frecuenciaCambio'] ?? datos['respiradorFrecuencia'] ?? '—',
         ),
         cuentaFiltro: Boolean(
           epp['cuentaFiltro'] ?? datos['cuentaFiltro'] ?? false,
         ),
-        filtroTipo: String(epp['filtroTipo'] ?? datos['filtroTipo'] ?? '—'),
-        filtroCodigo: String(
+        filtroTipo: aTexto(epp['filtroTipo'] ?? datos['filtroTipo'] ?? '—'),
+        filtroCodigo: aTexto(
           epp['filtroCodigo'] ?? datos['filtroCodigo'] ?? '—',
         ),
-        filtroFrecuencia: String(
+        filtroFrecuencia: aTexto(
           epp['filtroFrecuencia'] ?? datos['filtroFrecuencia'] ?? '—',
         ),
         cuentaMascarilla: Boolean(
           epp['cuentaMascarilla'] ?? datos['cuentaMascarilla'] ?? false,
         ),
-        mascarillaModelo: String(
+        mascarillaModelo: aTexto(
           epp['mascarillaModelo'] ?? datos['mascarillaModelo'] ?? '—',
         ),
-        mascarillaFrecuencia: String(
+        mascarillaFrecuencia: aTexto(
           epp['mascarillaFrecuencia'] ?? datos['mascarillaFrecuencia'] ?? '—',
         ),
-        mascarillaMarcaSerie: String(epp['mascarillaMarcaSerie'] ?? '—'),
+        mascarillaMarcaSerie: aTexto(epp['mascarillaMarcaSerie'] ?? '—'),
         cuentaOtros: Boolean(epp['cuentaOtros'] ?? false),
-        otrosEspecifique: String(epp['otrosEspecifique'] ?? '—'),
-        otrosMarcaSerie: String(epp['otrosMarcaSerie'] ?? '—'),
-        otrosFrecuencia: String(epp['otrosFrecuencia'] ?? '—'),
+        otrosEspecifique: aTexto(epp['otrosEspecifique'] ?? '—'),
+        otrosMarcaSerie: aTexto(epp['otrosMarcaSerie'] ?? '—'),
+        otrosFrecuencia: aTexto(epp['otrosFrecuencia'] ?? '—'),
       },
-      fuenteExposicion: String(
+      fuenteExposicion: aTexto(
         datos['fuenteExposicion'] ??
           datos['fuenteRuido'] ??
           datos['fuenteMaquina'] ??
           ficha.puntoMonitoreo ??
           '—',
       ),
-      medidasControl: String(
+      medidasControl: aTexto(
         datos['medidasControl'] ??
           datos['observaciones'] ??
           ficha.notasCampo ??
@@ -2196,7 +2192,6 @@ export class CadenasCustodiaService {
       string,
       unknown
     >;
-    const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
     const horaIni = base.horaInicio;
     const horaFin = base.horaFin;
     const horario = `${horaIni} / ${horaFin}`;
@@ -2211,12 +2206,12 @@ export class CadenasCustodiaService {
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion: base.codigoEvaluacion,
       agenteEvaluado: 'Humos metálicos',
-      materialAporte: String(datos['materialAporte'] ?? '—'),
-      metalBase: String(datos['metalBase'] ?? '—'),
-      tareaMonitoreo: String(
+      materialAporte: aTexto(datos['materialAporte'] ?? '—'),
+      metalBase: aTexto(datos['metalBase'] ?? '—'),
+      tareaMonitoreo: aTexto(
         datos['tareaMonitoreo'] ?? datos['descripcionTarea'] ?? '—',
       ),
-      tipoSoldadura: String(datos['tipoSoldadura'] ?? '—'),
+      tipoSoldadura: aTexto(datos['tipoSoldadura'] ?? '—'),
       empresa: base.empresa,
       sede: base.sede,
       fechaCampo: base.fechaCampo,
@@ -2245,7 +2240,7 @@ export class CadenasCustodiaService {
         cuentaCaretaSoldar: Boolean(
           epp['cuentaCaretaSoldar'] ?? datos['cuentaCaretaSoldar'] ?? false,
         ),
-        caretaMarcaModeloSerie: String(
+        caretaMarcaModeloSerie: aTexto(
           epp['caretaMarcaModeloSerie'] ??
             datos['caretaMarcaModeloSerie'] ??
             '—',
@@ -2274,9 +2269,9 @@ export class CadenasCustodiaService {
     if (Array.isArray(raw) && raw.length > 0) {
       return raw.map((t, i) => {
         const row = t as Record<string, unknown>;
-        const hi = String(row['horaInicio'] ?? '').trim();
-        const hf = String(row['horaFin'] ?? '').trim();
-        const horaLegacy = String(row['hora'] ?? '').trim();
+        const hi = aTexto(row['horaInicio'] ?? '').trim();
+        const hf = aTexto(row['horaFin'] ?? '').trim();
+        const horaLegacy = aTexto(row['hora'] ?? '').trim();
         const hora =
           hi && hf
             ? `${fmtHora(hi)} - ${fmtHora(hf)}`
@@ -2284,8 +2279,8 @@ export class CadenasCustodiaService {
         return {
           numero: Number(row['numero'] ?? i + 1),
           hora,
-          descripcion: String(row['descripcion'] ?? '—'),
-          ubicacion: String(row['ubicacion'] ?? zonaDefault),
+          descripcion: aTexto(row['descripcion'] ?? '—'),
+          ubicacion: aTexto(row['ubicacion'] ?? zonaDefault),
         };
       });
     }
@@ -2335,7 +2330,7 @@ export class CadenasCustodiaService {
       .where(eq(fichaFirmas.fichaId, fichaId));
 
     const fmtHora = (h: string) => (h ? h.slice(0, 5) : '—');
-    const horarioStored = String(datos['horarioTrabajo'] ?? '').trim();
+    const horarioStored = aTexto(datos['horarioTrabajo'] ?? '').trim();
     const horario =
       horarioStored ||
       (ficha.horaInicio && ficha.horaFin
@@ -2372,11 +2367,11 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
-      area: String(datos['area'] ?? ficha.areaEvaluado ?? '—'),
-      zonaEvaluada: String(
+      area: aTexto(datos['area'] ?? ficha.areaEvaluado ?? '—'),
+      zonaEvaluada: aTexto(
         datos['zonaEvaluada'] ?? ficha.puntoMonitoreo ?? '—',
       ),
       horarioTrabajo: horario,
@@ -2386,10 +2381,10 @@ export class CadenasCustodiaService {
         ? 'NO APLICA'
         : ficha.nombreEvaluado,
       colaboradorNoAplica,
-      ventilacion: String(datos['ventilacion'] ?? '—'),
-      descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
-      detallesDesinfeccion: String(datos['detallesDesinfeccion'] ?? '—'),
-      observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      ventilacion: aTexto(datos['ventilacion'] ?? '—'),
+      descripcionAmbiente: aTexto(datos['descripcionAmbiente'] ?? '—'),
+      detallesDesinfeccion: aTexto(datos['detallesDesinfeccion'] ?? '—'),
+      observaciones: aTexto(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: nombreMonitorista,
       firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
@@ -2416,17 +2411,17 @@ export class CadenasCustodiaService {
       )
         ? rawMuestras.map((m, i) => {
             const row = m as Record<string, unknown>;
-            const hi = String(row['hora'] ?? '').trim();
+            const hi = aTexto(row['hora'] ?? '').trim();
             return {
               numero: Number(row['numero'] ?? i + 1),
-              cantidad: vacio(String(row['cantidad'] ?? ''))
+              cantidad: vacio(aTexto(row['cantidad'] ?? ''))
                 ? '---'
                 : String(row['cantidad']),
               hora: vacio(hi) ? '---' : hi.slice(0, 5),
-              tipoMuestreo: vacio(String(row['tipoMuestreo'] ?? ''))
+              tipoMuestreo: vacio(aTexto(row['tipoMuestreo'] ?? ''))
                 ? '---'
                 : String(row['tipoMuestreo']),
-              codigoMuestra: vacio(String(row['codigoMuestra'] ?? ''))
+              codigoMuestra: vacio(aTexto(row['codigoMuestra'] ?? ''))
                 ? '---'
                 : String(row['codigoMuestra']),
               mohos: Boolean(row['mohos']),
@@ -2457,17 +2452,17 @@ export class CadenasCustodiaService {
     const muestras: FilaMuestraBiologicosPdf[] = Array.isArray(rawMuestras)
       ? rawMuestras.map((m, i) => {
           const row = m as Record<string, unknown>;
-          const hi = String(row['hora'] ?? '').trim();
+          const hi = aTexto(row['hora'] ?? '').trim();
           return {
             numero: Number(row['numero'] ?? i + 1),
-            cantidad: vacio(String(row['cantidad'] ?? ''))
+            cantidad: vacio(aTexto(row['cantidad'] ?? ''))
               ? '---'
               : String(row['cantidad']),
             hora: vacio(hi) ? '---' : hi.slice(0, 5),
-            tipoMuestreo: vacio(String(row['tipoMuestreo'] ?? ''))
+            tipoMuestreo: vacio(aTexto(row['tipoMuestreo'] ?? ''))
               ? '---'
               : String(row['tipoMuestreo']),
-            codigoMuestra: vacio(String(row['codigoMuestra'] ?? ''))
+            codigoMuestra: vacio(aTexto(row['codigoMuestra'] ?? ''))
               ? '---'
               : String(row['codigoMuestra']),
             eColi: Boolean(row['eColi']),
@@ -2496,11 +2491,11 @@ export class CadenasCustodiaService {
   private _parseMedidaTermica(raw: unknown): MedidaTermicaPdf {
     const row = (raw ?? {}) as Record<string, unknown>;
     return {
-      tg: String(row['tg'] ?? '—'),
-      tbh: String(row['tbh'] ?? '—'),
-      ta: String(row['ta'] ?? '—'),
-      humedad: String(row['humedad'] ?? '—'),
-      viento: String(row['viento'] ?? '—'),
+      tg: aTexto(row['tg'] ?? '—'),
+      tbh: aTexto(row['tbh'] ?? '—'),
+      ta: aTexto(row['ta'] ?? '—'),
+      humedad: aTexto(row['humedad'] ?? '—'),
+      viento: aTexto(row['viento'] ?? '—'),
     };
   }
 
@@ -2606,9 +2601,9 @@ export class CadenasCustodiaService {
           const row = a as Record<string, unknown>;
           return {
             numero: Number(row['numero'] ?? i + 1),
-            descripcion: String(row['descripcion'] ?? '—'),
-            ubicacion: String(row['ubicacion'] ?? '—'),
-            tiempo: String(row['tiempo'] ?? '—'),
+            descripcion: aTexto(row['descripcion'] ?? '—'),
+            ubicacion: aTexto(row['ubicacion'] ?? '—'),
+            tiempo: aTexto(row['tiempo'] ?? '—'),
           };
         })
       : [];
@@ -2638,7 +2633,7 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -2649,9 +2644,9 @@ export class CadenasCustodiaService {
       horarioTrabajo: horario,
       equipoMarcaModelo:
         [equipo?.marca, equipo?.modelo].filter(Boolean).join(' / ') || '—',
-      equipoSerie: equipo?.serie ?? String(datos['serieEquipo'] ?? '—'),
-      horaMonitoreoInicio: fmtHora(String(datos['horaMonitoreoInicio'] ?? '')),
-      horaMonitoreoFin: fmtHora(String(datos['horaMonitoreoFin'] ?? '')),
+      equipoSerie: equipo?.serie ?? aTexto(datos['serieEquipo'] ?? '—'),
+      horaMonitoreoInicio: fmtHora(aTexto(datos['horaMonitoreoInicio'] ?? '')),
+      horaMonitoreoFin: fmtHora(aTexto(datos['horaMonitoreoFin'] ?? '')),
       aclimatado: datos['aclimatado'] !== false,
       posicion: {
         sentado: Boolean(pos['sentado']),
@@ -2671,19 +2666,19 @@ export class CadenasCustodiaService {
         dobleTejido: Boolean(tipoPrenda['dobleTejido']),
         barreraVapor: Boolean(tipoPrenda['barreraVapor']),
         pocoPoroso: Boolean(tipoPrenda['pocoPoroso']),
-        otros: String(tipoPrenda['otros'] ?? ''),
+        otros: aTexto(tipoPrenda['otros'] ?? ''),
       },
-      prendasAdicionales: String(datos['prendasAdicionales'] ?? '—'),
+      prendasAdicionales: aTexto(datos['prendasAdicionales'] ?? '—'),
       bajoTecho: Boolean(lugar['bajoTecho']),
       cargaSolar: Boolean(lugar['cargaSolar']),
-      hidratacionTipo: String(hidratacion['tipo'] ?? '—'),
-      hidratacionFrecuencia: String(hidratacion['frecuencia'] ?? '—'),
+      hidratacionTipo: aTexto(hidratacion['tipo'] ?? '—'),
+      hidratacionFrecuencia: aTexto(hidratacion['frecuencia'] ?? '—'),
       actividades: actividades.slice(0, 4),
-      descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
-      trabajoDescansoPct: String(
+      descripcionAmbiente: aTexto(datos['descripcionAmbiente'] ?? '—'),
+      trabajoDescansoPct: aTexto(
         obs['trabajoDescansoPct'] ?? datos['trabajoDescansoPct'] ?? '—',
       ),
-      zonaDescanso: String(obs['zonaDescanso'] ?? datos['zonaDescanso'] ?? '—'),
+      zonaDescanso: aTexto(obs['zonaDescanso'] ?? datos['zonaDescanso'] ?? '—'),
       medicionesLabor: this._parseZonaMediciones(datos['medicionesLabor']),
       medicionesDescanso: this._parseZonaMediciones(
         datos['medicionesDescanso'],
@@ -2808,17 +2803,17 @@ export class CadenasCustodiaService {
           // tasaMetabolica puede venir como valor numérico resuelto (campo nuevo) o como descripción
           const tasaMetabolica =
             row['tasaMetabolica'] != null &&
-            String(row['tasaMetabolica']).trim() !== ''
-              ? String(row['tasaMetabolica'])
+            aTexto(row['tasaMetabolica']).trim() !== ''
+              ? aTexto(row['tasaMetabolica'])
               : '';
           return {
-            item: String(row['item'] ?? i + 1),
-            actividad: String(row['actividad'] ?? ''),
+            item: aTexto(row['item'] ?? i + 1),
+            actividad: aTexto(row['actividad'] ?? ''),
             tasaMetabolica,
-            ta: String(row['ta'] ?? ''),
-            tg: String(row['tg'] ?? ''),
-            v: String(row['v'] ?? ''),
-            hr: String(row['hr'] ?? ''),
+            ta: aTexto(row['ta'] ?? ''),
+            tg: aTexto(row['tg'] ?? ''),
+            v: aTexto(row['v'] ?? ''),
+            hr: aTexto(row['hr'] ?? ''),
           };
         })
       : [];
@@ -2851,7 +2846,7 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -2876,21 +2871,21 @@ export class CadenasCustodiaService {
             serie: equipo2.serie ?? '—',
           }
         : null,
-      horaInicioMonitoreo: fmtHora(String(datos['horaInicioMonitoreo'] ?? '')),
-      horaFinMonitoreo: fmtHora(String(datos['horaFinMonitoreo'] ?? '')),
-      tasaMetabolicaWm2: String(datos['tasaMetabolicaWm2'] ?? '—'),
-      icl: String(datos['icl'] ?? datos['iclValor'] ?? '—'),
-      condicionesAtmosfericas: String(datos['condicionesAtmosfericas'] ?? '—'),
-      lugarActividad: String(datos['lugarActividad'] ?? '—'),
-      condicionTecho: String(datos['condicionTecho'] ?? '—'),
-      calefaccionTipo: String(datos['calefaccionTipo'] ?? '—'),
-      calefaccionFrecuencia: String(datos['calefaccionFrecuencia'] ?? '—'),
-      descripcionPrenda: String(datos['descripcionPrenda'] ?? '—'),
-      partesNoCubiertas: String(datos['partesNoCubiertas'] ?? '—'),
-      prendaExteriorExterior: String(datos['prendaExteriorExterior'] ?? '—'),
-      actividadesRealizadas: String(datos['actividadesRealizadas'] ?? '—'),
+      horaInicioMonitoreo: fmtHora(aTexto(datos['horaInicioMonitoreo'] ?? '')),
+      horaFinMonitoreo: fmtHora(aTexto(datos['horaFinMonitoreo'] ?? '')),
+      tasaMetabolicaWm2: aTexto(datos['tasaMetabolicaWm2'] ?? '—'),
+      icl: aTexto(datos['icl'] ?? datos['iclValor'] ?? '—'),
+      condicionesAtmosfericas: aTexto(datos['condicionesAtmosfericas'] ?? '—'),
+      lugarActividad: aTexto(datos['lugarActividad'] ?? '—'),
+      condicionTecho: aTexto(datos['condicionTecho'] ?? '—'),
+      calefaccionTipo: aTexto(datos['calefaccionTipo'] ?? '—'),
+      calefaccionFrecuencia: aTexto(datos['calefaccionFrecuencia'] ?? '—'),
+      descripcionPrenda: aTexto(datos['descripcionPrenda'] ?? '—'),
+      partesNoCubiertas: aTexto(datos['partesNoCubiertas'] ?? '—'),
+      prendaExteriorExterior: aTexto(datos['prendaExteriorExterior'] ?? '—'),
+      actividadesRealizadas: aTexto(datos['actividadesRealizadas'] ?? '—'),
       mediciones: mediciones.slice(0, 6),
-      observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      observaciones: aTexto(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: nombreMonitorista,
       firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
@@ -2990,9 +2985,9 @@ export class CadenasCustodiaService {
       ? rawTareas.map((t, i) => {
           const row = t as Record<string, unknown>;
           return {
-            item: String(row['item'] ?? String(i + 1).padStart(2, '0')),
-            descripcion: String(row['descripcion'] ?? ''),
-            duracion: String(row['duracion'] ?? ''),
+            item: aTexto(row['item'] ?? String(i + 1).padStart(2, '0')),
+            descripcion: aTexto(row['descripcion'] ?? ''),
+            duracion: aTexto(row['duracion'] ?? ''),
           };
         })
       : [];
@@ -3009,8 +3004,8 @@ export class CadenasCustodiaService {
       ? rawPosturas.map((p) => {
           const row = p as Record<string, unknown>;
           return {
-            observacion: String(row['observacion'] ?? ''),
-            tiempo: String(row['tiempo'] ?? ''),
+            observacion: aTexto(row['observacion'] ?? ''),
+            tiempo: aTexto(row['tiempo'] ?? ''),
           };
         })
       : [];
@@ -3032,8 +3027,8 @@ export class CadenasCustodiaService {
       ? rawMob.map((m, i) => {
           const row = m as Record<string, unknown>;
           return {
-            numero: String(row['numero'] ?? String(i + 1).padStart(2, '0')),
-            descripcion: String(row['descripcion'] ?? ''),
+            numero: aTexto(row['numero'] ?? String(i + 1).padStart(2, '0')),
+            descripcion: aTexto(row['descripcion'] ?? ''),
           };
         })
       : [];
@@ -3061,7 +3056,7 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -3072,7 +3067,7 @@ export class CadenasCustodiaService {
       horarioTrabajo: horario,
       factores,
       tareasPuesto: tareasPuesto.slice(0, 5),
-      descripcionAreaTrabajo: String(datos['descripcionAreaTrabajo'] ?? '—'),
+      descripcionAreaTrabajo: aTexto(datos['descripcionAreaTrabajo'] ?? '—'),
       posturasForzadas: posturasForzadas.slice(0, 4),
       tareasRepetitivas,
       manipulacionCarga,
@@ -3161,9 +3156,9 @@ export class CadenasCustodiaService {
       ? rawTareas.map((t, i) => {
           const row = t as Record<string, unknown>;
           return {
-            item: String(row['item'] ?? String(i + 1).padStart(2, '0')),
-            descripcion: String(row['descripcion'] ?? ''),
-            duracion: String(row['duracion'] ?? ''),
+            item: aTexto(row['item'] ?? String(i + 1).padStart(2, '0')),
+            descripcion: aTexto(row['descripcion'] ?? ''),
+            duracion: aTexto(row['duracion'] ?? ''),
           };
         })
       : [];
@@ -3286,7 +3281,7 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -3296,8 +3291,8 @@ export class CadenasCustodiaService {
       zonaLabora: zona,
       horarioTrabajo: horario,
       tareasPuesto: tareasPuesto.slice(0, 5),
-      condicionesMobiliario: String(datos['condicionesMobiliario'] ?? '—'),
-      observaciones: String(datos['observaciones'] ?? '—'),
+      condicionesMobiliario: aTexto(datos['condicionesMobiliario'] ?? '—'),
+      observaciones: aTexto(datos['observaciones'] ?? '—'),
       evaluacion,
       monitorista: nombreMonitorista,
       firmas: await this._aplicarFirmaPredefinidaMonitorista(
@@ -3382,9 +3377,9 @@ export class CadenasCustodiaService {
       ? rawTareas.map((t, i) => {
           const row = t as Record<string, unknown>;
           return {
-            item: String(row['item'] ?? String(i + 1).padStart(2, '0')),
-            descripcion: String(row['descripcion'] ?? ''),
-            duracion: String(row['duracion'] ?? ''),
+            item: aTexto(row['item'] ?? String(i + 1).padStart(2, '0')),
+            descripcion: aTexto(row['descripcion'] ?? ''),
+            duracion: aTexto(row['duracion'] ?? ''),
           };
         })
       : [];
@@ -3405,16 +3400,16 @@ export class CadenasCustodiaService {
             ? rawItems.map((it) => {
                 const item = it as Record<string, unknown>;
                 return {
-                  texto: String(item['texto'] ?? ''),
+                  texto: aTexto(item['texto'] ?? ''),
                   respuesta: ['si', 'no'].includes(String(item['respuesta']))
                     ? (String(item['respuesta']) as 'si' | 'no')
                     : null,
-                  observacion: String(item['observacion'] ?? ''),
+                  observacion: aTexto(item['observacion'] ?? ''),
                 };
               })
             : [];
           return {
-            categoria: String(c['categoria'] ?? ''),
+            categoria: aTexto(c['categoria'] ?? ''),
             items,
           };
         })
@@ -3437,7 +3432,7 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -3447,8 +3442,8 @@ export class CadenasCustodiaService {
       zonaLabora: zona,
       horarioTrabajo: horario,
       tareasPuesto: tareasPuesto.slice(0, 5),
-      condicionesMobiliario: String(datos['condicionesMobiliario'] ?? '—'),
-      observaciones: String(datos['observaciones'] ?? '—'),
+      condicionesMobiliario: aTexto(datos['condicionesMobiliario'] ?? '—'),
+      observaciones: aTexto(datos['observaciones'] ?? '—'),
       evaluacion,
       monitorista: nombreMonitorista,
       firmas: await this._aplicarFirmaPredefinidaMonitorista(
@@ -3555,11 +3550,11 @@ export class CadenasCustodiaService {
 
     const rawTareas = datos['tareasPuesto'];
     const tareasPuesto = Array.isArray(rawTareas)
-      ? rawTareas.map((t, i) => {
+      ? rawTareas.map((t) => {
           const row = t as Record<string, unknown>;
           return {
-            descripcion: String(row['descripcion'] ?? ''),
-            duracionPct: String(row['duracionPct'] ?? row['duracion'] ?? ''),
+            descripcion: aTexto(row['descripcion'] ?? ''),
+            duracionPct: aTexto(row['duracionPct'] ?? row['duracion'] ?? ''),
           };
         })
       : [];
@@ -3575,7 +3570,7 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       area: ficha.areaEvaluado,
@@ -3595,8 +3590,8 @@ export class CadenasCustodiaService {
         datos['apartado5'],
       ),
       apartado6: this._mapRespuestasFrecuencia(APARTADO_6, datos['apartado6']),
-      cambiosPuesto: String(datos['cambiosPuesto'] ?? ''),
-      observacionesCuestionario: String(
+      cambiosPuesto: aTexto(datos['cambiosPuesto'] ?? ''),
+      observacionesCuestionario: aTexto(
         datos['observacionesCuestionario'] ?? '',
       ),
       monitorista: nombreMonitorista,
@@ -3694,12 +3689,12 @@ export class CadenasCustodiaService {
           .map((r, i) => {
             const row = r as Record<string, unknown>;
             return {
-              numero: String(row['numero'] ?? String(i + 1).padStart(2, '0')),
-              max: String(row['max'] ?? ''),
-              min: String(row['min'] ?? ''),
-              avg: String(row['avg'] ?? ''),
-              puntoReferencial: String(row['puntoReferencial'] ?? ''),
-              observaciones: String(row['observaciones'] ?? ''),
+              numero: aTexto(row['numero'] ?? String(i + 1).padStart(2, '0')),
+              max: aTexto(row['max'] ?? ''),
+              min: aTexto(row['min'] ?? ''),
+              avg: aTexto(row['avg'] ?? ''),
+              puntoReferencial: aTexto(row['puntoReferencial'] ?? ''),
+              observaciones: aTexto(row['observaciones'] ?? ''),
             };
           })
           .filter((r) => {
@@ -3730,8 +3725,8 @@ export class CadenasCustodiaService {
       ? rawPuestos.map((p) => {
           const row = p as Record<string, unknown>;
           return {
-            puesto: String(row['puesto'] ?? ''),
-            actividades: String(row['actividades'] ?? ''),
+            puesto: aTexto(row['puesto'] ?? ''),
+            actividades: aTexto(row['actividades'] ?? ''),
           };
         })
       : [];
@@ -3744,7 +3739,7 @@ export class CadenasCustodiaService {
     if (Array.isArray(rawTipos)) {
       for (const t of rawTipos) {
         const row = t as Record<string, unknown>;
-        tiposMap.set(String(row['key'] ?? ''), row);
+        tiposMap.set(aTexto(row['key'] ?? ''), row);
       }
     }
     const tiposLuminaria: FilaTipoLuminariaPdf[] = TIPOS_LUMINARIA.map((t) => {
@@ -3753,9 +3748,9 @@ export class CadenasCustodiaService {
         key: t.key,
         label: t.label,
         seleccionado: Boolean(row['seleccionado']),
-        observaciones: String(row['observaciones'] ?? ''),
-        cantidad: String(row['cantidad'] ?? ''),
-        especificar: String(row['especificar'] ?? ''),
+        observaciones: aTexto(row['observaciones'] ?? ''),
+        cantidad: aTexto(row['cantidad'] ?? ''),
+        especificar: aTexto(row['especificar'] ?? ''),
       };
     });
 
@@ -3781,11 +3776,11 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
-      area: String(datos['area'] ?? ficha.areaEvaluado ?? '—'),
-      zonaEvaluacion: String(
+      area: aTexto(datos['area'] ?? ficha.areaEvaluado ?? '—'),
+      zonaEvaluacion: aTexto(
         datos['zonaEvaluacion'] ?? ficha.puntoMonitoreo ?? '—',
       ),
       luxometroMarcaModelo:
@@ -3798,10 +3793,10 @@ export class CadenasCustodiaService {
       puestosArea: puestosArea.slice(0, 4),
       tiposLuminaria,
       descripcionAmbiente: {
-        pared: String(ambRaw['pared'] ?? '—'),
-        ventana: String(ambRaw['ventana'] ?? '—'),
-        puerta: String(ambRaw['puerta'] ?? '—'),
-        observaciones: String(ambRaw['observaciones'] ?? '—'),
+        pared: aTexto(ambRaw['pared'] ?? '—'),
+        ventana: aTexto(ambRaw['ventana'] ?? '—'),
+        puerta: aTexto(ambRaw['puerta'] ?? '—'),
+        observaciones: aTexto(ambRaw['observaciones'] ?? '—'),
       },
       graficoReferencialUrl: imagenDeFicha(
         datos['graficoReferencialUrl'],
@@ -3892,7 +3887,7 @@ export class CadenasCustodiaService {
     >;
 
     const horarioTrabajo =
-      String(datos['horarioTrabajo'] ?? '').trim() ||
+      aTexto(datos['horarioTrabajo'] ?? '').trim() ||
       (ficha.horaInicio && ficha.horaFin
         ? `${ficha.horaInicio} - ${ficha.horaFin}`
         : '—');
@@ -3914,7 +3909,7 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado ?? '—',
@@ -3922,7 +3917,7 @@ export class CadenasCustodiaService {
       nombreColaborador: ficha.nombreEvaluado ?? '—',
       area: ficha.areaEvaluado ?? '—',
       horarioTrabajo,
-      zonaLabora: ficha.puntoMonitoreo ?? String(datos['zonaLabora'] ?? '—'),
+      zonaLabora: ficha.puntoMonitoreo ?? aTexto(datos['zonaLabora'] ?? '—'),
       equipoMarcaModelo:
         [equipo?.marca, equipo?.modelo].filter(Boolean).join(' / ') || '—',
       equipoSerie: equipo?.serie ?? '—',
@@ -3935,9 +3930,9 @@ export class CadenasCustodiaService {
         n6: String(medRaw['n6'] ?? '—'),
         promedio: String(medRaw['promedio'] ?? ficha.valorTwa ?? '—'),
       },
-      antiguedadPuesto: String(datos['antiguedadPuesto'] ?? '—'),
-      tiempoExpDiaria: String(datos['tiempoExpDiaria'] ?? '—'),
-      horaEvaluacion: String(datos['horaEvaluacion'] ?? '—'),
+      antiguedadPuesto: aTexto(datos['antiguedadPuesto'] ?? '—'),
+      tiempoExpDiaria: aTexto(datos['tiempoExpDiaria'] ?? '—'),
+      horaEvaluacion: aTexto(datos['horaEvaluacion'] ?? '—'),
       descripcionAmbiente: {
         ubicacion: String(ambRaw['ubicacion'] ?? '—'),
         superficie: String(ambRaw['superficie'] ?? '—'),
@@ -4061,8 +4056,8 @@ export class CadenasCustodiaService {
       ? filasRaw.map((f) => {
           const row = f as Record<string, unknown>;
           return {
-            agenteEvaluado: String(row['agenteEvaluado'] ?? '').trim() || '—',
-            resultado: String(row['resultado'] ?? '').trim() || '—',
+            agenteEvaluado: aTexto(row['agenteEvaluado'] ?? '').trim() || '—',
+            resultado: aTexto(row['resultado'] ?? '').trim() || '—',
           };
         })
       : [];
@@ -4084,7 +4079,7 @@ export class CadenasCustodiaService {
       versionDocumento: '01',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado,
@@ -4095,61 +4090,61 @@ export class CadenasCustodiaService {
       zonaLabora: zona,
       equipoMarcaModelo:
         [equipo?.marca, equipo?.modelo].filter(Boolean).join(' / ') || '—',
-      equipoSerie: equipo?.serie ?? String(datos['serieEquipo'] ?? '—'),
-      horaMonitoreoInicio: fmtHora(String(datos['horaMonitoreoInicio'] ?? '')),
-      horaMonitoreoFin: fmtHora(String(datos['horaMonitoreoFin'] ?? '')),
-      tiempoExposicion: String(datos['tiempoExposicion'] ?? '—'),
+      equipoSerie: equipo?.serie ?? aTexto(datos['serieEquipo'] ?? '—'),
+      horaMonitoreoInicio: fmtHora(aTexto(datos['horaMonitoreoInicio'] ?? '')),
+      horaMonitoreoFin: fmtHora(aTexto(datos['horaMonitoreoFin'] ?? '')),
+      tiempoExposicion: aTexto(datos['tiempoExposicion'] ?? '—'),
       filasAgentes,
-      materialCompuesto: String(datos['materialCompuesto'] ?? '—'),
-      frecuenciaTiempoUso: String(datos['frecuenciaTiempoUso'] ?? '—'),
-      ubicacionMonitoreo: String(datos['ubicacionMonitoreo'] ?? zona),
-      descripcionTareasMonitoreo: String(
+      materialCompuesto: aTexto(datos['materialCompuesto'] ?? '—'),
+      frecuenciaTiempoUso: aTexto(datos['frecuenciaTiempoUso'] ?? '—'),
+      ubicacionMonitoreo: aTexto(datos['ubicacionMonitoreo'] ?? zona),
+      descripcionTareasMonitoreo: aTexto(
         datos['descripcionTareasMonitoreo'] ?? '—',
       ),
-      duracionFrecuenciaTarea: String(datos['duracionFrecuenciaTarea'] ?? '—'),
-      descripcionActividadesPuesto: String(
+      duracionFrecuenciaTarea: aTexto(datos['duracionFrecuenciaTarea'] ?? '—'),
+      descripcionActividadesPuesto: aTexto(
         datos['descripcionActividadesPuesto'] ?? '—',
       ),
-      descripcionAreaZona: String(datos['descripcionAreaZona'] ?? '—'),
+      descripcionAreaZona: aTexto(datos['descripcionAreaZona'] ?? '—'),
       proteccionRespiratoria: {
         cuentaRespirador: Boolean(
           epp['cuentaRespirador'] ?? datos['cuentaRespirador'] ?? false,
         ),
-        marcaModeloSerie: String(
+        marcaModeloSerie: aTexto(
           epp['marcaModeloSerie'] ?? datos['respiradorMarcaModelo'] ?? '—',
         ),
-        frecuenciaCambio: String(
+        frecuenciaCambio: aTexto(
           epp['frecuenciaCambio'] ?? datos['respiradorFrecuencia'] ?? '—',
         ),
         cuentaFiltro: Boolean(
           epp['cuentaFiltro'] ?? datos['cuentaFiltro'] ?? false,
         ),
-        filtroTipo: String(epp['filtroTipo'] ?? datos['filtroTipo'] ?? '—'),
-        filtroCodigo: String(
+        filtroTipo: aTexto(epp['filtroTipo'] ?? datos['filtroTipo'] ?? '—'),
+        filtroCodigo: aTexto(
           epp['filtroCodigo'] ?? datos['filtroCodigo'] ?? '—',
         ),
-        filtroFrecuencia: String(
+        filtroFrecuencia: aTexto(
           epp['filtroFrecuencia'] ?? datos['filtroFrecuencia'] ?? '—',
         ),
         cuentaMascarilla: Boolean(
           epp['cuentaMascarilla'] ?? datos['cuentaMascarilla'] ?? false,
         ),
-        mascarillaModelo: String(
+        mascarillaModelo: aTexto(
           epp['mascarillaModelo'] ?? datos['mascarillaModelo'] ?? '—',
         ),
-        mascarillaFrecuencia: String(
+        mascarillaFrecuencia: aTexto(
           epp['mascarillaFrecuencia'] ?? datos['mascarillaFrecuencia'] ?? '—',
         ),
-        mascarillaMarcaSerie: String(epp['mascarillaMarcaSerie'] ?? '—'),
+        mascarillaMarcaSerie: aTexto(epp['mascarillaMarcaSerie'] ?? '—'),
         cuentaOtros: Boolean(epp['cuentaOtros'] ?? false),
-        otrosEspecifique: String(epp['otrosEspecifique'] ?? '—'),
-        otrosMarcaSerie: String(epp['otrosMarcaSerie'] ?? '—'),
-        otrosFrecuencia: String(epp['otrosFrecuencia'] ?? '—'),
+        otrosEspecifique: aTexto(epp['otrosEspecifique'] ?? '—'),
+        otrosMarcaSerie: aTexto(epp['otrosMarcaSerie'] ?? '—'),
+        otrosFrecuencia: aTexto(epp['otrosFrecuencia'] ?? '—'),
       },
-      fuenteExposicion: String(
+      fuenteExposicion: aTexto(
         datos['fuenteExposicion'] ?? ficha.puntoMonitoreo ?? '—',
       ),
-      medidasControl: String(
+      medidasControl: aTexto(
         datos['medidasControl'] ?? ficha.notasCampo ?? '—',
       ),
       monitorista: nombreMonitorista,
@@ -4184,10 +4179,10 @@ export class CadenasCustodiaService {
     if (raw && typeof raw === 'object') {
       const o = raw as Record<string, unknown>;
       return {
-        f1: String(o['f1'] ?? '—'),
-        f2: String(o['f2'] ?? '—'),
-        f3: String(o['f3'] ?? '—'),
-        promedio: String(o['promedio'] ?? '—'),
+        f1: aTexto(o['f1'] ?? '—'),
+        f2: aTexto(o['f2'] ?? '—'),
+        f3: aTexto(o['f3'] ?? '—'),
+        promedio: aTexto(o['promedio'] ?? '—'),
       };
     }
 
@@ -4195,12 +4190,12 @@ export class CadenasCustodiaService {
       tipo === 'pre'
         ? (datos['precalibracion'] ?? datos['precalibracionFlujo'])
         : (datos['postcalibracion'] ?? datos['postcalibracionFlujo']);
-    const val = base != null ? String(base) : '—';
+    const val = base != null ? aTexto(base) : '—';
     return { f1: val, f2: '—', f3: '—', promedio: val };
   }
 
   private _calcFlujoPromedio(datos: Record<string, unknown>): string {
-    if (datos['flujoPromedio'] != null) return String(datos['flujoPromedio']);
+    if (datos['flujoPromedio'] != null) return aTexto(datos['flujoPromedio']);
     const pre = this._armarFlujoCalibracion(datos, 'pre').promedio;
     const post = this._armarFlujoCalibracion(datos, 'post').promedio;
     const nPre = Number(pre.replace(',', '.'));
@@ -4216,7 +4211,6 @@ export class CadenasCustodiaService {
   private _armarTareasQuimico(
     datos: Record<string, unknown>,
     horarioDefault: string,
-    _zonaDefault: string,
   ): TareaQuimicoPdf[] {
     const vacio = (s: string) =>
       !s.trim() ||
@@ -4225,18 +4219,18 @@ export class CadenasCustodiaService {
       s.trim() === '------';
 
     const filaSinDatos = (row: Record<string, unknown>): boolean => {
-      const desc = String(row['descripcion'] ?? '').trim();
-      const hi = String(row['horaInicio'] ?? '').trim();
-      const hf = String(row['horaFin'] ?? '').trim();
+      const desc = aTexto(row['descripcion'] ?? '').trim();
+      const hi = aTexto(row['horaInicio'] ?? '').trim();
+      const hf = aTexto(row['horaFin'] ?? '').trim();
       return vacio(desc) && !hi && !hf;
     };
 
     const horaTarea = (row: Record<string, unknown>): string => {
       if (filaSinDatos(row)) return '---';
-      const hi = String(row['horaInicio'] ?? '').trim();
-      const hf = String(row['horaFin'] ?? '').trim();
+      const hi = aTexto(row['horaInicio'] ?? '').trim();
+      const hf = aTexto(row['horaFin'] ?? '').trim();
       if (hi && hf) return `${hi} - ${hf}`;
-      const horaStored = String(row['hora'] ?? '').trim();
+      const horaStored = aTexto(row['hora'] ?? '').trim();
       if (vacio(horaStored)) return '---';
       if (horarioDefault && horaStored === horarioDefault) return '---';
       return horaStored;
@@ -4244,17 +4238,17 @@ export class CadenasCustodiaService {
 
     const ubicacionTarea = (row: Record<string, unknown>): string => {
       if (filaSinDatos(row)) return '---';
-      const ub = String(row['ubicacion'] ?? '').trim();
+      const ub = aTexto(row['ubicacion'] ?? '').trim();
       return vacio(ub) ? '---' : ub;
     };
 
     const descripcionTarea = (row: Record<string, unknown>): string => {
-      const desc = String(row['descripcion'] ?? '').trim();
+      const desc = aTexto(row['descripcion'] ?? '').trim();
       return vacio(desc) ? '---' : desc;
     };
 
     const fuenteTarea = (row: Record<string, unknown>): string => {
-      const f = String(row['fuente'] ?? '').trim();
+      const f = aTexto(row['fuente'] ?? '').trim();
       return vacio(f) ? '---' : f;
     };
 
@@ -4263,7 +4257,7 @@ export class CadenasCustodiaService {
       return raw.map((t, i) => {
         const row = t as Record<string, unknown>;
         const numero = Number(row['numero'] ?? i + 1);
-        const mayorTexto = String(row['mayorGeneracion'] ?? '').trim();
+        const mayorTexto = aTexto(row['mayorGeneracion'] ?? '').trim();
         const esMayor =
           Boolean(row['esMayorGeneracion']) ||
           mayorTexto === '✓' ||
@@ -4284,7 +4278,7 @@ export class CadenasCustodiaService {
       });
     }
 
-    const descripcion = String(datos['descripcionTarea'] ?? '').trim();
+    const descripcion = aTexto(datos['descripcionTarea'] ?? '').trim();
     if (descripcion) {
       return [
         {
@@ -4399,8 +4393,8 @@ export class CadenasCustodiaService {
       ? filasEvalRaw.map((r) => {
           const row = r as Record<string, unknown>;
           return {
-            puesto: String(row['puesto'] ?? '—'),
-            proteccionAuditiva: String(row['proteccionAuditiva'] ?? '—'),
+            puesto: aTexto(row['puesto'] ?? '—'),
+            proteccionAuditiva: aTexto(row['proteccionAuditiva'] ?? '—'),
           };
         })
       : [];
@@ -4410,14 +4404,14 @@ export class CadenasCustodiaService {
       ? filasFuenteRaw.map((r) => {
           const row = r as Record<string, unknown>;
           return {
-            fuente: String(row['fuente'] ?? '—'),
-            horaInicio: String(row['horaInicio'] ?? '—'),
-            horaFin: String(row['horaFin'] ?? '—'),
-            marca: String(row['marca'] ?? '—'),
-            modelo: String(row['modelo'] ?? '—'),
-            serie: String(row['serie'] ?? '—'),
-            puestoExpuesto: String(row['puestoExpuesto'] ?? '—'),
-            jornada: String(row['jornada'] ?? '—'),
+            fuente: aTexto(row['fuente'] ?? '—'),
+            horaInicio: aTexto(row['horaInicio'] ?? '—'),
+            horaFin: aTexto(row['horaFin'] ?? '—'),
+            marca: aTexto(row['marca'] ?? '—'),
+            modelo: aTexto(row['modelo'] ?? '—'),
+            serie: aTexto(row['serie'] ?? '—'),
+            puestoExpuesto: aTexto(row['puestoExpuesto'] ?? '—'),
+            jornada: aTexto(row['jornada'] ?? '—'),
           };
         })
       : [];
@@ -4439,44 +4433,44 @@ export class CadenasCustodiaService {
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       sonometroMarcaModelo:
         [sonometro?.marca, sonometro?.modelo].filter(Boolean).join(' / ') ||
         '—',
       sonometroSerie:
-        sonometro?.serie ?? String(datos['serieSonometro'] ?? '—'),
+        sonometro?.serie ?? aTexto(datos['serieSonometro'] ?? '—'),
       calibradorMarcaModelo:
         [calibrador?.marca, calibrador?.modelo].filter(Boolean).join(' / ') ||
         '—',
       calibradorSerie:
-        calibrador?.serie ?? String(datos['serieCalibrador'] ?? '—'),
-      tasaPonderacionRespuesta: String(
+        calibrador?.serie ?? aTexto(datos['serieCalibrador'] ?? '—'),
+      tasaPonderacionRespuesta: aTexto(
         datos['tasaPonderacionRespuesta'] ?? '3dB / A / Slow',
       ),
-      ambiente: String(datos['ambiente'] ?? '—'),
+      ambiente: aTexto(datos['ambiente'] ?? '—'),
       horaInicio: horaIni,
       horaFin,
-      precalibracion: String(datos['precalibracion'] ?? '—'),
-      postcalibracion: String(datos['postcalibracion'] ?? '—'),
+      precalibracion: aTexto(datos['precalibracion'] ?? '—'),
+      postcalibracion: aTexto(datos['postcalibracion'] ?? '—'),
       lMax: ficha.valorMax ?? '—',
       lMin: ficha.valorMin ?? '—',
       lPico: ficha.valorPico ?? '—',
-      dosis: String(datos['dosis'] ?? '—'),
-      leq: String(datos['leq'] ?? '—'),
-      twa12: ficha.valorTwa ?? String(datos['twa12'] ?? '—'),
-      areaEvaluada: String(
+      dosis: aTexto(datos['dosis'] ?? '—'),
+      leq: aTexto(datos['leq'] ?? '—'),
+      twa12: ficha.valorTwa ?? aTexto(datos['twa12'] ?? '—'),
+      areaEvaluada: aTexto(
         datos['areaEvaluada'] ?? ficha.puntoMonitoreo ?? '—',
       ),
       filasEvaluacion,
       filasFuente,
-      descripcionFuente1: String(datos['descripcionFuente1'] ?? '—'),
-      descripcionFuente2: String(datos['descripcionFuente2'] ?? '—'),
-      descripcionFuente3: String(datos['descripcionFuente3'] ?? '—'),
-      descripcionFuente4: String(datos['descripcionFuente4'] ?? '—'),
-      descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
-      observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      descripcionFuente1: aTexto(datos['descripcionFuente1'] ?? '—'),
+      descripcionFuente2: aTexto(datos['descripcionFuente2'] ?? '—'),
+      descripcionFuente3: aTexto(datos['descripcionFuente3'] ?? '—'),
+      descripcionFuente4: aTexto(datos['descripcionFuente4'] ?? '—'),
+      descripcionAmbiente: aTexto(datos['descripcionAmbiente'] ?? '—'),
+      observaciones: aTexto(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       monitorista: nombreMonitorista,
       firmas: await this._aplicarFirmaPredefinidaMonitorista(
         firmasRows.map((f) => ({
@@ -4574,16 +4568,16 @@ export class CadenasCustodiaService {
     const filasTareas: FilaTareaVibracionPdf[] = Array.isArray(filasTareasRaw)
       ? filasTareasRaw.map((r) => {
           const row = r as Record<string, unknown>;
-          const horaLegacy = String(row['hora'] ?? '');
+          const horaLegacy = aTexto(row['hora'] ?? '');
           const partes = horaLegacy.includes(' - ')
             ? horaLegacy.split(' - ')
             : ['', ''];
           return {
-            horaInicio: String(row['horaInicio'] ?? partes[0] ?? '—'),
-            horaFin: String(row['horaFin'] ?? partes[1] ?? '—'),
+            horaInicio: aTexto(row['horaInicio'] ?? partes[0] ?? '—'),
+            horaFin: aTexto(row['horaFin'] ?? partes[1] ?? '—'),
             hora: horaLegacy || undefined,
-            descripcion: String(row['descripcion'] ?? '—'),
-            ubicacion: String(row['ubicacion'] ?? '—'),
+            descripcion: aTexto(row['descripcion'] ?? '—'),
+            ubicacion: aTexto(row['ubicacion'] ?? '—'),
           };
         })
       : [];
@@ -4595,11 +4589,11 @@ export class CadenasCustodiaService {
       ? filasResultadosRaw.map((r) => {
           const row = r as Record<string, unknown>;
           return {
-            aeqx: String(row['aeqx'] ?? '—'),
-            aeqy: String(row['aeqy'] ?? '—'),
-            aeqz: String(row['aeqz'] ?? '—'),
-            aeqt: String(row['aeqt'] ?? '—'),
-            epp: String(row['epp'] ?? '—'),
+            aeqx: aTexto(row['aeqx'] ?? '—'),
+            aeqy: aTexto(row['aeqy'] ?? '—'),
+            aeqz: aTexto(row['aeqz'] ?? '—'),
+            aeqt: aTexto(row['aeqt'] ?? '—'),
+            epp: aTexto(row['epp'] ?? '—'),
           };
         })
       : [];
@@ -4611,13 +4605,13 @@ export class CadenasCustodiaService {
       fallback = '—',
     ): string => {
       if (aplica === false) return 'NO APLICA';
-      const t = String(valor ?? '').trim();
+      const t = aTexto(valor ?? '').trim();
       return t || fallback;
     };
     const equipoVibracion: EquipoVibracionPdf = {
-      equipo: String(eqRaw['equipo'] ?? '—'),
-      marca: String(eqRaw['marca'] ?? '—'),
-      modelo: String(eqRaw['modelo'] ?? '—'),
+      equipo: aTexto(eqRaw['equipo'] ?? '—'),
+      marca: aTexto(eqRaw['marca'] ?? '—'),
+      modelo: aTexto(eqRaw['modelo'] ?? '—'),
       codigo: valorEquipoOpcional(eqRaw['codigo'], eqRaw['codigoAplica']),
       fechaFabricacion: valorEquipoOpcional(
         eqRaw['fechaFabricacion'],
@@ -4627,7 +4621,7 @@ export class CadenasCustodiaService {
         eqRaw['fechaFuncionamiento'],
         eqRaw['fechaFuncionamientoAplica'],
       ),
-      frecMantenimiento: String(eqRaw['frecMantenimiento'] ?? '—'),
+      frecMantenimiento: aTexto(eqRaw['frecMantenimiento'] ?? '—'),
       fechaUltMantenimiento: valorEquipoOpcional(
         eqRaw['fechaUltMantenimiento'],
         eqRaw['fechaUltMantenimientoAplica'],
@@ -4654,16 +4648,16 @@ export class CadenasCustodiaService {
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado ?? '—',
       nombreColaborador: ficha.nombreEvaluado ?? '—',
       area: ficha.areaEvaluado ?? '—',
-      zonaLabora: String(datos['zonaLabora'] ?? '—'),
+      zonaLabora: aTexto(datos['zonaLabora'] ?? '—'),
       dni: ficha.dniEvaluado ?? '—',
-      jornadaLaboral: String(datos['jornadaLaboral'] ?? '—'),
-      horarioTrabajo: String(
+      jornadaLaboral: aTexto(datos['jornadaLaboral'] ?? '—'),
+      horarioTrabajo: aTexto(
         datos['horarioTrabajo'] ??
           `${fmtHora(String(ficha.horaInicio))} - ${fmtHora(String(ficha.horaFin))}`,
       ),
@@ -4671,24 +4665,24 @@ export class CadenasCustodiaService {
         [vibrometro?.marca, vibrometro?.modelo].filter(Boolean).join(' / ') ||
         '—',
       vibrometroSerie:
-        vibrometro?.serie ?? String(datos['serieVibrometro'] ?? '—'),
+        vibrometro?.serie ?? aTexto(datos['serieVibrometro'] ?? '—'),
       horaInicio: fmtHora(String(ficha.horaInicio)),
       horaFin: fmtHora(String(ficha.horaFin)),
-      tipoAdaptador: String(datos['tipoAdaptador'] ?? '—'),
-      coefFrecX: String(coef['x'] ?? '—'),
-      coefFrecY: String(coef['y'] ?? '—'),
-      coefFrecZ: String(coef['z'] ?? '—'),
-      factorKX: String(factorK['x'] ?? '—'),
-      factorKY: String(factorK['y'] ?? '—'),
-      factorKZ: String(factorK['z'] ?? '—'),
-      tiempoExpCont: String(datos['tiempoExpCont'] ?? '—'),
-      tiempoExpDiaria: String(datos['tiempoExpDiaria'] ?? '—'),
+      tipoAdaptador: aTexto(datos['tipoAdaptador'] ?? '—'),
+      coefFrecX: aTexto(coef['x'] ?? '—'),
+      coefFrecY: aTexto(coef['y'] ?? '—'),
+      coefFrecZ: aTexto(coef['z'] ?? '—'),
+      factorKX: aTexto(factorK['x'] ?? '—'),
+      factorKY: aTexto(factorK['y'] ?? '—'),
+      factorKZ: aTexto(factorK['z'] ?? '—'),
+      tiempoExpCont: aTexto(datos['tiempoExpCont'] ?? '—'),
+      tiempoExpDiaria: aTexto(datos['tiempoExpDiaria'] ?? '—'),
       filasTareas,
       filasResultados,
-      descripcionCiclos: String(datos['descripcionCiclos'] ?? '—'),
+      descripcionCiclos: aTexto(datos['descripcionCiclos'] ?? '—'),
       equipoVibracion,
-      descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
-      observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      descripcionAmbiente: aTexto(datos['descripcionAmbiente'] ?? '—'),
+      observaciones: aTexto(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       epp: this._eppCatalogoDesdeDatos(datos, [
         { grupo: 'manos', titulo: 'Protección para manos' },
       ]),
@@ -4782,28 +4776,28 @@ export class CadenasCustodiaService {
     const filasTareas: FilaTareaVibracionPdf[] = Array.isArray(filasTareasRaw)
       ? filasTareasRaw.map((r) => {
           const row = r as Record<string, unknown>;
-          const horaLegacy = String(row['hora'] ?? '');
+          const horaLegacy = aTexto(row['hora'] ?? '');
           const partes = horaLegacy.includes(' - ')
             ? horaLegacy.split(' - ')
             : ['', ''];
           return {
-            horaInicio: String(row['horaInicio'] ?? partes[0] ?? '—'),
-            horaFin: String(row['horaFin'] ?? partes[1] ?? '—'),
+            horaInicio: aTexto(row['horaInicio'] ?? partes[0] ?? '—'),
+            horaFin: aTexto(row['horaFin'] ?? partes[1] ?? '—'),
             hora: horaLegacy || undefined,
-            descripcion: String(row['descripcion'] ?? '—'),
-            ubicacion: String(row['ubicacion'] ?? '—'),
+            descripcion: aTexto(row['descripcion'] ?? '—'),
+            ubicacion: aTexto(row['ubicacion'] ?? '—'),
           };
         })
       : [];
 
     const resRaw = (datos['resultados'] ?? {}) as Record<string, unknown>;
     const resultados: ResultadosCuerpoCompletoPdf = {
-      aeqx: String(resRaw['aeqx'] ?? ficha.valorMin ?? '—'),
-      aeqy: String(resRaw['aeqy'] ?? '—'),
-      aeqz: String(resRaw['aeqz'] ?? '—'),
-      aeqv: String(resRaw['aeqv'] ?? ficha.valorMax ?? '—'),
-      vdv: String(resRaw['vdv'] ?? ficha.valorPico ?? '—'),
-      mtvv: String(resRaw['mtvv'] ?? ficha.valorTwa ?? '—'),
+      aeqx: aTexto(resRaw['aeqx'] ?? ficha.valorMin ?? '—'),
+      aeqy: aTexto(resRaw['aeqy'] ?? '—'),
+      aeqz: aTexto(resRaw['aeqz'] ?? '—'),
+      aeqv: aTexto(resRaw['aeqv'] ?? ficha.valorMax ?? '—'),
+      vdv: aTexto(resRaw['vdv'] ?? ficha.valorPico ?? '—'),
+      mtvv: aTexto(resRaw['mtvv'] ?? ficha.valorTwa ?? '—'),
     };
 
     const eqRaw = (datos['equipoTrabajo'] ??
@@ -4815,13 +4809,13 @@ export class CadenasCustodiaService {
       fallback = '—',
     ): string => {
       if (aplica === false) return 'NO APLICA';
-      const t = String(valor ?? '').trim();
+      const t = aTexto(valor ?? '').trim();
       return t || fallback;
     };
     const equipoTrabajo: EquipoVibracionPdf = {
-      equipo: String(eqRaw['equipo'] ?? '—'),
-      marca: String(eqRaw['marca'] ?? '—'),
-      modelo: String(eqRaw['modelo'] ?? '—'),
+      equipo: aTexto(eqRaw['equipo'] ?? '—'),
+      marca: aTexto(eqRaw['marca'] ?? '—'),
+      modelo: aTexto(eqRaw['modelo'] ?? '—'),
       codigo: valorEquipoOpcional(eqRaw['codigo'], eqRaw['codigoAplica']),
       fechaFabricacion: valorEquipoOpcional(
         eqRaw['fechaFabricacion'],
@@ -4831,7 +4825,7 @@ export class CadenasCustodiaService {
         eqRaw['fechaFuncionamiento'],
         eqRaw['fechaFuncionamientoAplica'],
       ),
-      frecMantenimiento: String(eqRaw['frecMantenimiento'] ?? '—'),
+      frecMantenimiento: aTexto(eqRaw['frecMantenimiento'] ?? '—'),
       fechaUltMantenimiento: valorEquipoOpcional(
         eqRaw['fechaUltMantenimiento'],
         eqRaw['fechaUltMantenimientoAplica'],
@@ -4845,7 +4839,7 @@ export class CadenasCustodiaService {
     if (pos['respaldar']) posParts.push('RESPALDAR');
     const posicionSensor = posParts.length
       ? posParts.join(' / ')
-      : String(datos['posicionSensorTexto'] ?? '—');
+      : aTexto(datos['posicionSensorTexto'] ?? '—');
 
     const coef = (datos['coefFrecuencia'] ?? {}) as Record<string, unknown>;
     const factorK = (datos['factorK'] ?? {}) as Record<string, unknown>;
@@ -4867,45 +4861,45 @@ export class CadenasCustodiaService {
       versionDocumento: '02',
       fechaDocumento: this._fechaDocumentoFicha(ficha),
       codigoEvaluacion,
-      empresa: String(datos['empresa'] ?? 'San Martin Contratistas Generales'),
+      empresa: aTexto(datos['empresa'] ?? 'San Martin Contratistas Generales'),
       sede: ctx?.sede ?? '—',
       fechaCampo: String(ficha.fechaCampo),
       puestoTrabajo: ficha.puestoEvaluado ?? '—',
       dni: ficha.dniEvaluado ?? '—',
       nombreColaborador: ficha.nombreEvaluado ?? '—',
-      jornadaLaboral: String(datos['jornadaLaboral'] ?? '—'),
+      jornadaLaboral: aTexto(datos['jornadaLaboral'] ?? '—'),
       area: ficha.areaEvaluado ?? '—',
-      horarioTrabajo: String(
+      horarioTrabajo: aTexto(
         datos['horarioTrabajo'] ??
           `${fmtHora(String(ficha.horaInicio))} - ${fmtHora(String(ficha.horaFin))}`,
       ),
-      zonaLabora: String(datos['zonaLabora'] ?? '—'),
+      zonaLabora: aTexto(datos['zonaLabora'] ?? '—'),
       vibrometroMarcaModelo:
         [vibrometro?.marca, vibrometro?.modelo].filter(Boolean).join(' / ') ||
         '—',
       vibrometroSerie:
-        vibrometro?.serie ?? String(datos['serieVibrometro'] ?? '—'),
+        vibrometro?.serie ?? aTexto(datos['serieVibrometro'] ?? '—'),
       horaInicio: fmtHora(String(ficha.horaInicio)),
       horaFin: fmtHora(String(ficha.horaFin)),
       posicionSensor,
-      coefFrecX: String(coef['x'] ?? '—'),
-      coefFrecY: String(coef['y'] ?? '—'),
-      coefFrecZ: String(coef['z'] ?? '—'),
-      factorKX: String(factorK['x'] ?? '1.4'),
-      factorKY: String(factorK['y'] ?? '1.4'),
-      factorKZ: String(factorK['z'] ?? '1.0'),
-      tiempoExpCont: String(datos['tiempoExpCont'] ?? '—'),
-      tiempoExpDiaria: String(datos['tiempoExpDiaria'] ?? '—'),
+      coefFrecX: aTexto(coef['x'] ?? '—'),
+      coefFrecY: aTexto(coef['y'] ?? '—'),
+      coefFrecZ: aTexto(coef['z'] ?? '—'),
+      factorKX: aTexto(factorK['x'] ?? '1.4'),
+      factorKY: aTexto(factorK['y'] ?? '1.4'),
+      factorKZ: aTexto(factorK['z'] ?? '1.0'),
+      tiempoExpCont: aTexto(datos['tiempoExpCont'] ?? '—'),
+      tiempoExpDiaria: aTexto(datos['tiempoExpDiaria'] ?? '—'),
       filasTareas,
       resultados,
-      descripcionCondicionesAsiento: String(
+      descripcionCondicionesAsiento: aTexto(
         datos['descripcionCondicionesAsiento'] ?? '—',
       ),
       equipoTrabajo,
-      zonaTransito: String(datos['zonaTransito'] ?? '—'),
-      tipoSuperficie: String(datos['tipoSuperficie'] ?? '—'),
-      descripcionAmbiente: String(datos['descripcionAmbiente'] ?? '—'),
-      observaciones: String(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
+      zonaTransito: aTexto(datos['zonaTransito'] ?? '—'),
+      tipoSuperficie: aTexto(datos['tipoSuperficie'] ?? '—'),
+      descripcionAmbiente: aTexto(datos['descripcionAmbiente'] ?? '—'),
+      observaciones: aTexto(datos['observaciones'] ?? ficha.notasCampo ?? '—'),
       epp: this._eppCatalogoDesdeDatos(datos, [
         { grupo: 'manos', titulo: 'Protección para manos' },
         { grupo: 'pies', titulo: 'Protección para pies' },

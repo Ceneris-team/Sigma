@@ -24,7 +24,8 @@ describe('HU-49: historial de reprogramacion', () => {
   function preparar(version = 'v1') {
     const service = new CronogramaService();
     Object.assign(service, {
-      detectarConflictosCronograma: async () => ({ tieneConflictos: false }),
+      detectarConflictosCronograma: () =>
+        Promise.resolve({ tieneConflictos: false }),
     });
     const filas = new Map<unknown, unknown[]>([
       [proyectos, [proyecto]],
@@ -53,7 +54,9 @@ describe('HU-49: historial de reprogramacion', () => {
       }),
     };
     (db.select as jest.Mock).mockImplementation(select);
-    (db.transaction as jest.Mock).mockImplementation((fn) => fn(tx));
+    (db.transaction as jest.Mock).mockImplementation(
+      (fn: (t: typeof tx) => unknown) => fn(tx),
+    );
     const ejecutar = () =>
       service.actualizarCronograma(
         'p',

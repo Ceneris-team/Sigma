@@ -740,6 +740,7 @@ export class AuthService {
   }
 
   // ── Perfil ─────────────────────────────────────────────────────────────────
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- lo envía AuthController
   async getPerfil(usuarioId: string, contexto?: JwtPayload) {
     const resultado = await db
       .select({

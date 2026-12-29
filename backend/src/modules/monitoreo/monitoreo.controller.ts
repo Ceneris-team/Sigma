@@ -125,6 +125,8 @@ import { ActualizarFotoFichaDto } from './dto/actualizar-foto-ficha.dto';
 import { ActualizarCamposGenericosFichaDto } from './dto/actualizar-campos-genericos-ficha.dto';
 import { ActualizarArchivoEquipoDto } from './dto/actualizar-archivo-equipo.dto';
 
+type PeticionConUsuario = { user?: JwtPayload };
+
 @RequiereModulo('campo')
 @Controller('monitoreo')
 export class MonitoreoController {
@@ -291,7 +293,7 @@ export class MonitoreoController {
   @Get('personal-proyecto')
   listarPersonalProyecto(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.listarPersonalProyecto(
       proyectoId,
@@ -310,7 +312,7 @@ export class MonitoreoController {
   prefillDosimetria(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.dosimetriaService.obtenerPrefill(
       proyectoId,
@@ -983,7 +985,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaDosimetria(
     @Body() dto: GuardarFichaDosimetriaDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -995,7 +997,7 @@ export class MonitoreoController {
   prefillSilice(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
@@ -1009,7 +1011,7 @@ export class MonitoreoController {
   prefillParticulasRespirables(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
@@ -1023,7 +1025,7 @@ export class MonitoreoController {
   prefillParticulasInhalables(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
@@ -1038,7 +1040,10 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaSilice(@Body() dto: GuardarFichaSiliceDto, @Request() req: any) {
+  guardarFichaSilice(
+    @Body() dto: GuardarFichaSiliceDto,
+    @Request() req: PeticionConUsuario,
+  ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
       this.siliceService.guardar(dto, usuarioId),
@@ -1052,7 +1057,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasRespirables(
     @Body() dto: GuardarFichaSiliceDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1067,7 +1072,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaParticulasInhalables(
     @Body() dto: GuardarFichaSiliceDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1079,7 +1084,7 @@ export class MonitoreoController {
   prefillHumosMetalicos(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
@@ -1096,7 +1101,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaHumosMetalicos(
     @Body() dto: GuardarFichaSiliceDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1109,7 +1114,7 @@ export class MonitoreoController {
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
     @Query('agente') agente: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.gasesService.obtenerPrefill(
       proyectoId,
@@ -1124,7 +1129,10 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaGases(@Body() dto: GuardarFichaGasesDto, @Request() req: any) {
+  guardarFichaGases(
+    @Body() dto: GuardarFichaGasesDto,
+    @Request() req: PeticionConUsuario,
+  ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(this.gasesService.guardar(dto, usuarioId));
   }
@@ -1144,7 +1152,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaBiologicos(
     @Body() dto: GuardarFichaBiologicosDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1167,7 +1175,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaEstresTermicoCalor(
     @Body() dto: GuardarFichaEstresTermicoCalorDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1195,7 +1203,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaEstresTermicoFrio(
     @Body() dto: GuardarFichaEstresTermicoFrioDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1223,7 +1231,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaDisergonomicos(
     @Body() dto: GuardarFichaDisergonomicosDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1247,7 +1255,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaDinamica(
     @Body() dto: GuardarFichaDinamicaDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1279,10 +1287,10 @@ export class MonitoreoController {
   async resolverConflictoSync(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ResolverConflictoFichaDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const { fichaAplicadaId, ...resultado } =
-      await this.fichaDinamicaService.resolverConflicto(id, dto, req.user.sub);
+      await this.fichaDinamicaService.resolverConflicto(id, dto, req.user!.sub);
     if (fichaAplicadaId && resultado.versionEdicion !== null) {
       await this.monitoreoService.recalcularEstadoFicha(
         fichaAplicadaId,
@@ -1300,7 +1308,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaUsoPantallas(
     @Body() dto: GuardarFichaUsoPantallasDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1328,7 +1336,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaPsicosocial(
     @Body() dto: GuardarFichaPsicosocialDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1344,7 +1352,7 @@ export class MonitoreoController {
   @Get('iluminacion/prefill')
   prefillIluminacion(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.iluminacionService.obtenerPrefill(
       proyectoId,
@@ -1359,7 +1367,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaIluminacion(
     @Body() dto: GuardarFichaIluminacionDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1384,7 +1392,7 @@ export class MonitoreoController {
   prefillRadiacionUv(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.radiacionUvService.obtenerPrefill(
       proyectoId,
@@ -1400,7 +1408,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaRadiacionUv(
     @Body() dto: GuardarFichaRadiacionUvDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1411,7 +1419,7 @@ export class MonitoreoController {
   @Get('sonometria/prefill')
   prefillSonometria(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.sonometriaService.obtenerPrefill(
       proyectoId,
@@ -1426,7 +1434,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaSonometria(
     @Body() dto: GuardarFichaSonometriaDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1438,7 +1446,7 @@ export class MonitoreoController {
   prefillVibracionManoBrazo(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.vibracionManoBrazoService.obtenerPrefill(
       proyectoId,
@@ -1454,7 +1462,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaVibracionManoBrazo(
     @Body() dto: GuardarFichaVibracionManoBrazoDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1466,7 +1474,7 @@ export class MonitoreoController {
   prefillVibracionCuerpoCompleto(
     @Query('proyecto_id', ParseUUIDPipe) proyectoId: string,
     @Query('dni') dni: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.vibracionCuerpoCompletoService.obtenerPrefill(
       proyectoId,
@@ -1495,7 +1503,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaVibracionCuerpoCompleto(
     @Body() dto: GuardarFichaVibracionCuerpoCompletoDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.conEstadoRecalculado(
@@ -1511,7 +1519,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.CREATED)
   guardarFichaVibracionPlantilla(
     @Body() dto: GuardarFichaVibracionPlantillaDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.vibracionPlantillaService.guardar(dto, usuarioId);
@@ -1524,7 +1532,10 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  guardarFichaPolvo(@Body() dto: GuardarFichaPolvoDto, @Request() req: any) {
+  guardarFichaPolvo(
+    @Body() dto: GuardarFichaPolvoDto,
+    @Request() req: PeticionConUsuario,
+  ) {
     const usuarioId = req.user?.sub ?? null;
     return this.polvoService.guardar(dto, usuarioId);
   }
@@ -1612,7 +1623,7 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  crearFicha(@Body() dto: CrearFichaDto, @Request() req: any) {
+  crearFicha(@Body() dto: CrearFichaDto, @Request() req: PeticionConUsuario) {
     const usuarioId = req.user?.sub ?? null;
     return this.monitoreoService.crearFicha(dto, usuarioId);
   }
@@ -1635,7 +1646,7 @@ export class MonitoreoController {
   listarBorradores(
     @Query('proyecto_id') proyectoId: string | undefined,
     @Query('agente_id') agenteId: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.listarBorradores(
       proyectoId,
@@ -1665,7 +1676,7 @@ export class MonitoreoController {
   @UseGuards(JwtAuthGuard)
   listarObservadas(
     @Query('proyecto_id') proyectoId: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.listarFichasObservadas(
       req.user?.sub ?? null,
@@ -1681,7 +1692,7 @@ export class MonitoreoController {
   listarMonitoristasConObservadas(
     @Query('proyecto_id') proyectoId: string | undefined,
     @Query('programa') programa: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.listarMonitoristasConObservadas(
       req.user?.sub ?? null,
@@ -1698,7 +1709,7 @@ export class MonitoreoController {
   listarMonitoristasConBorradores(
     @Query('proyecto_id') proyectoId: string | undefined,
     @Query('programa') programa: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.listarMonitoristasConBorradores(
       req.user?.sub ?? null,
@@ -1746,7 +1757,7 @@ export class MonitoreoController {
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
   listarFichasPendientesRevision(
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
     @Query('programa') programa?: string,
   ) {
     return this.monitoreoService.listarFichasPendientesRevision(
@@ -1777,7 +1788,7 @@ export class MonitoreoController {
   @Get('fichas/revisadas-mias')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
-  listarFichasRevisadasMias(@Request() req: any) {
+  listarFichasRevisadasMias(@Request() req: PeticionConUsuario) {
     return this.monitoreoService.listarFichasRevisadasDeUsuario(
       req.user?.sub ?? '',
       req.user?.rolNombre ?? '',
@@ -1790,7 +1801,7 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  listarFichasAprobadasPorMi(@Request() req: any) {
+  listarFichasAprobadasPorMi(@Request() req: PeticionConUsuario) {
     return this.monitoreoService.listarFichasAprobadasPorUsuario(
       req.user?.sub ?? '',
       req.user?.rolNombre ?? '',
@@ -1818,7 +1829,7 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  listarBaseDatos(@Request() req: any) {
+  listarBaseDatos(@Request() req: PeticionConUsuario) {
     if (!ROLES_BASE_DATOS.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException('No tienes acceso a la Base de Datos.');
     }
@@ -1833,7 +1844,7 @@ export class MonitoreoController {
   actualizarBaseDatos(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: { codigo: string; valor: string },
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     if (!ROLES_BASE_DATOS.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException('No tienes acceso a la Base de Datos.');
@@ -1852,7 +1863,10 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  async exportarBaseDatos(@Request() req: any, @Res() res: Response) {
+  async exportarBaseDatos(
+    @Request() req: PeticionConUsuario,
+    @Res() res: Response,
+  ) {
     if (!ROLES_BASE_DATOS.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException('No tienes acceso a la Base de Datos.');
     }
@@ -1881,7 +1895,7 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  listarFichasAprobadasParaFirmar(@Request() req: any) {
+  listarFichasAprobadasParaFirmar(@Request() req: PeticionConUsuario) {
     if (!ROLES_FIRMA_FINAL.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException(
         'Solo el aprobador firmante accede a esta bandeja.',
@@ -1899,7 +1913,10 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  firmarFinal(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+  firmarFinal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: PeticionConUsuario,
+  ) {
     if (!ROLES_FIRMA_FINAL.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException(
         'Solo el aprobador firmante puede firmar cadenas.',
@@ -1918,7 +1935,7 @@ export class MonitoreoController {
   @RequierePermiso('campo', 'fichas_revisar')
   quitarFirmaFinal(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     if (!ROLES_FIRMA_FINAL.includes(req.user?.rolNombre ?? '')) {
       throw new ForbiddenException(
@@ -1946,7 +1963,7 @@ export class MonitoreoController {
   @UseGuards(JwtAuthGuard)
   enviarRevisionFicha(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.enviarRevisionFicha(
       id,
@@ -1959,7 +1976,10 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard, PermisosGuard)
   @RequierePermiso('campo', 'fichas_revisar')
-  aprobarFicha(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
+  aprobarFicha(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: PeticionConUsuario,
+  ) {
     return this.monitoreoService.aprobarFicha(
       id,
       req.user?.sub ?? null,
@@ -1971,7 +1991,7 @@ export class MonitoreoController {
   @Patch('fichas/:id/aprobar-informe')
   aprobarFichaEnInforme(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.aprobarFichaEnInforme(
       id,
@@ -1991,7 +2011,7 @@ export class MonitoreoController {
   observarFicha(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ObservarFichaDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.observarFicha(
       id,
@@ -2009,7 +2029,7 @@ export class MonitoreoController {
   anularFicha(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AnularFichaDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.anularFicha(
       id,
@@ -2091,7 +2111,7 @@ export class MonitoreoController {
   subirArchivoEquipo(
     @Param('id', ParseUUIDPipe) fichaId: string,
     @UploadedFile() archivo: Express.Multer.File,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     if (!archivo) {
       throw new BadRequestException(
@@ -2157,7 +2177,7 @@ export class MonitoreoController {
     @Param('id', ParseUUIDPipe) fichaId: string,
     @UploadedFile(new FotoCampoFilePipe()) foto: Express.Multer.File,
     @Body('fotoNombre') fotoNombre: string | undefined,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     const usuarioId = req.user?.sub ?? null;
     return this.monitoreoService.adjuntarFotoFicha(
@@ -2195,7 +2215,7 @@ export class MonitoreoController {
   @HttpCode(HttpStatus.OK)
   eliminarFicha(
     @Param('id', ParseUUIDPipe) fichaId: string,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.eliminarFicha(
       fichaId,
@@ -2257,7 +2277,7 @@ export class MonitoreoController {
   guardarFirmas(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: GuardarFirmasDto,
-    @Request() req: any,
+    @Request() req: PeticionConUsuario,
   ) {
     return this.monitoreoService.guardarFirmas(id, dto, req.user?.sub ?? null);
   }
@@ -2306,7 +2326,10 @@ export class MonitoreoController {
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  sincronizarOffline(@Body() body: SyncFichasDto, @Request() req: any) {
+  sincronizarOffline(
+    @Body() body: SyncFichasDto,
+    @Request() req: PeticionConUsuario,
+  ) {
     const usuarioId = req.user?.sub ?? null;
     return this.monitoreoService.sincronizarOffline(body.fichas, usuarioId);
   }

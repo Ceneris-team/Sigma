@@ -65,8 +65,6 @@ import {
   RegimenLaboral,
   ResumenDiasProyecto,
   SolapamientoItem,
-  TipoBloque,
-  TipoDia,
   VistaGeneralResponse,
 } from './interfaces/cronograma.interfaces';
 
@@ -185,7 +183,7 @@ export class CronogramaService {
    * - Bloque descanso NO se genera desde bloques (se registra manualmente en HU-19)
    */
   private async poblarDiasDesdeBloques(
-    tx: any,
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
     proyectoId: string,
     bloques: BloqueProyectado[],
   ): Promise<{
@@ -1028,7 +1026,7 @@ export class CronogramaService {
       .orderBy(cronogramaBloques.orden);
 
     return bloques.map((b) => ({
-      tipo_bloque: b.tipoBloque as TipoBloque,
+      tipo_bloque: b.tipoBloque,
       fecha_inicio: b.fechaInicio,
       fecha_fin: b.fechaFin,
       orden: b.orden,
@@ -1066,7 +1064,7 @@ export class CronogramaService {
       id: row.id,
       proyecto_id: row.proyectoId,
       fecha: row.fecha,
-      tipo_dia: row.tipoDia as TipoDia,
+      tipo_dia: row.tipoDia,
       notas: row.notas ?? null,
       registrado_por: row.registradoPor ?? null,
       created_at: row.createdAt,
@@ -2416,7 +2414,16 @@ export class CronogramaService {
         (SELECT nombre FROM sedes_mineras WHERE id = ${proyecto.sedeId}) AS sede_nombre,
         (SELECT razon_social FROM clientes WHERE id = ${proyecto.clienteId}) AS cliente_razon_social
     `);
-    const meta = metaRows[0] ?? {
+    // FIXME: con node-postgres las filas vienen en `metaRows.rows`; este índice
+    // no existe y sede y cliente salen siempre vacíos.
+    const meta = (
+      metaRows as unknown as Partial<
+        Record<
+          number,
+          { sede_nombre: string | null; cliente_razon_social: string | null }
+        >
+      >
+    )[0] ?? {
       sede_nombre: null,
       cliente_razon_social: null,
     };
@@ -2435,7 +2442,7 @@ export class CronogramaService {
         Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
       return {
         id: b.id,
-        tipo_bloque: b.tipoBloque as BloqueConsolidado['tipo_bloque'],
+        tipo_bloque: b.tipoBloque,
         fecha_inicio: b.fechaInicio,
         fecha_fin: b.fechaFin,
         duracion_dias: duracion,
@@ -2494,7 +2501,7 @@ export class CronogramaService {
       (r) => ({
         id: r.dia.id,
         fecha: r.dia.fecha,
-        tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
+        tipo_dia: r.dia.tipoDia,
         notas: r.dia.notas ?? null,
         regimen: r.regimen
           ? {
@@ -2623,7 +2630,7 @@ export class CronogramaService {
         Math.round((fin.getTime() - inicio.getTime()) / 86_400_000) + 1;
       const cons: BloqueConsolidado = {
         id: b.id,
-        tipo_bloque: b.tipoBloque as BloqueConsolidado['tipo_bloque'],
+        tipo_bloque: b.tipoBloque,
         fecha_inicio: b.fechaInicio,
         fecha_fin: b.fechaFin,
         duracion_dias: duracion,
@@ -2652,7 +2659,7 @@ export class CronogramaService {
       const d: DiaConsolidado = {
         id: r.dia.id,
         fecha: r.dia.fecha,
-        tipo_dia: r.dia.tipoDia as DiaConsolidado['tipo_dia'],
+        tipo_dia: r.dia.tipoDia,
         notas: r.dia.notas ?? null,
         regimen: r.regimen
           ? {

@@ -32,6 +32,7 @@ import { GuardarFichaGasesDto } from './dto/guardar-ficha-gases.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
 import { CodigosFichaService } from './codigos-ficha.service';
+import { aTexto } from './texto-agente';
 
 const EMPRESA_GASES = 'San Martin Contratistas Generales';
 
@@ -254,10 +255,10 @@ export class MonitoreoGasesService {
 
   private validarFirmas(dto: GuardarFichaGasesDto) {
     this.validarHoras(dto.horaInicio, dto.horaFin);
-    const monIni = String(
+    const monIni = aTexto(
       dto.datosAgente?.['horaMonitoreoInicio'] ?? '',
     ).trim();
-    const monFin = String(dto.datosAgente?.['horaMonitoreoFin'] ?? '').trim();
+    const monFin = aTexto(dto.datosAgente?.['horaMonitoreoFin'] ?? '').trim();
     if (monIni && monFin && monFin <= monIni) {
       throw new BadRequestException(
         'La hora de fin de monitoreo debe ser posterior a la de inicio.',
@@ -309,9 +310,11 @@ export class MonitoreoGasesService {
         )
       ).codigoCadena;
 
-    const { graficaBase64: _graficaBase64, ...datosAgenteSinBlob } =
-      (dto.datosAgente ?? {}) as Record<string, unknown>;
-    const datosCapturados = datosAgenteSinBlob as typeof dto.datosAgente;
+    const datosAgenteSinBlob: Record<string, unknown> = {
+      ...dto.datosAgente,
+    };
+    delete datosAgenteSinBlob['graficaBase64'];
+    const datosCapturados = datosAgenteSinBlob;
     const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
       this.db,
       {
@@ -385,7 +388,7 @@ export class MonitoreoGasesService {
       await this.sincronizarGraficaSerieTemporal(
         fichaId,
         dto.equipoId,
-        dto.datosAgente as Record<string, unknown>,
+        dto.datosAgente,
         dto.valorMin ?? null,
         dto.valorMax ?? null,
         dto.valorPico ?? null,
@@ -419,7 +422,7 @@ export class MonitoreoGasesService {
     const incluir = datosAgente['incluirGraficaPdf'] === true;
     const unidad =
       typeof datosAgente['serieTemporalUnidad'] === 'string'
-        ? (datosAgente['serieTemporalUnidad'] as string)
+        ? datosAgente['serieTemporalUnidad']
         : 'ppm';
 
     const puntos = serie
@@ -449,7 +452,7 @@ export class MonitoreoGasesService {
 
     const base64 =
       typeof datosAgente['graficaBase64'] === 'string'
-        ? (datosAgente['graficaBase64'] as string)
+        ? datosAgente['graficaBase64']
         : null;
 
     let graficaUrl: string | null;

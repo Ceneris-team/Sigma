@@ -1,4 +1,5 @@
 import { Workbook } from 'exceljs';
+import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { programaContextoStorage } from '../../common/programa-contexto';
 import { MonitoreoService } from './monitoreo.service';
@@ -38,7 +39,9 @@ describe('Exportacion completa de fichas', () => {
     const libro = new Workbook();
     await libro.xlsx.load((await resultado).buffer);
     expect(libro.worksheets[0].rowCount).toBe(total + 1);
-    const filtro = new PgDialect().sqlToQuery(query.where.mock.calls[0][0]);
+    const filtro = new PgDialect().sqlToQuery(
+      (query.where.mock.calls as [SQL][])[0][0],
+    );
     expect(filtro.params).toEqual(['tenant-a', 'proyecto-a']);
   });
 

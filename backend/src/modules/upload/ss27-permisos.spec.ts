@@ -13,11 +13,13 @@ import { MonitoreoController } from '../monitoreo/monitoreo.controller';
 import { CadenasCustodiaController } from '../cadenas-custodia/cadenas-custodia.controller';
 import { exigirSustentoPropio, imagenDeFicha } from './propiedad-upload';
 
-const cronograma = CronogramaController.prototype;
-const fichas = MonitoreoController.prototype;
+type Handler = (...args: never[]) => unknown;
+// Se leen solo los metadatos de los métodos; nunca se invocan sueltos.
+const metodo = <T extends object>(clase: { prototype: T }, nombre: keyof T) =>
+  clase.prototype[nombre] as Handler;
 const guard = new PermisosGuard(new Reflector());
 
-function acceso(handler: Function, rolNombre: string, permisos: string[]) {
+function acceso(handler: Handler, rolNombre: string, permisos: string[]) {
   expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toContain(
     PermisosGuard,
   );
@@ -34,9 +36,9 @@ describe('SS-27 · permisos de archivos', () => {
     'CP-429 · %s no reemplaza sustentos',
     async (rol) => {
       for (const handler of [
-        cronograma.activarCronograma,
-        cronograma.actualizarSustento,
-        cronograma.listarSustentos,
+        metodo(CronogramaController, 'activarCronograma'),
+        metodo(CronogramaController, 'actualizarSustento'),
+        metodo(CronogramaController, 'listarSustentos'),
       ]) {
         await expect(
           acceso(handler, rol, ['proyectos:ver', 'campo:fichas_ver']),
@@ -51,22 +53,24 @@ describe('SS-27 · permisos de archivos', () => {
   it.each(['soporte_tecnico', 'solo_lectura'])(
     'CP-430 · %s no obtiene firmas por exportación',
     async (rol) => {
-      const handlers = Object.values(Object.getOwnPropertyDescriptors(fichas))
-        .map((d) => d.value)
+      const handlers = Object.values(
+        Object.getOwnPropertyDescriptors(MonitoreoController.prototype),
+      )
+        .map((d) => d.value as unknown)
         .filter(
-          (fn) =>
+          (fn): fn is Handler =>
             typeof fn === 'function' &&
             /^fichas\/:id\/export\//.test(
-              Reflect.getMetadata(PATH_METADATA, fn),
+              String(Reflect.getMetadata(PATH_METADATA, fn)),
             ),
         );
       expect(handlers.length).toBeGreaterThan(0);
       for (const handler of [
-        fichas.descargarFichaCampoPdf,
-        CadenasCustodiaController.prototype.descargar,
-        InformesController.prototype.previsualizar,
-        InformesController.prototype.descargar,
-        InformesController.prototype.generar,
+        metodo(MonitoreoController, 'descargarFichaCampoPdf'),
+        metodo(CadenasCustodiaController, 'descargar'),
+        metodo(InformesController, 'previsualizar'),
+        metodo(InformesController, 'descargar'),
+        metodo(InformesController, 'generar'),
         ...handlers,
       ]) {
         await expect(acceso(handler, rol, ['proyectos:ver'])).rejects.toThrow(

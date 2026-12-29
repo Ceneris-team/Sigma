@@ -20,8 +20,8 @@ describe('Recuperacion atomica en PostgreSQL', () => {
     await client.connect();
     const local = drizzle(client);
     Object.assign(db, {
-      select: local.select.bind(local),
-      transaction: local.transaction.bind(local),
+      select: local.select.bind(local) as unknown,
+      transaction: local.transaction.bind(local) as unknown,
     });
     await client.query(`
       CREATE TEMP TABLE usuarios AS SELECT * FROM public.usuarios WITH NO DATA;
@@ -77,7 +77,7 @@ describe('Recuperacion atomica en PostgreSQL', () => {
       {
         token_reset: null,
         activa: false,
-        sesiones_revocadas_en: expect.any(Date),
+        sesiones_revocadas_en: expect.any(Date) as unknown,
       },
     ]);
     expect(enviar).toHaveBeenCalledTimes(1);
