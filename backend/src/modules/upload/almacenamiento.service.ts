@@ -16,6 +16,7 @@ import type * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
 import { programaActual } from '../../common/programa-contexto';
 import { uploadPath } from '../../common/upload-path';
+import { firmasGuardadas } from './registro-firmas';
 import { AntivirusService } from './antivirus.service';
 import {
   CUOTAS_DEFECTO,
@@ -63,18 +64,33 @@ export class AlmacenamientoService {
     return { org, cuotas };
   }
 
-  /** El mismo cerrojo protege cuota y subida en todos los procesos de la API. No espera ocupando el pool. */
-  private async bloquear(conexion: Conexion, tenant: string) {
-    const [r] = await filas<{ libre: boolean }>(
-      conexion,
-      sql`SELECT pg_try_advisory_xact_lock(hashtextextended(${`ss31:${tenant}`},0)) AS libre`,
+  private async reservado(tx: Conexion, tenant: string) {
+    await tx.execute(
+      sql`DELETE FROM almacenamiento_reservas WHERE tenant_id=${tenant}::uuid AND creada < now() - interval '24 hours'`,
     );
-    if (!r?.libre)
-      throw new ConflictException({
-        codigo: 'SUBIDA_EN_CURSO',
-        message:
-          'Hay otra subida o cambio de cuota en esta organización. Espera a que termine y vuelve a intentarlo.',
-      });
+    const [r] = await filas<{ bytes: string }>(
+      tx,
+      sql`SELECT COALESCE(sum(bytes),0)::text AS bytes
+      FROM almacenamiento_reservas WHERE tenant_id=${tenant}::uuid`,
+    );
+    return Number(r.bytes);
+  }
+
+  /** Solo se serializan la medición y la reserva de saldo. */
+  private async bloquear(conexion: Conexion, tenant: string) {
+    for (let intento = 0; intento < 80; intento++) {
+      const [r] = await filas<{ libre: boolean }>(
+        conexion,
+        sql`SELECT pg_try_advisory_xact_lock(hashtextextended(${`ss31:${tenant}`},0)) AS libre`,
+      );
+      if (r?.libre) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new ConflictException({
+      codigo: 'SUBIDA_EN_CURSO',
+      message:
+        'Hay otra subida o cambio de cuota en esta organización. Espera a que termine y vuelve a intentarlo.',
+    });
   }
 
   private async medir(conexion: Conexion, tenant: string) {
@@ -175,7 +191,10 @@ export class AlmacenamientoService {
       await this.bloquear(tx, tenant);
       const anterior = (await this.organizacion(tx, tenant)).cuotas;
       const uso = await this.medir(tx, tenant);
-      if (cuotas.cuotaBytes < uso.usadosBytes)
+      if (
+        cuotas.cuotaBytes <
+        uso.usadosBytes + (await this.reservado(tx, tenant))
+      )
         throw new BadRequestException(
           'La cuota no puede ser menor que el almacenamiento ya utilizado.',
         );
@@ -197,34 +216,55 @@ export class AlmacenamientoService {
     if (!archivos.length) return continuar();
     const tenant = this.tenant();
     const privados: string[] = [];
+    const reserva = randomUUID();
+    let reservada = false;
     let aceptado = false;
     try {
-      const resultado = await this.db.transaction(async (tx) => {
+      await this.db.transaction(async (tx) => {
         await this.bloquear(tx, tenant);
         const { cuotas } = await this.organizacion(tx, tenant);
         const uso = await this.medir(tx, tenant);
         exigirCupo(
           cuotas,
-          uso.usadosBytes,
+          uso.usadosBytes + (await this.reservado(tx, tenant)),
           archivos.map((a) => a.buffer.length),
         );
-        let infectados = 0;
-        for (const archivo of archivos) {
-          if ((await this.antivirus.escanear(archivo.buffer)) === 'infectado') {
-            const id = randomUUID();
-            const root = resolve(process.cwd(), '.sigma-quarantine');
-            await mkdir(root, { recursive: true, mode: 0o700 });
-            const ruta = resolve(root, id);
-            await writeFile(ruta, archivo.buffer, { flag: 'wx', mode: 0o600 });
-            privados.push(ruta);
-            await tx.execute(sql`INSERT INTO almacenamiento_subidas(id,tenant_id,estado,tamano_bytes,sha256)
-              VALUES(${id}::uuid,${tenant}::uuid,'cuarentena',${archivo.buffer.length},${huella(archivo.buffer)})`);
-            infectados++;
-          }
-        }
-        if (infectados) return { rechazado: true as const, infectados };
+        const bytes = archivos.reduce((s, a) => s + a.buffer.length, 0);
+        await tx.execute(sql`INSERT INTO almacenamiento_reservas(id,tenant_id,bytes)
+          VALUES(${reserva}::uuid,${tenant}::uuid,${bytes})`);
+      });
+      reservada = true;
+      const infectados: Archivo[] = [];
+      for (const archivo of archivos) {
+        if ((await this.antivirus.escanear(archivo.buffer)) === 'infectado')
+          infectados.push(archivo);
+      }
+      const firmas = new Set<string>();
+      let valor!: T;
+      if (!infectados.length) {
         await materializar();
-        const valor = await continuar();
+        valor = await firmasGuardadas.run(firmas, continuar);
+      }
+      await this.db.transaction(async (tx) => {
+        await tx.execute(
+          sql`DELETE FROM almacenamiento_reservas WHERE tenant_id=${tenant}::uuid AND id=${reserva}::uuid`,
+        );
+        for (const archivo of infectados) {
+          const id = randomUUID();
+          const root = resolve(process.cwd(), '.sigma-quarantine');
+          await mkdir(root, { recursive: true, mode: 0o700 });
+          const ruta = resolve(root, id);
+          await writeFile(ruta, archivo.buffer, { flag: 'wx', mode: 0o600 });
+          privados.push(ruta);
+          await tx.execute(sql`INSERT INTO almacenamiento_subidas(id,tenant_id,estado,tamano_bytes,sha256)
+              VALUES(${id}::uuid,${tenant}::uuid,'cuarentena',${archivo.buffer.length},${huella(archivo.buffer)})`);
+        }
+        if (infectados.length) return;
+        for (const url of firmas) {
+          const contenido = await readFile(uploadPath(url));
+          await tx.execute(sql`INSERT INTO almacenamiento_subidas(tenant_id,url,estado,tamano_bytes,sha256)
+            VALUES(${tenant}::uuid,${url},'limpio',${contenido.length},${huella(contenido)})`);
+        }
         for (const archivo of archivos) {
           if (!archivo.file?.path) continue;
           const rel = relative(
@@ -244,19 +284,22 @@ export class AlmacenamientoService {
           await tx.execute(sql`INSERT INTO almacenamiento_subidas(tenant_id,url,estado,tamano_bytes,sha256)
             VALUES(${tenant}::uuid,${url},'limpio',${contenido.length},${huella(contenido)})`);
         }
-        return { rechazado: false as const, valor };
       });
-      if (resultado.rechazado) {
+      reservada = false;
+      if (infectados.length) {
         // Se lanza fuera de la transacción: la cuarentena sí debe confirmarse.
         privados.length = 0;
         throw new UnprocessableEntityException({
           codigo: 'ARCHIVO_INFECTADO',
-          message: `Se detectó contenido peligroso en ${resultado.infectados} archivo(s). Se aislaron y no se importó el lote. Contacta al administrador.`,
+          message: `Se detectó contenido peligroso en ${infectados.length} archivo(s). Se aislaron y no se importó el lote. Contacta al administrador.`,
         });
       }
       aceptado = true;
-      return resultado.valor;
+      return valor;
     } finally {
+      if (reservada)
+        await this.db.execute(sql`DELETE FROM almacenamiento_reservas
+        WHERE tenant_id=${tenant}::uuid AND id=${reserva}::uuid`);
       if (!aceptado) {
         await Promise.all(
           archivos
