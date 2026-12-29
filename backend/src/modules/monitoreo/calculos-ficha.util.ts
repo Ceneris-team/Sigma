@@ -53,6 +53,9 @@ export function entradasCalculoFicha(datos: Record<string, unknown>) {
       adaptados[campo] = Number(
         (numeros.reduce((a, b) => a + b, 0) / numeros.length).toFixed(3),
       );
+    } else if (!lecturas.length && typeof datos[campo] === 'object') {
+      // Borrador sin lecturas: el cálculo queda pendiente, no es un dato inválido.
+      delete adaptados[campo];
     }
   }
   const aliases: Record<string, string[]> = {
