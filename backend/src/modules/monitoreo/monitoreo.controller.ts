@@ -843,7 +843,7 @@ export class MonitoreoController {
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
-      'SÃ­lice',
+      'Sílice',
       dni,
       req.user?.sub ?? null,
     );
@@ -857,7 +857,7 @@ export class MonitoreoController {
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
-      'PartÃ­culas Respirables',
+      'Partículas Respirables',
       dni,
       req.user?.sub ?? null,
     );
@@ -871,7 +871,7 @@ export class MonitoreoController {
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
-      'PartÃ­culas Inhalables',
+      'Partículas Inhalables',
       dni,
       req.user?.sub ?? null,
     );
@@ -915,7 +915,7 @@ export class MonitoreoController {
   ) {
     return this.siliceService.obtenerPrefill(
       proyectoId,
-      'Humos MetÃ¡licos',
+      'Humos Metálicos',
       dni,
       req.user?.sub ?? null,
     );
@@ -1799,7 +1799,7 @@ export class MonitoreoController {
     @Request() req: any,
   ) {
     if (!archivo) {
-      throw new BadRequestException('No se recibiÃ³ archivo. Usa el campo "archivo".');
+      throw new BadRequestException('No se recibió archivo. Usa el campo "archivo".');
     }
     const usuarioId = req.user?.sub ?? null;
     return this.monitoreoService.vincularArchivoEquipo(fichaId, archivo, usuarioId);
