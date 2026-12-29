@@ -3,7 +3,7 @@
  *
  * Confirmados contra la celda CÓDIGO de Excel emitidos reales del cliente:
  * `DOS` (Dosimetría), `VIBCC` (Vibración Cuerpo Completo, ver
- * HANDOFF_2026-08-03_cerro-verde-vibracion.md), `PRYSI` (Polvo Respirable y
+ * docs/arquitectura/fichas-monitoreo.md), `PRYSI` (Polvo Respirable y
  * Sílice: `20.07_PRYSI-01_...`, `20.07_PRYSI-05_...`, `02.01_PRYSI-02_...`) y
  * `AS` (Arsénico: `25.06_AS-01_Desarrollo Metalurgico_Tecnico Metalurgia_68562`),
  * `HM` (Humos Metálicos:
@@ -69,11 +69,7 @@ const PREFIJO_AGENTE_CV: Record<string, string> = {
 };
 
 function normalizarNombre(nombre: string): string {
-  return nombre
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim();
+  return nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 }
 
 export function prefijoCadenaPorAgente(nombreAgente: string): string {
@@ -86,11 +82,13 @@ export function prefijoCadenaPorAgente(nombreAgente: string): string {
     if (normalizado.includes(key)) return val;
   }
 
-  return normalizado
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .map((palabra) => palabra[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 5) || 'AGT';
+  return (
+    normalizado
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .map((palabra) => palabra[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 5) || 'AGT'
+  );
 }

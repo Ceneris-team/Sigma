@@ -2,7 +2,10 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
-import { contadoresCodigoFicha, fichasMonitoreo } from '../../db/schema/monitoreo';
+import {
+  contadoresCodigoFicha,
+  fichasMonitoreo,
+} from '../../db/schema/monitoreo';
 import { proyectos } from '../../db/schema/proyectos';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
@@ -73,6 +76,54 @@ export class CodigosFichaService {
   }
 
   /**
+   * Código que debe conservar una ficha al guardarse; vacío si le toca uno
+   * nuevo (alta, ficha sin código o cambio de proyecto). El que envía el cliente
+   * no se usa: puede venir de otro proyecto o repetirse en dos envíos.
+   */
+  async codigoDeFicha(
+    fichaId: string | null | undefined,
+    proyectoId: string,
+  ): Promise<string> {
+    if (!fichaId) return '';
+    const [ficha] = await this.db
+      .select({
+        proyectoId: fichasMonitoreo.proyectoId,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+      })
+      .from(fichasMonitoreo)
+      .where(eq(fichasMonitoreo.id, fichaId))
+      .limit(1);
+    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+    return ficha.proyectoId === proyectoId
+      ? (ficha.codigoCadena?.trim() ?? '')
+      : '';
+  }
+
+  /** Sube el contador hasta `minimo` para que no repita códigos dados por posición. */
+  async asegurarContador(
+    proyectoId: string,
+    agenteId: string,
+    subtipo: string,
+    minimo: number,
+    db = this.db,
+  ): Promise<void> {
+    await db
+      .insert(contadoresCodigoFicha)
+      .values({ proyectoId, agenteId, subtipo, contador: minimo })
+      .onConflictDoUpdate({
+        target: [
+          contadoresCodigoFicha.proyectoId,
+          contadoresCodigoFicha.agenteId,
+          contadoresCodigoFicha.subtipo,
+        ],
+        set: {
+          contador: sql`greatest(${contadoresCodigoFicha.contador}, excluded.contador)`,
+          actualizadoEn: sql`now()`,
+        },
+      });
+  }
+
+  /**
    * Código de cadena por día (motor excel_plantilla): `{DD.MM}_{prefijo}-{correlativo del día}_{superintendencia}_{SEG}_{código SAP del colaborador}`.
    * El correlativo se cuenta sobre las fichas ya guardadas ese mismo día para
    * el proyecto/agente (no un contador persistente): reinicia solo cada día.
@@ -133,7 +184,8 @@ export class CodigosFichaService {
     },
     db = this.db,
   ): Promise<string> {
-    const fechaCampo = datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
+    const fechaCampo =
+      datos?.fechaCampo ?? new Date().toISOString().slice(0, 10);
     const [, mes, dia] = fechaCampo.split('-');
     const fechaCodigo = `${dia}.${mes}`;
 
@@ -159,7 +211,8 @@ export class CodigosFichaService {
       if (p?.codSap?.trim()) codigoSap = p.codSap.trim();
     }
 
-    const superintendencia = datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
+    const superintendencia =
+      datos?.superintendencia?.trim() || 'SIN-SUPERINTENDENCIA';
 
     if (datos?.admiteCadenaDeArea && codigoSap === 'SINSAP') {
       const area =

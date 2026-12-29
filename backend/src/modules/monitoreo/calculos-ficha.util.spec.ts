@@ -69,6 +69,35 @@ describe('SS-57: cálculo antes del guardado y versión congelada', () => {
     expect(r.datosAgente.flujoPromedioCalculado).toBeCloseTo(2.15, 12);
     expect(r.datosAgente.volumenM3Calculado).toBeCloseTo(1.032, 12);
   });
+  it('deja pendiente el caudal de un borrador sin lecturas de flujo', async () => {
+    const { db } = base({ calculos: formulasDelAgente('polvo') });
+    const r = await ejecutar(() =>
+      prepararCalculosFicha(db, {
+        ...dto,
+        datosAgente: {
+          flujoPre: { f1: '—', f2: '' },
+          flujoPost: {},
+          tiempoMuestreo: 480,
+        },
+      }),
+    );
+    expect(r.datosAgente).not.toHaveProperty('flujoPromedioCalculado');
+    expect(r.datosAgente).toMatchObject({
+      flujoPre: { f1: '—', f2: '' },
+      flujoPost: {},
+    });
+  });
+  it('sigue rechazando una lectura de flujo que no es un número', async () => {
+    const { db } = base({ calculos: formulasDelAgente('polvo') });
+    await expect(
+      ejecutar(() =>
+        prepararCalculosFicha(db, {
+          ...dto,
+          datosAgente: { flujoPre: { f1: 'abc' }, flujoPost: { f1: 2 } },
+        }),
+      ),
+    ).rejects.toThrow('flujoPre');
+  });
   it('adapta números decimales antiguos, calcula y reemplaza resultados enviados por el navegador', async () => {
     const { db } = base();
     const entrada = {

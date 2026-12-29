@@ -169,11 +169,11 @@ export function UsoPantallasCampoForm() {
     if (dniVal?.trim()) qs.set('dni', dniVal.trim());
     try {
       const data = await apiFetch<{
-        agente: { id: string }; fechaCampo: string; codigoCadena: string;
+        agente: { id: string }; fechaCampo: string;
         datosPorDefecto: { tareasPuesto: TareaPuestoRow[]; condicionesMobiliario: string; observaciones: string; evaluacion: Record<string, EvaluacionItem>; };
         trabajador: { personalId: string; dni: string; nombre: string; puesto: string | null; area: string | null; } | null;
       }>(`/monitoreo/uso-pantallas/prefill?${qs}`);
-      setAgenteId(data.agente.id); setCodigoCadena(data.codigoCadena); setFechaCampo(data.fechaCampo);
+      setAgenteId(data.agente.id); setFechaCampo(data.fechaCampo);
       setTareasPuesto(data.datosPorDefecto.tareasPuesto); setCondicionesMobiliario(data.datosPorDefecto.condicionesMobiliario);
       setObservaciones(data.datosPorDefecto.observaciones); setEvaluacion(data.datosPorDefecto.evaluacion);
       if (data.trabajador) {
@@ -213,7 +213,8 @@ export function UsoPantallasCampoForm() {
         );
         setProyectos(proys);
         const up = agentes.find((a) => a.nombre === 'Uso de Pantallas de Visualización');
-        if (!up && !offline) console.warn('Agente Uso de Pantallas de Visualización no encontrado');
+        if (up) setAgenteId(up.id);
+        else if (!offline) console.warn('Agente Uso de Pantallas de Visualización no encontrado');
         if (proyectoIdParam) {
           setProyectoId(proyectoIdParam);
           // Al editar un borrador, `useCargarBorrador` rehidrata la ficha.
@@ -272,7 +273,7 @@ export function UsoPantallasCampoForm() {
         return;
       }
       const res = await apiFetch<{ fichaId: string; codigoCadena: string; siguientePaso: string }>(
-        '/monitoreo/fichas/uso-pantallas', { method: 'POST', body: JSON.stringify(buildPayload(accion)) }
+        '/monitoreo/fichas/uso-pantallas', { method: 'POST', body: buildPayload(accion) }
       );
       setFichaId(res.fichaId); setCodigoCadena(res.codigoCadena);
       if (accion === 'firmas') router.push(`/campo/firmas/${res.fichaId}`);
@@ -294,7 +295,7 @@ export function UsoPantallasCampoForm() {
           <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Uso de Pantallas de Visualización</h1>
           <span className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}</span>
         </div>
-        <p className="text-[12px] text-gray-500">Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span><span className="ml-3 text-[10px]">GLO-PY-PR-01-F-15</span></p>
+        <p className="text-[12px] text-gray-500">Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span><span className="ml-3 text-[10px]">GLO-PY-PR-01-F-15</span></p>
         <div className="pt-2 border-t space-y-3">
           <select value={proyectoId} onChange={(e) => { const id = e.target.value; setProyectoId(id); if (id) { void cargarPrefill(id); void precargarRosterProyecto(id, () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${id}`), () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${id}`)); } else setCodigoCadena(''); }} className={inputCls}>
             <option value="">Seleccionar proyecto...</option>

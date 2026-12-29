@@ -138,10 +138,7 @@ export class MonitoreoVibracionManoBrazoService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(
-      proyectoId,
-      agente.id,
-    );
+    // El código no se reserva aquí (gastaría un correlativo por precarga): lo asigna `guardar`.
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -154,7 +151,7 @@ export class MonitoreoVibracionManoBrazoService {
       },
       sede: { id: row.sedeId, nombre: row.sedeNombre },
       fechaCampo: hoy,
-      codigoCadena,
+      codigoCadena: '',
       monitorista,
       trabajador,
     };
@@ -255,16 +252,13 @@ export class MonitoreoVibracionManoBrazoService {
 
     if (dto.equipoId) await this.validarEquipo(dto.equipoId);
 
-    let codigoCadena =
-      dto.codigoCadena?.trim() ||
+    const codigoCadena =
+      (await this.codigosFichaService.codigoDeFicha(
+        dto.fichaId,
+        dto.proyectoId,
+      )) ||
       (await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId))
         .codigoCadena;
-    if (codigoCadena.length > 30) {
-      codigoCadena = (
-        await this.generarCodigoEvaluacion(dto.proyectoId, dto.agenteId)
-      ).codigoCadena;
-    }
-
     const datosCapturados = { ...dto.datosAgente };
     const { datosAgente, agenteVersionId } = await prepararCalculosFicha(
       this.db,

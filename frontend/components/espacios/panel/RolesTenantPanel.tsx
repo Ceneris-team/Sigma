@@ -47,7 +47,7 @@ export function RolesTenantPanel({ codigo, usuarios }: { codigo: string; usuario
       ? { nombre: form.nombre, etiqueta: form.etiqueta, descripcion: form.descripcion, permisos: form.permisos }
       : form;
     await apiFetch(editando ? ruta + '/' + editando : ruta,
-      { method: editando ? 'PATCH' : 'POST', body: JSON.stringify(body) });
+      { method: editando ? 'PATCH' : 'POST', body });
     setEditando(null); setForm(vacio);
   });
   const plantilla = datos?.plantillas.find(p => p.id === form.rolBaseId);
@@ -72,7 +72,7 @@ export function RolesTenantPanel({ codigo, usuarios }: { codigo: string; usuario
                   rolBaseId: r.rol_base_id, permisos: r.permisos }); setMensaje(null);
               }}>Editar</button>
               <button type="button" disabled={ocupado} onClick={() => void operar(async () => {
-                await apiFetch(ruta + '/' + r.id, { method: 'PATCH', body: JSON.stringify({ activo: !r.activo }) });
+                await apiFetch(ruta + '/' + r.id, { method: 'PATCH', body: { activo: !r.activo } });
               })}>{r.activo ? 'Desactivar' : 'Reactivar'}</button>
             </>}
             <button type="button" disabled={ocupado} onClick={() => {

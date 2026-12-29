@@ -81,14 +81,6 @@ export class MonitoreoDisergonomicosService {
           eq(proyectos.tenantId, agentesMonitoreo.tenantId),
         ),
       )
-      .innerJoin(
-        proyectos,
-        and(
-          eq(proyectos.id, proyectoId),
-          eq(proyectos.programaId, agentesMonitoreo.programaId),
-          eq(proyectos.tenantId, agentesMonitoreo.tenantId),
-        ),
-      )
       .where(eq(agentesMonitoreo.nombre, AGENTE_DISERGONOMICOS))
       .limit(1);
     if (!agente)
@@ -131,10 +123,8 @@ export class MonitoreoDisergonomicosService {
       }
     }
 
-    const { codigoCadena } = await this.generarCodigoEvaluacion(
-      proyectoId,
-      agente.id,
-    );
+    // El código no se reserva aquí: cada precarga gastaría un correlativo y aún
+    // no se conoce la variante (general/PVD). Lo asigna `guardar`.
     const hoy = new Date().toISOString().slice(0, 10);
 
     return {
@@ -148,7 +138,7 @@ export class MonitoreoDisergonomicosService {
       },
       sede: { id: row.sedeId, nombre: row.sedeNombre },
       fechaCampo: hoy,
-      codigoCadena,
+      codigoCadena: '',
       trabajador,
       datosPorDefecto: {
         factoresRiesgo: respuestasFactoresVacias(),
@@ -244,16 +234,11 @@ export class MonitoreoDisergonomicosService {
     const tipoDisergonomico: 'general' | 'pantallas' =
       datos['tipoDisergonomico'] === 'pantallas' ? 'pantallas' : 'general';
 
-    let codigoCadena =
-      dto.codigoCadena?.trim() ||
-      (
-        await this.generarCodigoEvaluacion(
-          dto.proyectoId,
-          dto.agenteId,
-          tipoDisergonomico,
-        )
-      ).codigoCadena;
-    if (codigoCadena.length > 30) {
+    let codigoCadena = await this.codigosFichaService.codigoDeFicha(
+      dto.fichaId,
+      dto.proyectoId,
+    );
+    if (!codigoCadena) {
       codigoCadena = (
         await this.generarCodigoEvaluacion(
           dto.proyectoId,
@@ -295,12 +280,6 @@ export class MonitoreoDisergonomicosService {
 
     let fichaId = dto.fichaId;
     if (fichaId) {
-      const [existente] = await this.db
-        .select({ id: fichasMonitoreo.id })
-        .from(fichasMonitoreo)
-        .where(eq(fichasMonitoreo.id, fichaId))
-        .limit(1);
-      if (!existente) throw new NotFoundException('Ficha no encontrada');
       await this.db
         .update(fichasMonitoreo)
         .set(valores)

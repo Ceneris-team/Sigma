@@ -502,7 +502,6 @@ function VibracionCuerpoCompletoForm() {
         agente: Agente;
         empresa: string;
         fechaCampo: string;
-        codigoCadena: string;
         monitorista: { nombre: string } | null;
         trabajador: {
           personalId: string;
@@ -513,7 +512,6 @@ function VibracionCuerpoCompletoForm() {
         } | null;
       }>(`/monitoreo/vibracion-cuerpo-completo/prefill?${qs}`);
       setAgenteId(data.agente.id);
-      setCodigoCadena(data.codigoCadena);
       setFechaCampo(data.fechaCampo);
       if (data.monitorista?.nombre) setMonitoristaPrefill(data.monitorista.nombre);
       if (data.trabajador) {
@@ -1084,7 +1082,7 @@ function VibracionCuerpoCompletoForm() {
             </h1>
             <p className="text-[12px] text-gray-500 mt-1">
               Código de evaluación:{' '}
-              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
             </p>
             <p className="text-[10px] text-gray-400 mt-0.5">Formulario GLO-PY-PR-01-F-04 · VIBRACIÓN CUERPO ENTERO</p>
           </div>

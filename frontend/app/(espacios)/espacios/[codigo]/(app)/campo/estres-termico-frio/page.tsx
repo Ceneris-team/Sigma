@@ -23,6 +23,7 @@ import {
   subscribeConnectivity,
 } from '../campo-offline';
 import { useGuardadoOfflineConFirmas } from '../components/useGuardadoOfflineConFirmas';
+import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 import { useErrorFichaModal } from '../components/ErrorFichaModal';
 import { usePreguntaFirmasBorrador } from '../components/usePreguntaFirmasBorrador';
 import { EquipoSelector } from '../components/EquipoSelector';
@@ -74,6 +75,7 @@ function EstresTermicoFrioForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proyectoIdParam = searchParams.get('proyecto_id') ?? '';
+  const editandoBorrador = !!searchParams.get('ficha_id');
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [agenteId, setAgenteId] = useState('');
@@ -102,8 +104,10 @@ function EstresTermicoFrioForm() {
   const [errorNombre, setErrorNombre] = useState('');
 
   // Equipos
-  const [equipo, setEquipo] = useState<EquipoProyectoCache | null>(null);
-  const [equipo2, setEquipo2] = useState<EquipoProyectoCache | null>(null);
+  const [equipoId, setEquipoId] = useState('');
+  const [equipo2Elegido, setEquipo2Elegido] = useState('');
+  // Con un solo equipo en el proyecto, ambos selectores lo eligen por defecto.
+  const equipo2Id = equipo2Elegido === equipoId ? '' : equipo2Elegido;
 
   // Monitoreo
   const [horaInicioMonitoreo, setHoraInicioMonitoreo] = useState('');
@@ -165,7 +169,6 @@ function EstresTermicoFrioForm() {
         const data = await apiFetch<{
           agente: { id: string };
           fechaCampo: string;
-          codigoCadena: string;
           monitorista?: { nombre: string } | null;
           trabajador: {
             personalId: string;
@@ -177,8 +180,8 @@ function EstresTermicoFrioForm() {
           catalogos: { iclRopa: CatalogoIcl[]; tasaMetabolica: CatalogoTasa[] };
         }>(`/monitoreo/estres-termico-frio/prefill?${qs}`);
         setAgenteId(data.agente.id);
-        setCodigoCadena(data.codigoCadena);
-        setFechaCampo(data.fechaCampo);
+        // Los catálogos hacen falta también al editar; la fecha es la de la ficha.
+        if (!editandoBorrador) setFechaCampo(data.fechaCampo);
         if (data.catalogos?.iclRopa) setCatalogoIcl(data.catalogos.iclRopa);
         if (data.catalogos?.tasaMetabolica) setCatalogoTasa(data.catalogos.tasaMetabolica);
         if (data.trabajador) {
@@ -213,7 +216,7 @@ function EstresTermicoFrioForm() {
         }
       }
     },
-    [],
+    [editandoBorrador],
   );
 
   const seleccionarTrabajador = useCallback(
@@ -267,10 +270,61 @@ function EstresTermicoFrioForm() {
     })();
   }, [proyectoIdParam, cargarPrefill]);
 
+  // Edición de borrador: rehidrata el formulario y fija `fichaId` para actualizar.
+  useCargarBorrador((f) => {
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const d = f.datosAgente ?? {};
+    setFichaId(f.id);
+    if (f.codigoCadena) setCodigoCadena(f.codigoCadena);
+    if (f.fechaCampo) setFechaCampo(f.fechaCampo);
+    setHoraInicio(hhmm(f.horaInicio) || '07:00');
+    setHoraFin(hhmm(f.horaFin) || '19:00');
+    setDni(f.dniEvaluado ?? '');
+    setNombre(f.nombreEvaluado ?? '');
+    setPuesto(f.puestoEvaluado ?? '');
+    setArea(f.areaEvaluado ?? '');
+    setPersonalId(f.personalId ?? '');
+    setEquipoId(f.equipoId ?? '');
+    setEquipo2Elegido(str(d.equipo2Id));
+    setZonaLabora(f.puntoMonitoreo ?? '');
+    setHoraInicioMonitoreo(hhmm(str(d.horaInicioMonitoreo)));
+    setHoraFinMonitoreo(hhmm(str(d.horaFinMonitoreo)));
+    setTasaMetabolicaId(str(d.tasaMetabolicaId) || null);
+    setIclId(str(d.iclId) || null);
+    setCondicionesAtmosfericas(str(d.condicionesAtmosfericas));
+    setLugarActividad(str(d.lugarActividad));
+    setCondicionTecho(
+      d.condicionTecho === 'bajo_techo' || d.condicionTecho === 'al_aire_libre' ? d.condicionTecho : '',
+    );
+    setCalefaccionTipo(str(d.calefaccionTipo));
+    setCalefaccionFrecuencia(str(d.calefaccionFrecuencia));
+    setDescripcionPrenda(str(d.descripcionPrenda));
+    setPartesNoCubiertas(str(d.partesNoCubiertas));
+    setPrendaExteriorExterior(
+      d.prendaExteriorExterior === 'si' || d.prendaExteriorExterior === 'no' ? d.prendaExteriorExterior : '',
+    );
+    setActividadesRealizadas(str(d.actividadesRealizadas));
+    setObservaciones(str(d.observaciones) || (f.notasCampo ?? ''));
+    const filas = Array.isArray(d.mediciones) ? (d.mediciones as Array<Record<string, unknown>>) : [];
+    if (filas.length) {
+      setMediciones(
+        filas.map((m, i) => ({
+          item: str(m.item) || String(i + 1).padStart(2, '0'),
+          actividad: str(m.actividad),
+          tasaMetabolicaId: str(m.tasaMetabolicaId) || null,
+          ta: str(m.ta),
+          tg: str(m.tg),
+          v: str(m.v),
+          hr: str(m.hr),
+        })),
+      );
+    }
+  });
+
   const handleProyectoChange = (nextId: string) => {
     setProyectoId(nextId);
-    setEquipo(null);
-    setEquipo2(null);
+    setEquipoId('');
+    setEquipo2Elegido('');
     limpiarTrabajador();
     if (nextId) {
       void cargarPrefill(nextId);
@@ -300,8 +354,8 @@ function EstresTermicoFrioForm() {
     areaEvaluado: area || undefined,
     puntoMonitoreo: zonaLabora || undefined,
     notasCampo: observaciones || undefined,
-    equipoId: equipo?.id || undefined,
-    equipoId2: equipo2?.id || undefined,
+    equipoId: equipoId || undefined,
+    equipoId2: equipo2Id || undefined,
     datosAgente: {
       horaInicioMonitoreo,
       horaFinMonitoreo,
@@ -397,7 +451,7 @@ function EstresTermicoFrioForm() {
             </h1>
             <p className="text-[12px] text-gray-500 mt-1">
               Cadena de custodia:{' '}
-              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
             </p>
           </div>
           <span
@@ -491,14 +545,14 @@ function EstresTermicoFrioForm() {
             titulo="Equipo (Marca / Modelo)"
             requerido
             proyectoId={proyectoId}
-            value={equipo?.id ?? ''}
-            onChange={setEquipo}
+            value={equipoId}
+            onChange={(e) => setEquipoId(e?.id ?? '')}
           />
           <EquipoSelector
             titulo="Equipo 2 (Marca / Modelo) — Opcional"
             proyectoId={proyectoId}
-            value={equipo2?.id ?? ''}
-            onChange={(e) => setEquipo2(e?.id !== equipo?.id ? e : null)}
+            value={equipo2Id}
+            onChange={(e) => setEquipo2Elegido(e?.id ?? '')}
           />
         </div>
         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-black/[0.06]">
@@ -751,7 +805,7 @@ function EstresTermicoFrioForm() {
           </button>
           <button
             type="button"
-            disabled={guardando || !proyectoId || !equipo}
+            disabled={guardando || !proyectoId || !equipoId}
             onClick={() => void guardar('firmas')}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50"
           >

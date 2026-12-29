@@ -334,7 +334,6 @@ export function FactoresDisergonomicosCampoForm() {
       const data = await apiFetch<{
         agente: { id: string };
         fechaCampo: string;
-        codigoCadena: string;
         catalogo: { factores: GrupoFactor[] };
         datosPorDefecto: {
           factoresRiesgo: Record<string, RespuestaFactor>;
@@ -360,7 +359,6 @@ export function FactoresDisergonomicosCampoForm() {
         setCatalogo(data.catalogo.factores);
         return;
       }
-      setCodigoCadena(data.codigoCadena);
       setFechaCampo(data.fechaCampo);
       setCatalogo(data.catalogo.factores);
       setFactoresRiesgo(data.datosPorDefecto.factoresRiesgo);
@@ -615,7 +613,7 @@ export function FactoresDisergonomicosCampoForm() {
           </span>
         </div>
         <p className="text-[12px] text-gray-500">
-          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || '—'}</span>
+          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
           <span className="ml-3 text-[10px]">{tipoDisergonomico === 'pantallas' ? 'GLO-PY-PR-01-F-15' : 'GLO-PY-PR-01-F-14'}</span>
         </p>
         <div className="pt-2 border-t space-y-3">

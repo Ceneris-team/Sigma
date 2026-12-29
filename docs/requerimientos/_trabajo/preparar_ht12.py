@@ -26,7 +26,7 @@ def source(id, title, path, kind='Código observado', locator='Archivo completo'
 source('F01','Encargo HT-12 y capturas del backlog','docs/requerimientos/insumos/HT12_Encargo_y_capturas.md','Entrada del usuario','Procedimiento, criterios y transcripción de capturas; incorporación local, fuera del commit base')
 sources[0]['url'] = ''
 sources[0]['baseline'] = 'Entrada incorporada en HT-12; fuera del commit base'
-source('F02','Resumen histórico de Cerro Verde','RESUMEN_PROYECTO_CERRO_VERDE.md','Documentación histórica secundaria','Secciones 1, 3 a 10 y 16; contrastar rutas con código actual')
+source('F02','Fichas de monitoreo en SIGMA','docs/arquitectura/fichas-monitoreo.md','Guía funcional del SaaS','Trazabilidad de requisitos HT-12 y criterios de verificación por espacio')
 source('F03','Arquitectura general y arranque local','README.md','Documentación técnica')
 source('F04','Esquema de proyectos y programas','backend/src/db/schema/proyectos.ts')
 source('F05','Planificación del cronograma','backend/src/modules/cronograma/cronograma.service.ts')

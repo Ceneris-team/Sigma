@@ -128,13 +128,11 @@ export function BiologicosCampoForm() {
       const data = await apiFetch<{
         agente: Agente;
         fechaCampo: string;
-        codigoCadena: string;
         trabajador: {
           area: string | null;
         } | null;
       }>(`/monitoreo/biologicos/prefill?${qs}`);
       setAgenteId(data.agente.id);
-      setCodigoCadena(data.codigoCadena);
       setFechaCampo(data.fechaCampo);
       if (data.trabajador) {
         setArea((prev) => (prev.trim() ? prev : data.trabajador?.area ?? ''));
@@ -439,7 +437,7 @@ export function BiologicosCampoForm() {
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Código de evaluación</label>
-            <input readOnly value={codigoCadena} className={inputReadonly} />
+            <input readOnly value={codigoCadena} placeholder="Se asigna al guardar" className={inputReadonly} />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Empresa</label>

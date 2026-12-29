@@ -312,7 +312,7 @@ export async function cerrarSesionPorRefresh(
  * contraseña que hace un administrador.
  */
 export async function revocarSesionesDeUsuario(
-  dbx: Db,
+  dbx: Pick<Db, 'update'>,
   usuarioId: string,
   motivo: MotivoCierre,
 ): Promise<number> {
