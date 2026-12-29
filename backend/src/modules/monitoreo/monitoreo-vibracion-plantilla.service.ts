@@ -9,7 +9,7 @@ import { eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { fichasMonitoreo, historialFicha } from '../../db/schema/monitoreo';
-import { agentesMonitoreo, programas, proyectos } from '../../db/schema/proyectos';
+import { agentesMonitoreo } from '../../db/schema/proyectos';
 import { DB } from '../../db/tokens';
 import { GuardarFichaVibracionPlantillaDto } from './dto/guardar-ficha-vibracion-plantilla.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
@@ -56,15 +56,19 @@ export class MonitoreoVibracionPlantillaService {
   ): Promise<{ codigoCadena: string }> {
     const nombreAgente = await this.obtenerNombreAgente(agenteId);
 
-    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, proyectoId);
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(
+      this.db,
+      proyectoId,
+    );
 
     if (usaPlantillaExcel) {
-      const codigoCadena = await this.codigosFichaService.generarCodigoCadenaPorDia(
-        proyectoId,
-        agenteId,
-        prefijoCadenaPorAgente(nombreAgente),
-        datosCadena,
-      );
+      const codigoCadena =
+        await this.codigosFichaService.generarCodigoCadenaPorDia(
+          proyectoId,
+          agenteId,
+          prefijoCadenaPorAgente(nombreAgente),
+          datosCadena,
+        );
       return { codigoCadena };
     }
 
@@ -98,7 +102,10 @@ export class MonitoreoVibracionPlantillaService {
     }
   }
 
-  async guardar(dto: GuardarFichaVibracionPlantillaDto, usuarioId?: string | null) {
+  async guardar(
+    dto: GuardarFichaVibracionPlantillaDto,
+    usuarioId?: string | null,
+  ) {
     await validarTrabajadorEvaluadoSiPresente(this.db, {
       proyectoId: dto.proyectoId,
       personalId: dto.personalId,
@@ -162,7 +169,7 @@ export class MonitoreoVibracionPlantillaService {
           // queda de respaldo para fichas viejas sin `seg` en datosAgente.
           seg:
             typeof dto.datosAgente?.['seg'] === 'string'
-              ? (dto.datosAgente['seg'] as string)
+              ? dto.datosAgente['seg']
               : null,
           puestoTrabajo: dto.puestoEvaluado ?? null,
           personalId: dto.personalId ?? null,
@@ -174,7 +181,10 @@ export class MonitoreoVibracionPlantillaService {
     // salta cuando la ficha ya trae código propio): hace falta saber si el
     // proyecto usa plantilla Excel para decidir más abajo si corresponde generar
     // la cadena de custodia de San Martín.
-    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(this.db, dto.proyectoId);
+    const usaPlantillaExcel = await proyectoUsaPlantillaExcel(
+      this.db,
+      dto.proyectoId,
+    );
 
     // Se persiste la deducida: sin esto, una ficha sincronizada desde campo
     // saldría con SUPERINTENDENCIA en blanco en el PDF y el Excel.
@@ -192,10 +202,10 @@ export class MonitoreoVibracionPlantillaService {
       },
     );
 
-    const valorTwaCalculado =
-      ['X', 'Y', 'Z']
-        .map((eje) => datosAgente['aeq8Eje' + eje])
-        .find((v): v is number => typeof v === 'number') ?? dto.valorTwa;
+    const ejes = ['X', 'Y', 'Z']
+      .map((eje) => datosAgente['aeq8Eje' + eje])
+      .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    const valorTwaCalculado = ejes.length ? Math.max(...ejes) : dto.valorTwa;
 
     const lmpFromDatos = datosAgente['lmp'] ?? datosAgente['nivelAccion'];
     const limiteNum =
@@ -225,7 +235,8 @@ export class MonitoreoVibracionPlantillaService {
     // Se congela la primera vez que la cadena sale de 'borrador' (al pasarla a
     // revisión, o si alguien la genera de un tirón sin pasar por ese paso).
     // Una vez fijada, nunca se vuelve a tocar — es "lo que dejó campo".
-    const primeraSalidaDeBorrador = (pasandoARevision || estricto) && !datosAgenteCampoExistente;
+    const primeraSalidaDeBorrador =
+      (pasandoARevision || estricto) && !datosAgenteCampoExistente;
     const valoresFila = {
       proyectoId: dto.proyectoId,
       personalId: dto.personalId ?? null,
@@ -300,7 +311,8 @@ export class MonitoreoVibracionPlantillaService {
       const conservarEstadoActual =
         esEdicionRevision || (!estricto && existente.estado !== 'borrador');
       if (conservarEstadoActual) estadoFinal = existente.estado;
-      const { estado: _estadoIgnorado, ...valoresSinEstado } = valores;
+      const valoresSinEstado = { ...valores };
+      delete valoresSinEstado.estado;
       await this.db
         .update(fichasMonitoreo)
         .set(conservarEstadoActual ? valoresSinEstado : valores)

@@ -1384,7 +1384,7 @@ function ArsenicoPlantillaExcelContent() {
           <div className="flex flex-col gap-5">
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">{operaEquipo ? 'Estado del equipo (línea amarilla o pesado)' : 'Verificación de controles implementados'}</h3>
             <div className="flex flex-col gap-4">
-              <datalist id="cv-controles-implementados">
+              <datalist id="plantilla-controles-implementados">
                 {controlesImplementados.map((o) => (
                   <option key={o} value={o} />
                 ))}
@@ -1408,7 +1408,7 @@ function ArsenicoPlantillaExcelContent() {
                          no está en la lista, el monitorista lo escribe. */
                       <input
                         className={inputCls}
-                        list="cv-controles-implementados"
+                        list="plantilla-controles-implementados"
                         placeholder="Elija o escriba un control"
                         value={estadoEquipo[idx]?.campo ?? ''}
                         onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
@@ -1465,7 +1465,7 @@ function ArsenicoPlantillaExcelContent() {
               <h3 className="text-[11px] font-bold uppercase tracking-wide text-gray-600">Consideraciones adicionales</h3>
               {/* Texto libre con sugerencias: en el Excel oficial son cuatro
                   frases redactadas por el monitorista, no opciones de una lista. */}
-              <datalist id="cv-consideraciones-arsenico">
+              <datalist id="plantilla-consideraciones-arsenico">
                 {CONSIDERACIONES_SUGERIDAS.map((o) => (
                   <option key={o} value={o} />
                 ))}
@@ -1480,7 +1480,7 @@ function ArsenicoPlantillaExcelContent() {
                   <Field key={etiqueta} label={etiqueta}>
                     <input
                       className={inputCls}
-                      list="cv-consideraciones-arsenico"
+                      list="plantilla-consideraciones-arsenico"
                       placeholder="Escriba o elija una consideración"
                       value={valor}
                       onChange={(e) => set(e.target.value)}

@@ -1,0 +1,25 @@
+.indicadores {
+  display: grid;
+  gap: 12px;
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+.indicadores > div {
+  background:
+    linear-gradient(0deg, #060e18 0%, #06101cf5 32%, #04101bba 57%, #03122212 100%),
+    url('/espacios/san-martin.jpg') center 44% / cover no-repeat #060e18;
+}
+
+/* Los tres recortes comparten el horizonte de la misma foto. */
+@media (min-width: 960px) {
+  .indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .indicadores > div {
+    background-size: auto, 300% auto;
+  }
+
+  .indicadores > div:first-child { background-position: center, left 44%; }
+  .indicadores > div:last-child { background-position: center, right 44%; }
+}

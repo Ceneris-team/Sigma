@@ -1350,7 +1350,7 @@ function NeblinaAcidaPlantillaExcelContent() {
                 <div className="border border-[#ccc] rounded p-2">
                   <span className="text-[10px] font-bold text-gray-600 uppercase block text-center mb-2">{operaEquipo ? 'Estado del equipo (línea amarilla o pesado)' : 'Verificación de controles implementados'}</span>
                   <div className="flex flex-col gap-2">
-                    <datalist id="cv-controles-implementados">
+                    <datalist id="plantilla-controles-implementados">
                       {controlesImplementados.map((o) => (
                         <option key={o} value={o} />
                       ))}
@@ -1369,7 +1369,7 @@ function NeblinaAcidaPlantillaExcelContent() {
                                no está en la lista, el monitorista lo escribe. */
                             <input
                               className={inputCls}
-                              list="cv-controles-implementados"
+                              list="plantilla-controles-implementados"
                               placeholder="Elija o escriba un control"
                               value={estadoEquipo[idx]?.campo ?? ''}
                               onChange={(e) => setEstadoEquipoCampo(idx, 'campo', e.target.value)}
