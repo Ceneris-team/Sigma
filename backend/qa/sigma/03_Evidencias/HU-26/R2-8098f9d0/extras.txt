@@ -1,0 +1,2 @@
+equipos/7e221bb3-617f-4159-b51f-21553e0b64aa/certificados 413 {"statusCode":413,"message":"El archivo supera el límite de 10 MiB."}
+proyectos/198d9a29-9a6d-4686-a257-0a5f3789e261/headcounts/import 413 {"statusCode":413,"message":"El archivo supera el límite de 10 MiB."}

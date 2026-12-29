@@ -1,0 +1,6 @@
+
+Test Suites: 9 skipped, 170 passed, 170 of 179 total
+Tests:       60 skipped, 1 todo, 2365 passed, 2426 total
+Snapshots:   12 passed, 12 total
+Time:        586.701 s
+Ran all test suites.

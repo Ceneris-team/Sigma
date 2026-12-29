@@ -1,0 +1,7 @@
+uploads/portada-espacio 413 {"statusCode":413,"message":"El archivo supera el límite de 5 MiB."}
+sedes-mineras/d69c609f-f1d2-4bac-be80-7e5d63ede3bd/importar-excel 413 {"statusCode":413,"message":"El archivo supera el límite de 5 MiB."}
+equipos/d69c609f-f1d2-4bac-be80-7e5d63ede3bd/certificados 404 {"message":"Recurso no encontrado","error":"Not Found","statusCode":404}
+equipos/importar 413 {"statusCode":413,"message":"El archivo supera el límite de 10 MiB."}
+personal/import 413 {"statusCode":413,"message":"El archivo supera el límite de 10 MiB."}
+proyectos/d69c609f-f1d2-4bac-be80-7e5d63ede3bd/headcounts/import 404 {"message":"Recurso no encontrado","error":"Not Found","statusCode":404}
+uploads/sustento 413 {"statusCode":413,"message":"El archivo supera el límite de 10 MiB."}

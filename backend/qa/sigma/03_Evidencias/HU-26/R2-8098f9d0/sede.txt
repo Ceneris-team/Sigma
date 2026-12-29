@@ -1,0 +1,23 @@
+http://127.0.0.1:18332/login
+1
+http://127.0.0.1:18332/espacios/SM/cronograma/sedes/d69c609f-f1d2-4bac-be80-7e5d63ede3bd ra esta sede.
+
+ATOCONGO
+Plantilla Excel
+Importar Excel
+El archivo supera el límite de 5 MiB.
+Configurar mes
+Mes
+Headcount
+Días inducción
+Días traslado
+Guardar mes
+Datos por mes (esta sede)
+
+Aún no hay meses guardados. Configura uno arriba o importa Excel.
+
+Formato Excel (por sede)
+
+Columnas: Mes (YYYY-MM) · Headcount · Días de inducción · Días de traslado
+O una hoja por mes con nombre YYYY-MM
+Solo se importan datos de ATOCONGO

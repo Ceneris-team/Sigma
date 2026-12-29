@@ -1,0 +1,11 @@
+0 0 0
+application/json 422 {"codigo":"ARCHIVO_INFECTADO","message":"Se detectó contenido peligroso en 1 archivo(s). Se aislaron y no se importó el lote. Contacta al ad
+68 0 1
+application/x-www-form-urlencoded 422 {"codigo":"ARCHIVO_INFECTADO","message":"Se detectó contenido peligroso en 1 archivo(s). Se aislaron y no se importó el lote. Contacta al ad
+136 0 2
+application/json 200 {"firmaImagenUrl":"/uploads/firmas-usuarios/4d99caa4-2b1f-4d9b-a4cf-18b950d1ee98_288d1483-f76a-4f77-9690-9308e2db9829.png"}
+410136 0 2
+application/json 200 {"firmaImagenUrl":"/uploads/firmas-usuarios/4d99caa4-2b1f-4d9b-a4cf-18b950d1ee98_0d7b1671-39f9-408b-949c-dba8e843c1ea.png"}
+820136 0 2
+application/json 200 {"firmaImagenUrl":"/uploads/firmas-usuarios/4d99caa4-2b1f-4d9b-a4cf-18b950d1ee98_32cf6a69-696f-44d7-8c1c-4f1fa785d194.png"}
+1230136 0 2

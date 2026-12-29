@@ -1,0 +1,14 @@
+http://127.0.0.1:18332/login
+http://127.0.0.1:18332/espacios/CV/admin/configuracion e.
+
+La eliminación es permanente. Solo se aplicarán las reglas guardadas y activas; los datos protegidos se conservarán.
+
+Aplicar reglas ahora
+
+Este botón adelanta la revisión automática. No necesitas pulsarlo para que funcionen las reglas.
+
+Cada revisión procesa hasta 100 registros; los restantes se revisan en las siguientes.
+
+Ver historial de eliminaciones (0 revisiones recientes)
+Ver registro de protecciones recientes
+check
