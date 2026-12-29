@@ -740,6 +740,27 @@ export class CronogramaService {
     }
 
     await db.transaction(async (tx) => {
+      const [vigente] = await tx
+        .select()
+        .from(proyectos)
+        .where(eq(proyectos.id, proyectoId))
+        .for('update');
+      if (!vigente || vigente.updatedAt !== proyecto.updatedAt) {
+        throw new ConflictException('El proyecto cambió. Recarga antes de reprogramar.');
+      }
+
+      // HU-49: capturar snapshot del estado original (bloques + días) ANTES del cambio
+      const bloquesOriginales = await tx
+        .select()
+        .from(cronogramaBloques)
+        .where(eq(cronogramaBloques.proyectoId, proyectoId))
+        .for('update');
+      const diasOriginales = await tx
+        .select()
+        .from(cronogramaDias)
+        .where(eq(cronogramaDias.proyectoId, proyectoId))
+        .for('update');
+
       await tx
         .update(proyectos)
         .set({
@@ -781,16 +802,6 @@ export class CronogramaService {
 
       await this.poblarDiasDesdeBloques(tx, proyectoId, bloques);
 
-      // HU-49: capturar snapshot del estado original (bloques + días) ANTES del cambio
-      const bloquesOriginales = await tx
-        .select()
-        .from(cronogramaBloques)
-        .where(eq(cronogramaBloques.proyectoId, proyectoId));
-      const diasOriginales = await tx
-        .select()
-        .from(cronogramaDias)
-        .where(eq(cronogramaDias.proyectoId, proyectoId));
-
       await tx.insert(proyectosHistorial).values({
         proyectoId,
         tipoCambio: 'reprogramacion',
@@ -813,7 +824,7 @@ export class CronogramaService {
         snapshotOriginal: {
           bloques: bloquesOriginales,
           dias: diasOriginales,
-        } as any,
+        },
         registradoPor: usuarioId,
       });
     });
