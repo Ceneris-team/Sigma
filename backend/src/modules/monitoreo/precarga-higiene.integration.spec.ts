@@ -81,6 +81,18 @@ suite('Precarga y guardado de variantes de higiene', () => {
               );
               const inicial = await servicio.obtenerPrefill(proyectoId);
               expect(inicial.agente.id).toBe(agente.id);
+              const contadores = () =>
+                tx
+                  .select({
+                    subtipo: schema.contadoresCodigoFicha.subtipo,
+                    contador: schema.contadoresCodigoFicha.contador,
+                  })
+                  .from(schema.contadoresCodigoFicha)
+                  .where(eq(schema.contadoresCodigoFicha.agenteId, agente.id));
+              if (bio) {
+                expect(inicial.codigoCadena).toBe('');
+                expect(await contadores()).toEqual([]);
+              }
               const fechaCampo = '2026-05-10';
               const dni = String((parseInt(codigo, 16) % 90000000) + 10000000);
               if (!bio) {
@@ -223,6 +235,51 @@ suite('Precarga y guardado de variantes de higiene', () => {
                   notasCampo: 'Revisada',
                 },
               ]);
+              if (!bio) return;
+
+              const subtipo = tipo === 'aire' ? 'AMB' : 'SUP';
+              const patron = (n: string) =>
+                new RegExp(`^GLO\\.SM\\.\\d{2,}-15-\\d{2}-${subtipo}-${n}$`);
+              expect(primera.codigoCadena).toMatch(patron('001'));
+              // Dos altas con el mismo código (reintento o cola offline antigua).
+              const repetido = {
+                ...dto,
+                codigoCadena: primera.codigoCadena,
+                accion: 'borrador' as const,
+              };
+              expect((await guardar(repetido)).codigoCadena).toMatch(
+                patron('002'),
+              );
+              expect((await guardar(repetido)).codigoCadena).toMatch(
+                patron('003'),
+              );
+              // Al editar manda el código persistido, también si es histórico.
+              const historico = 'SU-QA-0001';
+              await tx
+                .update(schema.fichasMonitoreo)
+                .set({ codigoCadena: historico })
+                .where(eq(schema.fichasMonitoreo.id, primera.fichaId));
+              const edicion = {
+                ...repetido,
+                fichaId: primera.fichaId,
+                codigoCadena: 'GLO.SM.99-15-26-SUP-999',
+              };
+              expect((await guardar(edicion)).codigoCadena).toBe(historico);
+              expect(await contadores()).toEqual([{ subtipo, contador: 3 }]);
+              // Al pasar a otro proyecto recibe un código de ese proyecto.
+              const [destino] = await tx.execute<{
+                id: string;
+              }>(sql`INSERT INTO proyectos (nombre, cliente_id, sede_minera_id, programa_id, fecha_inicio, fecha_fin)
+            VALUES ('QA 2', ${cliente.id}, ${sede.id}, ${id}, '2026-01-01', '2026-12-31') RETURNING id`);
+              const movida = await guardar({
+                ...edicion,
+                proyectoId: destino.id,
+              });
+              expect(movida.fichaId).toBe(primera.fichaId);
+              expect(movida.codigoCadena).toMatch(patron('001'));
+              await expect(
+                guardar({ ...edicion, fichaId: randomUUID() }),
+              ).rejects.toThrow('Ficha no encontrada');
             },
           );
           throw rollback;

@@ -439,7 +439,7 @@ export function BiologicosCampoForm() {
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Código de evaluación</label>
-            <input readOnly value={codigoCadena} className={inputReadonly} />
+            <input readOnly value={codigoCadena} placeholder="Se asigna al guardar" className={inputReadonly} />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Empresa</label>
