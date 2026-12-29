@@ -1,0 +1,28 @@
+# SS-57 HT-33 R2 · smoke · cadena de migraciones sobre base vacia (incluye 0150 del ticket y 0153 nueva) · 2026-12-29T12:06:11-05:00
+▶ 0151_ss307_consulta_gases.sql (1 bloques)
+  ✓ 0151_ss307_consulta_gases.sql
+
+▶ 0152_ss21_importar_gases.sql (1 bloques)
+  ✓ 0152_ss21_importar_gases.sql
+
+▶ 0153_ss31_reservas.sql (1 bloques)
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "tenant_aislamiento" for relation "almacenamiento_reservas" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+  ✓ 0153_ss31_reservas.sql
+
+Migraciones completadas.
+RBAC base: 0 roles, 0 permisos y 0 asignaciones nuevas.
+migrate exit=0
+
+> backend@0.0.1 db:verificar-migraciones
+> ts-node scripts/verificar-migraciones.ts
+
+Migraciones OK: 164 archivos, prefijos únicos y en orden.
+verificar exit=0

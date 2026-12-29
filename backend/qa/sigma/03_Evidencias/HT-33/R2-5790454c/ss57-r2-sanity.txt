@@ -1,0 +1,20 @@
+# SS-57 HT-33 R2 · sanity · spec nuevo del arreglo (calculos-ficha-vibracion) · 2026-12-29T12:06:39-05:00
+  console.log
+    ◇ injected env (4) from .env // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/calculos-ficha-vibracion.spec.ts (15.634 s)
+  SS-413 · CP-487 guardado de la exposición por plantilla
+    √ guarda el mayor de X=0.33152 Y=0.24598 Z=0.3778 o el valor de respaldo (14 ms)
+    √ guarda el mayor de X=0.1 Y=0.4 Z=0.2 o el valor de respaldo (2 ms)
+    √ guarda el mayor de X=0.35 Y=0.2 Z=0.1 o el valor de respaldo (2 ms)
+    √ guarda el mayor de X=undefined Y=0 Z=undefined o el valor de respaldo (2 ms)
+    √ guarda el mayor de X=undefined Y=undefined Z=undefined o el valor de respaldo (2 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        17.461 s
+Ran all test suites matching calculos-ficha-vibracion.spec.
+exit=0

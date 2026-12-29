@@ -1,0 +1,10 @@
+Test Suites: 1 skipped, 4 passed, 4 of 5 total
+Tests:       6 skipped, 93 passed, 99 total
+Snapshots:   0 total
+Time:        16.812 s
+Ran all test suites matching motor-calculos.spec|calculos-ficha.*spec|version-agente-export.service.spec.
+Test results written to: reportes\jest.json
+
+Reporte HTML:  C:\Proyectos\Plataforma_San_Martin\backend\reportes\reporte-qa.html
+Reporte texto: C:\Proyectos\Plataforma_San_Martin\backend\reportes\reporte-qa.txt
+99 pruebas, 93 aprobadas, 0 fallidas, 0 defectos abiertos

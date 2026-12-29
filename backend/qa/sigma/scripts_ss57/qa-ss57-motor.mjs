@@ -720,16 +720,34 @@ console.log(`fecha ${new Date().toISOString()}\n`);
 }
 
 
-// ----------------------------------------------- Hallazgo de integración ----
-// CP-487 · El valor que la plantilla de vibración compara contra el LMP.
-// monitoreo-vibracion-plantilla.service.ts (develop, líneas 195-198):
-//   const valorTwaCalculado =
-//     ['X','Y','Z'].map((eje) => datosAgente['aeq8Eje'+eje])
-//       .find((v) => typeof v === 'number') ?? dto.valorTwa;
-// y después: const valorRef = valorTwaCalculado ?? dto.valorMax;
-// Se reproduce esa misma selección con los valores que devuelve el motor.
+// --------------------------------- Re-testing del arreglo (ronda 2) --------
+// El servicio decide con esto (develop 5790454c, monitoreo-vibracion-plantilla
+// .service.ts, líneas 205-208, commit e3c3884f):
+//   const ejes = ['X','Y','Z'].map((e) => datosAgente['aeq8Eje'+e])
+//     .filter((v) => typeof v === 'number' && Number.isFinite(v));
+//   const valorTwaCalculado = ejes.length ? Math.max(...ejes) : dto.valorTwa;
+// Se reproduce esa selección con los ejes que devuelve el motor de verdad, no
+// con el mock de identidad que usa el spec del desarrollador.
+function seleccionDelServicio(datosAgente, valorTwaDto) {
+  const ejes = ['X', 'Y', 'Z']
+    .map((e) => datosAgente['aeq8Eje' + e])
+    .filter((v) => typeof v === 'number' && Number.isFinite(v));
+  return ejes.length ? Math.max(...ejes) : valorTwaDto;
+}
+
+function ejesCalculados(entrada) {
+  const r = evaluar('vibracion', entrada);
+  const salida = {};
+  for (const eje of ['X', 'Y', 'Z']) {
+    const res = r.resultados['aeq8Eje' + eje];
+    if (res) salida['aeq8Eje' + eje] = res.valor;
+  }
+  return { salida, pendientes: r.pendientes.map((p) => p.destino) };
+}
+
+// CP-487 · Re-testing de DEF-66 con los mismos datos y pasos de la ronda 1.
 {
-  const r = evaluar('vibracion', {
+  const { salida } = ejesCalculados({
     aeqEjeX: 0.2368,
     coefEjeX: 1.4,
     aeqEjeY: 0.1757,
@@ -737,28 +755,104 @@ console.log(`fecha ${new Date().toISOString()}\n`);
     aeqEjeZ: 0.3778,
     coefEjeZ: 1,
   });
-  const ejes = {
-    X: r.resultados.aeq8EjeX.valor,
-    Y: r.resultados.aeq8EjeY.valor,
-    Z: r.resultados.aeq8EjeZ.valor,
-  };
-  // Selección del servicio: el primer eje numérico (X cuando existe).
-  const seleccionServicio = ['X', 'Y', 'Z']
-    .map((e) => ejes[e])
-    .find((v) => typeof v === 'number');
-  const maximo = Math.max(ejes.X, ejes.Y, ejes.Z);
   const lmp = 0.35;
-  const superaConServicio = seleccionServicio > lmp;
-  const superaConMaximo = maximo > lmp;
+  const elegido = seleccionDelServicio(salida, 0.36);
+  const maximo = Math.max(...Object.values(salida));
   registrar(
     'CP-487',
-    'la plantilla de vibración compara contra el LMP el eje dominante, no el eje X',
-    seleccionServicio === maximo,
-    `el mayor de los tres ejes (${maximo}, eje Z)`,
-    `el servicio toma ${seleccionServicio} (eje X) · ejes ${JSON.stringify(ejes)} · con LMP ${lmp}: superaLimite=${superaConServicio} cuando lo correcto es ${superaConMaximo}`,
+    're-testing DEF-66: la plantilla de vibración compara contra el LMP el eje dominante',
+    elegido === maximo && elegido === 0.3778 && elegido > lmp,
+    'valorTwa = 0,3778 (eje Z, el dominante) y superaLimite = true con LMP 0,35',
+    `el servicio toma ${elegido} · ejes ${JSON.stringify(salida)} · con LMP ${lmp}: superaLimite=${elegido > lmp}`,
   );
 }
 
+// CP-627 · El eje dominante manda sea cual sea su posición (Y y luego X).
+{
+  const casos = [
+    {
+      nombre: 'domina Y',
+      entrada: { aeqEjeX: 0.1, coefEjeX: 1, aeqEjeY: 0.4, coefEjeY: 1, aeqEjeZ: 0.2, coefEjeZ: 1 },
+      esperado: 0.4,
+    },
+    {
+      nombre: 'domina X',
+      entrada: { aeqEjeX: 0.35, coefEjeX: 1, aeqEjeY: 0.2, coefEjeY: 1, aeqEjeZ: 0.1, coefEjeZ: 1 },
+      esperado: 0.35,
+    },
+    {
+      nombre: 'los tres iguales',
+      entrada: { aeqEjeX: 0.3, coefEjeX: 1, aeqEjeY: 0.3, coefEjeY: 1, aeqEjeZ: 0.3, coefEjeZ: 1 },
+      esperado: 0.3,
+    },
+  ];
+  let ok = true;
+  const obtenidos = [];
+  for (const c of casos) {
+    const { salida } = ejesCalculados(c.entrada);
+    const elegido = seleccionDelServicio(salida, 0.36);
+    obtenidos.push(`${c.nombre}=${elegido}`);
+    if (elegido !== c.esperado) ok = false;
+  }
+  registrar(
+    'CP-627',
+    'el eje dominante se toma esté donde esté (Y, X o empate)',
+    ok,
+    '0,4 · 0,35 · 0,3',
+    obtenidos.join(' | '),
+  );
+}
+
+// CP-628 · Sin ningún eje calculado se conserva el valor del formulario.
+{
+  const { salida, pendientes } = ejesCalculados({});
+  const elegido = seleccionDelServicio(salida, 0.36);
+  registrar(
+    'CP-628',
+    'sin ejes calculados la ficha conserva el valor enviado por el formulario',
+    Object.keys(salida).length === 0 && elegido === 0.36,
+    'valorTwa = 0,36, el del formulario; ningún eje calculado',
+    `ejes calculados ${JSON.stringify(salida)} · pendientes ${JSON.stringify(pendientes)} · valorTwa=${elegido}`,
+  );
+}
+
+// CP-629 · Ejes parciales: solo se calcula uno y el formulario traía otro valor.
+// Riesgo 2 del plan de reprueba. No es un cálculo incorrecto, pero decide si el
+// resultado se queda corto frente a lo que capturó el formulario.
+{
+  const { salida, pendientes } = ejesCalculados({
+    aeqEjeX: 0.1,
+    coefEjeX: 1,
+    // Y y Z sin entradas: sus fórmulas quedan pendientes.
+  });
+  const valorFormulario = 0.36;
+  const elegido = seleccionDelServicio(salida, valorFormulario);
+  const lmp = 0.35;
+  registrar(
+    'CP-629',
+    'ejes parciales: el único eje calculado desplaza al valor del formulario',
+    elegido >= valorFormulario,
+    `no quedar por debajo de los ${valorFormulario} que trae el formulario, o dejar constancia del pendiente`,
+    `se calculó solo ${JSON.stringify(salida)} y se toma ${elegido}; el formulario traía ${valorFormulario} · con LMP ${lmp}: superaLimite=${elegido > lmp} (con el valor del formulario sería ${valorFormulario > lmp}) · pendientes ${JSON.stringify(pendientes)}`,
+  );
+}
+
+// CP-630 · El código del servicio ya no selecciona por posición.
+{
+  const fuente = readFileSync(
+    path.join(RAIZ, 'src/modules/monitoreo/monitoreo-vibracion-plantilla.service.ts'),
+    'utf8',
+  );
+  const usaMaximo = /Math\.max\(\.\.\.ejes\)/.test(fuente);
+  const quedaFind = /\.find\(\(v\)[^)]*=>\s*typeof v === 'number'\)/.test(fuente);
+  registrar(
+    'CP-630',
+    'el servicio usa Math.max y ya no queda la selección por posición',
+    usaMaximo && !quedaFind,
+    'Math.max sobre los ejes finitos y ningún .find por posición',
+    `Math.max ${usaMaximo ? 'presente' : 'AUSENTE'} · .find por posición ${quedaFind ? 'TODAVÍA PRESENTE' : 'retirado'}`,
+  );
+}
 
 console.log('\n=== Resumen ===');
 console.log(

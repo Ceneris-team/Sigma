@@ -1,0 +1,26 @@
+# SS-57 HT-33 R2 · reintento de la unica suite fallida (ajena al ticket, analisis-gases CP-021) · 2026-12-29T12:38:43-05:00
+      √ rechaza una hora invalida 24:00 sin llegar a SQL (49 ms)
+      √ rechaza una hora invalida 06:61 sin llegar a SQL (44 ms)
+      √ rechaza una hora invalida abc sin llegar a SQL (34 ms)
+      √ rechaza fecha invalida 2026-02-30 (33 ms)
+      √ rechaza fecha invalida 2026-13-01 (34 ms)
+    CP-025 · la evacuación declarada exige a quién se comunicó
+      √ el día cruzó el nivel de evacuación, y sin destinatario no se guarda (75 ms)
+      √ con el destinatario se guarda y vuelve con la jornada (168 ms)
+    CP-065 · la jornada no se guarda con el inicio después del fin
+      √ inicio 07:15 y fin 06:00 se rechaza nombrando las horas, y no queda nada guardado (69 ms)
+      √ un minuto de diferencia basta para rechazarlo (44 ms)
+      √ inicio antes del fin, o en el mismo minuto, se guarda (85 ms)
+    CP-066 · la evacuación declarada exige sus dos horas
+      √ el día cruzó el nivel de evacuación y, sin hora de evacuación, no se guarda (84 ms)
+      √ el día cruzó el nivel de evacuación y, sin hora de comunicación, no se guarda (92 ms)
+      √ el día cruzó el nivel de evacuación y, sin ninguna de las dos, no se guarda (86 ms)
+      √ con las dos horas se guarda y vuelve con la jornada (101 ms)
+    CP-027 · las alarmas de la pantalla y las del PDF son las mismas
+      √ coinciden en cantidad, hora de inicio, duración y pico (118 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       41 passed, 41 total
+Snapshots:   0 total
+Time:        17.085 s, estimated 155 s
+Ran all test suites matching qa-cp-registro.spec.

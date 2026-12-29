@@ -1,0 +1,7 @@
+# SS-57 HT-33 R2 · seguridad funcional · aislamiento entre programas (test:ht22, con RLS) · 2026-12-29T12:39:51-05:00
+SIG-270: 463 endpoints registrados (0 fuera de controladores); 85/85 tablas con tenant sembradas para A y B.
+[Nest] 19712  - 29/12/2026, 12:42:46 p. m.   ERROR [ExceptionsHandler] Error: Alias "proyectos" is already used in this query
+[Nest] 19712  - 29/12/2026, 12:42:47 p. m.   ERROR [ExceptionsHandler] Error: Alias "proyectos" is already used in this query
+[Nest] 19712  - 29/12/2026, 12:44:39 p. m.   ERROR [ExceptionsHandler] Error: No values to set
+[Nest] 19712  - 29/12/2026, 12:44:43 p. m.   ERROR [ExceptionsHandler] Error: No values to set
+SIG-271 (rls): 463/463 endpoints, 495 intentos (255 lecturas, 240 escrituras); 419 endpoints pasaron validación y permisos. Fugas: 0.

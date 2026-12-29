@@ -1,0 +1,26 @@
+# SS-57 HT-33 R2 · regresion por impacto · suite del ticket con PostgreSQL · 2026-12-29T12:17:07-05:00
+
+> backend@0.0.1 test:ht33
+> jest --runInBand --testPathPatterns="motor-calculos.spec|motor-esquema.spec|calculos-ficha.*spec|version-agente-export.service.spec" --json --outputFile=reportes/ht33-jest.json
+
+PASS src/modules/monitoreo/calculos-ficha-vibracion.spec.ts (8.971 s)
+  ● Console
+
+    console.log
+      ◇ injected env (4) from .env // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+PASS src/modules/monitoreo/version-agente-export.service.spec.ts
+PASS src/modules/monitoreo/calculos-ficha.integration.spec.ts
+PASS src/modules/monitoreo/calculos-ficha.util.spec.ts
+PASS src/modules/agentes/esquemas/motor-esquema.spec.ts
+PASS src/modules/agentes/calculos/motor-calculos.spec.ts
+
+Test Suites: 6 passed, 6 total
+Tests:       123 passed, 123 total
+Snapshots:   0 total
+Time:        17.671 s, estimated 23 s
+Ran all test suites matching motor-calculos.spec|motor-esquema.spec|calculos-ficha.*spec|version-agente-export.service.spec.
+Test results written to: reportes\ht33-jest.json
+exit=0

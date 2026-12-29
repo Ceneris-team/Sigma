@@ -1,0 +1,11 @@
+# SS-57 HT-33 R2 · smoke · build y typecheck · commit 5790454c · 2026-12-29T11:56:29-05:00
+
+> backend@0.0.1 build
+> nest build
+
+build exit=0
+
+> backend@0.0.1 typecheck
+> tsc --project tsconfig.build.json --noEmit
+
+typecheck exit=0
