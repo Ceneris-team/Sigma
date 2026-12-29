@@ -27,5 +27,3 @@ recibir y cotejar esos materiales; no se presenta como verificada.
 
 - [Fichas de monitoreo, agentes y entregables por espacio](arquitectura/fichas-monitoreo.md)
 - [Sesiones, permisos y aislamiento de la API](seguridad/acceso-api.md)
-
-- [Archivo histórico de SIGMA](archive/README.md)
