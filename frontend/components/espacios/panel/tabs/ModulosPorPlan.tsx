@@ -72,7 +72,7 @@ export function ModulosPorPlan({
         .map((m) => m.clave);
       const p = await apiFetch<Politica>(ruta, {
         method: "PUT",
-        body: JSON.stringify({ plan, permitidos }),
+        body: { plan, permitidos },
       });
       setPolitica(p);
       setEdicion(null);
