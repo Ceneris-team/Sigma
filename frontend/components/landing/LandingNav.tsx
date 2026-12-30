@@ -35,14 +35,15 @@ export function LandingNav() {
         onClick={() => setAbierto(false)}
       >
         <Image
-          src="/images/sigma-logo.png"
+          src="/images/sigma-dark.png"
           alt=""
           width={66}
-          height={44}
+          height={38}
+          style={{ height: "auto" }}
           priority
         />
         <span>
-          SIGMA<small>POR CENERIS</small>
+          SIGMA<small>por Ceneris</small>
         </span>
       </a>
       <Link

@@ -1,331 +1,248 @@
 import type { Metadata } from "next";
+import { Archivo } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import {
   IconArrowDown,
+  IconFileImport,
+  IconFolders,
+  IconRoute,
+  IconFileCheck,
+  IconArrowUp,
   IconArrowUpRight,
-  IconCheck,
-  IconChartLine,
-  IconClipboardCheck,
-  IconFileDescription,
-  IconLayersIntersect,
-  IconMail,
-  IconWorld,
 } from "@tabler/icons-react";
+import { EscenaDetector } from "@/components/landing/EscenaDetector";
+import { CopiarCorreo } from "@/components/landing/CopiarCorreo";
 import { LandingNav } from "@/components/landing/LandingNav";
 import styles from "@/components/landing/landing.module.css";
 
+const archivo = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-landing",
+});
+
 export const metadata: Metadata = {
-  title: "Monitoreo ocupacional del campo al informe",
+  title: "SIGMA | Software de higiene ocupacional de Ceneris",
   description:
-    "Conoce SIGMA: la plataforma de Ceneris para organizar el monitoreo ocupacional, analizar datos y preparar entregables. Accede a tu espacio de trabajo.",
+    "Organiza proyectos de higiene ocupacional, registra mediciones en campo, analiza lecturas y prepara informes con SIGMA, la plataforma de Ceneris.",
 };
 
-const funcionalidades = [
+const correo = "desarrollo@ceneris.com";
+
+// `escena` enlaza cada etapa con su cuadro en escena-detector.ts
+
+const etapas = [
   {
-    numero: "01",
-    icono: IconClipboardCheck,
-    titulo: "Registra en campo",
+    escena: "campo",
+    paso: "Campo",
+    titulo: "Registra la medición",
     texto:
-      "Organiza fichas de monitoreo y cadenas de custodia. Mantén los registros de cada jornada en el espacio de tu proyecto.",
-    detalle: "Fichas · Cadenas de custodia",
+      "Elige la ficha del proyecto y registra la concentración de gas por trabajador o por área.",
+    detalle: ["Fichas", "Cadenas de custodia"],
   },
   {
-    numero: "02",
-    icono: IconChartLine,
-    titulo: "Convierte lecturas en información",
+    escena: "analisis",
+    paso: "Análisis",
+    titulo: "Analiza la exposición",
     texto:
-      "Importa archivos de detectores compatibles y revisa lecturas, exposición y alarmas con gráficos que ayudan a entender la jornada.",
-    detalle: "Análisis de gases · Indicadores",
+      "Importa las lecturas del detector y localiza en el gráfico los momentos de mayor concentración.",
+    detalle: ["Análisis de gases", "Alarmas"],
+    nota: ["Monóxido de carbono (CO).", "Lecturas de ejemplo en ppm."],
   },
   {
-    numero: "03",
-    icono: IconFileDescription,
-    titulo: "Prepara tus entregables",
+    escena: "informe",
+    paso: "Informe",
+    titulo: "Prepara el informe",
     texto:
-      "Revisa la información registrada y genera documentos desde la plataforma, conservando el recorrido de los datos.",
-    detalle: "Revisión · Documentos · Exportación",
+      "Revisa las fichas de campo y usa sus datos para generar los documentos del proyecto.",
+    detalle: ["Revisión", "Exportación"],
+  },
+];
+
+const beneficios = [
+  {
+    icono: IconFileImport,
+    titulo: "Menos transcripción",
+    texto:
+      "Importa las lecturas de equipos compatibles sin digitar cada valor.",
+  },
+  {
+    icono: IconFolders,
+    titulo: "Documentos por proyecto",
+    texto:
+      "Consulta las fichas de campo y las cadenas de custodia en el mismo lugar.",
+  },
+  {
+    icono: IconRoute,
+    titulo: "Trazabilidad de cada medición",
+    texto:
+      "Sigue cada dato desde el registro en campo hasta la revisión del equipo.",
+  },
+  {
+    icono: IconFileCheck,
+    titulo: "Informes con datos de campo",
+    texto: "Genera los entregables a partir de los registros que ya revisaste.",
   },
 ];
 
 export default function RootPage() {
   return (
-    <div className={styles.landing} lang="es">
+    <div className={`${styles.landing} ${archivo.variable}`}>
       <a className={styles.skip} href="#contenido">
         Saltar al contenido
       </a>
       <LandingNav />
       <main id="contenido" tabIndex={-1}>
-        <section
-          id="inicio"
-          tabIndex={-1}
-          className={styles.hero}
-          aria-labelledby="titulo-inicio"
-        >
-          <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>
-              <span /> PLATAFORMA DE GESTIÓN OPERATIVA
-            </p>
-            <h1 id="titulo-inicio">
-              Del campo al informe.
-              <br />
-              <em>Todo conectado.</em>
-            </h1>
-            <p className={styles.intro}>
-              Conoce <strong>SIGMA</strong>. Reúne tu monitoreo ocupacional,
-              entiende los datos y prepara tus entregables en un mismo lugar.
-            </p>
-            <div className={styles.actions}>
-              <Link className={styles.primary} href="/login">
-                Ingresar a SIGMA <IconArrowUpRight size={19} aria-hidden />
-              </Link>
-              <a className={styles.textLink} href="#funcionalidades">
-                Explorar la solución <IconArrowDown size={17} aria-hidden />
-              </a>
-            </div>
-            <p className={styles.heroNote}>
-              <IconLayersIntersect size={17} aria-hidden /> Una plataforma. El
-              recorrido completo de tu información.
-            </p>
-          </div>
-          <div
-            className={styles.visual}
-            aria-label="Ilustración del flujo de SIGMA: campo, análisis e informe. Datos de ejemplo."
+        <div className={styles.escenario} data-escenario>
+          <EscenaDetector />
+          <section
+            id="inicio"
+            tabIndex={-1}
+            className={styles.hero}
+            aria-labelledby="titulo-inicio"
           >
-            <div className={styles.visualTop}>
-              <span className={styles.visualBrand}>
-                SIGMA <span>/</span> Vista de análisis
-              </span>
-              <span className={styles.demoBadge}>DATOS DE EJEMPLO</span>
-            </div>
-            <div className={styles.visualBody}>
-              <div className={styles.visualHeading}>
-                <div>
-                  <p>EL DATO SE CONVIERTE EN DECISIÓN</p>
-                  <h2>Una jornada, más claridad.</h2>
-                </div>
-                <span className={styles.visualIcon}>
-                  <IconChartLine size={24} aria-hidden />
-                </span>
-              </div>
-              <div className={styles.miniStats}>
-                <div>
-                  <span>01</span>
-                  <p>Captura</p>
-                </div>
-                <div>
-                  <span>02</span>
-                  <p>Análisis</p>
-                </div>
-                <div>
-                  <span>03</span>
-                  <p>Entregables</p>
-                </div>
-              </div>
-              <div className={styles.plot} aria-hidden="true">
-                <div className={styles.plotLabel}>
-                  <span>Lecturas de la jornada</span>
-                  <span>VISTA ILUSTRATIVA</span>
-                </div>
-                <svg viewBox="0 0 480 150" fill="none">
-                  <defs>
-                    <linearGradient
-                      id="landing-area"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop stopColor="#61ded0" stopOpacity=".24" />
-                      <stop offset="1" stopColor="#61ded0" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M0 35H480M0 80H480M0 125H480"
-                    stroke="#ffffff"
-                    strokeOpacity=".08"
-                  />
-                  <path
-                    d="M0 120L25 115L50 120L75 95L100 100L125 68L150 80L175 58L200 75L225 45L250 65L275 25L300 55L325 40L350 65L375 45L400 55L425 30L450 40L480 18V150H0Z"
-                    fill="url(#landing-area)"
-                  />
-                  <path
-                    d="M0 120L25 115L50 120L75 95L100 100L125 68L150 80L175 58L200 75L225 45L250 65L275 25L300 55L325 40L350 65L375 45L400 55L425 30L450 40L480 18"
-                    stroke="#76e4d4"
-                    strokeWidth="2.5"
-                    strokeLinejoin="round"
-                  />
-                  <circle
-                    cx="275"
-                    cy="25"
-                    r="5"
-                    fill="#76e4d4"
-                    stroke="#173e43"
-                    strokeWidth="3"
-                  />
-                </svg>
-                <div className={styles.plotTimes}>
-                  <span>08:00</span>
-                  <span>12:00</span>
-                  <span>16:00</span>
-                </div>
-              </div>
-              <div className={styles.document}>
-                <span className={styles.docIcon}>
-                  <IconFileDescription size={22} aria-hidden />
-                </span>
-                <div>
-                  <strong>Información que conserva su historia</strong>
-                  <p>Del registro de campo al entregable.</p>
-                </div>
-                <IconCheck size={19} aria-hidden />
+            <div className={styles.heroTexto}>
+              <h1 id="titulo-inicio">
+                Del campo <em>al informe.</em>
+              </h1>
+              <p className={styles.intro}>
+                Con SIGMA, tu equipo registra mediciones de higiene ocupacional,
+                analiza la exposición y prepara informes en un solo lugar.
+              </p>
+              <div className={styles.acciones}>
+                <a className={styles.primario} href="#contacto">
+                  Hablar con Ceneris
+                </a>
+                <a className={styles.enlace} href="#funcionalidades">
+                  Ver recorrido <IconArrowDown size={20} aria-hidden />
+                </a>
               </div>
             </div>
-            <div className={styles.visualBottom}>
-              <span className={styles.statusDot} /> Monitoreo ocupacional, en un
-              solo flujo.
+          </section>
+          <section
+            id="funcionalidades"
+            tabIndex={-1}
+            aria-labelledby="titulo-funcionalidades"
+          >
+            <div className={styles.apertura} data-escena="intro">
+              <h2 id="titulo-funcionalidades">
+                Monitoreo de gases <em>paso a paso.</em>
+              </h2>
+              <p>
+                Explora cómo tu equipo registra, analiza y documenta la
+                exposición al monóxido de carbono.
+              </p>
+              <ol
+                className={styles.recorrido}
+                aria-label="Etapas del monitoreo"
+              >
+                {etapas.map(({ paso, escena }) => (
+                  <li key={paso}>
+                    <a href={`#${escena}`}>{paso}</a>
+                  </li>
+                ))}
+              </ol>
             </div>
-          </div>
-        </section>
-        <div className={styles.contextStrip}>
-          <span>HECHO PARA CONECTAR TU OPERACIÓN</span>
-          <p>
-            Campo <span>→</span> Análisis <span>→</span> Revisión <span>→</span>{" "}
-            Entregables
-          </p>
-        </div>
-        <section
-          id="funcionalidades"
-          tabIndex={-1}
-          className={styles.section}
-          aria-labelledby="titulo-funcionalidades"
-        >
-          <div className={styles.sectionHeading}>
-            <div>
-              <p className={styles.eyebrow}>01 / FUNCIONALIDADES</p>
-              <h2 id="titulo-funcionalidades">Cada etapa, en su lugar.</h2>
-            </div>
-            <p>
-              SIGMA conecta el trabajo de campo y la revisión de información
-              para acompañar el monitoreo ocupacional de principio a fin.
-            </p>
-          </div>
-          <div className={styles.featureGrid}>
-            {funcionalidades.map(
-              ({ numero, icono: Icono, titulo, texto, detalle }) => (
-                <article className={styles.feature} key={numero}>
-                  <div className={styles.featureTop}>
-                    <Icono size={27} stroke={1.5} aria-hidden />
-                    <span>{numero}</span>
-                  </div>
+            {etapas.map(({ escena, titulo, texto, detalle, nota }) => (
+              <article
+                key={escena}
+                id={escena}
+                tabIndex={-1}
+                className={styles.etapa}
+                data-escena={escena}
+              >
+                <div className={styles.etapaTexto}>
+                  <ul>
+                    {detalle.map((d) => (
+                      <li key={d}>{d}</li>
+                    ))}
+                  </ul>
                   <h3>{titulo}</h3>
                   <p>{texto}</p>
-                  <div className={styles.featureDetail}>{detalle}</div>
-                </article>
-              ),
-            )}
-          </div>
-          <p className={styles.scopeNote}>
-            Las funciones, los formatos y la compatibilidad de equipos dependen
-            de los módulos habilitados y de la configuración de cada proyecto.
-          </p>
-        </section>
+                  {nota && (
+                    <p className={styles.nota}>
+                      <strong>{nota[0]}</strong> {nota[1]}
+                    </p>
+                  )}
+                </div>
+              </article>
+            ))}
+            <p className={styles.alcance}>
+              Las funciones, los formatos y la compatibilidad de equipos
+              dependen de los módulos habilitados y de la configuración de cada
+              proyecto.
+            </p>
+          </section>
+        </div>
         <section
           id="beneficios"
           tabIndex={-1}
-          className={styles.benefits}
+          className={styles.beneficios}
           aria-labelledby="titulo-beneficios"
         >
-          <div>
-            <p className={styles.eyebrow}>02 / BENEFICIOS</p>
+          <div className={styles.beneficiosTitulo}>
             <h2 id="titulo-beneficios">
-              Menos dispersión.
-              <br />
-              <em>Más trazabilidad.</em>
+              Un proyecto. <em>Un solo registro.</em>
             </h2>
-            <p className={styles.benefitsIntro}>
-              Dale continuidad a la información que tu equipo recoge cada día.
+            <p>
+              Tu equipo puede usar las mismas mediciones para analizar la
+              exposición, revisar resultados y preparar informes.
             </p>
-            <a className={styles.textLink} href="#contacto">
-              Conversemos sobre tu proyecto{" "}
-              <IconArrowUpRight size={18} aria-hidden />
+            <a className={styles.enlace} href="#contacto">
+              Contactar a Ceneris
+              <IconArrowDown size={20} aria-hidden />
             </a>
           </div>
-          <div className={styles.benefitList}>
-            {[
-              [
-                "Menos digitación repetida",
-                "Aprovecha los registros y archivos compatibles a lo largo del proceso.",
-              ],
-              [
-                "Información centralizada",
-                "Consulta el trabajo de tu proyecto desde un mismo espacio.",
-              ],
-              [
-                "Más trazabilidad",
-                "Sigue el recorrido de los datos, desde su registro hasta la revisión.",
-              ],
-              [
-                "Entregables con contexto",
-                "Prepara documentos a partir de la información de tu operación.",
-              ],
-            ].map(([titulo, texto], i) => (
-              <article key={titulo}>
-                <span>0{i + 1}</span>
-                <div>
-                  <h3>{titulo}</h3>
-                  <p>{texto}</p>
-                </div>
-                <IconCheck size={19} aria-hidden />
-              </article>
+          <dl className={styles.listaBeneficios}>
+            {beneficios.map(({ icono: Icono, titulo, texto }) => (
+              <div key={titulo}>
+                <dt>
+                  <Icono size={30} stroke={1.6} aria-hidden />
+                  {titulo}
+                </dt>
+                <dd>{texto}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
         </section>
         <section
           id="contacto"
           tabIndex={-1}
-          className={styles.contact}
+          className={styles.contacto}
           aria-labelledby="titulo-contacto"
         >
-          <div>
-            <p className={styles.eyebrow}>03 / CONTACTO</p>
-            <h2 id="titulo-contacto">
-              Tu próximo paso
-              <br />
-              empieza con una conversación.
-            </h2>
+          <div className={styles.contactoTexto}>
+            <h2 id="titulo-contacto">¿Qué necesitas monitorear?</h2>
             <p>
-              Conoce a Ceneris y cuéntanos qué necesita tu equipo. El alcance de
-              la solución se define según tu proyecto.
+              Escribe a Ceneris y cuéntanos qué agentes mides, qué equipos usas
+              y qué informes necesitas.
             </p>
           </div>
-          <div className={styles.contactCard}>
-            <span className={styles.contactLabel}>HABLEMOS DE SIGMA</span>
-            <a href="mailto:desarrollo@ceneris.com">
-              <IconMail size={21} aria-hidden />
-              <span>
-                <small>Escríbenos</small>desarrollo@ceneris.com
-              </span>
-              <IconArrowUpRight size={19} aria-hidden />
+          <div className={styles.contactoAcciones}>
+            <a className={styles.correo} href={`mailto:${correo}`}>
+              <strong>{correo}</strong>
+              <IconArrowUpRight aria-hidden />
             </a>
-            <a
-              href="https://ceneris.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <IconWorld size={21} aria-hidden />
-              <span>
-                <small>Conoce la empresa</small>ceneris.com
-              </span>
-              <IconArrowUpRight size={19} aria-hidden />
-              <span className={styles.srOnly}>
-                {" "}
-                (abre en una nueva pestaña)
-              </span>
-            </a>
+            <CopiarCorreo correo={correo} />
+          </div>
+          <div className={styles.contactoPie}>
             <p>
-              ¿Ya tienes una cuenta?{" "}
-              <Link href="/login">Ingresar a SIGMA →</Link>
+              Visita{" "}
+              <a
+                href="https://ceneris.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                ceneris.com
+                <span className={styles.srOnly}>
+                  {" "}
+                  (abre en una nueva pestaña)
+                </span>
+              </a>
+            </p>
+            <p>
+              ¿Ya tienes una cuenta? <Link href="/login">Ingresar a SIGMA</Link>
             </p>
           </div>
         </section>
@@ -336,13 +253,21 @@ export default function RootPage() {
           className={styles.brand}
           aria-label="SIGMA, volver al inicio"
         >
-          <Image src="/images/sigma-logo.png" alt="" width={58} height={38} />
+          <Image
+            src="/images/sigma-dark.png"
+            alt=""
+            width={66}
+            height={38}
+            style={{ height: "auto" }}
+          />
           <span>
-            SIGMA<small>POR CENERIS</small>
+            SIGMA<small>por Ceneris</small>
           </span>
         </a>
-        <p>Monitoreo ocupacional del campo al informe.</p>
-        <a href="#inicio">Volver al inicio ↑</a>
+        <p>Software de higiene ocupacional</p>
+        <a className={styles.volver} href="#inicio">
+          Volver al inicio <IconArrowUp size={18} aria-hidden />
+        </a>
       </footer>
     </div>
   );
