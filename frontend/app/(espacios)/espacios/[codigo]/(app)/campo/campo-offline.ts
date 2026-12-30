@@ -277,7 +277,10 @@ export async function precargarRosterProyecto(
   if (!proyectoId) return;
 
   try {
-    const [personal, equipos] = await Promise.all([fetchPersonal(), fetchEquipos()]);
+    const [resultadoPersonal, resultadoEquipos] = await Promise.allSettled([fetchPersonal(), fetchEquipos()]);
+    const personal = resultadoPersonal.status === 'fulfilled' ? resultadoPersonal.value : null;
+    const equipos = resultadoEquipos.status === 'fulfilled' ? resultadoEquipos.value : null;
+    if (personal === null && equipos === null) return;
 
     // Ceder el hilo principal para que la UI responda antes de escribir en localStorage
     await new Promise<void>((resolve) => {
@@ -289,13 +292,13 @@ export async function precargarRosterProyecto(
     });
 
     // Escribir roster y equipos (datos pequeños, sin riesgo de freeze)
-    cacheRosterProyecto(proyectoId, personal);
-    cacheEquiposProyecto(proyectoId, equipos);
+    if (personal !== null) cacheRosterProyecto(proyectoId, personal);
+    if (equipos !== null) cacheEquiposProyecto(proyectoId, equipos);
 
     // Escribir mapa de personal: una sola lectura + construcción en memoria + una sola escritura
     // Evita el O(n²) anterior de leer-modificar-escribir por cada trabajador
     const personalMap = readJson<Record<string, PersonalCache>>(CACHE_KEYS.personal) ?? {};
-    for (const p of personal) {
+    for (const p of personal ?? []) {
       personalMap[p.dni] = {
         id: p.id,
         dni: p.dni,

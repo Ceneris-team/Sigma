@@ -25,7 +25,10 @@ import * as fs from 'fs';
 import * as ExcelJS from 'exceljs';
 
 import * as schema from '../../db/schema';
-import { filtroPrograma, programaIdParaNuevo } from '../../common/programa-contexto';
+import {
+  filtroPrograma,
+  programaIdParaNuevo,
+} from '../../common/programa-contexto';
 import {
   equipos,
   tiposEquipo,
@@ -37,56 +40,63 @@ import { proyectos, sedesMineras, clientes } from '../../db/schema/proyectos';
 import { usuarios, auditoriaAcciones } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 
-import { EquipoQueryDto } from './dto/equipo-query.dto';
+import { CertificadoFilter, EquipoQueryDto } from './dto/equipo-query.dto';
 import { CargarCertificadoDto } from './dto/cargar-certificado.dto';
 import { CrearEquipoDto } from './dto/crear-equipo.dto';
-import { RegistrarDevolucionDto } from './dto/registrar-devolucion.dto';
+import {
+  EstadoDevolucion,
+  RegistrarDevolucionDto,
+} from './dto/registrar-devolucion.dto';
 import { AsignarEquiposDto } from './dto/asignar-equipos.dto';
 import { ActualizarEstadoDto } from './dto/actualizar-estado.dto';
-import { TipoUbicacion, TIPOS_UBICACION, type TipoUbicacion as TipoUbicacionValor } from './dto/tipo-ubicacion.enum';
+import {
+  TipoUbicacion,
+  TIPOS_UBICACION,
+  type TipoUbicacion as TipoUbicacionValor,
+} from './dto/tipo-ubicacion.enum';
 import { CalibracionAlertService } from './services/calibracion-alert.service';
 // ─── Tipos de respuesta ───────────────────────────────────────────────────────
 
 export interface ResumenCalibracion {
-  vigente:         number;
-  por_vencer:      number;
-  vencida:         number;
+  vigente: number;
+  por_vencer: number;
+  vencida: number;
   sin_certificado: number;
-  total:           number;
+  total: number;
 }
 
 export interface PaginatedEquipos<T> {
-  data:       T[];
-  total:      number;
-  page:       number;
-  limit:      number;
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
   totalPages: number;
 }
 
 // HU-13
 export interface EquipoDisponibleItem {
-  id:                  string;
-  numeroSerie:         string;
-  nombreModelo:        string | null;
-  marca:               string | null;
-  tipoEquipo:          string;
-  estadoCalibracion:   string;
-  estadoOperatividad:  string;
-  ubicacion:           TipoUbicacionValor;
-  disponible:          boolean;
-  motivoBloqueo:       string | null;
-  proyectoConflicto:   string | null;
+  id: string;
+  numeroSerie: string;
+  nombreModelo: string | null;
+  marca: string | null;
+  tipoEquipo: string;
+  estadoCalibracion: string;
+  estadoOperatividad: string;
+  ubicacion: TipoUbicacionValor;
+  disponible: boolean;
+  motivoBloqueo: string | null;
+  proyectoConflicto: string | null;
 }
 
 export interface EquipoAsignadoItem {
-  id:                 string;
-  equipoId:           string;
-  numeroSerie:        string;
-  nombreModelo:       string | null;
-  tipoEquipo:         string;
-  estadoCalibracion:  string;
+  id: string;
+  equipoId: string;
+  numeroSerie: string;
+  nombreModelo: string | null;
+  tipoEquipo: string;
+  estadoCalibracion: string;
   estadoOperatividad: string;
-  fechaAsignacion:    string;
+  fechaAsignacion: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,7 +114,7 @@ export class EquiposService {
   async getResumenCalibracion(): Promise<ResumenCalibracion> {
     const filas = await this.db
       .select({
-        estado:   equipos.estadoCalibracion,
+        estado: equipos.estadoCalibracion,
         cantidad: count(equipos.id),
       })
       .from(equipos)
@@ -112,11 +122,11 @@ export class EquiposService {
       .groupBy(equipos.estadoCalibracion);
 
     const resumen: ResumenCalibracion = {
-      vigente:         0,
-      por_vencer:      0,
-      vencida:         0,
+      vigente: 0,
+      por_vencer: 0,
+      vencida: 0,
       sin_certificado: 0,
-      total:           0,
+      total: 0,
     };
 
     for (const fila of filas) {
@@ -142,13 +152,16 @@ export class EquiposService {
       busqueda,
       ubicacion,
       certificado,
-      page  = 1,
+      page = 1,
       limit = 20,
     } = query;
 
     // Isla por programa (0073): un demo solo ve su propio inventario y el
     // inventario compartido nunca muestra equipos de un demo.
-    const condiciones = [eq(equipos.activo, true), filtroPrograma(equipos.programaId)];
+    const condiciones = [
+      eq(equipos.activo, true),
+      filtroPrograma(equipos.programaId),
+    ];
 
     // Aislamiento por programa: un usuario de Cerro Verde no debe ver equipos
     // asignados a proyectos de San Martín (y viceversa). El equipo sin
@@ -192,9 +205,9 @@ export class EquiposService {
     if (ubicacion) {
       condiciones.push(eq(equipos.ubicacion, ubicacion));
     }
-    if (certificado === 'con') {
+    if (certificado === CertificadoFilter.CON) {
       condiciones.push(ne(equipos.estadoCalibracion, 'sin_certificado'));
-    } else if (certificado === 'sin') {
+    } else if (certificado === CertificadoFilter.SIN) {
       condiciones.push(eq(equipos.estadoCalibracion, 'sin_certificado'));
     }
 
@@ -206,28 +219,28 @@ export class EquiposService {
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
       .where(whereClause);
 
-    const totalNum   = Number(total);
-    const offset     = (page - 1) * limit;
+    const totalNum = Number(total);
+    const offset = (page - 1) * limit;
     const totalPages = Math.ceil(totalNum / limit);
 
     const resultados = await this.db
       .select({
-        id:                      equipos.id,
-        numeroSerie:             equipos.numeroSerie,
-        nombreModelo:            equipos.nombreModelo,
-        marca:                   equipos.marca,
-        estadoCalibracion:       equipos.estadoCalibracion,
-        estadoOperatividad:      equipos.estadoOperatividad,
-        ubicacion:               equipos.ubicacion,
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        nombreModelo: equipos.nombreModelo,
+        marca: equipos.marca,
+        estadoCalibracion: equipos.estadoCalibracion,
+        estadoOperatividad: equipos.estadoOperatividad,
+        ubicacion: equipos.ubicacion,
         fechaProximaCalibracion: equipos.fechaProximaCalibracion,
-        tipoId:                  tiposEquipo.id,
-        tipoNombre:              tiposEquipo.nombre,
-        certId:                  certificadosCalibracion.id,
-        certNumero:              certificadosCalibracion.numeroCertificado,
-        certFechaEmision:        certificadosCalibracion.fechaEmision,
-        certFechaVencimiento:    certificadosCalibracion.fechaVencimiento,
-        certLaboratorio:         certificadosCalibracion.laboratorio,
-        certArchivoUrl:          certificadosCalibracion.archivoPdfUrl,
+        tipoId: tiposEquipo.id,
+        tipoNombre: tiposEquipo.nombre,
+        certId: certificadosCalibracion.id,
+        certNumero: certificadosCalibracion.numeroCertificado,
+        certFechaEmision: certificadosCalibracion.fechaEmision,
+        certFechaVencimiento: certificadosCalibracion.fechaVencimiento,
+        certLaboratorio: certificadosCalibracion.laboratorio,
+        certArchivoUrl: certificadosCalibracion.archivoPdfUrl,
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
@@ -244,23 +257,23 @@ export class EquiposService {
       .offset(offset);
 
     const data = resultados.map((r) => ({
-      id:                      r.id,
-      numeroSerie:             r.numeroSerie,
-      nombreModelo:            r.nombreModelo,
-      marca:                   r.marca,
-      estadoCalibracion:       r.estadoCalibracion,
-      estadoOperatividad:      r.estadoOperatividad,
-      ubicacion:               r.ubicacion,
+      id: r.id,
+      numeroSerie: r.numeroSerie,
+      nombreModelo: r.nombreModelo,
+      marca: r.marca,
+      estadoCalibracion: r.estadoCalibracion,
+      estadoOperatividad: r.estadoOperatividad,
+      ubicacion: r.ubicacion,
       fechaProximaCalibracion: r.fechaProximaCalibracion,
       tipo: { id: r.tipoId, nombre: r.tipoNombre },
       certificadoVigente: r.certId
         ? {
-            id:                r.certId,
+            id: r.certId,
             numeroCertificado: r.certNumero,
-            fechaEmision:      r.certFechaEmision,
-            fechaVencimiento:  r.certFechaVencimiento,
-            laboratorio:       r.certLaboratorio,
-            archivoPdfUrl:     r.certArchivoUrl,
+            fechaEmision: r.certFechaEmision,
+            fechaVencimiento: r.certFechaVencimiento,
+            laboratorio: r.certLaboratorio,
+            archivoPdfUrl: r.certArchivoUrl,
           }
         : null,
     }));
@@ -299,7 +312,9 @@ export class EquiposService {
       .limit(1);
 
     if (!row) {
-      throw new NotFoundException(`No hay equipo activo con serie "${normalizado}"`);
+      throw new NotFoundException(
+        `No hay equipo activo con serie "${normalizado}"`,
+      );
     }
 
     const [cert] = await this.db
@@ -387,7 +402,7 @@ export class EquiposService {
 
     return {
       ...resultado.equipos,
-      tipo:               resultado.tipos_equipo,
+      tipo: resultado.tipos_equipo,
       certificadoVigente: certVigente[0] ?? null,
     };
   }
@@ -427,15 +442,15 @@ export class EquiposService {
 
     return this.db
       .select({
-        id:                certificadosCalibracion.id,
+        id: certificadosCalibracion.id,
         numeroCertificado: certificadosCalibracion.numeroCertificado,
-        laboratorio:       certificadosCalibracion.laboratorio,
-        fechaEmision:      certificadosCalibracion.fechaEmision,
-        fechaVencimiento:  certificadosCalibracion.fechaVencimiento,
-        archivoPdfNombre:  certificadosCalibracion.archivoPdfNombre,
-        archivoPdfUrl:     certificadosCalibracion.archivoPdfUrl,
-        vigente:           certificadosCalibracion.vigente,
-        createdAt:         certificadosCalibracion.createdAt,
+        laboratorio: certificadosCalibracion.laboratorio,
+        fechaEmision: certificadosCalibracion.fechaEmision,
+        fechaVencimiento: certificadosCalibracion.fechaVencimiento,
+        archivoPdfNombre: certificadosCalibracion.archivoPdfNombre,
+        archivoPdfUrl: certificadosCalibracion.archivoPdfUrl,
+        vigente: certificadosCalibracion.vigente,
+        createdAt: certificadosCalibracion.createdAt,
       })
       .from(certificadosCalibracion)
       .where(eq(certificadosCalibracion.equipoId, equipoId))
@@ -445,16 +460,26 @@ export class EquiposService {
   // ─── Cargar nuevo certificado ─────────────────────────────────────────────
 
   async cargarCertificado(
-    equipoId:  string,
-    dto:       CargarCertificadoDto,
-    archivo:   Express.Multer.File,
+    equipoId: string,
+    dto: CargarCertificadoDto,
+    archivo: Express.Multer.File,
     usuarioId: string | null,
   ) {
     const logCtx = `[SIGMA:cargarCertificado equipoId=${equipoId}]`;
     try {
       console.log(`${logCtx} Inicio usuario=${usuarioId ?? 'n/a'}`);
       console.log(`${logCtx} DTO:`, JSON.stringify(dto));
-      console.log(`${logCtx} Archivo presente:`, !!archivo, archivo ? { originalname: archivo.originalname, size: archivo.size, mimetype: archivo.mimetype } : null);
+      console.log(
+        `${logCtx} Archivo presente:`,
+        !!archivo,
+        archivo
+          ? {
+              originalname: archivo.originalname,
+              size: archivo.size,
+              mimetype: archivo.mimetype,
+            }
+          : null,
+      );
 
       await this._assertEquipoExiste(equipoId);
       console.log(`${logCtx} Equipo existe`);
@@ -466,7 +491,9 @@ export class EquiposService {
       }
 
       if (!archivo || !archivo.buffer) {
-        throw new BadRequestException('No se recibió el archivo PDF del certificado.');
+        throw new BadRequestException(
+          'No se recibió el archivo PDF del certificado.',
+        );
       }
 
       const archivoPdfUrl = this._guardarArchivo(archivo, equipoId);
@@ -477,13 +504,13 @@ export class EquiposService {
         .values({
           equipoId,
           numeroCertificado: dto.numeroCertificado,
-          laboratorio:       dto.laboratorio,
-          fechaEmision:      dto.fechaEmision,
-          fechaVencimiento:  dto.fechaVencimiento,
+          laboratorio: dto.laboratorio,
+          fechaEmision: dto.fechaEmision,
+          fechaVencimiento: dto.fechaVencimiento,
           archivoPdfUrl,
-          archivoPdfNombre:  archivo.originalname,
-          vigente:           true,
-          subidoPor:         usuarioId,
+          archivoPdfNombre: archivo.originalname,
+          vigente: true,
+          subidoPor: usuarioId,
         })
         .returning();
       console.log(`${logCtx} Certificado insertado id=${nuevoCert?.id}`);
@@ -491,7 +518,10 @@ export class EquiposService {
       if (dto.ubicacion) {
         await this.db
           .update(equipos)
-          .set({ ubicacion: dto.ubicacion, updatedAt: new Date().toISOString() })
+          .set({
+            ubicacion: dto.ubicacion,
+            updatedAt: new Date().toISOString(),
+          })
           .where(eq(equipos.id, equipoId));
         console.log(`${logCtx} Ubicación actualizada`);
       }
@@ -499,27 +529,29 @@ export class EquiposService {
       try {
         await this.db.insert(auditoriaAcciones).values({
           usuarioId,
-          accion:        'certificado_calibracion.cargar',
+          accion: 'certificado_calibracion.cargar',
           tablaAfectada: 'certificados_calibracion',
-          registroId:    nuevoCert.id,
+          registroId: nuevoCert.id,
           datosDespues: {
             equipoId,
             numeroCertificado: dto.numeroCertificado,
-            fechaVencimiento:  dto.fechaVencimiento,
+            fechaVencimiento: dto.fechaVencimiento,
           },
         });
       } catch (err) {
         console.warn(`${logCtx} Error auditoría (secundario):`, err);
       }
 
-      await this.calibracionAlertService.alertasCesanConNuevoCertificado(equipoId);
+      await this.calibracionAlertService.alertasCesanConNuevoCertificado(
+        equipoId,
+      );
       console.log(`${logCtx} Alertas marcadas como leídas`);
 
       const resultado = await this.obtenerPorId(equipoId);
       console.log(`${logCtx} Finalizado OK`);
       return resultado;
-    } catch (err: any) {
-      console.error(`${logCtx} ERROR:`, err?.message, err?.stack);
+    } catch (err) {
+      console.error(`${logCtx} ERROR:`, err);
       throw err;
     }
   }
@@ -555,7 +587,12 @@ export class EquiposService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(and(eq(equipos.numeroSerie, numeroSerie), filtroPrograma(equipos.programaId)))
+      .where(
+        and(
+          eq(equipos.numeroSerie, numeroSerie),
+          filtroPrograma(equipos.programaId),
+        ),
+      )
       .limit(1);
 
     if (!equipo) return null;
@@ -590,7 +627,12 @@ export class EquiposService {
     const [existente] = await this.db
       .select({ id: equipos.id })
       .from(equipos)
-      .where(and(eq(equipos.numeroSerie, dto.numeroSerie), filtroPrograma(equipos.programaId)))
+      .where(
+        and(
+          eq(equipos.numeroSerie, dto.numeroSerie),
+          filtroPrograma(equipos.programaId),
+        ),
+      )
       .limit(1);
 
     if (existente) {
@@ -602,39 +644,46 @@ export class EquiposService {
     const [nuevo] = await this.db
       .insert(equipos)
       .values({
-        programaId:         programaIdParaNuevo(),
-        tipoEquipoId:       dto.tipoEquipoId,
-        numeroSerie:        dto.numeroSerie,
-        nombreModelo:       dto.nombreModelo ?? null,
-        marca:              dto.marca ?? null,
+        programaId: programaIdParaNuevo(),
+        tipoEquipoId: dto.tipoEquipoId,
+        numeroSerie: dto.numeroSerie,
+        nombreModelo: dto.nombreModelo ?? null,
+        marca: dto.marca ?? null,
         estadoOperatividad: dto.estadoOperatividad ?? 'operativo',
-        estadoCalibracion:  'sin_certificado',
-        ubicacion:          dto.ubicacion ?? TipoUbicacion.OFICINA,
-        activo:             true,
+        estadoCalibracion: 'sin_certificado',
+        ubicacion: dto.ubicacion ?? TipoUbicacion.OFICINA,
+        activo: true,
       })
       .returning();
 
     try {
       await this.db.insert(auditoriaAcciones).values({
         usuarioId,
-        accion:        'equipo.crear',
+        accion: 'equipo.crear',
         tablaAfectada: 'equipos',
-        registroId:    nuevo.id,
-        datosDespues:  { numeroSerie: dto.numeroSerie, tipoEquipoId: dto.tipoEquipoId },
+        registroId: nuevo.id,
+        datosDespues: {
+          numeroSerie: dto.numeroSerie,
+          tipoEquipoId: dto.tipoEquipoId,
+        },
       });
     } catch {
       // La auditoría es secundaria; no revertir el equipo ya creado.
     }
 
-    return { ...nuevo, tipo: { id: tipo.id, nombre: tipo.nombre }, certificadoVigente: null };
+    return {
+      ...nuevo,
+      tipo: { id: tipo.id, nombre: tipo.nombre },
+      certificadoVigente: null,
+    };
   }
 
   // ─── HU-13: Listar equipos disponibles para un proyecto ──────────────────
   //
   // Un equipo está disponible si cumple SIMULTÁNEAMENTE:
   //   1. estado_operatividad = 'operativo'
-  //   2. estado_calibracion  = 'vigente'
-  //   3. Sin asignación activa en otro proyecto con fechas solapadas
+  //   2. Sin asignación activa en este proyecto o en otro con fechas solapadas
+  // La calibración se informa, pero no bloquea la asignación ni las fichas.
   //
   // Los bloqueados se incluyen con disponible=false para que el frontend
   // los muestre deshabilitados con el motivo visible.
@@ -647,20 +696,22 @@ export class EquiposService {
       columns: { id: true, nombre: true, fechaInicio: true, fechaFin: true },
     });
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     // Todos los equipos activos con su tipo
     const todosEquipos = await this.db
       .select({
-        equipoId:           equipos.id,
-        numeroSerie:        equipos.numeroSerie,
-        nombreModelo:       equipos.nombreModelo,
-        marca:              equipos.marca,
-        estadoCalibracion:  equipos.estadoCalibracion,
+        equipoId: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        nombreModelo: equipos.nombreModelo,
+        marca: equipos.marca,
+        estadoCalibracion: equipos.estadoCalibracion,
         estadoOperatividad: equipos.estadoOperatividad,
-        ubicacion:          equipos.ubicacion,
-        tipoEquipoNombre:   tiposEquipo.nombre,
+        ubicacion: equipos.ubicacion,
+        tipoEquipoNombre: tiposEquipo.nombre,
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
@@ -669,7 +720,7 @@ export class EquiposService {
     // Asignaciones activas en OTROS proyectos con solapamiento de fechas
     const asignacionesConflicto = await this.db
       .select({
-        equipoId:       proyectoEquipos.equipoId,
+        equipoId: proyectoEquipos.equipoId,
         proyectoNombre: proyectos.nombre,
       })
       .from(proyectoEquipos)
@@ -679,7 +730,7 @@ export class EquiposService {
           isNull(proyectoEquipos.fechaDevolucion),
           ne(proyectoEquipos.proyectoId, proyectoId),
           lte(proyectos.fechaInicio, proyecto.fechaFin),
-          gte(proyectos.fechaFin,    proyecto.fechaInicio),
+          gte(proyectos.fechaFin, proyecto.fechaInicio),
         ),
       );
 
@@ -697,54 +748,48 @@ export class EquiposService {
         ),
       );
 
-    const yaAsignadosSet = new Set(asignadosEsteProyecto.map((a) => a.equipoId));
+    const yaAsignadosSet = new Set(
+      asignadosEsteProyecto.map((a) => a.equipoId),
+    );
 
     const resultado: EquipoDisponibleItem[] = todosEquipos.map((e) => {
-      let disponible         = true;
-      let motivoBloqueo:     string | null = null;
+      let disponible = true;
+      let motivoBloqueo: string | null = null;
       let proyectoConflicto: string | null = null;
 
       // Regla 1: operatividad
       if (e.estadoOperatividad !== 'operativo') {
-        disponible    = false;
+        disponible = false;
         motivoBloqueo =
-          e.estadoOperatividad === 'inoperativo'      ? 'Inoperativo'       :
-          e.estadoOperatividad === 'en_mantenimiento' ? 'En mantenimiento'  :
-          'Pendiente de revisión';
+          e.estadoOperatividad === 'inoperativo'
+            ? 'Inoperativo'
+            : e.estadoOperatividad === 'en_mantenimiento'
+              ? 'En mantenimiento'
+              : 'Pendiente de revisión';
       }
 
-      // Regla 2: calibración
-      // 'por_vencer' sigue siendo asignable — la calibración aún está activa.
-      // Solo 'vencida' y 'sin_certificado' bloquean la asignación.
-      if (disponible && (e.estadoCalibracion === 'vencida' || e.estadoCalibracion === 'sin_certificado')) {
-        disponible    = false;
-        motivoBloqueo = e.estadoCalibracion === 'vencida'
-          ? 'Calibración vencida'
-          : 'Sin certificado de calibración';
-      }
-
-      // Regla 3: ya asignado a este proyecto
+      // Regla 2: ya asignado a este proyecto
       if (disponible && yaAsignadosSet.has(e.equipoId)) {
-        disponible    = false;
+        disponible = false;
         motivoBloqueo = 'Ya asignado a este proyecto';
       }
 
-      // Regla 4: solapamiento de fechas en otro proyecto
+      // Regla 3: solapamiento de fechas en otro proyecto
       if (disponible && mapaConflictos.has(e.equipoId)) {
-        disponible        = false;
+        disponible = false;
         proyectoConflicto = mapaConflictos.get(e.equipoId)!;
-        motivoBloqueo     = `Asignado a: ${proyectoConflicto}`;
+        motivoBloqueo = `Asignado a: ${proyectoConflicto}`;
       }
 
       return {
-        id:                 e.equipoId,
-        numeroSerie:        e.numeroSerie,
-        nombreModelo:       e.nombreModelo,
-        marca:              e.marca,
-        tipoEquipo:         e.tipoEquipoNombre,
-        estadoCalibracion:  e.estadoCalibracion,
+        id: e.equipoId,
+        numeroSerie: e.numeroSerie,
+        nombreModelo: e.nombreModelo,
+        marca: e.marca,
+        tipoEquipo: e.tipoEquipoNombre,
+        estadoCalibracion: e.estadoCalibracion,
         estadoOperatividad: e.estadoOperatividad,
-        ubicacion:          e.ubicacion,
+        ubicacion: e.ubicacion,
         disponible,
         motivoBloqueo,
         proyectoConflicto,
@@ -762,45 +807,52 @@ export class EquiposService {
 
   // ─── HU-13: Asignar equipos a un proyecto ────────────────────────────────
   //
-  // Valida las 3 reglas en el servidor aunque el frontend ya deshabilite
+  // Valida operatividad y asignación en el servidor aunque el frontend ya deshabilite
   // visualmente los equipos bloqueados. Rechaza la operación completa si
   // cualquier equipo no pasa — devuelve todos los errores juntos.
   // Actualiza ubicacion física del equipo al asignarlo al proyecto.
 
   async asignarEquipos(
     proyectoId: string,
-    dto:        AsignarEquiposDto,
-    usuarioId:  string | null,
-  ): Promise<{ data: { asignados: number; equipoIds: string[] }; message: string }> {
+    dto: AsignarEquiposDto,
+    usuarioId: string | null,
+  ): Promise<{
+    data: { asignados: number; equipoIds: string[] };
+    message: string;
+  }> {
     const proyecto = await this.db.query.proyectos.findFirst({
       where: eq(proyectos.id, proyectoId),
       columns: { id: true, nombre: true, fechaInicio: true, fechaFin: true },
     });
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     // 1. Verificar existencia de todos los equipos
     const equiposEncontrados = await this.db
       .select({
-        id:                 equipos.id,
-        numeroSerie:        equipos.numeroSerie,
-        estadoCalibracion:  equipos.estadoCalibracion,
+        id: equipos.id,
+        numeroSerie: equipos.numeroSerie,
+        estadoCalibracion: equipos.estadoCalibracion,
         estadoOperatividad: equipos.estadoOperatividad,
-        activo:             equipos.activo,
+        activo: equipos.activo,
       })
       .from(equipos)
       .where(inArray(equipos.id, dto.equipoIds));
 
     if (equiposEncontrados.length !== dto.equipoIds.length) {
       const encontradosIds = new Set(equiposEncontrados.map((e) => e.id));
-      const noEncontrados  = dto.equipoIds.filter((id) => !encontradosIds.has(id));
+      const noEncontrados = dto.equipoIds.filter(
+        (id) => !encontradosIds.has(id),
+      );
       throw new NotFoundException(
         `Los siguientes equipos no existen: ${noEncontrados.join(', ')}`,
       );
     }
 
-    // 2. Validar reglas 1 y 2 por equipo
+    // 2. Validar actividad y operatividad por equipo (sin bloquear por calibración)
     const errores: string[] = [];
 
     for (const equipo of equiposEncontrados) {
@@ -810,21 +862,20 @@ export class EquiposService {
       }
       if (equipo.estadoOperatividad !== 'operativo') {
         const motivo =
-          equipo.estadoOperatividad === 'inoperativo'      ? 'Inoperativo'       :
-          equipo.estadoOperatividad === 'en_mantenimiento' ? 'En mantenimiento'  :
-          'Pendiente de revisión';
+          equipo.estadoOperatividad === 'inoperativo'
+            ? 'Inoperativo'
+            : equipo.estadoOperatividad === 'en_mantenimiento'
+              ? 'En mantenimiento'
+              : 'Pendiente de revisión';
         errores.push(`Equipo ${equipo.numeroSerie}: ${motivo}.`);
         continue;
-      }
-      if (equipo.estadoCalibracion === 'vencida' || equipo.estadoCalibracion === 'sin_certificado') {
-        errores.push(`Equipo ${equipo.numeroSerie}: ${equipo.estadoCalibracion === 'vencida' ? 'Calibración vencida' : 'Sin certificado de calibración'}.`);
       }
     }
 
     // 3. Validar regla 3: solapamiento en bloque
     const asignacionesSolapadas = await this.db
       .select({
-        equipoId:       proyectoEquipos.equipoId,
+        equipoId: proyectoEquipos.equipoId,
         proyectoNombre: proyectos.nombre,
       })
       .from(proyectoEquipos)
@@ -835,12 +886,14 @@ export class EquiposService {
           isNull(proyectoEquipos.fechaDevolucion),
           ne(proyectoEquipos.proyectoId, proyectoId),
           lte(proyectos.fechaInicio, proyecto.fechaFin),
-          gte(proyectos.fechaFin,    proyecto.fechaInicio),
+          gte(proyectos.fechaFin, proyecto.fechaInicio),
         ),
       );
 
     for (const conflicto of asignacionesSolapadas) {
-      const equipo = equiposEncontrados.find((e) => e.id === conflicto.equipoId);
+      const equipo = equiposEncontrados.find(
+        (e) => e.id === conflicto.equipoId,
+      );
       errores.push(
         `Equipo ${equipo?.numeroSerie ?? conflicto.equipoId}: conflicto con el proyecto "${conflicto.proyectoNombre}".`,
       );
@@ -848,7 +901,8 @@ export class EquiposService {
 
     if (errores.length > 0) {
       throw new ConflictException({
-        message: 'No se pudo completar la asignación. Revisa los siguientes errores:',
+        message:
+          'No se pudo completar la asignación. Revisa los siguientes errores:',
         errores,
       });
     }
@@ -867,7 +921,11 @@ export class EquiposService {
 
     if (yaAsignados.length > 0) {
       const series = yaAsignados
-        .map((a) => equiposEncontrados.find((e) => e.id === a.equipoId)?.numeroSerie ?? a.equipoId)
+        .map(
+          (a) =>
+            equiposEncontrados.find((e) => e.id === a.equipoId)?.numeroSerie ??
+            a.equipoId,
+        )
         .join(', ');
       throw new BadRequestException(
         `Los siguientes equipos ya están asignados a este proyecto: ${series}.`,
@@ -881,14 +939,17 @@ export class EquiposService {
       proyectoId,
       equipoId,
       fechaAsignacion: proyecto.fechaInicio,
-      asignadoPor:     usuarioId,
+      asignadoPor: usuarioId,
     }));
 
     await this.db.insert(proyectoEquipos).values(registros);
 
     await this.db
       .update(equipos)
-      .set({ ubicacion: ubicacionAsignacion, updatedAt: new Date().toISOString() })
+      .set({
+        ubicacion: ubicacionAsignacion,
+        updatedAt: new Date().toISOString(),
+      })
       .where(inArray(equipos.id, dto.equipoIds));
 
     return {
@@ -907,23 +968,25 @@ export class EquiposService {
       columns: { id: true },
     });
     if (!proyecto) {
-      throw new NotFoundException(`Proyecto con id ${proyectoId} no encontrado.`);
+      throw new NotFoundException(
+        `Proyecto con id ${proyectoId} no encontrado.`,
+      );
     }
 
     const asignaciones = await this.db
       .select({
-        id:                 proyectoEquipos.id,
-        equipoId:           proyectoEquipos.equipoId,
-        fechaAsignacion:    proyectoEquipos.fechaAsignacion,
-        numeroSerie:        equipos.numeroSerie,
-        nombreModelo:       equipos.nombreModelo,
-        estadoCalibracion:  equipos.estadoCalibracion,
+        id: proyectoEquipos.id,
+        equipoId: proyectoEquipos.equipoId,
+        fechaAsignacion: proyectoEquipos.fechaAsignacion,
+        numeroSerie: equipos.numeroSerie,
+        nombreModelo: equipos.nombreModelo,
+        estadoCalibracion: equipos.estadoCalibracion,
         estadoOperatividad: equipos.estadoOperatividad,
-        tipoEquipoNombre:   tiposEquipo.nombre,
+        tipoEquipoNombre: tiposEquipo.nombre,
       })
       .from(proyectoEquipos)
-      .innerJoin(equipos,     eq(proyectoEquipos.equipoId, equipos.id))
-      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId,     tiposEquipo.id))
+      .innerJoin(equipos, eq(proyectoEquipos.equipoId, equipos.id))
+      .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
       .where(
         and(
           eq(proyectoEquipos.proyectoId, proyectoId),
@@ -933,14 +996,14 @@ export class EquiposService {
 
     return {
       data: asignaciones.map((a) => ({
-        id:                 a.id,
-        equipoId:           a.equipoId,
-        numeroSerie:        a.numeroSerie,
-        nombreModelo:       a.nombreModelo,
-        tipoEquipo:         a.tipoEquipoNombre,
-        estadoCalibracion:  a.estadoCalibracion,
+        id: a.id,
+        equipoId: a.equipoId,
+        numeroSerie: a.numeroSerie,
+        nombreModelo: a.nombreModelo,
+        tipoEquipo: a.tipoEquipoNombre,
+        estadoCalibracion: a.estadoCalibracion,
         estadoOperatividad: a.estadoOperatividad,
-        fechaAsignacion:    a.fechaAsignacion,
+        fechaAsignacion: a.fechaAsignacion,
       })),
     };
   }
@@ -952,11 +1015,21 @@ export class EquiposService {
     dto: RegistrarDevolucionDto,
     usuarioId: string,
   ) {
-    if (dto.estadoDevolucion === 'devuelto_con_observaciones' && !dto.observacionDevolucion?.trim()) {
-      throw new BadRequestException('La observación es obligatoria cuando el estado es "devuelto_con_observaciones".');
+    if (
+      dto.estadoDevolucion === EstadoDevolucion.DEVUELTO_CON_OBSERVACIONES &&
+      !dto.observacionDevolucion?.trim()
+    ) {
+      throw new BadRequestException(
+        'La observación es obligatoria cuando el estado es "devuelto_con_observaciones".',
+      );
     }
-    if (dto.estadoDevolucion === 'devuelto_operativo' && dto.observacionDevolucion?.trim()) {
-      throw new BadRequestException('No debe ingresar observación cuando el estado es "devuelto_operativo".');
+    if (
+      dto.estadoDevolucion === EstadoDevolucion.DEVUELTO_OPERATIVO &&
+      dto.observacionDevolucion?.trim()
+    ) {
+      throw new BadRequestException(
+        'No debe ingresar observación cuando el estado es "devuelto_operativo".',
+      );
     }
 
     const [asignacion] = await this.db
@@ -966,18 +1039,22 @@ export class EquiposService {
       .limit(1);
 
     if (!asignacion) {
-      throw new NotFoundException(`Asignación con ID ${asignacionId} no encontrada.`);
+      throw new NotFoundException(
+        `Asignación con ID ${asignacionId} no encontrada.`,
+      );
     }
 
     if (asignacion.fechaDevolucion) {
-      throw new ConflictException('Esta asignación ya fue devuelta anteriormente.');
+      throw new ConflictException(
+        'Esta asignación ya fue devuelta anteriormente.',
+      );
     }
 
     await this.db
       .update(proyectoEquipos)
       .set({
         fechaDevolucion: new Date().toISOString().split('T')[0],
-        estadoDevolucion: dto.estadoDevolucion as any,
+        estadoDevolucion: dto.estadoDevolucion,
         observacionDevolucion: dto.observacionDevolucion ?? null,
         registradoDevolucionPor: usuarioId,
         updatedAt: new Date().toISOString(),
@@ -1006,7 +1083,10 @@ export class EquiposService {
       })
       .from(proyectoEquipos)
       .innerJoin(proyectos, eq(proyectoEquipos.proyectoId, proyectos.id))
-      .leftJoin(usuarios, eq(proyectoEquipos.registradoDevolucionPor, usuarios.id))
+      .leftJoin(
+        usuarios,
+        eq(proyectoEquipos.registradoDevolucionPor, usuarios.id),
+      )
       .where(
         and(
           eq(proyectoEquipos.equipoId, equipoId),
@@ -1036,11 +1116,17 @@ export class EquiposService {
 
   async getHistorialUsos(
     equipoId: string,
-    query: { page?: number; limit?: number; desde?: string; hasta?: string; proyecto?: string },
+    query: {
+      page?: number;
+      limit?: number;
+      desde?: string;
+      hasta?: string;
+      proyecto?: string;
+    },
   ) {
     await this._assertEquipoExiste(equipoId);
 
-    const page  = query.page  ?? 1;
+    const page = query.page ?? 1;
     const limit = query.limit ?? 20;
 
     const condiciones = [eq(proyectoEquipos.equipoId, equipoId)];
@@ -1063,8 +1149,8 @@ export class EquiposService {
       .innerJoin(proyectos, eq(proyectoEquipos.proyectoId, proyectos.id))
       .where(whereClause);
 
-    const totalNum   = Number(total);
-    const offset     = (page - 1) * limit;
+    const totalNum = Number(total);
+    const offset = (page - 1) * limit;
     const totalPages = Math.ceil(totalNum / limit);
 
     const rows = await this.db
@@ -1098,7 +1184,11 @@ export class EquiposService {
 
   // ─── Actualizar operatividad / ubicacion + registrar historial ────────────
 
-  async actualizarEstado(equipoId: string, dto: ActualizarEstadoDto, usuarioId: string) {
+  async actualizarEstado(
+    equipoId: string,
+    dto: ActualizarEstadoDto,
+    usuarioId: string,
+  ) {
     const [actual] = await this.db
       .select({
         estadoOperatividad: equipos.estadoOperatividad,
@@ -1109,13 +1199,20 @@ export class EquiposService {
       .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
       .limit(1);
 
-    if (!actual) throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado.`);
+    if (!actual)
+      throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado.`);
 
     const cambios: Record<string, string> = {};
-    if (dto.estadoOperatividad && dto.estadoOperatividad !== actual.estadoOperatividad) {
+    if (
+      dto.estadoOperatividad &&
+      dto.estadoOperatividad !== actual.estadoOperatividad
+    ) {
       cambios.estadoOperatividad = dto.estadoOperatividad;
     }
-    if (dto.estadoCalibracion && dto.estadoCalibracion !== actual.estadoCalibracion) {
+    if (
+      dto.estadoCalibracion &&
+      dto.estadoCalibracion !== actual.estadoCalibracion
+    ) {
       cambios.estadoCalibracion = dto.estadoCalibracion;
     }
     if (dto.ubicacion && dto.ubicacion !== actual.ubicacion) {
@@ -1223,7 +1320,9 @@ export class EquiposService {
         valorNuevo: equiposHistorialEstado.valorNuevo,
         motivo: equiposHistorialEstado.motivo,
         createdAt: equiposHistorialEstado.createdAt,
-        registradoPorNombre: sql<string | null>`NULLIF(TRIM(CONCAT(COALESCE(${usuarios.nombres}, ''), ' ', COALESCE(${usuarios.apellidos}, ''))), '')`,
+        registradoPorNombre: sql<
+          string | null
+        >`NULLIF(TRIM(CONCAT(COALESCE(${usuarios.nombres}, ''), ' ', COALESCE(${usuarios.apellidos}, ''))), '')`,
       })
       .from(equiposHistorialEstado)
       .leftJoin(usuarios, eq(equiposHistorialEstado.registradoPor, usuarios.id))
@@ -1242,9 +1341,19 @@ export class EquiposService {
    * para que el archivo contenga únicamente los equipos visibles.
    */
   async exportarEquipos(filtros: EquipoQueryDto = {}): Promise<Buffer> {
-    const { estadoCalibracion, estadoOperatividad, tipoEquipoId, busqueda, ubicacion, certificado } = filtros;
+    const {
+      estadoCalibracion,
+      estadoOperatividad,
+      tipoEquipoId,
+      busqueda,
+      ubicacion,
+      certificado,
+    } = filtros;
 
-    const condiciones = [eq(equipos.activo, true), filtroPrograma(equipos.programaId)];
+    const condiciones = [
+      eq(equipos.activo, true),
+      filtroPrograma(equipos.programaId),
+    ];
     if (estadoCalibracion) {
       condiciones.push(eq(equipos.estadoCalibracion, estadoCalibracion));
     }
@@ -1268,9 +1377,9 @@ export class EquiposService {
     if (ubicacion) {
       condiciones.push(eq(equipos.ubicacion, ubicacion));
     }
-    if (certificado === 'con') {
+    if (certificado === CertificadoFilter.CON) {
       condiciones.push(ne(equipos.estadoCalibracion, 'sin_certificado'));
-    } else if (certificado === 'sin') {
+    } else if (certificado === CertificadoFilter.SIN) {
       condiciones.push(eq(equipos.estadoCalibracion, 'sin_certificado'));
     }
 
@@ -1322,14 +1431,16 @@ export class EquiposService {
     ];
 
     rows.forEach((r) => {
-      const nombre = [r.marca, r.nombreModelo].filter(Boolean).join(' ') || r.tipoNombre;
+      const nombre =
+        [r.marca, r.nombreModelo].filter(Boolean).join(' ') || r.tipoNombre;
       worksheet.addRow({
         nombre,
         tipo: r.tipoNombre,
         numeroSerie: r.numeroSerie,
         ultimaCalibracion: fmtFecha(r.ultimaCalibracion),
         proximaCalibracion: fmtFecha(r.fechaProximaCalibracion),
-        estado: ESTADO_CALIBRACION_LABEL[r.estadoCalibracion] ?? r.estadoCalibracion,
+        estado:
+          ESTADO_CALIBRACION_LABEL[r.estadoCalibracion] ?? r.estadoCalibracion,
       });
     });
 
@@ -1344,10 +1455,26 @@ export class EquiposService {
   async importarEquipos(
     archivo: Express.Multer.File,
     usuarioId: string | null,
-  ): Promise<{ creados: number; omitidos: number; vacias: number; errores: string[]; detalles: { fila: number; numeroSerie: string; estado: 'creado' | 'omitido_bd' | 'omitido_duplicado_excel' | 'error_tipo' | 'error_insertar'; mensaje?: string }[] }> {
+  ): Promise<{
+    creados: number;
+    omitidos: number;
+    vacias: number;
+    errores: string[];
+    detalles: {
+      fila: number;
+      numeroSerie: string;
+      estado:
+        | 'creado'
+        | 'omitido_bd'
+        | 'omitido_duplicado_excel'
+        | 'error_tipo'
+        | 'error_insertar';
+      mensaje?: string;
+    }[];
+  }> {
     const logCtx = '[SIGMA:importarEquipos]';
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(archivo.buffer as any);
+    await workbook.xlsx.load(archivo.buffer as unknown as ArrayBuffer);
 
     const worksheet = workbook.worksheets[0];
     if (!worksheet) {
@@ -1359,19 +1486,37 @@ export class EquiposService {
     let idx: Record<string, number> = {};
     for (let r = 1; r <= Math.min(worksheet.rowCount, 20); r++) {
       const rowValues = worksheet.getRow(r).values as unknown[];
-      const headers = rowValues.slice(1).map((h) => this._normalizarHeader(String(h ?? '')));
+      const headers = rowValues
+        .slice(1)
+        .map((h) =>
+          this._normalizarHeader(
+            String((h ?? '') as string | number | boolean),
+          ),
+        );
       const candidato = this._detectarColumnas(headers);
       if (candidato.numeroSerie !== undefined && candidato.tipo !== undefined) {
         headerRowIndex = r;
         idx = candidato;
-        console.log(`${logCtx} Header detectado en fila ${r}:`, JSON.stringify(idx), 'headers raw:', JSON.stringify(rowValues.slice(1).map((h) => String(h ?? ''))));
+        console.log(
+          `${logCtx} Header detectado en fila ${r}:`,
+          JSON.stringify(idx),
+          'headers raw:',
+          JSON.stringify(
+            rowValues
+              .slice(1)
+              .map((h) => String((h ?? '') as string | number | boolean)),
+          ),
+        );
         break;
       }
     }
 
     if (idx.numeroSerie === undefined || idx.tipo === undefined) {
       const primeraFilaValues = (worksheet.getRow(1).values ?? []) as unknown[];
-      const primeraFila = primeraFilaValues.slice(1).map((h) => String(h ?? '')).join(' | ');
+      const primeraFila = primeraFilaValues
+        .slice(1)
+        .map((h) => String((h ?? '') as string | number | boolean))
+        .join(' | ');
       throw new BadRequestException(
         `No se encontraron las columnas requeridas. Encabezados detectados en fila 1: ${primeraFila}. Se necesitan "Numero de serie" y "Tipo de equipo".`,
       );
@@ -1384,19 +1529,33 @@ export class EquiposService {
       .from(tiposEquipo)
       .where(filtroPrograma(tiposEquipo.programaId));
 
-    const mapaTipos = new Map(tiposExistentes.map((t) => [t.nombre.toLowerCase(), t.id]));
+    const mapaTipos = new Map(
+      tiposExistentes.map((t) => [t.nombre.toLowerCase(), t.id]),
+    );
 
     const todosEquipos = await this.db
       .select({ numeroSerie: equipos.numeroSerie, activo: equipos.activo })
       .from(equipos)
       .where(filtroPrograma(equipos.programaId));
-    const seriesExistentes = new Map(todosEquipos.map((e) => [e.numeroSerie.toLowerCase(), e.activo]));
+    const seriesExistentes = new Map(
+      todosEquipos.map((e) => [e.numeroSerie.toLowerCase(), e.activo]),
+    );
 
     let creados = 0;
     let omitidos = 0;
     let vacias = 0;
     const errores: string[] = [];
-    const detalles: { fila: number; numeroSerie: string; estado: 'creado' | 'omitido_bd' | 'omitido_duplicado_excel' | 'error_tipo' | 'error_insertar'; mensaje?: string }[] = [];
+    const detalles: {
+      fila: number;
+      numeroSerie: string;
+      estado:
+        | 'creado'
+        | 'omitido_bd'
+        | 'omitido_duplicado_excel'
+        | 'error_tipo'
+        | 'error_insertar';
+      mensaje?: string;
+    }[] = [];
 
     const seriesVistasEnExcel = new Set<string>();
 
@@ -1404,11 +1563,24 @@ export class EquiposService {
       const rowValues = worksheet.getRow(i).values as unknown[];
       const cells = rowValues.slice(1);
 
-      const numeroSerieRaw = String(cells[idx.numeroSerie] ?? '').trim();
-      const codigoRaw = idx.codigo !== undefined ? String(cells[idx.codigo] ?? '').trim() : '';
-      const detalleRaw = idx.detalle !== undefined ? String(cells[idx.detalle] ?? '').trim() : '';
+      const numeroSerieRaw = this.textoCelda(
+        cells[idx.numeroSerie] ?? '',
+      ).trim();
+      const codigoRaw =
+        idx.codigo !== undefined
+          ? this.textoCelda(cells[idx.codigo] ?? '').trim()
+          : '';
+      const detalleRaw =
+        idx.detalle !== undefined
+          ? this.textoCelda(cells[idx.detalle] ?? '').trim()
+          : '';
 
-      const numeroSerieResuelto = this._resolverNumeroSerie(numeroSerieRaw, codigoRaw, detalleRaw, i);
+      const numeroSerieResuelto = this._resolverNumeroSerie(
+        numeroSerieRaw,
+        codigoRaw,
+        detalleRaw,
+        i,
+      );
       if (!numeroSerieResuelto) {
         vacias++;
         continue;
@@ -1419,24 +1591,41 @@ export class EquiposService {
 
       if (seriesVistasEnExcel.has(numeroSerie.toLowerCase())) {
         omitidos++;
-        detalles.push({ fila: i, numeroSerie, estado: 'omitido_duplicado_excel', mensaje: 'Número de serie duplicado dentro del Excel' });
-        console.log(`${logCtx} ${filaLabel} serie=${numeroSerie} omitido_duplicado_excel`);
+        detalles.push({
+          fila: i,
+          numeroSerie,
+          estado: 'omitido_duplicado_excel',
+          mensaje: 'Número de serie duplicado dentro del Excel',
+        });
+        console.log(
+          `${logCtx} ${filaLabel} serie=${numeroSerie} omitido_duplicado_excel`,
+        );
         continue;
       }
       seriesVistasEnExcel.add(numeroSerie.toLowerCase());
 
       if (seriesExistentes.has(numeroSerie.toLowerCase())) {
         omitidos++;
-        detalles.push({ fila: i, numeroSerie, estado: 'omitido_bd', mensaje: 'Ya existe en la base de datos' });
+        detalles.push({
+          fila: i,
+          numeroSerie,
+          estado: 'omitido_bd',
+          mensaje: 'Ya existe en la base de datos',
+        });
         console.log(`${logCtx} ${filaLabel} serie=${numeroSerie} omitido_bd`);
         continue;
       }
 
-      const tipoNombreRaw = String(cells[idx.tipo] ?? '').trim();
+      const tipoNombreRaw = this.textoCelda(cells[idx.tipo] ?? '').trim();
       if (!tipoNombreRaw) {
         const msg = `${filaLabel}: falta el tipo de equipo.`;
         errores.push(msg);
-        detalles.push({ fila: i, numeroSerie, estado: 'error_tipo', mensaje: msg });
+        detalles.push({
+          fila: i,
+          numeroSerie,
+          estado: 'error_tipo',
+          mensaje: msg,
+        });
         console.log(`${logCtx} ${msg}`);
         continue;
       }
@@ -1445,12 +1634,21 @@ export class EquiposService {
       if (!tipoEquipoId) {
         const [nuevoTipo] = await this.db
           .insert(tiposEquipo)
-          .values({ nombre: tipoNombreRaw, activo: true, programaId: programaIdNuevo })
+          .values({
+            nombre: tipoNombreRaw,
+            activo: true,
+            programaId: programaIdNuevo,
+          })
           .returning();
         if (!nuevoTipo) {
           const msg = `${filaLabel}: no se pudo crear el tipo de equipo.`;
           errores.push(msg);
-          detalles.push({ fila: i, numeroSerie, estado: 'error_tipo', mensaje: msg });
+          detalles.push({
+            fila: i,
+            numeroSerie,
+            estado: 'error_tipo',
+            mensaje: msg,
+          });
           console.log(`${logCtx} ${msg}`);
           continue;
         }
@@ -1461,7 +1659,12 @@ export class EquiposService {
       if (!tipoEquipoId) {
         const msg = `${filaLabel}: no se pudo resolver el tipo de equipo.`;
         errores.push(msg);
-        detalles.push({ fila: i, numeroSerie, estado: 'error_tipo', mensaje: msg });
+        detalles.push({
+          fila: i,
+          numeroSerie,
+          estado: 'error_tipo',
+          mensaje: msg,
+        });
         console.log(`${logCtx} ${msg}`);
         continue;
       }
@@ -1469,9 +1672,18 @@ export class EquiposService {
       const tipoEquipoIdFinal: string = tipoEquipoId;
       const numeroSerieFinal: string = numeroSerie;
 
-      let detalle = idx.detalle !== undefined ? String(cells[idx.detalle] ?? '').trim() : '';
-      let marca = idx.marca !== undefined ? String(cells[idx.marca] ?? '').trim() : '';
-      let modelo = idx.modelo !== undefined ? String(cells[idx.modelo] ?? '').trim() : '';
+      const detalle =
+        idx.detalle !== undefined
+          ? this.textoCelda(cells[idx.detalle] ?? '').trim()
+          : '';
+      let marca =
+        idx.marca !== undefined
+          ? this.textoCelda(cells[idx.marca] ?? '').trim()
+          : '';
+      let modelo =
+        idx.modelo !== undefined
+          ? this.textoCelda(cells[idx.modelo] ?? '').trim()
+          : '';
 
       // Si no hay marca/modelo, intentar extraer del detalle
       if ((!marca || !modelo) && detalle) {
@@ -1481,19 +1693,28 @@ export class EquiposService {
       }
 
       const estadoCalibracion = this._normalizarEstado(
-        idx.estadoCalibracion !== undefined ? String(cells[idx.estadoCalibracion] ?? '') : '',
+        idx.estadoCalibracion !== undefined
+          ? this.textoCelda(cells[idx.estadoCalibracion] ?? '')
+          : '',
         ['vigente', 'por_vencer', 'vencida', 'sin_certificado'],
         'sin_certificado',
       );
 
       const estadoOperatividad = this._normalizarEstado(
-        idx.estadoOperatividad !== undefined ? String(cells[idx.estadoOperatividad] ?? '') : '',
+        idx.estadoOperatividad !== undefined
+          ? this.textoCelda(cells[idx.estadoOperatividad] ?? '')
+          : '',
         ['operativo', 'inoperativo', 'en_mantenimiento', 'pendiente_revision'],
         'operativo',
       );
 
-      const ubicacionRaw = idx.ubicacion !== undefined ? String(cells[idx.ubicacion] ?? '').trim() : '';
-      const ubicacion: TipoUbicacionValor = TIPOS_UBICACION.includes(ubicacionRaw as TipoUbicacionValor)
+      const ubicacionRaw =
+        idx.ubicacion !== undefined
+          ? this.textoCelda(cells[idx.ubicacion] ?? '').trim()
+          : '';
+      const ubicacion: TipoUbicacionValor = TIPOS_UBICACION.includes(
+        ubicacionRaw as TipoUbicacionValor,
+      )
         ? (ubicacionRaw as TipoUbicacionValor)
         : TipoUbicacion.OFICINA;
 
@@ -1510,7 +1731,7 @@ export class EquiposService {
             estadoOperatividad,
             ubicacion,
             activo: true,
-          } as any)
+          } as typeof equipos.$inferInsert)
           .returning();
 
         try {
@@ -1527,17 +1748,29 @@ export class EquiposService {
 
         seriesExistentes.set(numeroSerie.toLowerCase(), true);
         creados++;
-        detalles.push({ fila: i, numeroSerie, estado: 'creado', mensaje: `Tipo: ${tipoNombreRaw}` });
+        detalles.push({
+          fila: i,
+          numeroSerie,
+          estado: 'creado',
+          mensaje: `Tipo: ${tipoNombreRaw}`,
+        });
         console.log(`${logCtx} ${filaLabel} serie=${numeroSerie} creado`);
-      } catch (err: any) {
-        const msg = `${filaLabel}: ${err.message ?? 'Error al insertar'}`;
+      } catch (err) {
+        const msg = `${filaLabel}: ${err instanceof Error ? err.message : 'Error al insertar'}`;
         errores.push(msg);
-        detalles.push({ fila: i, numeroSerie, estado: 'error_insertar', mensaje: msg });
+        detalles.push({
+          fila: i,
+          numeroSerie,
+          estado: 'error_insertar',
+          mensaje: msg,
+        });
         console.log(`${logCtx} ${msg}`);
       }
     }
 
-    console.log(`${logCtx} Resumen: filas=${worksheet.rowCount}, creados=${creados}, omitidos=${omitidos}, vacias=${vacias}, errores=${errores.length}`);
+    console.log(
+      `${logCtx} Resumen: filas=${worksheet.rowCount}, creados=${creados}, omitidos=${omitidos}, vacias=${vacias}, errores=${errores.length}`,
+    );
     return { creados, omitidos, vacias, errores, detalles };
   }
 
@@ -1550,7 +1783,8 @@ export class EquiposService {
       .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
       .limit(1);
 
-    if (!equipo) throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado.`);
+    if (!equipo)
+      throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado.`);
 
     await this.db
       .update(equipos)
@@ -1587,7 +1821,7 @@ export class EquiposService {
   }
 
   private _guardarArchivo(
-    archivo:  Express.Multer.File,
+    archivo: Express.Multer.File,
     equipoId: string,
   ): string {
     const uploadDir = path.join(process.cwd(), 'uploads', 'certificados');
@@ -1613,15 +1847,28 @@ export class EquiposService {
     const idx: Record<string, number> = {};
     headers.forEach((h, i) => {
       const palabras = h.split(' ');
-      const tieneSerie = palabras.some((p) => p === 'serie' || p === 'serieno' || p === 'sn' || p === 's/n');
-      const tieneNumero = palabras.includes('numero') || palabras.includes('nro') || palabras.includes('no') || palabras.includes('n');
+      const tieneSerie = palabras.some(
+        (p) => p === 'serie' || p === 'serieno' || p === 'sn' || p === 's/n',
+      );
+      const tieneNumero =
+        palabras.includes('numero') ||
+        palabras.includes('nro') ||
+        palabras.includes('no') ||
+        palabras.includes('n');
 
       if (h.includes('codigo')) idx.codigo = i;
       if (h.includes('detalle')) idx.detalle = i;
       if (h === 'marca') idx.marca = i;
       if (h === 'modelo') idx.modelo = i;
-      if ((tieneSerie && tieneNumero) || h === 'serie' || h === 'sn' || h === 's/n') idx.numeroSerie = i;
-      if (h.includes('tipo') && (h.includes('equipo') || h === 'tipo')) idx.tipo = i;
+      if (
+        (tieneSerie && tieneNumero) ||
+        h === 'serie' ||
+        h === 'sn' ||
+        h === 's/n'
+      )
+        idx.numeroSerie = i;
+      if (h.includes('tipo') && (h.includes('equipo') || h === 'tipo'))
+        idx.tipo = i;
       if (h.includes('calibracion')) idx.estadoCalibracion = i;
       if (h.includes('operatividad')) idx.estadoOperatividad = i;
       if (h === 'ubicacion') idx.ubicacion = i;
@@ -1629,7 +1876,15 @@ export class EquiposService {
     return idx;
   }
 
-  private _normalizarEstado(valor: string, permitidos: readonly string[], defecto: string): string {
+  private textoCelda(valor: unknown): string {
+    return String(valor);
+  }
+
+  private _normalizarEstado(
+    valor: string,
+    permitidos: readonly string[],
+    defecto: string,
+  ): string {
     const normalizado = valor
       .toLowerCase()
       .normalize('NFD')
@@ -1638,14 +1893,18 @@ export class EquiposService {
       .replace(/[^a-z_]/g, '');
     if (permitidos.includes(normalizado)) return normalizado;
     // alias comunes
-    if (normalizado === 'porescar' || normalizado === 'porvencer') return 'por_vencer';
+    if (normalizado === 'porescar' || normalizado === 'porvencer')
+      return 'por_vencer';
     if (normalizado === 'sincertificado') return 'sin_certificado';
     if (normalizado === 'enmantenimiento') return 'en_mantenimiento';
     if (normalizado === 'pendienterevision') return 'pendiente_revision';
     return defecto;
   }
 
-  private _extraerMarcaModeloDesdeDetalle(detalle: string): { marca: string; modelo: string } {
+  private _extraerMarcaModeloDesdeDetalle(detalle: string): {
+    marca: string;
+    modelo: string;
+  } {
     const limpio = detalle.replace(/\s+/g, ' ').trim();
 
     const marcaMatch = limpio.match(/marca[:\s]+([^,]+)/i);
@@ -1694,7 +1953,9 @@ export class EquiposService {
       ].filter(Boolean);
       if (posibles.length > 0) {
         serie = posibles[0]!;
-        console.log(`[SIGMA:importarEquipos] Fila ${fila} notación científica resuelta a: ${serie}`);
+        console.log(
+          `[SIGMA:importarEquipos] Fila ${fila} notación científica resuelta a: ${serie}`,
+        );
       }
     }
 
