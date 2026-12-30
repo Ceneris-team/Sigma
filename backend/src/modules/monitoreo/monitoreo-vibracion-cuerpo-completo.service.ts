@@ -123,7 +123,7 @@ export class MonitoreoVibracionCuerpoCompletoService {
       })
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroProyectoCompartidoCampo()))
       .limit(1);
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 

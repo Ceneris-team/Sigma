@@ -404,6 +404,15 @@ describe.each(serviciosPrefill)(
       );
     });
 
+    it('rechaza la precarga de un proyecto de CV desde SM', async () => {
+      const h = preparar();
+      await expect(
+        programaContextoStorage.run(SM, () =>
+          prefill(h).obtenerPrefill('proyecto-cv', '12345678'),
+        ),
+      ).rejects.toThrow('Proyecto no encontrado');
+    });
+
     it('no autocompleta a una persona registrada solamente en CV', async () => {
       const h = preparar();
       const data = await programaContextoStorage.run(SM, () =>
