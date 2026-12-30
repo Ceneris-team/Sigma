@@ -118,7 +118,11 @@ import {
 } from './monitoreo-validacion-trabajador.util';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
-import { usarInventarioDelEspacioEnCampo } from '../../common/equipos-campo';
+import {
+  filtroEquipoOperativoCampo,
+  validarEquipoOperativoCampo,
+  usarInventarioDelEspacioEnCampo,
+} from '../../common/equipos-campo';
 import {
   filtroPersonalCompartidoCampo,
   proyectoDePersonalCompartido,
@@ -285,14 +289,7 @@ export class MonitoreoService {
     proyectoId?: string,
   ) {
     const inventarioDelEspacio = usarInventarioDelEspacioEnCampo();
-    const conditions = [
-      eq(equipos.activo, true),
-
-      filtroPrograma(equipos.programaId),
-    ];
-    if (!inventarioDelEspacio) {
-      conditions.push(eq(equipos.estadoOperatividad, 'operativo'));
-    }
+    const conditions = [filtroEquipoOperativoCampo()];
     if (tipoEquipoId) {
       conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
     }
@@ -304,7 +301,7 @@ export class MonitoreoService {
           ilike(equipos.nombreModelo, termino),
           ilike(equipos.marca, termino),
           ilike(tiposEquipo.nombre, termino),
-        )!,
+        ),
       );
     }
 
@@ -824,8 +821,9 @@ export class MonitoreoService {
       superaLimite = true;
     }
 
-    const equipoId =
-      dto.equipoId ?? (await obtenerEquipoIdNoAplicaMonitoreo(this.db));
+    const equipoId = dto.equipoId
+      ? await validarEquipoOperativoCampo(this.db, dto.equipoId)
+      : await obtenerEquipoIdNoAplicaMonitoreo(this.db);
 
     const [ficha] = await this.db
       .insert(fichasMonitoreo)

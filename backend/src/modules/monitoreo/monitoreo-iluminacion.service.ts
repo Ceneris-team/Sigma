@@ -1,3 +1,4 @@
+import { filtroEquipoOperativoCampo } from '../../common/equipos-campo';
 import { textoAgente } from './texto-agente';
 import { imagenDeFicha } from '../upload/propiedad-upload';
 import {
@@ -220,11 +221,14 @@ export class MonitoreoIluminacionService {
 
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
 
-      .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
+      .where(and(eq(equipos.id, equipoId), filtroEquipoOperativoCampo()))
 
       .limit(1);
 
-    if (!row) throw new BadRequestException('Equipo no encontrado o inactivo.');
+    if (!row)
+      throw new BadRequestException(
+        'Equipo no encontrado o inactivo. Seleccione un equipo operativo.',
+      );
 
     if (!this.esLuxometro(row.tipoNombre)) {
       throw new BadRequestException(

@@ -63,7 +63,7 @@ export function EquipoSelector({
     void (async () => {
       // Show cached data immediately while the network request is in flight
       const cached = getEquiposProyectoCached(proyectoId);
-      if (cached.length > 0 && !cancelled) setAllEquipos(cached);
+      setAllEquipos(cached);
 
       if (!cancelled) setCargando(true);
       try {
@@ -88,7 +88,10 @@ export function EquipoSelector({
 
   // La calibración se informa, pero no bloquea el registro de una ficha.
   // El backend resuelve si corresponde el catálogo del espacio o el del proyecto.
-  const equiposHabilitados = useMemo(() => proyectoId ? allEquipos : [], [allEquipos, proyectoId]);
+  const equiposHabilitados = useMemo(
+    () => proyectoId ? allEquipos.filter(equipo => equipo.estadoOperatividad === 'operativo') : [],
+    [allEquipos, proyectoId],
+  );
 
   // Apply filtroTipo
   const equiposFiltrados = useMemo(() => {
@@ -104,8 +107,8 @@ export function EquipoSelector({
   );
 
   const equipoSel = useMemo(
-    () => allEquipos.find((e) => e.id === value) ?? null,
-    [allEquipos, value],
+    () => equiposHabilitados.find((e) => e.id === value) ?? null,
+    [equiposHabilitados, value],
   );
 
   // Derive effective tipo: auto-select when only one type; reset if stale manual

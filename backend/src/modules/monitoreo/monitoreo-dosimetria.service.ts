@@ -40,8 +40,10 @@ import { CodigosFichaService } from './codigos-ficha.service';
 import { resolverSuperintendencia } from './superintendencia-sap.util';
 import { construirSnapshotVersion } from './snapshot-version.util';
 import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
-import { filtroPrograma } from '../../common/programa-contexto';
-import { usarInventarioDelEspacioEnCampo } from '../../common/equipos-campo';
+import {
+  filtroEquipoOperativoCampo,
+  usarInventarioDelEspacioEnCampo,
+} from '../../common/equipos-campo';
 
 const AGENTE_DOSIMETRIA = 'Dosimetría';
 
@@ -231,17 +233,13 @@ export class MonitoreoDosimetriaService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(
-        and(
-          eq(equipos.id, equipoId),
-          eq(equipos.activo, true),
-          filtroPrograma(equipos.programaId),
-        ),
-      )
+      .where(and(eq(equipos.id, equipoId), filtroEquipoOperativoCampo()))
       .limit(1);
 
     if (!row) {
-      throw new BadRequestException('Equipo no encontrado o inactivo.');
+      throw new BadRequestException(
+        'Equipo no encontrado o inactivo. Seleccione un equipo operativo.',
+      );
     }
 
     const tipoNorm = row.tipoNombre

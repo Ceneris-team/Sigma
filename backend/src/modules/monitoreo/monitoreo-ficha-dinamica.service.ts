@@ -10,10 +10,17 @@ import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../../db/schema';
 import { DB } from '../../db/tokens';
-import { fichaConflictosSync, fichasMonitoreo } from '../../db/schema/monitoreo';
+import {
+  fichaConflictosSync,
+  fichasMonitoreo,
+} from '../../db/schema/monitoreo';
 import { agentesMonitoreo } from '../../db/schema/proyectos';
-import { proyectoEquipos } from '../../db/schema/equipos';
-import { filtroPrograma, programaActual, programaIdParaNuevo } from '../../common/programa-contexto';
+import { resolverEquipoCampo } from '../../common/equipos-campo';
+import {
+  filtroPrograma,
+  programaActual,
+  programaIdParaNuevo,
+} from '../../common/programa-contexto';
 import type { FormularioEsquema } from '../agentes/formulario-esquema';
 import {
   validarDatosFicha,
@@ -21,9 +28,15 @@ import {
 } from '../agentes/datos-ficha-esquema';
 import { proyectoUsaPlantillaExcel } from '../../common/preset-programa';
 import { CodigosFichaService } from './codigos-ficha.service';
-import { ESTADOS_RECALCULABLES, esEstadoRecalculable } from './ficha-completitud.util';
+import {
+  ESTADOS_RECALCULABLES,
+  esEstadoRecalculable,
+} from './ficha-completitud.util';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
-import type { GuardarFichaDinamicaDto, ResolverConflictoFichaDto } from './dto/guardar-ficha-dinamica.dto';
+import type {
+  GuardarFichaDinamicaDto,
+  ResolverConflictoFichaDto,
+} from './dto/guardar-ficha-dinamica.dto';
 
 type Db = PostgresJsDatabase<typeof schema>;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -36,8 +49,17 @@ type Guardado = {
 type ConflictoDetectado = { conflictoId: string; fichaId?: never };
 
 const camposComparacion = [
-  'proyectoId', 'equipoId', 'personalId', 'fechaCampo', 'horaInicio', 'horaFin',
-  'dniEvaluado', 'nombreEvaluado', 'puestoEvaluado', 'areaEvaluado', 'puntoMonitoreo',
+  'proyectoId',
+  'equipoId',
+  'personalId',
+  'fechaCampo',
+  'horaInicio',
+  'horaFin',
+  'dniEvaluado',
+  'nombreEvaluado',
+  'puestoEvaluado',
+  'areaEvaluado',
+  'puntoMonitoreo',
   'notasCampo',
 ] as const;
 
@@ -180,7 +202,10 @@ export class MonitoreoFichaDinamicaService {
   }
 
   /** Definición vigente: la última versión publicada del agente. */
-  async obtenerDefinicion(agenteId: string, db = this.db): Promise<DefinicionFichaDinamica> {
+  async obtenerDefinicion(
+    agenteId: string,
+    db = this.db,
+  ): Promise<DefinicionFichaDinamica> {
     const a = await this.agenteDelPrograma(agenteId, db);
     if (!a.tieneFormulario)
       throw new UnprocessableEntityException(
@@ -234,7 +259,12 @@ export class MonitoreoFichaDinamicaService {
         datosAgente: fichasMonitoreo.datosAgente,
       })
       .from(fichasMonitoreo)
-      .where(and(eq(fichasMonitoreo.id, dto.fichaId), filtroPrograma(fichasMonitoreo.tenantId)))
+      .where(
+        and(
+          eq(fichasMonitoreo.id, dto.fichaId),
+          filtroPrograma(fichasMonitoreo.tenantId),
+        ),
+      )
       .limit(1);
     if (!f) throw new NotFoundException('Ficha no encontrada');
     if (f.agenteId !== dto.agenteId)
@@ -249,18 +279,7 @@ export class MonitoreoFichaDinamicaService {
     equipoId?: string,
     db: Db | Tx = this.db,
   ): Promise<string | null> {
-    if (equipoId) return equipoId;
-    const [asig] = await db
-      .select({ equipoId: proyectoEquipos.equipoId })
-      .from(proyectoEquipos)
-      .where(
-        and(
-          eq(proyectoEquipos.proyectoId, proyectoId),
-          isNull(proyectoEquipos.fechaDevolucion),
-        ),
-      )
-      .limit(1);
-    return asig?.equipoId ?? null;
+    return resolverEquipoCampo(db, proyectoId, equipoId);
   }
 
   /**
@@ -307,15 +326,27 @@ export class MonitoreoFichaDinamicaService {
   ): Promise<Guardado | ConflictoDetectado> {
     if (!dto.fichaId) return this.guardarEn(this.db, dto, usuarioId);
     if (!dto.versionEdicion || !dto.intentoEdicionId) {
-      throw new BadRequestException('Vuelve a abrir la ficha para cargar su versión de edición.');
+      throw new BadRequestException(
+        'Vuelve a abrir la ficha para cargar su versión de edición.',
+      );
     }
     return this.db.transaction(async (tx) => {
       const tenantId = programaIdParaNuevo();
-      const [previo] = await tx.select({ id: fichaConflictosSync.id, fichaId: fichaConflictosSync.fichaId })
+      const [previo] = await tx
+        .select({
+          id: fichaConflictosSync.id,
+          fichaId: fichaConflictosSync.fichaId,
+        })
         .from(fichaConflictosSync)
-        .where(and(eq(fichaConflictosSync.tenantId, tenantId), eq(fichaConflictosSync.intentoId, dto.intentoEdicionId!)));
+        .where(
+          and(
+            eq(fichaConflictosSync.tenantId, tenantId),
+            eq(fichaConflictosSync.intentoId, dto.intentoEdicionId!),
+          ),
+        );
       if (previo) {
-        if (previo.fichaId !== dto.fichaId) throw new BadRequestException('El intento pertenece a otra ficha.');
+        if (previo.fichaId !== dto.fichaId)
+          throw new BadRequestException('El intento pertenece a otra ficha.');
         return { conflictoId: previo.id };
       }
       return this.guardarEn(tx, dto, usuarioId, tx);
@@ -328,8 +359,10 @@ export class MonitoreoFichaDinamicaService {
     usuarioId?: string | null,
     registrarConflictoEn?: Tx,
   ): Promise<Guardado | ConflictoDetectado> {
-    const { def, formulario, existente } =
-      await this.formularioParaGuardar(dto, db);
+    const { def, formulario, existente } = await this.formularioParaGuardar(
+      dto,
+      db,
+    );
 
     if (dto.horaFin <= dto.horaInicio)
       throw new BadRequestException(
@@ -374,7 +407,11 @@ export class MonitoreoFichaDinamicaService {
         ? {}
         : { [CLAVE_SIN_COLABORADOR]: true }),
     };
-    const equipoId = await this.resolverEquipoId(dto.proyectoId, dto.equipoId, db);
+    const equipoId = await this.resolverEquipoId(
+      dto.proyectoId,
+      dto.equipoId,
+      db,
+    );
     // Una ficha conserva su código; una nueva (otra cadena de la misma
     // jornada) recibe uno nuevo con el formato del espacio.
     const codigoCadena =
@@ -416,33 +453,58 @@ export class MonitoreoFichaDinamicaService {
     };
 
     let guardada: { id: string; versionEdicion: number };
-    const revision = { id: fichasMonitoreo.id, versionEdicion: fichasMonitoreo.versionEdicion };
+    const revision = {
+      id: fichasMonitoreo.id,
+      versionEdicion: fichasMonitoreo.versionEdicion,
+    };
     if (existente) {
       const tenantId = programaIdParaNuevo();
-      const fichaDelTenant = and(eq(fichasMonitoreo.id, existente.id), eq(fichasMonitoreo.tenantId, tenantId));
-      const actualizadas = existente.versionEdicion === dto.versionEdicion ? await db
-        .update(fichasMonitoreo)
-        .set(valores)
-        .where(and(
-          fichaDelTenant,
-          eq(fichasMonitoreo.versionEdicion, dto.versionEdicion!),
-          inArray(fichasMonitoreo.estado, ESTADOS_RECALCULABLES),
-        ))
-        .returning(revision) : [];
+      const fichaDelTenant = and(
+        eq(fichasMonitoreo.id, existente.id),
+        eq(fichasMonitoreo.tenantId, tenantId),
+      );
+      const actualizadas =
+        existente.versionEdicion === dto.versionEdicion
+          ? await db
+              .update(fichasMonitoreo)
+              .set(valores)
+              .where(
+                and(
+                  fichaDelTenant,
+                  eq(fichasMonitoreo.versionEdicion, dto.versionEdicion),
+                  inArray(fichasMonitoreo.estado, ESTADOS_RECALCULABLES),
+                ),
+              )
+              .returning(revision)
+          : [];
       const [actualizada] = actualizadas;
       if (!actualizada) {
-        const [actual] = await db.select({ version: fichasMonitoreo.versionEdicion })
-          .from(fichasMonitoreo).where(fichaDelTenant);
+        const [actual] = await db
+          .select({ version: fichasMonitoreo.versionEdicion })
+          .from(fichasMonitoreo)
+          .where(fichaDelTenant);
         if (!actual) throw new NotFoundException('Ficha no encontrada');
         if (actual.version === dto.versionEdicion) {
-          throw new BadRequestException('La ficha ya fue aprobada o anulada; no se puede editar.');
+          throw new BadRequestException(
+            'La ficha ya fue aprobada o anulada; no se puede editar.',
+          );
         }
-        if (!registrarConflictoEn) throw new ConflictException('La ficha cambió. Vuelve a comparar las versiones.');
-        return this.registrarConflicto(registrarConflictoEn, {
-          ...dto,
-          equipoId: equipoId ?? undefined,
-          datosAgente: r.datos,
-        }, existente.id, tenantId, actual.version, usuarioId);
+        if (!registrarConflictoEn)
+          throw new ConflictException(
+            'La ficha cambió. Vuelve a comparar las versiones.',
+          );
+        return this.registrarConflicto(
+          registrarConflictoEn,
+          {
+            ...dto,
+            equipoId: equipoId ?? undefined,
+            datosAgente: r.datos,
+          },
+          existente.id,
+          tenantId,
+          actual.version,
+          usuarioId,
+        );
       }
       guardada = actualizada;
     } else {
@@ -467,83 +529,185 @@ export class MonitoreoFichaDinamicaService {
   }
 
   private async registrarConflicto(
-    tx: Tx, dto: GuardarFichaDinamicaDto, fichaId: string, tenantId: string,
-    versionDetectada: number, usuarioId?: string | null,
+    tx: Tx,
+    dto: GuardarFichaDinamicaDto,
+    fichaId: string,
+    tenantId: string,
+    versionDetectada: number,
+    usuarioId?: string | null,
   ): Promise<ConflictoDetectado> {
-    const [nuevo] = await tx.insert(fichaConflictosSync).values({
-      tenantId, fichaId, intentoId: dto.intentoEdicionId!, versionBase: dto.versionEdicion!,
-      versionDetectada, propuesta: { ...dto },
-    }).onConflictDoNothing({
-      target: [fichaConflictosSync.tenantId, fichaConflictosSync.intentoId],
-    }).returning({ id: fichaConflictosSync.id });
+    const [nuevo] = await tx
+      .insert(fichaConflictosSync)
+      .values({
+        tenantId,
+        fichaId,
+        intentoId: dto.intentoEdicionId!,
+        versionBase: dto.versionEdicion!,
+        versionDetectada,
+        propuesta: { ...dto },
+      })
+      .onConflictDoNothing({
+        target: [fichaConflictosSync.tenantId, fichaConflictosSync.intentoId],
+      })
+      .returning({ id: fichaConflictosSync.id });
 
     if (!nuevo) {
-      const [previo] = await tx.select({ id: fichaConflictosSync.id, fichaId: fichaConflictosSync.fichaId })
+      const [previo] = await tx
+        .select({
+          id: fichaConflictosSync.id,
+          fichaId: fichaConflictosSync.fichaId,
+        })
         .from(fichaConflictosSync)
-        .where(and(eq(fichaConflictosSync.tenantId, tenantId), eq(fichaConflictosSync.intentoId, dto.intentoEdicionId!)));
-      if (previo.fichaId !== fichaId) throw new BadRequestException('El intento pertenece a otra ficha.');
+        .where(
+          and(
+            eq(fichaConflictosSync.tenantId, tenantId),
+            eq(fichaConflictosSync.intentoId, dto.intentoEdicionId!),
+          ),
+        );
+      if (previo.fichaId !== fichaId)
+        throw new BadRequestException('El intento pertenece a otra ficha.');
       return { conflictoId: previo.id };
     }
     await tx.insert(schema.auditoriaAcciones).values({
-      usuarioId, accion: 'ficha_sync.conflicto_detectado', tablaAfectada: 'fichas_monitoreo',
+      usuarioId,
+      accion: 'ficha_sync.conflicto_detectado',
+      tablaAfectada: 'fichas_monitoreo',
       registroId: fichaId,
-      datosDespues: { tenantId, conflictoId: nuevo.id, versionBase: dto.versionEdicion, versionDetectada },
+      datosDespues: {
+        tenantId,
+        conflictoId: nuevo.id,
+        versionBase: dto.versionEdicion,
+        versionDetectada,
+      },
     });
     return { conflictoId: nuevo.id };
   }
 
   async listarConflictos() {
-    return this.db.select({
-      id: fichaConflictosSync.id, fichaId: fichaConflictosSync.fichaId,
-      fecha: fichaConflictosSync.fecha, versionBase: fichaConflictosSync.versionBase,
-      codigoCadena: fichasMonitoreo.codigoCadena,
-    }).from(fichaConflictosSync).innerJoin(fichasMonitoreo, and(
-      eq(fichaConflictosSync.fichaId, fichasMonitoreo.id),
-      eq(fichaConflictosSync.tenantId, fichasMonitoreo.tenantId),
-    )).where(and(filtroPrograma(fichaConflictosSync.tenantId), isNull(fichaConflictosSync.decision)))
+    return this.db
+      .select({
+        id: fichaConflictosSync.id,
+        fichaId: fichaConflictosSync.fichaId,
+        fecha: fichaConflictosSync.fecha,
+        versionBase: fichaConflictosSync.versionBase,
+        codigoCadena: fichasMonitoreo.codigoCadena,
+      })
+      .from(fichaConflictosSync)
+      .innerJoin(
+        fichasMonitoreo,
+        and(
+          eq(fichaConflictosSync.fichaId, fichasMonitoreo.id),
+          eq(fichaConflictosSync.tenantId, fichasMonitoreo.tenantId),
+        ),
+      )
+      .where(
+        and(
+          filtroPrograma(fichaConflictosSync.tenantId),
+          isNull(fichaConflictosSync.decision),
+        ),
+      )
       .orderBy(desc(fichaConflictosSync.fecha), desc(fichaConflictosSync.id));
   }
 
   async compararConflicto(id: string) {
-    const [par] = await this.db.select({ conflicto: fichaConflictosSync, ficha: fichasMonitoreo })
-      .from(fichaConflictosSync).innerJoin(fichasMonitoreo, and(
-        eq(fichaConflictosSync.fichaId, fichasMonitoreo.id),
-        eq(fichaConflictosSync.tenantId, fichasMonitoreo.tenantId),
-      )).where(and(eq(fichaConflictosSync.id, id), filtroPrograma(fichaConflictosSync.tenantId)));
+    const [par] = await this.db
+      .select({ conflicto: fichaConflictosSync, ficha: fichasMonitoreo })
+      .from(fichaConflictosSync)
+      .innerJoin(
+        fichasMonitoreo,
+        and(
+          eq(fichaConflictosSync.fichaId, fichasMonitoreo.id),
+          eq(fichaConflictosSync.tenantId, fichasMonitoreo.tenantId),
+        ),
+      )
+      .where(
+        and(
+          eq(fichaConflictosSync.id, id),
+          filtroPrograma(fichaConflictosSync.tenantId),
+        ),
+      );
     if (!par) throw new NotFoundException('Conflicto de ficha no encontrado.');
     const { ficha, conflicto } = par;
-    const formulario = (ficha.agenteDefinicion as { formulario?: FormularioEsquema }).formulario;
+    const formulario = (
+      ficha.agenteDefinicion as { formulario?: FormularioEsquema }
+    ).formulario;
     const campos = formulario?.secciones.flatMap((seccion) => seccion.campos);
     const datos = ficha.datosAgente as Record<string, unknown>;
-    const datosServidor = Object.fromEntries((campos ?? []).map(({ clave }) => [clave, datos[clave]]));
+    const datosServidor = Object.fromEntries(
+      (campos ?? []).map(({ clave }) => [clave, datos[clave]]),
+    );
     return {
-      id, fichaId: ficha.id, codigoCadena: ficha.codigoCadena,
-      versionBase: conflicto.versionBase, versionEdicion: ficha.versionEdicion,
-      decision: conflicto.decision, fechaResolucion: conflicto.fechaResolucion,
+      id,
+      fichaId: ficha.id,
+      codigoCadena: ficha.codigoCadena,
+      versionBase: conflicto.versionBase,
+      versionEdicion: ficha.versionEdicion,
+      decision: conflicto.decision,
+      fechaResolucion: conflicto.fechaResolucion,
       puedeAplicar: esEstadoRecalculable(ficha.estado),
-      campos: campos?.map((campo) => ({ clave: campo.clave, etiqueta: campo.etiqueta })) ?? [],
-      servidor: { ...Object.fromEntries(camposComparacion.map((clave) => [clave, ficha[clave]])), datosAgente: datosServidor },
+      campos:
+        campos?.map((campo) => ({
+          clave: campo.clave,
+          etiqueta: campo.etiqueta,
+        })) ?? [],
+      servidor: {
+        ...Object.fromEntries(
+          camposComparacion.map((clave) => [clave, ficha[clave]]),
+        ),
+        datosAgente: datosServidor,
+      },
       dispositivo: {
-        ...Object.fromEntries(camposComparacion.map((clave) => [clave, conflicto.propuesta[clave] ?? null])),
+        ...Object.fromEntries(
+          camposComparacion.map((clave) => [
+            clave,
+            conflicto.propuesta[clave] ?? null,
+          ]),
+        ),
         datosAgente: conflicto.propuesta.datosAgente,
       },
     };
   }
 
-  async resolverConflicto(id: string, dto: ResolverConflictoFichaDto, usuarioId: string) {
+  async resolverConflicto(
+    id: string,
+    dto: ResolverConflictoFichaDto,
+    usuarioId: string,
+  ) {
     const tenantId = programaIdParaNuevo();
     return this.db.transaction(async (tx) => {
-      const filtroConflicto = and(eq(fichaConflictosSync.id, id), eq(fichaConflictosSync.tenantId, tenantId));
-      const [conflicto] = await tx.select().from(fichaConflictosSync).where(filtroConflicto).for('update');
-      if (!conflicto) throw new NotFoundException('Conflicto de ficha no encontrado.');
+      const filtroConflicto = and(
+        eq(fichaConflictosSync.id, id),
+        eq(fichaConflictosSync.tenantId, tenantId),
+      );
+      const [conflicto] = await tx
+        .select()
+        .from(fichaConflictosSync)
+        .where(filtroConflicto)
+        .for('update');
+      if (!conflicto)
+        throw new NotFoundException('Conflicto de ficha no encontrado.');
       if (conflicto.decision) {
-        if (conflicto.decision !== dto.decision) throw new ConflictException('Este conflicto ya fue resuelto.');
-        return { decision: conflicto.decision, versionEdicion: conflicto.versionResuelta };
+        if (conflicto.decision !== dto.decision)
+          throw new ConflictException('Este conflicto ya fue resuelto.');
+        return {
+          decision: conflicto.decision,
+          versionEdicion: conflicto.versionResuelta,
+        };
       }
-      const [ficha] = await tx.select({ version: fichasMonitoreo.versionEdicion }).from(fichasMonitoreo)
-        .where(and(eq(fichasMonitoreo.id, conflicto.fichaId), eq(fichasMonitoreo.tenantId, tenantId))).for('update');
+      const [ficha] = await tx
+        .select({ version: fichasMonitoreo.versionEdicion })
+        .from(fichasMonitoreo)
+        .where(
+          and(
+            eq(fichasMonitoreo.id, conflicto.fichaId),
+            eq(fichasMonitoreo.tenantId, tenantId),
+          ),
+        )
+        .for('update');
       if (ficha.version !== dto.versionEdicion) {
-        throw new ConflictException('La ficha cambió. Vuelve a comparar las versiones.');
+        throw new ConflictException(
+          'La ficha cambió. Vuelve a comparar las versiones.',
+        );
       }
 
       let versionEdicion = ficha.version;
@@ -553,19 +717,37 @@ export class MonitoreoFichaDinamicaService {
           fichaId: conflicto.fichaId,
           versionEdicion: ficha.version,
         });
-        if ('conflictoId' in guardada) throw new ConflictException('La ficha cambió.');
+        if ('conflictoId' in guardada)
+          throw new ConflictException('La ficha cambió.');
         versionEdicion = guardada.versionEdicion;
       }
-      await tx.update(fichaConflictosSync).set({
-        decision: dto.decision, versionResuelta: versionEdicion, fechaResolucion: new Date().toISOString(),
-      }).where(filtroConflicto);
+      await tx
+        .update(fichaConflictosSync)
+        .set({
+          decision: dto.decision,
+          versionResuelta: versionEdicion,
+          fechaResolucion: new Date().toISOString(),
+        })
+        .where(filtroConflicto);
       await tx.insert(schema.auditoriaAcciones).values({
-        usuarioId, accion: 'ficha_sync.conflicto_resuelto', tablaAfectada: 'fichas_monitoreo',
+        usuarioId,
+        accion: 'ficha_sync.conflicto_resuelto',
+        tablaAfectada: 'fichas_monitoreo',
         registroId: conflicto.fichaId,
         datosAntes: { versionEdicion: ficha.version },
-        datosDespues: { tenantId, conflictoId: id, decision: dto.decision, versionEdicion },
+        datosDespues: {
+          tenantId,
+          conflictoId: id,
+          decision: dto.decision,
+          versionEdicion,
+        },
       });
-      return { decision: dto.decision, versionEdicion, fichaAplicadaId: dto.decision === 'dispositivo' ? conflicto.fichaId : undefined };
+      return {
+        decision: dto.decision,
+        versionEdicion,
+        fichaAplicadaId:
+          dto.decision === 'dispositivo' ? conflicto.fichaId : undefined,
+      };
     });
   }
 }

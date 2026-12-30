@@ -305,6 +305,7 @@ export class EquiposService {
       .where(
         and(
           eq(equipos.activo, true),
+          proyectoId ? eq(equipos.estadoOperatividad, 'operativo') : undefined,
           eq(equipos.numeroSerie, normalizado),
           filtroPrograma(equipos.programaId),
         ),
@@ -313,7 +314,7 @@ export class EquiposService {
 
     if (!row) {
       throw new NotFoundException(
-        `No hay equipo activo con serie "${normalizado}"`,
+        `No hay equipo ${proyectoId ? 'operativo' : 'activo'} con serie "${normalizado}"`,
       );
     }
 

@@ -40,8 +40,10 @@ import {
   type MedicionesUva,
 } from './radiacion-uv.constants';
 import { CodigosFichaService } from './codigos-ficha.service';
-import { filtroPrograma } from '../../common/programa-contexto';
-import { usarInventarioDelEspacioEnCampo } from '../../common/equipos-campo';
+import {
+  filtroEquipoOperativoCampo,
+  usarInventarioDelEspacioEnCampo,
+} from '../../common/equipos-campo';
 
 const AGENTE_RADIACION_UV = 'Radiación UV';
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
@@ -59,10 +61,7 @@ export class MonitoreoRadiacionUvService {
 
   async buscarEquiposProyecto(proyectoId: string, query?: string) {
     const inventarioDelEspacio = usarInventarioDelEspacioEnCampo();
-    const conditions = [
-      eq(equipos.activo, true),
-      filtroPrograma(equipos.programaId),
-    ];
+    const conditions = [filtroEquipoOperativoCampo()];
     if (!inventarioDelEspacio) {
       conditions.push(
         eq(proyectoEquipos.proyectoId, proyectoId),
@@ -77,7 +76,7 @@ export class MonitoreoRadiacionUvService {
           ilike(equipos.nombreModelo, termino),
           ilike(equipos.marca, termino),
           ilike(tiposEquipo.nombre, termino),
-        )!,
+        ),
       );
     }
 
@@ -252,16 +251,13 @@ export class MonitoreoRadiacionUvService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(
-        and(
-          eq(equipos.id, equipoId),
-          eq(equipos.activo, true),
-          filtroPrograma(equipos.programaId),
-        ),
-      )
+      .where(and(eq(equipos.id, equipoId), filtroEquipoOperativoCampo()))
       .limit(1);
 
-    if (!row) throw new BadRequestException('Equipo no encontrado o inactivo.');
+    if (!row)
+      throw new BadRequestException(
+        'Equipo no encontrado o inactivo. Seleccione un equipo operativo.',
+      );
     if (!esMedidorUvTipoNombre(row.tipoNombre)) {
       throw new BadRequestException(
         `El equipo ${row.numeroSerie} no es un medidor de radiación UV.`,

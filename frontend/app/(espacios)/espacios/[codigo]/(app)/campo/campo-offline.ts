@@ -108,7 +108,7 @@ export function cacheEquiposProyecto(proyectoId: string, equipos: EquipoProyecto
 
 export function getEquiposProyectoCached(proyectoId: string): EquipoProyectoCache[] {
   const map = readJson<Record<string, EquipoProyectoCache[]>>(CACHE_KEYS.equiposProyecto);
-  return map?.[proyectoId] ?? [];
+  return (map?.[proyectoId] ?? []).filter(equipo => equipo.estadoOperatividad === 'operativo');
 }
 
 /** Busca, en el caché local de equipos del proyecto, un equipo por número de serie. */

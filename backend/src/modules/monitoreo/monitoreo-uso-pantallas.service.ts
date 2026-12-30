@@ -14,7 +14,7 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import { proyectoEquipos } from '../../db/schema/equipos';
+import { resolverEquipoCampo } from '../../common/equipos-campo';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaUsoPantallasDto } from './dto/guardar-ficha-uso-pantallas.dto';
@@ -152,23 +152,13 @@ export class MonitoreoUsoPantallasService {
     proyectoId: string,
     equipoId?: string,
   ): Promise<string> {
-    if (equipoId) return equipoId;
-    const [asig] = await this.db
-      .select({ equipoId: proyectoEquipos.equipoId })
-      .from(proyectoEquipos)
-      .where(
-        and(
-          eq(proyectoEquipos.proyectoId, proyectoId),
-          isNull(proyectoEquipos.fechaDevolucion),
-        ),
-      )
-      .limit(1);
-    if (!asig) {
+    const id = await resolverEquipoCampo(this.db, proyectoId, equipoId);
+    if (!id) {
       throw new BadRequestException(
-        'Asigne al menos un equipo al proyecto para registrar la ficha.',
+        'Seleccione un equipo operativo para registrar la ficha.',
       );
     }
-    return asig.equipoId;
+    return id;
   }
 
   private validarHoras(horaInicio: string, horaFin: string) {

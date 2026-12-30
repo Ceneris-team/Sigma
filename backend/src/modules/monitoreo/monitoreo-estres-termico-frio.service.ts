@@ -1,3 +1,4 @@
+import { filtroEquipoOperativoCampo } from '../../common/equipos-campo';
 import {
   BadRequestException,
   Inject,
@@ -333,10 +334,13 @@ export class MonitoreoEstresTermicoFrioService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
+      .where(and(eq(equipos.id, equipoId), filtroEquipoOperativoCampo()))
       .limit(1);
 
-    if (!row) throw new BadRequestException('Equipo no encontrado o inactivo.');
+    if (!row)
+      throw new BadRequestException(
+        'Equipo no encontrado o inactivo. Seleccione un equipo operativo.',
+      );
 
     const [cert] = await this.db
       .select({

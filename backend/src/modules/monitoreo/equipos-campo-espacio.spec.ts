@@ -129,7 +129,7 @@ function preparar(datos: EquipoPrueba[] = inventario) {
 }
 
 describe('Catálogo de equipos de campo de San Martín', () => {
-  it('Shougang y otro proyecto SM ven el mismo inventario sin exigir asignación ni operatividad', async () => {
+  it('Shougang y otro proyecto SM ven solo equipos operativos sin exigir asignación', async () => {
     const h = preparar();
     const shougang = await programaContextoStorage.run(SM, () =>
       h.monitoreo.buscarEquipos(undefined, undefined, 'proyecto-shougang'),
@@ -139,13 +139,9 @@ describe('Catálogo de equipos de campo de San Martín', () => {
     );
     expect(shougang.map((e) => e.id)).toEqual(otro.map((e) => e.id));
     expect(h.consultas[0].sql).toContain('programa_id');
-    expect(shougang).toHaveLength(5);
-    expect(shougang.map((e) => e.estadoOperatividad)).toEqual(
-      expect.arrayContaining([
-        'pendiente_revision',
-        'en_mantenimiento',
-        'inoperativo',
-      ]),
+    expect(shougang).toHaveLength(2);
+    expect(shougang.every((e) => e.estadoOperatividad === 'operativo')).toBe(
+      true,
     );
     expect(
       shougang.every(
@@ -162,7 +158,7 @@ describe('Catálogo de equipos de campo de San Martín', () => {
 
   it('devuelve más de 100 equipos de SM sin incluir los de CV', async () => {
     const datos = Array.from({ length: 112 }, (_, i) =>
-      equipo(`equipo-sm-${i}`, 'pendiente_revision'),
+      equipo(`equipo-sm-${i}`),
     );
     const h = preparar([
       ...datos,
@@ -198,19 +194,45 @@ describe('Catálogo de equipos de campo de San Martín', () => {
     const h = preparar();
     const resultado = await programaContextoStorage.run(SM, () =>
       h.dosimetria.validarEquipo(
-        'equipo-sm-pendiente',
+        'equipo-sm-operativo',
         'proyecto-shougang',
         'dosimetro',
         true,
       ),
     );
     expect(resultado).toMatchObject({
-      id: 'equipo-sm-pendiente',
+      id: 'equipo-sm-operativo',
       estadoCalibracion: 'sin_certificado',
       certificadoVigente: null,
     });
     expect(h.consultas.some((c) => c.tabla === 'proyecto_equipos')).toBe(false);
   });
+
+  it.each(['inoperativo', 'en_mantenimiento', 'pendiente_revision'])(
+    'rechaza equipos con estado %s por ID en Dosimetría y Radiación UV',
+    async (estado) => {
+      const h = preparar([
+        equipo('equipo-sm-dos', estado),
+        { ...equipo('equipo-sm-uv', estado), tipoNombre: 'Medidor UV' },
+      ]);
+      await programaContextoStorage.run(SM, async () => {
+        await expect(
+          h.dosimetria.validarEquipo(
+            'equipo-sm-dos',
+            'proyecto-shougang',
+            'dosimetro',
+            true,
+          ),
+        ).rejects.toThrow('operativo');
+        await expect(h.uv.validarEquipo('equipo-sm-uv')).rejects.toThrow(
+          'operativo',
+        );
+        expect(await h.uv.buscarEquiposProyecto('proyecto-shougang')).toEqual(
+          [],
+        );
+      });
+    },
+  );
 
   it('Dosimetría no acepta un equipo de CV dentro de una ficha SM', async () => {
     const h = preparar();

@@ -1,3 +1,4 @@
+import { filtroEquipoOperativoCampo } from '../../common/equipos-campo';
 import { prepararCalculosFicha } from './calculos-ficha.util';
 import { filtroPrograma } from '../../common/programa-contexto';
 import {
@@ -233,10 +234,13 @@ export class MonitoreoVibracionCuerpoCompletoService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
+      .where(and(eq(equipos.id, equipoId), filtroEquipoOperativoCampo()))
       .limit(1);
 
-    if (!row) throw new BadRequestException('Equipo no encontrado o inactivo.');
+    if (!row)
+      throw new BadRequestException(
+        'Equipo no encontrado o inactivo. Seleccione un equipo operativo.',
+      );
     if (!this.esVibrometro(row.tipoNombre)) {
       throw new BadRequestException(
         `El equipo ${row.numeroSerie} no es un vibrómetro.`,

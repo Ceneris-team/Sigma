@@ -586,8 +586,10 @@ function CampoPageContent() {
         estadoCalibracion: eq.estadoCalibracion,
         fechaProximaCalibracion: eq.fechaProximaCalibracion,
       });
-    } catch {
-      const cached = buscarEquipoCacheado(proyectoId, s);
+    } catch (error) {
+      const cached = error instanceof ApiError && error.status === 0
+        ? buscarEquipoCacheado(proyectoId, s)
+        : null;
       if (cached) {
         const tipoMatch = cached.tipoEquipoId
           ? tiposEquipo.find((t) => t.id === cached.tipoEquipoId)
@@ -598,7 +600,7 @@ function CampoPageContent() {
         setEquipoId('');
         setTipoEquipoId('');
         setEquipoSeleccionado(null);
-        setErrorSerie('Equipo no encontrado o no asignado al proyecto.');
+        setErrorSerie('No se encontró un equipo operativo con esa serie.');
       }
     } finally {
       setBuscandoSerie(false);

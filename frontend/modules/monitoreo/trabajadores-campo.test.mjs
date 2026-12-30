@@ -176,7 +176,11 @@ test('la precarga conserva personal y DNI aunque falle el catálogo de equipos',
 
 test('la precarga conserva equipos aunque falle el catálogo de personal', async () => {
   const api = offline();
-  await api.precargarRosterProyecto('proyecto-sm', async () => { throw new Error('Personal no disponible'); }, async () => [{ id: 'equipo-sm' }]);
+  await api.precargarRosterProyecto('proyecto-sm', async () => { throw new Error('Personal no disponible'); }, async () => [
+    { id: 'equipo-sm', estadoOperatividad: 'operativo' },
+    { id: 'equipo-inoperativo', estadoOperatividad: 'inoperativo' },
+  ]);
+  assert.equal(api.getEquiposProyectoCached('proyecto-sm').length, 1);
   assert.equal(api.getEquiposProyectoCached('proyecto-sm')[0]?.id, 'equipo-sm');
 });
 

@@ -50,7 +50,7 @@ function texto(nodo) {
   return typeof nodo === 'object' ? texto(nodo.props?.children) : String(nodo);
 }
 
-const equipo = estado => ({ id: estado, numeroSerie: `SM-${estado}`, marca: 'Marca', modelo: 'Modelo', tipoNombre: 'Dosímetro', estadoCalibracion: estado });
+const equipo = estado => ({ id: estado, numeroSerie: `SM-${estado}`, marca: 'Marca', modelo: 'Modelo', tipoNombre: 'Dosímetro', estadoCalibracion: estado, estadoOperatividad: 'operativo' });
 
 for (const estado of ['vigente', 'por_vencer', 'vencida', 'sin_certificado']) {
   test(`la ficha permite seleccionar un equipo ${estado} y muestra su estado real`, async () => {
@@ -79,11 +79,12 @@ test('conserva el filtro por tipo y no ofrece equipos cuando falta el proyecto',
   assert(!buscar(sinProyecto, n => n.type === 'select'));
 });
 
-test('el selector conserva y muestra el estado real de un equipo pendiente de revisión del catálogo del espacio', async () => {
-  const h = selector([{ ...equipo('sin_certificado'), estadoOperatividad: 'pendiente_revision' }]);
-  h.render(); await h.cargar();
-  const arbol = h.render({ value: 'sin_certificado' });
-  assert(buscar(arbol, n => n.type === 'option' && n.props.value === 'sin_certificado'));
-  assert.match(texto(arbol), /Operatividad: Pendiente de revisión/);
-  assert.match(texto(arbol), /Sin certificado de calibración registrado/);
-});
+for (const estadoOperatividad of ['inoperativo', 'en_mantenimiento', 'pendiente_revision', undefined]) {
+  test(`el selector excluye equipos con operatividad ${estadoOperatividad}`, async () => {
+    const h = selector([{ ...equipo('sin_certificado'), estadoOperatividad }]);
+    h.render(); await h.cargar();
+    const arbol = h.render();
+    assert(!buscar(arbol, n => n.type === 'option' && n.props.value === 'sin_certificado'));
+    assert.equal(h.seleccionados.length, 0);
+  });
+}
