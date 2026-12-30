@@ -5249,38 +5249,36 @@ export class MonitoreoService {
     usuarioId?: string | null,
     fotoNombre?: string,
   ) {
-    const [ficha] = await this.db
-      .select({
-        id: fichasMonitoreo.id,
-        proyectoId: fichasMonitoreo.proyectoId,
-        fechaCampo: fichasMonitoreo.fechaCampo,
-      })
-      .from(fichasMonitoreo)
-      .where(eq(fichasMonitoreo.id, fichaId))
-      .limit(1);
+    // El middleware de archivos elimina la subida y libera su reserva si falla la transacción.
+    return this.db.transaction(async (tx) => {
+      // La fila de la ficha existe incluso cuando todavía no hay fotos que bloquear.
+      const [ficha] = await tx
+        .select({
+          id: fichasMonitoreo.id,
+          proyectoId: fichasMonitoreo.proyectoId,
+          fechaCampo: fichasMonitoreo.fechaCampo,
+        })
+        .from(fichasMonitoreo)
+        .where(eq(fichasMonitoreo.id, fichaId))
+        .for('no key update');
 
-    if (!ficha) throw new NotFoundException('Ficha no encontrada');
+      if (!ficha) throw new NotFoundException('Ficha no encontrada');
 
-    // `fotoNombre` identifica un slot único por ficha (Fotografía 1, Gráfico
-    // histórico de ruido, etc.) — el frontend solo guarda un `File` a la vez
-    // por campo, así que un re-upload debe REEMPLAZAR la foto anterior de ese
-    // slot, no acumularla. Sin esto, `insertarImagenes` (que arma el Excel/PDF
-    // exportado) siempre tomaba la primera coincidencia por nombre, así que
-    // una foto vieja quedaba "pegada" para siempre en el export aunque el
-    // monitorista subiera una corregida después.
-    const nombreSlot = fotoNombre?.trim() || null;
-    if (nombreSlot) {
-      const anteriores = await this.db
-        .select({ id: fichaFotos.id, fotoUrl: fichaFotos.fotoUrl })
+      // El reemplazo ocupa el mismo espacio y se revierte si falla la inserción.
+      const nombreSlot = fotoNombre?.trim() || null;
+      const existentes = await tx
+        .select({ nombre: fichaFotos.fotoNombre, orden: fichaFotos.orden })
         .from(fichaFotos)
-        .where(
-          and(
-            eq(fichaFotos.fichaId, fichaId),
-            eq(fichaFotos.fotoNombre, nombreSlot),
-          ),
-        );
-      if (anteriores.length) {
-        await this.db
+        .where(eq(fichaFotos.fichaId, fichaId));
+      const conservadas = existentes.filter(
+        (foto) => !nombreSlot || foto.nombre !== nombreSlot,
+      );
+      if (conservadas.length >= MonitoreoService.MAX_FOTOS_POR_FICHA) {
+        throw new BadRequestException('Máximo 10 fotografías por ficha.');
+      }
+
+      if (nombreSlot && conservadas.length !== existentes.length) {
+        await tx
           .delete(fichaFotos)
           .where(
             and(
@@ -5288,50 +5286,38 @@ export class MonitoreoService {
               eq(fichaFotos.fotoNombre, nombreSlot),
             ),
           );
-        // La cola transaccional de retención limpia los archivos tras comprobar
-        // referencias compartidas y retenciones legales.
       }
-    }
 
-    const existentes = await this.db
-      .select({ id: fichaFotos.id })
-      .from(fichaFotos)
-      .where(eq(fichaFotos.fichaId, fichaId));
+      const ocupados = new Set(conservadas.map((foto) => foto.orden));
+      let orden =
+        existentes.find((foto) => foto.nombre === nombreSlot)?.orden ?? 1;
+      if (!nombreSlot || ocupados.has(orden)) orden = 1;
+      while (ocupados.has(orden)) orden++;
 
-    if (existentes.length >= MonitoreoService.MAX_FOTOS_POR_FICHA) {
-      const rutaRechazada =
-        archivo.path ??
-        join(process.cwd(), 'uploads', 'monitoreo-fotos', archivo.filename);
-      if (existsSync(rutaRechazada)) unlinkSync(rutaRechazada);
-      throw new BadRequestException('Máximo 10 fotografías por ficha.');
-    }
+      const [insertada] = await tx
+        .insert(fichaFotos)
+        .values({
+          fichaId,
+          proyectoId: ficha.proyectoId,
+          fechaCampo: ficha.fechaCampo,
+          fotoUrl: `/uploads/monitoreo-fotos/${archivo.filename}`,
+          fotoNombre: nombreSlot || archivo.originalname || null,
+          orden,
+          incluirInforme: true,
+          subidoPor: usuarioId ?? null,
+        })
+        .returning({
+          id: fichaFotos.id,
+          fichaId: fichaFotos.fichaId,
+          fotoUrl: fichaFotos.fotoUrl,
+          fotoNombre: fichaFotos.fotoNombre,
+          orden: fichaFotos.orden,
+          incluirInforme: fichaFotos.incluirInforme,
+          createdAt: fichaFotos.createdAt,
+        });
 
-    const orden = existentes.length + 1;
-    const fotoUrl = `/uploads/monitoreo-fotos/${archivo.filename}`;
-
-    const [insertada] = await this.db
-      .insert(fichaFotos)
-      .values({
-        fichaId,
-        proyectoId: ficha.proyectoId,
-        fechaCampo: ficha.fechaCampo,
-        fotoUrl,
-        fotoNombre: nombreSlot || archivo.originalname || null,
-        orden,
-        incluirInforme: true,
-        subidoPor: usuarioId ?? null,
-      })
-      .returning({
-        id: fichaFotos.id,
-        fichaId: fichaFotos.fichaId,
-        fotoUrl: fichaFotos.fotoUrl,
-        fotoNombre: fichaFotos.fotoNombre,
-        orden: fichaFotos.orden,
-        incluirInforme: fichaFotos.incluirInforme,
-        createdAt: fichaFotos.createdAt,
-      });
-
-    return insertada;
+      return insertada;
+    });
   }
 
   async actualizarFotoFicha(

@@ -13,6 +13,8 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import {
   Controller,
   Body,
+  Param,
+  Inject,
   Post,
   UploadedFile,
   UseGuards,
@@ -35,6 +37,7 @@ import { programaContextoStorage } from '../../common/programa-contexto';
 import { AlmacenamientoService } from './almacenamiento.service';
 import { AntivirusService } from './antivirus.service';
 import { CUOTAS_DEFECTO, MIB } from './cuotas';
+import { MonitoreoService } from '../monitoreo/monitoreo.service';
 
 const url = process.env.DATABASE_URL;
 const conBase =
@@ -44,6 +47,28 @@ const conBase =
 @Controller('ss31-prueba')
 @UseGuards(JwtAuthGuard)
 class EntradaPrueba {
+  constructor(
+    @Inject(MonitoreoService) private readonly monitoreo: MonitoreoService,
+  ) {}
+
+  @Post('fotos/:id')
+  @UseInterceptors(
+    FileInterceptor('foto', {
+      storage: diskStorage({
+        destination: (_req, _file, cb) =>
+          cb(null, join(process.cwd(), 'uploads/monitoreo-fotos')),
+        filename: (_req, _file, cb) => cb(null, `${randomUUID()}.png`),
+      }),
+    }),
+  )
+  foto(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Body('fotoNombre') nombre: string,
+  ) {
+    return this.monitoreo.adjuntarFotoFicha(id, file, null, nombre);
+  }
+
   @Post('firma')
   firma(@Body('imagen') imagen: string) {
     return { recibida: !!imagen };
@@ -104,6 +129,14 @@ class EntradaPrueba {
       await client.unsafe(`
       CREATE TABLE organizaciones(id uuid PRIMARY KEY,nombre text,configuracion jsonb DEFAULT '{}',updated_at timestamptz);
       CREATE TABLE programas(id uuid,tenant_id uuid,imagen_url text);
+      CREATE TABLE fichas_monitoreo(id uuid PRIMARY KEY,proyecto_id uuid,fecha_campo date);
+      CREATE TABLE ficha_fotos(
+        tenant_id uuid,
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        ficha_id uuid REFERENCES fichas_monitoreo(id),proyecto_id uuid,fecha_campo date,
+        foto_url text,foto_nombre varchar(255),orden smallint,incluir_informe boolean,
+        subido_por uuid,created_at timestamptz DEFAULT now()
+      );
       CREATE TABLE usuarios(id uuid,firma_imagen_url text);
       CREATE TABLE usuario_programa_rol(usuario_id uuid,programa_id uuid);
       CREATE TABLE retencion_recursos_vivos(programa_id uuid,urls text[]);
@@ -138,9 +171,16 @@ class EntradaPrueba {
         drizzle(otro) as unknown as ParametersConstructor,
         antivirus,
       );
+      const monitoreo = Object.create(
+        MonitoreoService.prototype,
+      ) as MonitoreoService;
+      Object.defineProperty(monitoreo, 'db', { value: drizzle(client) });
       const modulo = await Test.createTestingModule({
         controllers: [EntradaPrueba, AlmacenamientoController],
-        providers: [{ provide: AlmacenamientoService, useValue: service }],
+        providers: [
+          { provide: AlmacenamientoService, useValue: service },
+          { provide: MonitoreoService, useValue: monitoreo },
+        ],
       })
         .overrideGuard(JwtAuthGuard)
         .useValue({
@@ -233,7 +273,7 @@ class EntradaPrueba {
     beforeEach(async () => {
       escanear.mockReset().mockResolvedValue('limpio');
       await client.unsafe(
-        'TRUNCATE organizaciones,almacenamiento_subidas,programas,retencion_recursos_vivos,gas_archivos_originales,auditoria_acciones CASCADE',
+        'TRUNCATE organizaciones,almacenamiento_subidas,programas,retencion_recursos_vivos,gas_archivos_originales,auditoria_acciones,fichas_monitoreo CASCADE',
       );
       await client`INSERT INTO organizaciones(id,nombre) VALUES(${a},'Organización A'),(${b},'Organización B')`;
     });
@@ -249,6 +289,64 @@ class EntradaPrueba {
       if (carpeta && carpeta.startsWith(join(tmpdir(), 'sigma-ss31-')))
         await rm(carpeta, { recursive: true, force: true });
     });
+    it.each([0, 9])(
+      'CP-5033: 30 subidas con %i fotos previas conservan diez y limpian los rechazos',
+      async (previas) => {
+        const ficha = randomUUID();
+        const dir = join(carpeta, 'uploads/monitoreo-fotos');
+        await mkdir(dir, { recursive: true });
+        const antes = await readdir(dir);
+        await client`INSERT INTO fichas_monitoreo VALUES(${ficha},${randomUUID()},current_date)`;
+        const subir = (nombre: string) =>
+          request(app.getHttpServer())
+            .post(`/ss31-prueba/fotos/${ficha}`)
+            .set('x-test-rol', 'owner')
+            .field('fotoNombre', nombre)
+            .attach('foto', Buffer.from('foto'), 'foto.png');
+        for (let i = 0; i < previas; i++)
+          await subir(`previa-${i}`).expect(201);
+        const respuestas = await Promise.all(
+          Array.from({ length: 30 }, (_, i) => subir(`nueva-${i}`)),
+        );
+        expect(respuestas.filter((r) => r.status === 201)).toHaveLength(
+          10 - previas,
+        );
+        const rechazadas = respuestas.filter((r) => r.status === 400);
+        expect(rechazadas).toHaveLength(20 + previas);
+        expect(
+          rechazadas.every((r) => r.text.includes('Máximo 10 fotografías')),
+        ).toBe(true);
+        const fotos = await client<
+          { foto_url: string; orden: number }[]
+        >`SELECT foto_url,orden FROM ficha_fotos WHERE ficha_id=${ficha}`;
+        expect(fotos).toHaveLength(10);
+        expect(new Set(fotos.map((f) => f.orden)).size).toBe(10);
+        expect(
+          (await readdir(dir)).filter((f) => !antes.includes(f)).sort(),
+        ).toEqual(fotos.map((f) => String(f.foto_url).split('/').pop()).sort());
+        expect(
+          await client`SELECT id FROM almacenamiento_reservas`,
+        ).toHaveLength(0);
+        expect(
+          await client`SELECT id FROM almacenamiento_subidas`,
+        ).toHaveLength(10);
+        if (previas) {
+          await Promise.all([
+            subir('previa-0').expect(201),
+            subir('previa-0').expect(201),
+          ]);
+          const finales = await client<
+            { foto_nombre: string; orden: number }[]
+          >`SELECT foto_nombre,orden FROM ficha_fotos WHERE ficha_id=${ficha}`;
+          expect(finales).toHaveLength(10);
+          expect(
+            finales.filter((f) => f.foto_nombre === 'previa-0'),
+          ).toHaveLength(1);
+          expect(new Set(finales.map((f) => f.orden)).size).toBe(10);
+        }
+      },
+      60000,
+    );
     it('mide archivos heredados, deduplica firmas y no suma originales de otro tenant', async () => {
       await writeFile(
         join(carpeta, 'uploads/sustentos/heredado.pdf'),
