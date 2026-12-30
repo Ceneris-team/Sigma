@@ -118,6 +118,16 @@ import {
 } from './monitoreo-validacion-trabajador.util';
 import type { TipoReferenciaAgente } from '../agentes/agentes-catalogo.constants';
 import { validarFichaSegunTipoReferencia } from '../agentes/agentes-referencia.util';
+import {
+  filtroEquipoOperativoCampo,
+  validarEquipoOperativoCampo,
+  usarInventarioDelEspacioEnCampo,
+} from '../../common/equipos-campo';
+import {
+  filtroPersonalCompartidoCampo,
+  proyectoDePersonalCompartido,
+  usarPersonalDelEspacioEnCampo,
+} from './personal-compartido-campo.util';
 import { obtenerEquipoIdNoAplicaMonitoreo } from './monitoreo-equipo-no-aplica.util';
 import {
   puedeAprobar,
@@ -278,11 +288,8 @@ export class MonitoreoService {
     tipoEquipoId?: string,
     proyectoId?: string,
   ) {
-    const conditions = [
-      eq(equipos.activo, true),
-      eq(equipos.estadoOperatividad, 'operativo'),
-      filtroPrograma(equipos.programaId),
-    ];
+    const inventarioDelEspacio = usarInventarioDelEspacioEnCampo();
+    const conditions = [filtroEquipoOperativoCampo()];
     if (tipoEquipoId) {
       conditions.push(eq(equipos.tipoEquipoId, tipoEquipoId));
     }
@@ -294,39 +301,41 @@ export class MonitoreoService {
           ilike(equipos.nombreModelo, termino),
           ilike(equipos.marca, termino),
           ilike(tiposEquipo.nombre, termino),
-        )!,
+        ),
       );
     }
 
-    if (proyectoId?.trim()) {
-      return this.db
-        .select({
-          id: equipos.id,
-          numeroSerie: equipos.numeroSerie,
-          marca: equipos.marca,
-          modelo: equipos.nombreModelo,
-          tipoEquipoId: equipos.tipoEquipoId,
-          tipoNombre: tiposEquipo.nombre,
-          estadoCalibracion: equipos.estadoCalibracion,
-          estadoOperatividad: equipos.estadoOperatividad,
-          fechaProximaCalibracion: equipos.fechaProximaCalibracion,
-        })
-        .from(equipos)
-        .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-        .innerJoin(
-          proyectoEquipos,
-          and(
-            eq(proyectoEquipos.equipoId, equipos.id),
-            eq(proyectoEquipos.proyectoId, proyectoId),
-            isNull(proyectoEquipos.fechaDevolucion),
-          ),
-        )
-        .where(and(...conditions))
-        .orderBy(equipos.numeroSerie)
-        .limit(100);
+    if (proyectoId?.trim() && !inventarioDelEspacio) {
+      return (
+        this.db
+          .select({
+            id: equipos.id,
+            numeroSerie: equipos.numeroSerie,
+            marca: equipos.marca,
+            modelo: equipos.nombreModelo,
+            tipoEquipoId: equipos.tipoEquipoId,
+            tipoNombre: tiposEquipo.nombre,
+            estadoCalibracion: equipos.estadoCalibracion,
+            estadoOperatividad: equipos.estadoOperatividad,
+            fechaProximaCalibracion: equipos.fechaProximaCalibracion,
+          })
+          .from(equipos)
+          .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
+          .innerJoin(
+            proyectoEquipos,
+            and(
+              eq(proyectoEquipos.equipoId, equipos.id),
+              eq(proyectoEquipos.proyectoId, proyectoId),
+              isNull(proyectoEquipos.fechaDevolucion),
+            ),
+          )
+          .where(and(...conditions))
+          // El catálogo del proyecto se usa completo en fichas y en su caché offline.
+          .orderBy(equipos.numeroSerie)
+      );
     }
 
-    return this.db
+    const catalogo = this.db
       .select({
         id: equipos.id,
         numeroSerie: equipos.numeroSerie,
@@ -341,8 +350,9 @@ export class MonitoreoService {
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
       .where(and(...conditions))
-      .orderBy(equipos.numeroSerie)
-      .limit(100);
+      .orderBy(equipos.numeroSerie);
+    // Todo el inventario activo de SM, sin asignación previa ni un tope de 100.
+    return inventarioDelEspacio ? catalogo : catalogo.limit(100);
   }
 
   private validarDniTrabajador(dni: string): string {
@@ -390,6 +400,33 @@ export class MonitoreoService {
       );
     }
 
+    if (usarPersonalDelEspacioEnCampo()) {
+      await proyectoDePersonalCompartido(this.db, proyectoId);
+      const rows = await this.db
+        .select({
+          id: personal.id,
+          dni: personal.dni,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          cargo: personal.cargo,
+          area: personal.areaNombre,
+        })
+        .from(personal)
+        .where(
+          and(
+            filtroPersonalCompartidoCampo(),
+            ilike(personal.dni, `${prefix}%`),
+          ),
+        )
+        .orderBy(personal.dni)
+        .limit(25);
+      return rows.map((r) => ({
+        ...r,
+        area: resolverAreaPersonal(r.area),
+        nombreCompleto: `${r.nombres} ${r.apellidos}`.trim(),
+      }));
+    }
+
     const baseWhere = and(
       eq(personal.activo, true),
       ilike(personal.dni, `${prefix}%`),
@@ -428,6 +465,51 @@ export class MonitoreoService {
     fechaCampo?: string,
   ) {
     const dniNorm = this.validarDniTrabajador(dni);
+
+    if (usarPersonalDelEspacioEnCampo()) {
+      const proyecto = proyectoId
+        ? await proyectoDePersonalCompartido(this.db, proyectoId)
+        : null;
+      const [persona] = await this.db
+        .select({
+          id: personal.id,
+          dni: personal.dni,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          cargo: personal.cargo,
+          area: personal.areaNombre,
+        })
+        .from(personal)
+        .where(and(filtroPersonalCompartidoCampo(), eq(personal.dni, dniNorm)))
+        .limit(1);
+      if (!persona)
+        throw new NotFoundException(
+          'Trabajador no encontrado o inactivo en San Martín.',
+        );
+      const ausencia = await obtenerAusenciaBloqueoEnFecha(
+        this.db,
+        persona.id,
+        fechaCampo?.trim() || new Date().toISOString().slice(0, 10),
+      );
+      if (ausencia)
+        throw new BadRequestException(
+          `No se puede registrar al trabajador: tiene ${ausencia} en la fecha de campo.`,
+        );
+      return {
+        ...persona,
+        nombreCompleto: `${persona.nombres} ${persona.apellidos}`.trim(),
+        puestoReal: persona.cargo,
+        area: resolverAreaPersonal(persona.area),
+        subArea: proyecto?.nombre ?? null,
+        proyecto: proyecto
+          ? `${proyecto.codigo ?? ''} - ${proyecto.nombre}`
+              .replace(/^\s*-\s*/, '')
+              .trim()
+          : null,
+        proyectoId: proyecto?.id ?? null,
+        codigoEquipo: proyecto?.codigo ?? null,
+      };
+    }
 
     if (proyectoId) {
       const [row] = await this.db
@@ -584,8 +666,9 @@ export class MonitoreoService {
   /**
    * Roster de personal para el buscador de colaborador de las fichas de campo.
    *
-   * San Martín filtra por asignación al proyecto puntual (`proyectoPersonal`),
-   * como siempre. **Cerro Verde ya no usa ese concepto**: decisión del cliente,
+   * San Martín comparte el padrón activo del espacio entre todos sus proyectos,
+   * sin exigir asignaciones individuales. Cerro Verde sigue la regla del motor
+   * de plantilla Excel: decisión del cliente,
    * confirmada por la ingeniera Jenny tras ver el avance de esta funcionalidad —
    * "que se vaya directo a las cadenas", sin paso previo de asignación. Para CV
    * el roster es todo el personal activo de ese programa (`programaOrigenId`),
@@ -596,7 +679,7 @@ export class MonitoreoService {
   /**
    * Personal seleccionable como trabajador evaluado en una ficha de campo.
    *
-   * Un monitorista no se evalúa a sí mismo ni a sus compañeros de cuadrilla, así
+   * Fuera del padrón compartido de SM, un monitorista no se evalúa a sí mismo ni a sus compañeros de cuadrilla, así
    * que cuando quien consulta es monitorista se ocultan los monitoristas del
    * roster. Los demás roles (líder de proyecto, owner, gabinete…) sí los ven,
    * porque desde gabinete se registran fichas del propio personal de SIGMA.
@@ -611,6 +694,25 @@ export class MonitoreoService {
     proyectoId: string,
     rolSolicitante?: string | null,
   ) {
+    if (usarPersonalDelEspacioEnCampo()) {
+      await proyectoDePersonalCompartido(this.db, proyectoId);
+      // El padrón activo de SM es común a sus proyectos, también para monitoristas.
+      const rows = await this.db
+        .select({
+          id: personal.id,
+          dni: personal.dni,
+          nombres: personal.nombres,
+          apellidos: personal.apellidos,
+          cargo: personal.cargo,
+          area: personal.areaNombre,
+          codSap: personal.codSap,
+          superintendencia: sql<string | null>`NULL`,
+        })
+        .from(personal)
+        .where(filtroPersonalCompartidoCampo())
+        .orderBy(personal.dni);
+      return rows.map((r) => ({ ...r, area: resolverAreaPersonal(r.area) }));
+    }
     const columnas = {
       id: personal.id,
       dni: personal.dni,
@@ -719,8 +821,9 @@ export class MonitoreoService {
       superaLimite = true;
     }
 
-    const equipoId =
-      dto.equipoId ?? (await obtenerEquipoIdNoAplicaMonitoreo(this.db));
+    const equipoId = dto.equipoId
+      ? await validarEquipoOperativoCampo(this.db, dto.equipoId)
+      : await obtenerEquipoIdNoAplicaMonitoreo(this.db);
 
     const [ficha] = await this.db
       .insert(fichasMonitoreo)

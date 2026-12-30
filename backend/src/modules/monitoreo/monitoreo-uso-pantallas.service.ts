@@ -14,12 +14,16 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import { proyectoEquipos } from '../../db/schema/equipos';
+import { resolverEquipoCampo } from '../../common/equipos-campo';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaUsoPantallasDto } from './dto/guardar-ficha-uso-pantallas.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import {
+  filtroPersonalCompartidoCampo,
+  filtroProyectoCompartidoCampo,
+} from './personal-compartido-campo.util';
 import { CodigosFichaService } from './codigos-ficha.service';
 
 const AGENTE_USO_PANTALLAS = 'Uso de Pantallas de Visualización';
@@ -55,7 +59,7 @@ export class MonitoreoUsoPantallasService {
       })
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroProyectoCompartidoCampo()))
       .limit(1);
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 
@@ -89,7 +93,9 @@ export class MonitoreoUsoPantallasService {
           area: personal.areaNombre,
         })
         .from(personal)
-        .where(eq(personal.dni, dni.trim()))
+        .where(
+          and(eq(personal.dni, dni.trim()), filtroPersonalCompartidoCampo()),
+        )
         .limit(1);
       if (p) {
         const [asig] = await this.db
@@ -146,23 +152,13 @@ export class MonitoreoUsoPantallasService {
     proyectoId: string,
     equipoId?: string,
   ): Promise<string> {
-    if (equipoId) return equipoId;
-    const [asig] = await this.db
-      .select({ equipoId: proyectoEquipos.equipoId })
-      .from(proyectoEquipos)
-      .where(
-        and(
-          eq(proyectoEquipos.proyectoId, proyectoId),
-          isNull(proyectoEquipos.fechaDevolucion),
-        ),
-      )
-      .limit(1);
-    if (!asig) {
+    const id = await resolverEquipoCampo(this.db, proyectoId, equipoId);
+    if (!id) {
       throw new BadRequestException(
-        'Asigne al menos un equipo al proyecto para registrar la ficha.',
+        'Seleccione un equipo operativo para registrar la ficha.',
       );
     }
-    return asig.equipoId;
+    return id;
   }
 
   private validarHoras(horaInicio: string, horaFin: string) {

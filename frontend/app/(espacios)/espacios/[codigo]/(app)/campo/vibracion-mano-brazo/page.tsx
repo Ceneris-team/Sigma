@@ -22,7 +22,7 @@ import {
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
-import { apiFetch, getErrorMessage } from '@/lib/api';
+import { apiFetch, ApiError, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ProyectoSedeHeaderBar } from '@/components/cronograma/ProyectoSedeHeaderBar';
 import { EquipoSelector } from '../components/EquipoSelector';
@@ -605,7 +605,8 @@ function VibracionManoBrazoForm() {
       setEquipoId(eq.id);
       setSerieVibrometro(eq.numeroSerie);
       setErrorVibrometro('');
-    } catch {
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 0) return;
       const cached = buscarEquipoCacheado(proyectoId, serie);
       if (cached) {
         setEquipoId(cached.id);

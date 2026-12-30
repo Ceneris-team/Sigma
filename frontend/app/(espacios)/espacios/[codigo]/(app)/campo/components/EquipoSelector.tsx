@@ -30,7 +30,7 @@ export interface EquipoSelectorProps {
   /**
    * Substring to match against normalised tipoNombre.
    * Examples: 'dosimet', 'calibr', 'sonomet', 'vibr', 'lux', 'bomb', 'uv', 'gas'
-   * Leave undefined to show all equipment types assigned to the project.
+   * Leave undefined to show all equipment types available in the current space/project.
    */
   filtroTipo?: string;
   /** Currently selected equipoId ('') */
@@ -63,7 +63,7 @@ export function EquipoSelector({
     void (async () => {
       // Show cached data immediately while the network request is in flight
       const cached = getEquiposProyectoCached(proyectoId);
-      if (cached.length > 0 && !cancelled) setAllEquipos(cached);
+      setAllEquipos(cached);
 
       if (!cancelled) setCargando(true);
       try {
@@ -86,15 +86,10 @@ export function EquipoSelector({
     if (!proyectoId && value) onChangeRef.current(null);
   }, [proyectoId, value]);
 
-  // Habilitados: calibración vigente o por_vencer, gated on proyectoId
-  // (operativo ya viene filtrado desde el backend)
+  // La calibración se informa, pero no bloquea el registro de una ficha.
+  // El backend resuelve si corresponde el catálogo del espacio o el del proyecto.
   const equiposHabilitados = useMemo(
-    () =>
-      !proyectoId
-        ? []
-        : allEquipos.filter(
-            (e) => e.estadoCalibracion === 'vigente' || e.estadoCalibracion === 'por_vencer',
-          ),
+    () => proyectoId ? allEquipos.filter(equipo => equipo.estadoOperatividad === 'operativo') : [],
     [allEquipos, proyectoId],
   );
 
@@ -112,8 +107,8 @@ export function EquipoSelector({
   );
 
   const equipoSel = useMemo(
-    () => allEquipos.find((e) => e.id === value) ?? null,
-    [allEquipos, value],
+    () => equiposHabilitados.find((e) => e.id === value) ?? null,
+    [equiposHabilitados, value],
   );
 
   // Derive effective tipo: auto-select when only one type; reset if stale manual
@@ -151,10 +146,12 @@ export function EquipoSelector({
     onChange(eq ?? null);
   };
 
-  const calWarning =
-    equipoSel?.estadoCalibracion === 'por_vencer'
-      ? 'Calibración próxima a vencer — verificar antes de usar.'
-      : null;
+  const avisosCalibracion: Record<string, string> = {
+    por_vencer: 'Calibración próxima a vencer - verificar antes de usar.',
+    vencida: 'Calibración vencida. Puedes registrar la ficha; se conserva este estado en el equipo.',
+    sin_certificado: 'Sin certificado de calibración registrado. Puedes registrar la ficha; no se acredita una calibración vigente.',
+  };
+  const calWarning = equipoSel ? avisosCalibracion[equipoSel.estadoCalibracion] : null;
 
   return (
     <div className="space-y-1.5">
@@ -175,7 +172,7 @@ export function EquipoSelector({
 
       {proyectoId && !cargando && equiposFiltrados.length === 0 && (
         <p className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 rounded-lg px-3 py-2">
-          No hay equipos operativos con calibración vigente asignados al proyecto para este tipo.
+          No hay equipos registrados disponibles para este tipo en el espacio o proyecto seleccionado.
         </p>
       )}
 
@@ -233,6 +230,7 @@ export function EquipoSelector({
             <input type="text" readOnly value={equipoSel.modelo ?? '—'} className={inputReadonly} />
           </div>
           <div className="col-span-2">
+            {equipoSel.estadoOperatividad && <p className="text-[11px] text-gray-500 mb-1">Operatividad: {({ operativo: 'Operativo', inoperativo: 'Inoperativo', en_mantenimiento: 'En mantenimiento', pendiente_revision: 'Pendiente de revisión' } as Record<string, string>)[equipoSel.estadoOperatividad] ?? equipoSel.estadoOperatividad}</p>}
             <label className="text-[10px] text-gray-400 block mb-0.5">Estado de calibración</label>
             <input
               type="text"

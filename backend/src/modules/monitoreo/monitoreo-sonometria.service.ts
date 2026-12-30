@@ -1,3 +1,4 @@
+import { filtroEquipoOperativoCampo } from '../../common/equipos-campo';
 import { textoAgente } from './texto-agente';
 import { prepararCalculosFicha } from './calculos-ficha.util';
 import {
@@ -138,10 +139,13 @@ export class MonitoreoSonometriaService {
       })
       .from(equipos)
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
-      .where(and(eq(equipos.id, equipoId), eq(equipos.activo, true)))
+      .where(and(eq(equipos.id, equipoId), filtroEquipoOperativoCampo()))
       .limit(1);
 
-    if (!row) throw new BadRequestException('Equipo no encontrado o inactivo.');
+    if (!row)
+      throw new BadRequestException(
+        'Equipo no encontrado o inactivo. Seleccione un equipo operativo.',
+      );
 
     const categoria = this.clasificarEquipo(row.tipoNombre);
     if (categoriaEsperada === 'sonometro' && categoria === 'calibrador') {

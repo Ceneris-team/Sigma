@@ -14,12 +14,16 @@ import {
   proyectos,
   sedesMineras,
 } from '../../db/schema/proyectos';
-import { proyectoEquipos } from '../../db/schema/equipos';
+import { resolverEquipoCampo } from '../../common/equipos-campo';
 import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { GuardarFichaDisergonomicosDto } from './dto/guardar-ficha-disergonomicos.dto';
 import { validarTrabajadorEvaluadoSiPresente } from './monitoreo-validacion-trabajador.util';
 import { resolverAreaPersonal } from '../personal/personal-areas.constants';
+import {
+  filtroPersonalCompartidoCampo,
+  filtroProyectoCompartidoCampo,
+} from './personal-compartido-campo.util';
 import {
   FACTORES_DISERGONOMICOS,
   respuestasFactoresVacias,
@@ -66,7 +70,7 @@ export class MonitoreoDisergonomicosService {
       })
       .from(proyectos)
       .innerJoin(sedesMineras, eq(proyectos.sedeMineraId, sedesMineras.id))
-      .where(eq(proyectos.id, proyectoId))
+      .where(and(eq(proyectos.id, proyectoId), filtroProyectoCompartidoCampo()))
       .limit(1);
     if (!row) throw new NotFoundException('Proyecto no encontrado');
 
@@ -98,7 +102,9 @@ export class MonitoreoDisergonomicosService {
           area: personal.areaNombre,
         })
         .from(personal)
-        .where(eq(personal.dni, dni.trim()))
+        .where(
+          and(eq(personal.dni, dni.trim()), filtroPersonalCompartidoCampo()),
+        )
         .limit(1);
       if (p) {
         const [asig] = await this.db
@@ -176,23 +182,13 @@ export class MonitoreoDisergonomicosService {
     proyectoId: string,
     equipoId?: string,
   ): Promise<string> {
-    if (equipoId) return equipoId;
-    const [asig] = await this.db
-      .select({ equipoId: proyectoEquipos.equipoId })
-      .from(proyectoEquipos)
-      .where(
-        and(
-          eq(proyectoEquipos.proyectoId, proyectoId),
-          isNull(proyectoEquipos.fechaDevolucion),
-        ),
-      )
-      .limit(1);
-    if (!asig) {
+    const id = await resolverEquipoCampo(this.db, proyectoId, equipoId);
+    if (!id) {
       throw new BadRequestException(
-        'Asigne al menos un equipo al proyecto para registrar la ficha de factores disergonómicos.',
+        'Seleccione un equipo operativo para registrar la ficha.',
       );
     }
-    return asig.equipoId;
+    return id;
   }
 
   private validarHoras(horaInicio: string, horaFin: string) {
