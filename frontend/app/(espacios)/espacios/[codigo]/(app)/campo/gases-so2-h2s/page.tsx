@@ -52,7 +52,7 @@ const labelCls = 'block text-[10px] font-bold uppercase tracking-wide text-gray-
 
 // Opciones tal cual el formato oficial (`06.08_SO2YH2S-01_..._67216.xlsx`), la
 // misma lista de EPP que usan Gases VOC y Neblina Ácida (comparten fabricante
-// y modelos de protección respiratoria en Cerro Verde).
+// y modelos de protección respiratoria en el espacio activo).
 const JORNADA_OPTS = ['8 Horas', '12 Horas'];
 const REGIMEN_OPTS = ['14x7', '10x10', '5x5', '5x2', '4x3', 'Otro'];
 const TIPO_PROTECTOR_OPTS = ['Descartable', 'Silicona media cara', 'Full Face', 'No Aplica'];

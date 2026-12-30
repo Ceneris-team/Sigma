@@ -217,12 +217,12 @@ export class MonitoreoService {
   /**
    * Catálogo de agentes del programa de la petición.
    *
-   * Es el endpoint del que cuelgan los 14 formularios de Cerro Verde, y cada
+   * Es el endpoint del que cuelgan los 14 formularios con plantilla Excel, y cada
    * uno busca el suyo COMPARANDO EL NOMBRE EXACTO contra esta lista
    * (`agentes.find((a) => a.nombre === 'Dosimetría')`). Por eso el filtro por
    * programa se aplica aquí SIEMPRE que haya contexto, también con
    * `TENANCY_ESTRICTA` apagada: desde la migración 0089 hay dos filas llamadas
-   * "Dosimetría" (la de San Martín y la copia de Cerro Verde) y, si las dos
+   * "Dosimetría" (una por cada motor) y, si las dos
    * entraran en la lista, ese `find` se quedaría con la que Postgres devolviera
    * primero. Una ficha nueva podía acabar archivada contra el agente del otro
    * cliente.
@@ -351,7 +351,7 @@ export class MonitoreoService {
       .innerJoin(tiposEquipo, eq(equipos.tipoEquipoId, tiposEquipo.id))
       .where(and(...conditions))
       .orderBy(equipos.numeroSerie);
-    // Todo el inventario activo de SM, sin asignación previa ni un tope de 100.
+    // El inventario operativo del espacio compartido, sin asignación previa ni un tope de 100.
     return inventarioDelEspacio ? catalogo : catalogo.limit(100);
   }
 
@@ -666,20 +666,14 @@ export class MonitoreoService {
   /**
    * Roster de personal para el buscador de colaborador de las fichas de campo.
    *
-   * San Martín comparte el padrón activo del espacio entre todos sus proyectos,
-   * sin exigir asignaciones individuales. Cerro Verde sigue la regla del motor
-   * de plantilla Excel: decisión del cliente,
-   * confirmada por la ingeniera Jenny tras ver el avance de esta funcionalidad —
-   * "que se vaya directo a las cadenas", sin paso previo de asignación. Para CV
-   * el roster es todo el personal activo de ese programa (`programaOrigenId`),
-   * identificado por su código SAP; así, cualquiera importado desde el listado
-   * SAP (ver PersonalSapService) queda disponible de inmediato en cualquier
-   * cadena de cualquier proyecto CV.
+   * Los espacios con padrón compartido permiten seleccionar a cualquier persona
+   * activa del programa sin asignación individual. En el motor excel_plantilla
+   * se identifica al personal importado por su código SAP.
    */
   /**
    * Personal seleccionable como trabajador evaluado en una ficha de campo.
    *
-   * Fuera del padrón compartido de SM, un monitorista no se evalúa a sí mismo ni a sus compañeros de cuadrilla, así
+   * Fuera del padrón compartido, un monitorista no se evalúa a sí mismo ni a sus compañeros de cuadrilla, así
    * que cuando quien consulta es monitorista se ocultan los monitoristas del
    * roster. Los demás roles (líder de proyecto, owner, gabinete…) sí los ven,
    * porque desde gabinete se registran fichas del propio personal de SIGMA.
@@ -696,7 +690,7 @@ export class MonitoreoService {
   ) {
     if (usarPersonalDelEspacioEnCampo()) {
       await proyectoDePersonalCompartido(this.db, proyectoId);
-      // El padrón activo de SM es común a sus proyectos, también para monitoristas.
+      // El padrón activo del espacio es común a sus proyectos, también para monitoristas.
       const rows = await this.db
         .select({
           id: personal.id,
@@ -1617,11 +1611,7 @@ export class MonitoreoService {
       usuarioId &&
       !['administrador', 'lider_proyecto'].includes(rolNombre ?? '')
     ) {
-      // Un borrador es privado: solo lo ve quien lo está llenando (campo u
-      // oficina, en San Martín o Cerro Verde). Antes (2026-08-05) se compartía
-      // entre todos los monitoristas de CV; el cliente pidió revertirlo
-      // (2026-08-10) — ahora cada quien guarda su propio avance y solo lo
-      // entrega a la cola de oficina explícitamente con "Pasar a revisión"
+      // El borrador es privado hasta que su autor lo entrega a oficina con "Pasar a revisión"
       // (ver `listarPendientesOficina`, estado `pendiente_oficina`).
       condiciones.push(eq(fichasMonitoreo.creadoPor, usuarioId));
     }
@@ -1964,8 +1954,7 @@ export class MonitoreoService {
     }
 
     const scopeProyectoIds = proyectoId ? [proyectoId] : null;
-    // Muro por programa: el grid de San Martín no lista monitoristas de Cerro
-    // Verde ni al revés. Se resuelve el id una sola vez y se aplica a las tres
+    // El listado se limita al programa de la ruta. Se resuelve el id una sola vez y se aplica a las tres
     // fuentes de monitoristas (asignados, por rol y huérfanos).
     const programaIdMuro = await this._idProgramaPorCodigo(programaCodigo);
     const monitoristasRows = await this.db
@@ -2217,8 +2206,7 @@ export class MonitoreoService {
 
     // 1a. Monitoristas asignados (activos) a proyectos del ámbito via proyecto_personal.
     const scopeProyectoIds = proyectoId ? [proyectoId] : null;
-    // Muro por programa: el grid de San Martín no lista monitoristas de Cerro
-    // Verde ni al revés. Se resuelve el id una sola vez y se aplica a las tres
+    // El listado se limita al programa de la ruta. Se resuelve el id una sola vez y se aplica a las tres
     // fuentes de monitoristas (asignados, por rol y huérfanos).
     const programaIdMuro = await this._idProgramaPorCodigo(programaCodigo);
     const monitoristasRows = await this.db
@@ -2454,9 +2442,9 @@ export class MonitoreoService {
 
   async obtenerFicha(id: string) {
     // `creadoPorNombre` es el monitorista de campo que inició la cadena — se
-    // usa para fijar "Responsable de la Evaluación" en los formularios de CV
+    // usa para fijar "Responsable de la Evaluación" en los formularios con plantilla Excel
     // sin depender de lo que haya quedado guardado en `datosAgente` (que
-    // podía ser editado a mano); ver `guardar()` de cada agente CV.
+    // podía ser editado a mano); ver `guardar()` de cada agente de plantilla.
     const [row] = await this.db
       .select({
         ...getTableColumns(fichasMonitoreo),
@@ -3934,7 +3922,7 @@ export class MonitoreoService {
     const historial = await this.obtenerHistorialFicha(fichaId);
 
     // Quién inició la cadena (campo) y quién la completó (oficina), para el
-    // modal "Visualizar" de Cerro Verde (ver CvRevisionFichaModal.tsx): cada
+    // modal "Visualizar" (ver PlantillaRevisionFichaModal.tsx): cada
     // etapa muestra su fecha + nombre y un botón "Ver versión" con el
     // snapshot congelado correspondiente (`datosAgenteCampo`/`datosAgenteOficina`).
     const idsUsuarios = [ficha.creadoPor, ficha.completadoPor].filter(
@@ -4378,8 +4366,8 @@ export class MonitoreoService {
         'observado',
       ]),
     ];
-    // Barrera por programa de la RUTA (`?programa=<código>`): la bandeja de gabinete de
-    // Cerro Verde nunca debe mostrar cadenas de San Martín. El scope por programa
+    // Barrera por programa de la RUTA (`?programa=<código>`): la bandeja de gabinete
+    // solo muestra cadenas del espacio activo. El scope por programa
     // del usuario no basta —un `administrador` (o cuenta sin programa) lo omite y
     // termina viendo el otro programa en esta pantalla.
     if (programaCodigo?.trim()) {

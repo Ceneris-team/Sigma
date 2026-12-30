@@ -4,9 +4,9 @@ import { SonometriaPlantillaExportService } from './sonometria-plantilla-export.
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
- * Exporta la cadena de Sonometría CV a PDF renderizando la misma hoja Excel
+ * Exporta la cadena de Sonometría de plantilla Excel a PDF renderizando la misma hoja Excel
  * que produce `SonometriaPlantillaExportService.construirWorkbook()` — mismo motor
- * y misma razón que el resto de agentes CV: no duplicar el mapeo de datos.
+ * y misma razón que el resto de agentes de plantilla Excel: no duplicar el mapeo de datos.
  *
  * Sonometría es un monitoreo **por punto** (de 1 a 40 filas de resultado
  * según cuántos puntos tenga la cadena, cada una con una fila alta de

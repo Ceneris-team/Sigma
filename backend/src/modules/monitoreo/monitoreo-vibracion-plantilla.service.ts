@@ -180,7 +180,7 @@ export class MonitoreoVibracionPlantillaService {
     // Independiente de si `generarCodigoCadena` se llegó a invocar arriba (se
     // salta cuando la ficha ya trae código propio): hace falta saber si el
     // proyecto usa plantilla Excel para decidir más abajo si corresponde generar
-    // la cadena de custodia de San Martín.
+    // la cadena de custodia del motor pdf_descriptor.
     const usaPlantillaExcel = await proyectoUsaPlantillaExcel(
       this.db,
       dto.proyectoId,
@@ -272,7 +272,7 @@ export class MonitoreoVibracionPlantillaService {
     // El snapshot de cada etapa lleva `datosAgente` MÁS las columnas de fila
     // que el formulario también rehidrata (fecha, horas, colaborador,
     // Min/Máx/Pico/TWA, notas). Sin ellas, "Versión de campo" mostraba en vivo
-    // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
+    // lo que oficina escribió después. Ver `snapshot-version.util.ts`.
     const snapshotVersion = construirSnapshotVersion(datosAgente, valoresFila);
     const valores = {
       ...valoresFila,
@@ -337,14 +337,8 @@ export class MonitoreoVibracionPlantillaService {
       fichaId = nueva.id;
     }
 
-    // `cadenasCustodia` (con su propio PDF "ficha de campo") es exclusivo de
-    // San Martín — Cerro Verde exporta con `VibracionPlantillaExportService`/`VibracionPlantillaPdfExportService`
-    // a partir de `codigoCadena`, sin usar esta tabla en absoluto. Generarla para CV
-    // no solo era trabajo desperdiciado: `CadenasCustodiaService.generarDesdeFicha`
-    // usa `pdfService.generar()` (el motor de SM) para cualquier agente que no sea
-    // Dosimetría, que revienta con el shape de datos de CV y tumbaba TODA la
-    // respuesta de "Guardar y generar reporte" — el monitorista veía un error aunque
-    // la ficha ya hubiera quedado `completa` en BD.
+    // Solo pdf_descriptor genera una cadena de custodia. El motor excel_plantilla
+    // exporta por código de cadena y sus datos no son compatibles con ese PDF.
     let cadena: Awaited<
       ReturnType<CadenasCustodiaService['generarDesdeFicha']>
     > | null = null;

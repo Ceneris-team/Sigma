@@ -6,16 +6,15 @@
  * Va en la barra superior del shell, así que corre en CUALQUIER pantalla de la
  * app (antes la subida solo ocurría si el monitorista entraba a la pantalla de
  * sincronización o a Borradores):
- *  - San Martín: al volver la conexión sube SOLAS todas las fichas, salvo las
+ *  - pdf_descriptor: al volver la conexión sube SOLAS todas las fichas, salvo las
  *    que el servidor rechazó y siguen sin corregir (OBS-57).
- *  - Cerro Verde: sube la cola, salvo las que el servidor rechazó por sus datos.
+ *  - excel_plantilla: sube la cola, salvo las que el servidor rechazó por sus datos.
  *
  * El indicador muestra cuántas fichas del dispositivo faltan por subir y si
  * alguna falló, y lleva a la pantalla de sincronización del espacio.
  *
- * Cada cola se atiende solo en su familia de espacio (`motor`): la de Cerro
- * Verde sube con la cabecera X-Programa del espacio activo, así que subirla
- * desde un espacio San Martín la mandaría al programa equivocado.
+ * Cada cola se sincroniza con el motor de su espacio. La cabecera X-Programa
+ * identifica el espacio activo y evita enviar fichas a otro programa.
  */
 
 import { useEffect, useState } from 'react';
@@ -38,7 +37,7 @@ import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const REINTENTO_PLANTILLA_MS = 2 * 60 * 1000;
 
-/** Subida automática de la cola de Cerro Verde: al volver la red y, con red,
+/** Subida automática de la cola de excel_plantilla: al volver la red y, con red,
  *  como mucho cada REINTENTO_PLANTILLA_MS si quedó algo por un fallo del servidor. */
 function iniciarSincronizacionAutomaticaPlantilla(): () => void {
   let estabaOnline = false;

@@ -408,7 +408,7 @@ export class MonitoreoDosimetriaService {
     // El código de cadena NUNCA se toma del DTO: el frontend actual no lo
     // envía, pero si algún cliente viejo/con estado obsoleto (otra pestaña,
     // un bundle cacheado) lo manda igual, aceptarlo permite que un código
-    // inválido (p. ej. del formato de San Martín) pise el real de la ficha —
+    // inválido (p. ej. del formato PDF por descriptor) pise el real de la ficha —
     // ya pasó una vez, ver HANDOFF más reciente. Si la ficha ya existe, se
     // reutiliza el código que ya tiene en BD (nunca se regenera al editar,
     // para no quemar un correlativo nuevo en cada guardado); si es nueva, se
@@ -460,7 +460,7 @@ export class MonitoreoDosimetriaService {
     // Independiente de si `generarCodigoCadena` se llegó a invocar arriba (se
     // salta cuando la ficha ya trae código propio): hace falta saber si el
     // proyecto usa plantilla Excel para decidir más abajo si corresponde generar
-    // la cadena de custodia de San Martín.
+    // la cadena de custodia del motor pdf_descriptor.
     const usaPlantillaExcel = await proyectoUsaPlantillaExcel(
       this.db,
       dto.proyectoId,
@@ -504,10 +504,9 @@ export class MonitoreoDosimetriaService {
       superaLimite = true;
     }
 
-    // Dosimetría es el único agente de San Martín que comparte este servicio con
-    // Cerro Verde, y el estado `completa` significa cosas distintas en cada uno:
-    // en CV es "reporte generado", pero en SM es **Pendiente en Informes**, y a
-    // Informes solo manda el monitorista desde el panel de firmas ("Guardar en
+    // En excel_plantilla, `completa` significa que se generó el reporte.
+    // En pdf_descriptor indica que la ficha está pendiente en Informes.
+    // Solo el monitorista la envía desde el panel de firmas ("Guardar en
     // Borradores" / "Enviar a Informes"). Promoverla acá, al pulsar "Guardar y
     // firmas", la sacaba de sus Borradores antes de que llegara a elegir.
     // Hasta 2026-08-24 el error quedaba tapado: la firma del monitorista era
@@ -561,7 +560,7 @@ export class MonitoreoDosimetriaService {
     // El snapshot de cada etapa lleva `datosAgente` MÁS las columnas de fila
     // que el formulario también rehidrata (fecha, horas, colaborador,
     // Min/Máx/Pico/TWA, notas). Sin ellas, "Versión de campo" mostraba en vivo
-    // lo que oficina escribió después. Ver `snapshot-version-cv.util.ts`.
+    // lo que oficina escribió después. Ver `snapshot-version.util.ts`.
     const snapshotVersion = construirSnapshotVersion(datosAgente, valoresFila);
     const valores = {
       ...valoresFila,
@@ -643,14 +642,8 @@ export class MonitoreoDosimetriaService {
       );
     }
 
-    // `cadenasCustodia` (con su propio PDF "ficha de campo") es exclusivo de
-    // San Martín — Cerro Verde exporta con `DosimetriaExportService`/`DosimetriaPdfExportService`
-    // a partir de `codigoCadena`, sin usar esta tabla en absoluto. Generarla para CV
-    // no solo era trabajo desperdiciado: `CadenasCustodiaService.generarDesdeFicha`
-    // usa `pdfService.generar()` (el motor de SM) para cualquier agente que no sea
-    // Dosimetría, que revienta con el shape de datos de CV y tumbaba TODA la
-    // respuesta de "Guardar y generar reporte" — el monitorista veía un error aunque
-    // la ficha ya hubiera quedado `completa` en BD.
+    // Solo pdf_descriptor genera una cadena de custodia. El motor excel_plantilla
+    // exporta por código de cadena y sus datos no son compatibles con ese PDF.
     let cadena: Awaited<
       ReturnType<CadenasCustodiaService['generarDesdeFicha']>
     > | null = null;

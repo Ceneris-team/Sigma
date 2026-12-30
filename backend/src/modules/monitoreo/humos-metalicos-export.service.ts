@@ -13,7 +13,7 @@ import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 /**
- * Exporta la cadena de Humos Metálicos de Cerro Verde en el formato oficial del
+ * Exporta la cadena de Humos Metálicos con plantilla Excel en el formato oficial del
  * cliente. La plantilla `templates/cadena-humos-metalicos-plantilla.xlsx` se derivó
  * celda por celda del Excel emitido real
  * `02.07_HM-01_Pta Confiable Area Humeda C2_Técnico Mto Mecánico - Moly_73913.xlsx`,

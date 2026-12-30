@@ -13,7 +13,7 @@ import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 /**
- * Exporta la cadena de Arsénico de Cerro Verde en el formato oficial
+ * Exporta la cadena de Arsénico con plantilla Excel en el formato oficial
  * CEN.DS-01.1 v1. La plantilla `templates/cadena-arsenico-plantilla.xlsx` se derivó
  * celda por celda del Excel emitido real
  * `25.06_AS-01_Desarrollo Metalurgico_Tecnico Metalurgia_68562.xlsx`, vaciando

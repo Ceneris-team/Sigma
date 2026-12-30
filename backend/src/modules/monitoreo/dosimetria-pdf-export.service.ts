@@ -4,7 +4,7 @@ import { A3_VERTICAL, HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
- * Exporta la cadena de Dosimetría CV a PDF.
+ * Exporta la cadena de Dosimetría de plantilla Excel a PDF.
  *
  * No redibuja el formato CEN.DS-01.1 a mano: renderiza la **misma hoja Excel** que
  * produce `DosimetriaExportService.construirWorkbook()`, con el motor común

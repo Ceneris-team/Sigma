@@ -13,7 +13,7 @@ import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 /**
- * Exporta la cadena de Polvo Respirable y Sílice de Cerro Verde en el formato
+ * Exporta la cadena de Polvo Respirable y Sílice con plantilla Excel en el formato
  * oficial CEN.DS-01.1. A diferencia de Dosimetría/Vibración, el layout real del
  * cliente **cambia de columnas** según si el colaborador opera un equipo de
  * línea amarilla/pesado ("ESTADO DEL EQUIPO...", más ancho) o no

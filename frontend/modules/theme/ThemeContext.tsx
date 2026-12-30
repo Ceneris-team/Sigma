@@ -11,7 +11,7 @@ import { createContext, useContext, useEffect, useSyncExternalStore, ReactNode }
  * grupos de rutas de antes de la Fase 3 y (espacios) — y todos leen y
  * escriben la misma preferencia, `sigma:tema`.
  *
- * Mientras las pantallas de San Martín sigan pintando con sus tokens propios
+ * Mientras las pantallas del motor pdf_descriptor sigan pintando con sus tokens propios
  * (`--pg-*` de app/globals.css y la variante `dark:` de Tailwind), el modo
  * noche también pone `.sigma-dark` en el contenedor y `.dark` en <html>: es la
  * misma preferencia aplicada a los dos juegos de tokens, no un segundo tema.
@@ -31,7 +31,7 @@ const STORAGE_KEY = 'sigma:tema';
 /**
  * Claves de antes de la unificación. Se leen UNA vez para no perder la
  * preferencia de nadie y se borran:
- * - 'cerro-verde-theme' ('light' | 'dark'): la barra de Cerro Verde.
+ * - Preferencia histórica de la barra de plantillas ('light' | 'dark').
  * - 'lumina-modo-claro' ('true' | 'false'): el selector y el panel de espacios.
  * - 'sigma:tema:<CODIGO>' ('light' | 'dark'): el día/noche de cada demo.
  */

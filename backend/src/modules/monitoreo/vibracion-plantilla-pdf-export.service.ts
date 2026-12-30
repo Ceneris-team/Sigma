@@ -4,7 +4,7 @@ import { VibracionPlantillaExportService } from './vibracion-plantilla-export.se
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
- * Exporta la cadena de Vibración CV (Cuerpo Completo y Mano-Brazo comparten formato)
+ * Exporta la cadena de Vibración de plantilla Excel (Cuerpo Completo y Mano-Brazo comparten formato)
  * a PDF, renderizando la **misma hoja Excel** que produce
  * `VibracionPlantillaExportService.construirWorkbook()` con el motor común
  * `HojaExcelPdfService`. Mismo enfoque que Dosimetría: el PDF no duplica el mapeo de

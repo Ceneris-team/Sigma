@@ -13,7 +13,7 @@ import { personal } from '../../db/schema/auth';
 import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 /**
- * Exporta la cadena de Plomo de Cerro Verde en el formato oficial CEN.DS-01.1
+ * Exporta la cadena de Plomo con plantilla Excel en el formato oficial CEN.DS-01.1
  * v2022. La plantilla `templates/cadena-plomo-plantilla.xlsx` se derivó celda por celda
  * del Excel emitido real
  * `23.05_PB-01_Ventas_Controlador Calidad Ventas_67894.xlsx`, vaciando solo las

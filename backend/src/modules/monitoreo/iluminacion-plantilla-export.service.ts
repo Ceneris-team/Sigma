@@ -13,7 +13,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 
 /**
- * Exporta la cadena de Iluminación de Cerro Verde en el formato oficial
+ * Exporta la cadena de Iluminación con plantilla Excel en el formato oficial
  * CEN.SN-01. La plantilla `templates/cadena-iluminacion-plantilla.xlsx` se derivó
  * de un Excel real emitido por el cliente
  * (`14.05_IL-01_C1 Produccion Segura_Laboratorio Metalúrgico C1.xlsx`),
@@ -21,7 +21,7 @@ import { anclaNativa } from './ancla-imagen.util';
  * cada una con el mismo estilo/fusiones de la fila 13 del original — ocultas
  * salvo la primera; este servicio revela y llena solo las que hagan falta.
  *
- * A diferencia de los demás agentes CV, "Iluminación" es un monitoreo por
+ * A diferencia de los demás agentes de plantilla Excel, "Iluminación" es un monitoreo por
  * PUNTO (hasta 40 por cadena, no un solo cassette), y cada punto trae hasta
  * dos fotos propias — por eso, a diferencia de Arsénico/Dosimetría/Polvo
  * (anclas de imagen fijas), aquí las fotos se reparten en la hoja
@@ -189,7 +189,7 @@ export class IluminacionPlantillaExportService {
     return /^\d{2}:\d{2}/.test(s) ? s.slice(0, 5) : s;
   }
 
-  /** "07:30" -> Date con la epoch de Excel, igual criterio que los demás export de CV
+  /** "07:30" -> Date con la epoch de Excel, igual criterio que los demás exportadores de plantilla Excel
    *  (el Excel real guarda estas horas como valor de hora con `numFmt`, no como texto). */
   private horaExcel(v: unknown): Date | string | null {
     const s = this.hhmm(v);

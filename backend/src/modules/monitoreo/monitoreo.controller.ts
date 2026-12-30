@@ -188,11 +188,11 @@ export class MonitoreoController {
   ) {}
 
   /**
-   * Envuelve el guardado de una ficha de campo (San MartÃ­n) para aplicar la
-   * transiciÃ³n automÃ¡tica de estado: Borrador â†’ Pendiente cuando todos los
+   * Envuelve el guardado de una ficha de campo para aplicar la
+   * transición automática de estado: Borrador → Pendiente cuando todos los
    * campos y firmas quedaron completos, y de vuelta a Borrador si falta algo.
    * Devuelve el estado resultante en `estadoFicha` para que el formulario pueda
-   * informarlo sin una peticiÃ³n extra.
+   * informarlo sin una petición extra.
    */
   private async conEstadoRecalculado<
     T extends { fichaId?: string; versionEdicion?: number },
@@ -321,8 +321,7 @@ export class MonitoreoController {
     );
   }
 
-  /** Exporta la cadena de Dosimetría CV en el formato oficial CEN.DS-01.1 (Excel). */
-  /** HT-43-T04 (SIG-345): ficha con formulario diseñado en espacios con plantilla Excel (Cerro Verde). */
+  /** HT-43-T04 (SIG-345): ficha con formulario diseñado en espacios con motor excel_plantilla. */
   @Get('fichas/:id/export/ficha-dinamica-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -365,7 +364,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
+  /** Exporta la cadena de Vibración de plantilla Excel (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
   @Get('fichas/:id/export/vibracion-plantilla-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -425,7 +424,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Polvo Respirable y Sílice CV en el formato oficial CEN.DS-01.1 (Excel). */
+  /** Exporta la cadena de Polvo Respirable y Sílice de plantilla Excel en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/polvo-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -466,7 +465,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Arsénico CV en el formato oficial CEN.DS-01.1 (Excel). */
+  /** Exporta la cadena de Arsénico de plantilla Excel en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/arsenico-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -507,7 +506,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Gases VOC CV en el formato oficial CEN.DS-01.1 (Excel). */
+  /** Exporta la cadena de Gases VOC de plantilla Excel en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/gases-voc-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -548,7 +547,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Gases SO2 y H2S CV en el formato oficial CEN.DS-01.1 (Excel). */
+  /** Exporta la cadena de Gases SO2 y H2S de plantilla Excel en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/gases-so2-h2s-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -589,7 +588,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Ácido Inorgánico Volátil CV en el formato oficial (Excel). */
+  /** Exporta la cadena de Ácido Inorgánico Volátil de plantilla Excel en el formato oficial (Excel). */
   @Get('fichas/:id/export/acido-inorganico-volatil-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -630,7 +629,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Gases VOC Blackline CV en el formato oficial CEN.GAS-01.1 (Excel). */
+  /** Exporta la cadena de Gases VOC Blackline de plantilla Excel en el formato oficial CEN.GAS-01.1 (Excel). */
   @Get('fichas/:id/export/gases-voc-blackline-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -671,7 +670,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Iluminación CV en el formato oficial CEN.SN-01 (Excel). */
+  /** Exporta la cadena de Iluminación de plantilla Excel en el formato oficial CEN.SN-01 (Excel). */
   @Get('fichas/:id/export/iluminacion-plantilla-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -712,7 +711,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Sonometría CV en el formato oficial CEN.SN-01 (Excel). */
+  /** Exporta la cadena de Sonometría de plantilla Excel en el formato oficial CEN.SN-01 (Excel). */
   @Get('fichas/:id/export/sonometria-plantilla-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -753,7 +752,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Humos Metálicos CV en el formato oficial del cliente (Excel). */
+  /** Exporta la cadena de Humos Metálicos de plantilla Excel en el formato oficial del cliente (Excel). */
   @Get('fichas/:id/export/humos-metalicos-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -794,7 +793,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Plomo CV en el formato oficial CEN.DS-01.1 (Excel). */
+  /** Exporta la cadena de Plomo de plantilla Excel en el formato oficial CEN.DS-01.1 (Excel). */
   @Get('fichas/:id/export/plomo-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -835,7 +834,7 @@ export class MonitoreoController {
     res.send(await this.versionExport.anotar(fichaId, buffer, nombreArchivo));
   }
 
-  /** Exporta la cadena de Ácido Sulfúrico (Neblinas Ácidas) CV en el formato oficial (Excel). */
+  /** Exporta la cadena de Ácido Sulfúrico (Neblinas Ácidas) de plantilla Excel en el formato oficial (Excel). */
   @Get('fichas/:id/export/neblina-acida-excel')
   @FormatoExport('excel')
   @RequiereAuth()
@@ -977,7 +976,7 @@ export class MonitoreoController {
 
   // Requiere auth real (a diferencia del resto de @Post de este controller):
   // sin esto req.user siempre es undefined y `creadoPor` queda null, lo que
-  // rompe "solo yo veo/borro mis propios borradores" en Cerro Verde.
+  // rompe "solo yo veo/borro mis propios borradores" en el espacio activo.
   @Post('fichas/dosimetria')
   @Idempotente()
   @RequiereAuth()
@@ -1511,7 +1510,7 @@ export class MonitoreoController {
     );
   }
 
-  /** Ficha de VibraciÃ³n para Cerro Verde (borrador/generar, sin equipo por FK). */
+  /** Ficha de Vibración con plantilla Excel (borrador o generación, sin clave externa de equipo). */
   @Post('fichas/vibracion-plantilla')
   @Idempotente()
   @RequiereAuth()
@@ -1525,8 +1524,8 @@ export class MonitoreoController {
     return this.vibracionPlantillaService.guardar(dto, usuarioId);
   }
 
-  /** Ficha de Polvo/ArsÃ©nico/H.MetÃ¡licos/Plomo/Metales Pesados para Cerro
-   *  Verde (comparten este endpoint genÃ©rico, borrador/generar, sin equipo por FK). */
+  /** Fichas de Polvo, Arsénico, Humos Metálicos, Plomo y Metales Pesados con plantilla Excel.
+   *  Comparten el endpoint de borrador y generación sin clave externa de equipo. */
   @Post('fichas/polvo')
   @Idempotente()
   @RequiereAuth()
@@ -1540,7 +1539,7 @@ export class MonitoreoController {
     return this.polvoService.guardar(dto, usuarioId);
   }
 
-  /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetrÃ­a. */
+  /** Regenera el PDF FICHA DE CAMPO de la cadena vinculada a la ficha dosimetría. */
   @Post('fichas/:id/cadena/regenerar-pdf')
   @LecturaFicha()
   @HttpCode(HttpStatus.OK)
@@ -1548,7 +1547,7 @@ export class MonitoreoController {
     return this.cadenasCustodiaService.regenerarPdfDesdeFicha(fichaId);
   }
 
-  /** Descarga la FICHA DE CAMPO (plantilla 2 pÃ¡ginas). Siempre regenera antes de enviar. */
+  /** Descarga la FICHA DE CAMPO (plantilla 2 páginas). Siempre regenera antes de enviar. */
   @Get('fichas/:id/ficha-campo/pdf')
   @LecturaFicha()
   async descargarFichaCampoPdf(
@@ -1575,10 +1574,10 @@ export class MonitoreoController {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
-    // El nombre puede traer tildes/sÃ­mbolos fuera de ASCII (p. ej. desde el
+    // El nombre puede traer tildes/símbolos fuera de ASCII (p. ej. desde el
     // nombre del colaborador); un Content-Disposition crudo con esos
-    // caracteres hace que Node lance ERR_INVALID_CHAR. Se envÃ­a un nombre
-    // ASCII de respaldo mÃ¡s la variante UTF-8 (RFC 5987) para navegadores
+    // caracteres hace que Node lance ERR_INVALID_CHAR. Se envía un nombre
+    // ASCII de respaldo más la variante UTF-8 (RFC 5987) para navegadores
     // modernos.
     const fileNameAscii = fileName
       .replace(/[^\x20-\x7E]/g, '_')
@@ -1656,8 +1655,8 @@ export class MonitoreoController {
     );
   }
 
-  /** "Por completar" (Cerro Verde): cadenas que un monitorista de campo entregó
-   *  con "Pasar a revisión". Cola compartida — cualquier monitorista de CV
+  /** "Por completar" (excel_plantilla): cadenas que un monitorista de campo entregó
+   *  con "Pasar a revisión". Cola compartida — cualquier monitorista del espacio
    *  puede verlas y completarlas, a diferencia de Borradores (privado). */
   @Get('fichas/pendientes-oficina')
   @RequiereAuth()
@@ -1669,7 +1668,7 @@ export class MonitoreoController {
     return this.monitoreoService.listarPendientesOficina(proyectoId, agenteId);
   }
 
-  /** Bandeja de "Observadas" del monitorista: fichas devueltas por el lÃ­der para
+  /** Bandeja de "Observadas" del monitorista: fichas devueltas por el líder para
    *  corregir y reenviar. Cada monitorista ve solo las suyas. */
   @Get('fichas/observadas')
   @RequiereAuth()
@@ -1685,7 +1684,7 @@ export class MonitoreoController {
     );
   }
 
-  /** Grid de monitoristas con conteo de fichas observadas (lÃ­der/admin/owner). */
+  /** Grid de monitoristas con conteo de fichas observadas (líder/admin/owner). */
   @Get('monitoristas-con-observadas')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
@@ -1750,7 +1749,7 @@ export class MonitoreoController {
     return this.monitoreoService.listarFichasFirmasPendientes();
   }
 
-  /** Bandeja de revisiÃ³n (gabinete/lÃ­der/administrador): fichas completas/sincronizadas
+  /** Bandeja de revisión (gabinete/líder/administrador): fichas completas/sincronizadas
    *  u observadas, acotadas al programa del usuario salvo administrador. */
   @Get('fichas/pendientes-revision')
   @RequiereAuth()
@@ -1957,7 +1956,7 @@ export class MonitoreoController {
     return this.monitoreoService.marcarFichaOrigenOffline(id);
   }
 
-  /** El monitorista culmina su ficha y la envÃ­a a revisiÃ³n (borrador/observado â†’ completa). */
+  /** El monitorista culmina su ficha y la envía a revisión (borrador/observado → completa). */
   @Patch('fichas/:id/enviar-revision')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)
@@ -2158,7 +2157,7 @@ export class MonitoreoController {
       limits: { fileSize: 20 * 1024 * 1024 },
       fileFilter: (_req, file, callback) => {
         // PDF admitido junto a imágenes: la columna "SUBIR PDF" de cada punto de
-        // Sonometría CV usa este mismo endpoint (ver FotoCampoFilePipe).
+        // Sonometría con plantilla Excel usa este mismo endpoint (ver FotoCampoFilePipe).
         const allowedExt = new Set(['.jpg', '.jpeg', '.png', '.pdf']);
         const ext = extname(file.originalname).toLowerCase();
         if (!allowedExt.has(ext)) {
@@ -2207,8 +2206,8 @@ export class MonitoreoController {
   }
 
   /** Elimina una ficha. El monitorista solo puede borrar sus propias fichas
-   *  en borrador/observado; administrador, lÃ­der de proyecto y owner no tienen esa
-   *  restricciÃ³n (ver MonitoreoService.eliminarFicha). */
+   *  en borrador/observado; administrador, líder de proyecto y owner no tienen esa
+   *  restricción (ver MonitoreoService.eliminarFicha). */
   @Delete('fichas/:id')
   @RequiereAuth()
   @UseGuards(JwtAuthGuard)

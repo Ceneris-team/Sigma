@@ -43,7 +43,7 @@ export function descargarFichaDinamicaExcel(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/ficha-dinamica-excel`, `ficha-${fichaId}.xlsx`);
 }
 
-/** Exporta la cadena de Dosimetría CV en el formato oficial CEN.DS-01.1 (Excel). */
+/** Exporta la cadena de Dosimetría de plantilla Excel en el formato oficial CEN.DS-01.1 (Excel). */
 export function descargarCadenaDosimetriaExcel(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/dosimetria-excel`, `cadena-${fichaId}.xlsx`);
 }
@@ -53,7 +53,7 @@ export function descargarCadenaDosimetriaPdf(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/dosimetria-pdf`, `cadena-${fichaId}.pdf`);
 }
 
-/** Exporta la cadena de Vibración CV (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
+/** Exporta la cadena de Vibración de plantilla Excel (Cuerpo Completo o Mano-Brazo) en el formato oficial CEN.VB-01 (Excel). */
 export function descargarCadenaVibracionPlantillaExcel(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-plantilla-excel`, `cadena-${fichaId}.xlsx`);
 }
@@ -63,7 +63,7 @@ export function descargarCadenaVibracionPlantillaPdf(fichaId: string): Promise<v
   return descargar(`/monitoreo/fichas/${fichaId}/export/vibracion-plantilla-pdf`, `cadena-${fichaId}.pdf`);
 }
 
-/** Exporta la cadena de Polvo Respirable y Sílice CV en el formato oficial CEN.DS-01.1 (Excel). */
+/** Exporta la cadena de Polvo Respirable y Sílice de plantilla Excel en el formato oficial CEN.DS-01.1 (Excel). */
 export function descargarCadenaPolvoExcel(fichaId: string): Promise<void> {
   return descargar(`/monitoreo/fichas/${fichaId}/export/polvo-excel`, `cadena-${fichaId}.xlsx`);
 }

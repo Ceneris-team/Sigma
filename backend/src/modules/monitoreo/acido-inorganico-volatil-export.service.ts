@@ -14,7 +14,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 
 /**
- * Exporta la cadena de Ácido Inorgánico Volátil de Cerro Verde en el formato
+ * Exporta la cadena de Ácido Inorgánico Volátil con plantilla Excel en el formato
  * oficial del cliente. La plantilla `templates/cadena-acido-inorganico-volatil-plantilla.xlsx`
  * se derivó celda por celda del Excel emitido real
  * `28.07_ACIV-01_Laboratorio Quimico y Caracterizacion_Técnico Lab. Químico
@@ -33,7 +33,7 @@ import { anclaNativa } from './ancla-imagen.util';
  * que ponga el monitorista. Se decidió NO replicar esa fórmula (confirmado
  * con el usuario 2026-08-12): la Hora de Finalización y el Tiempo Total que
  * se exportan son los REALES que capturó el formulario, igual que en el
- * resto de agentes CV — se sobrescriben esas celdas con el dato real en vez
+ * resto de agentes de plantilla Excel — se sobrescriben esas celdas con el dato real en vez
  * de dejar la fórmula original.
  *
  * El resto de fórmulas del Excel real SÍ se conservan intactas (no se

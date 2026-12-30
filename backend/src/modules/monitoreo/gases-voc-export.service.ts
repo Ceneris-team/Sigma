@@ -14,7 +14,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 
 /**
- * Exporta la cadena de Gases VOC de Cerro Verde en el formato oficial
+ * Exporta la cadena de Gases VOC con plantilla Excel en el formato oficial
  * CEN.DS-01.1 v1. La plantilla `templates/cadena-gases-voc-plantilla.xlsx` se derivó
  * celda por celda del Excel emitido real
  * `06.08_VOC-01_Pta Confiable Area Humeda C1_Técnico Mto Mecánico - Aguas C2_71129.xlsx`

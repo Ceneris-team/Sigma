@@ -13,7 +13,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 
 /**
- * Exporta la cadena de Sonometría de Cerro Verde en el formato oficial
+ * Exporta la cadena de Sonometría con plantilla Excel en el formato oficial
  * CEN.SN-01. La plantilla `templates/cadena-sonometria-plantilla.xlsx` se derivó de
  * un Excel real emitido por el cliente
  * (`28.01_SON-01_C2 Produccion Segura Area Seca_Chancado Secundario -

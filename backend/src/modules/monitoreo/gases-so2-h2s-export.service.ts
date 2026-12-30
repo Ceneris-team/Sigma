@@ -14,7 +14,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 
 /**
- * Exporta la cadena de Gases SO2 y H2S de Cerro Verde en el formato oficial
+ * Exporta la cadena de Gases SO2 y H2S con plantilla Excel en el formato oficial
  * del cliente. La plantilla `templates/cadena-gases-so2-h2s-plantilla.xlsx` se
  * derivó celda por celda del Excel emitido real
  * `06.08_SO2YH2S-01_Pta Confiable Area Humeda C1_Técnico Mto Mecánico - Moly
@@ -115,7 +115,7 @@ const PLANTILLA = 'cadena-gases-so2-h2s-plantilla.xlsx';
 /**
  * Reparte un ancla en N cajas iguales a lo ancho, por PUNTOS visibles de
  * columna (no por número de columnas: hay columnas angostas mezcladas con
- * anchas en este formato). A diferencia de otros agentes CV, aquí no hay un
+ * anchas en este formato). A diferencia de otros agentes de plantilla Excel, aquí no hay un
  * Excel real con 2+ fotos para calcar los cortes a mano — se calculan.
  */
 function repartirHorizontal(ws: ExcelJS.Worksheet, ancla: Ancla, n: number): Ancla[] {

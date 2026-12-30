@@ -4,9 +4,9 @@ import { HojaExcelPdfService } from './hoja-excel-pdf.service';
 import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /**
- * Exporta la cadena de Iluminación CV a PDF renderizando la misma hoja Excel
+ * Exporta la cadena de Iluminación de plantilla Excel a PDF renderizando la misma hoja Excel
  * que produce `IluminacionPlantillaExportService.construirWorkbook()` — mismo motor
- * y misma razón que el resto de agentes CV: no duplicar el mapeo de datos.
+ * y misma razón que el resto de agentes de plantilla Excel: no duplicar el mapeo de datos.
  *
  * Iluminación es un monitoreo **por punto** (de 1 a 40 filas de resultado
  * según cuántos puntos tenga la cadena, cada fila ~140pt de alta porque trae
@@ -22,7 +22,7 @@ import { FirmaAprobadorService } from './firma-aprobador.service';
 
 /** Ancla de la firma del administrador de contrato sobre "Responsable de la
  *  Revisión" (`M53:O54` en la plantilla, 0-indexado col 12..14). Mismo
- *  criterio que el resto de agentes CV: los gabinetistas ya no firman. */
+ *  criterio que el resto de agentes de plantilla Excel: los gabinetistas ya no firman. */
 const ANCLA_FIRMA_REVISION = {
   tl: { col: 12, row: 52 },
   br: { col: 15, row: 53.6 },

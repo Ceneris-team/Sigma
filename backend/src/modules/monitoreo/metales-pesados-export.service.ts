@@ -14,7 +14,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 
 /**
- * Exporta la cadena de Metales Pesados de Cerro Verde en el formato oficial del
+ * Exporta la cadena de Metales Pesados con plantilla Excel en el formato oficial del
  * cliente. La plantilla `templates/cadena-metales-pesados-plantilla.xlsx` se derivó del
  * Excel emitido real
  * `23.04_MT.A-01_C1 Produccion Segura_Patio Concentrado C1_01.xlsx`, vaciando

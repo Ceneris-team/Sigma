@@ -14,7 +14,7 @@ import { DB } from '../../db/tokens';
 import { anclaNativa } from './ancla-imagen.util';
 
 /**
- * Exporta la cadena de Gases VOC Blackline de Cerro Verde en el formato
+ * Exporta la cadena de Gases VOC Blackline con plantilla Excel en el formato
  * oficial del cliente (`CEN.GAS-01.1`, distinto del `CEN.DS-01.1` de Gases
  * VOC con bomba). La plantilla `templates/cadena-gases-voc-blackline-plantilla.xlsx`
  * se derivó celda por celda del Excel emitido real
@@ -33,7 +33,7 @@ import { anclaNativa } from './ancla-imagen.util';
  * **una sola fila de resultado de gas** (fila 31, el analito Isobutileno):
  * si la ficha trae más de un tramo horario o más de un analito, se exporta
  * el primero de cada uno y se deja constancia en el log — mismo criterio que
- * el resto de agentes CV de esta familia (Neblina Ácida, SO2/H2S, Ácido
+ * el resto de agentes de plantilla Excel de esta familia (Neblina Ácida, SO2/H2S, Ácido
  * Inorgánico Volátil).
  *
  * Las horas de inicio/fin (`A22`/`B22`) son celdas de TIPO HORA reales. El
