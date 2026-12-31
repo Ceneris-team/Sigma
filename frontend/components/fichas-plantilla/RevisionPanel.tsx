@@ -189,8 +189,8 @@ function PendientesTabla() {
                           className="text-xs font-semibold px-3 py-1.5 rounded-full"
                           style={{
                             color: PLANTILLA_ACCENT,
-                            background: 'rgba(255, 225, 108, 0.10)',
-                            border: '1px solid rgba(255, 225, 108, 0.30)',
+                            background: 'color-mix(in srgb, var(--lg-primary) 10%, transparent)',
+                            border: '1px solid color-mix(in srgb, var(--lg-primary) 30%, transparent)',
                           }}
                         >
                           Revisar
@@ -383,8 +383,8 @@ function AprobadasTabla() {
                             className="text-xs font-semibold px-3 py-1.5 rounded-full"
                             style={{
                               color: PLANTILLA_ACCENT,
-                              background: 'rgba(255, 225, 108, 0.10)',
-                              border: '1px solid rgba(255, 225, 108, 0.30)',
+                              background: 'color-mix(in srgb, var(--lg-primary) 10%, transparent)',
+                              border: '1px solid color-mix(in srgb, var(--lg-primary) 30%, transparent)',
                             }}
                           >
                             Visualizar

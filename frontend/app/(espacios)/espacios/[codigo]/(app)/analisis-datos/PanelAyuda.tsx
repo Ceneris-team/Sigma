@@ -219,6 +219,6 @@ export function PanelAyuda({
         </div>
       </aside>
     </dialog>,
-    document.body,
+    document.getElementById('operacion-portales') ?? document.body,
   );
 }

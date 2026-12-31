@@ -36,8 +36,8 @@ const FORMATOS_FIRMA = ['image/png', 'image/jpeg'];
 const MAX_FIRMA_BYTES = 4 * 1024 * 1024;
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]';
-const labelCls = 'block text-[11px] font-medium text-gray-600 dark:text-[#5a7a95] mb-1';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project';
+const labelCls = 'block text-[11px] font-medium text-gray-600 dark:text-project-muted mb-1';
 
 function iniciales(m: MonitoristaAdmin): string {
   return `${m.apellidos[0] ?? ''}${m.nombres[0] ?? ''}`.toUpperCase() || '?';
@@ -121,10 +121,10 @@ export default function AdminMonitoristasPage() {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16 text-center space-y-2">
         <IconAlertTriangle size={22} className="mx-auto text-amber-500" />
-        <p className="text-[13px] font-medium text-gray-700 dark:text-[#8ab4cc]">
+        <p className="text-[13px] font-medium text-gray-700 dark:text-project-label">
           No tienes permiso para administrar monitoristas
         </p>
-        <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
+        <p className="text-[12px] text-gray-500 dark:text-project-muted">
           Este panel es de la líder de campo y de los administradores del sistema.
         </p>
       </div>
@@ -135,10 +135,10 @@ export default function AdminMonitoristasPage() {
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
             Administrar monitoristas
           </h1>
-          <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
+          <p className="text-[12px] text-gray-500 dark:text-project-muted">
             Monitoristas de campo de este espacio: da de alta y de baja al equipo, corrige sus datos y
             la imagen de firma con la que cierran las fichas de campo.
           </p>
@@ -146,7 +146,7 @@ export default function AdminMonitoristasPage() {
         <button
           type="button"
           onClick={() => setCreando(true)}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium hover:bg-[#145089] shrink-0"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium hover:bg-project-hover shrink-0"
         >
           <IconPlus size={14} /> Nuevo monitorista
         </button>
@@ -159,7 +159,7 @@ export default function AdminMonitoristasPage() {
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           placeholder="Buscar por nombre, correo, DNI, cargo o área..."
-          className="w-full pl-9 pr-3 py-2 rounded-lg text-[12.5px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+          className="w-full pl-9 pr-3 py-2 rounded-lg text-[12.5px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
         />
       </div>
 
@@ -174,22 +174,22 @@ export default function AdminMonitoristasPage() {
           <IconLoader2 size={14} className="animate-spin mr-2" /> Cargando...
         </div>
       ) : filtrados.length === 0 ? (
-        <div className="py-12 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
+        <div className="py-12 text-center text-[12px] text-gray-400 dark:text-project-muted">
           {items.length === 0
             ? 'Todavía no hay monitoristas registrados en San Martín.'
             : 'Ningún monitorista coincide con la búsqueda.'}
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#0e1c2f] rounded-xl border border-black/[0.07] dark:border-white/[0.07] overflow-x-auto">
+        <div className="bg-white dark:bg-project-panel rounded-xl border border-black/[0.07] dark:border-white/[0.07] overflow-x-auto">
           <table className="w-full text-[12px]">
-            <thead className="bg-gray-50 dark:bg-[#0a1828]">
+            <thead className="bg-gray-50 dark:bg-project-input">
               <tr>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Monitorista</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">DNI</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Cargo / Área</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Estado</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Firma</th>
-                <th className="text-right px-3 py-2 font-medium text-gray-600 dark:text-[#5a7a95]">Acciones</th>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-project-muted">Monitorista</th>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-project-muted">DNI</th>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-project-muted">Cargo / Área</th>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-project-muted">Estado</th>
+                <th className="text-left px-3 py-2 font-medium text-gray-600 dark:text-project-muted">Firma</th>
+                <th className="text-right px-3 py-2 font-medium text-gray-600 dark:text-project-muted">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -197,19 +197,19 @@ export default function AdminMonitoristasPage() {
                 <tr key={m.id} className="border-t border-black/[0.05] dark:border-white/[0.05]">
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[10px] font-semibold bg-[#deeef9] text-[#185FA5] dark:bg-[#1a3a5c] dark:text-[#5ba3d9]">
+                      <div className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[10px] font-semibold bg-[#deeef9] text-project dark:bg-[#1a3a5c]">
                         {iniciales(m)}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-gray-800 dark:text-[#8ab4cc] font-medium truncate">
+                        <div className="text-gray-800 dark:text-project-label font-medium truncate">
                           {m.nombreCompleto}
                         </div>
-                        <div className="text-[11px] text-gray-500 dark:text-[#5a7a95] truncate">{m.email}</div>
+                        <div className="text-[11px] text-gray-500 dark:text-project-muted truncate">{m.email}</div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-2 text-gray-600 dark:text-[#5a7a95] font-mono">{m.dni ?? '—'}</td>
-                  <td className="px-3 py-2 text-gray-600 dark:text-[#5a7a95]">
+                  <td className="px-3 py-2 text-gray-600 dark:text-project-muted font-mono">{m.dni ?? '—'}</td>
+                  <td className="px-3 py-2 text-gray-600 dark:text-project-muted">
                     <div>{m.cargo ?? '—'}</div>
                     {m.areaNombre && <div className="text-[11px] text-gray-400">{m.areaNombre}</div>}
                   </td>
@@ -230,7 +230,7 @@ export default function AdminMonitoristasPage() {
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     <button
                       onClick={() => setEditando(m)}
-                      className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-white/[0.05] text-gray-500 hover:text-[#185FA5]"
+                      className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-white/[0.05] text-gray-500 hover:text-project"
                       title="Editar monitorista"
                     >
                       <IconPencil size={13} />
@@ -341,12 +341,12 @@ function MonitoristaCrearModal({
       <form
         onSubmit={(e) => void handleSubmit(e)}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-lg bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <IconUserPlus size={16} className="text-[#185FA5]" />
-            <h3 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <IconUserPlus size={16} className="text-project" />
+            <h3 className="text-[14px] font-semibold text-gray-800 dark:text-project-label">
               Nuevo monitorista
             </h3>
           </div>
@@ -401,7 +401,7 @@ function MonitoristaCrearModal({
               inputMode="numeric"
               placeholder="8 dígitos"
             />
-            <p className="mt-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+            <p className="mt-1 text-[10.5px] text-gray-400 dark:text-project-muted">
               Obligatorio: con él nace su ficha de personal, que es lo que permite asignarlo a un
               proyecto y que firme en campo.
             </p>
@@ -417,13 +417,13 @@ function MonitoristaCrearModal({
               autoComplete="new-password"
               placeholder="Mínimo 8 caracteres"
             />
-            <p className="mt-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+            <p className="mt-1 text-[10.5px] text-gray-400 dark:text-project-muted">
               Entrégasela al monitorista para su primer inicio de sesión. Desde este panel no se
               pueden resetear contraseñas después.
             </p>
           </div>
 
-          <p className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+          <p className="text-[11px] text-gray-500 dark:text-project-muted">
             La cuenta se crea siempre con rol <strong>Monitorista de campo</strong> en San Martín, y
             su ficha de personal nace con el cargo <strong>MONITORISTA</strong>. Podrá cargar su
             firma desde <strong>Campo → Mi firma</strong>, o se la puedes adjuntar tú desde la
@@ -435,14 +435,14 @@ function MonitoristaCrearModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 rounded-lg text-[12px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-100 dark:hover:bg-white/[0.05]"
+            className="px-3.5 py-2 rounded-lg text-[12px] text-gray-600 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.05]"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={guardando}
-            className="px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium hover:bg-[#145089] disabled:opacity-60"
+            className="px-4 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium hover:bg-project-hover disabled:opacity-60"
           >
             {guardando ? 'Creando...' : 'Crear monitorista'}
           </button>
@@ -485,12 +485,12 @@ function MonitoristaEliminarModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07]"
+        className="w-full max-w-md bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07]"
       >
         <div className="p-5 space-y-3">
           <div className="flex items-center gap-2">
             <IconAlertTriangle size={17} className="text-red-500" />
-            <h3 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h3 className="text-[14px] font-semibold text-gray-800 dark:text-project-label">
               Desactivar monitorista
             </h3>
           </div>
@@ -501,10 +501,10 @@ function MonitoristaEliminarModal({
             </div>
           )}
 
-          <p className="text-[12.5px] text-gray-600 dark:text-[#7a9ab5]">
+          <p className="text-[12.5px] text-gray-600 dark:text-project-muted">
             La cuenta de <strong>{monitorista.nombreCompleto}</strong> perderá el acceso.
           </p>
-          <ul className="text-[11.5px] text-gray-500 dark:text-[#5a7a95] list-disc pl-4 space-y-1">
+          <ul className="text-[11.5px] text-gray-500 dark:text-project-muted list-disc pl-4 space-y-1">
             <li>
               Su ficha de personal se conserva: la comparten el equipo de los proyectos ylos descansos.
             </li>
@@ -518,7 +518,7 @@ function MonitoristaEliminarModal({
             type="button"
             onClick={onClose}
             disabled={eliminando}
-            className="px-3.5 py-2 rounded-lg text-[12px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-100 dark:hover:bg-white/[0.05] disabled:opacity-60"
+            className="px-3.5 py-2 rounded-lg text-[12px] text-gray-600 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.05] disabled:opacity-60"
           >
             Cancelar
           </button>
@@ -557,7 +557,7 @@ function FirmaMiniatura({ monitorista, sello }: { monitorista: MonitoristaAdmin;
         className="h-9 w-24 object-contain rounded bg-white border border-black/[0.07] dark:border-white/[0.07]"
       />
       {!monitorista.firmaImagenUrl && (
-        <span className="text-[10px] text-gray-400 dark:text-[#3d5a72]">predefinida</span>
+        <span className="text-[10px] text-gray-400 dark:text-project-muted">predefinida</span>
       )}
     </div>
   );
@@ -675,12 +675,12 @@ function MonitoristaEditModal({
       <form
         onSubmit={(e) => void handleSubmit(e)}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-lg bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <IconUsers size={16} className="text-[#185FA5]" />
-            <h3 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <IconUsers size={16} className="text-project" />
+            <h3 className="text-[14px] font-semibold text-gray-800 dark:text-project-label">
               Editar monitorista
             </h3>
           </div>
@@ -732,7 +732,7 @@ function MonitoristaEditModal({
                 inputMode="numeric"
                 placeholder="8 dígitos"
               />
-              <p className="mt-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+              <p className="mt-1 text-[10.5px] text-gray-400 dark:text-project-muted">
                 Con el DNI se enlaza su ficha de personal: es lo que permite asignarlo a un proyecto y
                 que firme en campo.
               </p>
@@ -757,8 +757,8 @@ function MonitoristaEditModal({
           {/* ── Firma ───────────────────────────────────────────────────── */}
           <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
             <div className="flex items-center gap-2">
-              <IconSignature size={15} className="text-[#185FA5]" />
-              <span className="text-[12.5px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+              <IconSignature size={15} className="text-project" />
+              <span className="text-[12.5px] font-medium text-gray-800 dark:text-project-label">
                 Firma adjunta
               </span>
             </div>
@@ -771,7 +771,7 @@ function MonitoristaEditModal({
                   alt={`Firma de ${monitorista.nombreCompleto}`}
                   className="h-20 w-44 object-contain rounded-lg bg-white border border-black/[0.07] dark:border-white/[0.07]"
                 />
-                <p className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+                <p className="text-[11px] text-gray-500 dark:text-project-muted">
                   {monitorista.firmaImagenUrl
                     ? 'Firma registrada para esta cuenta.'
                     : 'Firma predefinida: imagen versionada en el servidor cuyo archivo lleva su nombre. Al subir una nueva queda asociada a la cuenta.'}
@@ -789,23 +789,23 @@ function MonitoristaEditModal({
                 <img
                   src={firmaPrevia}
                   alt="Firma por subir"
-                  className="h-20 w-44 object-contain rounded-lg bg-white border border-dashed border-[#185FA5]"
+                  className="h-20 w-44 object-contain rounded-lg bg-white border border-dashed border-project"
                 />
                 <div className="flex flex-col gap-2">
-                  <span className="text-[11px] text-gray-500 dark:text-[#5a7a95]">Nueva firma sin guardar</span>
+                  <span className="text-[11px] text-gray-500 dark:text-project-muted">Nueva firma sin guardar</span>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       disabled={firmaOcupada}
                       onClick={() => void subirFirma()}
-                      className="px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-60"
+                      className="px-3 py-1.5 rounded-lg bg-project text-on-project text-[11.5px] font-medium hover:bg-project-hover disabled:opacity-60"
                     >
                       {firmaOcupada ? 'Guardando...' : 'Guardar firma'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setFirmaPrevia(null)}
-                      className="px-3 py-1.5 rounded-lg text-[11.5px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-100 dark:hover:bg-white/[0.05]"
+                      className="px-3 py-1.5 rounded-lg text-[11.5px] text-gray-600 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.05]"
                     >
                       Descartar
                     </button>
@@ -825,7 +825,7 @@ function MonitoristaEditModal({
               <button
                 type="button"
                 onClick={() => inputFirmaRef.current?.click()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium border border-black/[0.1] dark:border-white/[0.08] text-gray-700 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.05]"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium border border-black/[0.1] dark:border-white/[0.08] text-gray-700 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-white/[0.05]"
               >
                 <IconUpload size={13} /> {firmaActual ? 'Reemplazar firma' : 'Adjuntar firma'}
               </button>
@@ -840,7 +840,7 @@ function MonitoristaEditModal({
                 </button>
               )}
             </div>
-            <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+            <p className="text-[10.5px] text-gray-400 dark:text-project-muted">
               JPG o PNG, máximo 4 MB. Esta imagen es la que se estampa cuando el monitorista cierra una
               ficha de campo.
             </p>
@@ -851,14 +851,14 @@ function MonitoristaEditModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg text-[12px] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-100 dark:hover:bg-white/[0.05]"
+            className="px-3 py-1.5 rounded-lg text-[12px] text-gray-600 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.05]"
           >
             Cerrar
           </button>
           <button
             type="submit"
             disabled={guardando}
-            className="px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium hover:bg-[#145089] disabled:opacity-60"
+            className="px-3 py-1.5 rounded-lg bg-project text-on-project text-[12px] font-medium hover:bg-project-hover disabled:opacity-60"
           >
             {guardando ? 'Guardando...' : 'Guardar cambios'}
           </button>

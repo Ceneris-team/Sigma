@@ -52,7 +52,7 @@ function BadgeCalibracion({ estado }: { estado: string }) {
     vigente:          'bg-green-100  text-green-700  dark:bg-green-950/60 dark:text-green-400',
     por_vencer:       'bg-amber-100  text-amber-700  dark:bg-amber-950/60 dark:text-amber-400',
     vencida:          'bg-red-100    text-red-700    dark:bg-red-950/60   dark:text-red-400',
-    sin_certificado:  'bg-gray-100   text-gray-500   dark:bg-white/[0.05] dark:text-[#3d5a72]',
+    sin_certificado:  'bg-gray-100   text-gray-500   dark:bg-white/[0.05] dark:text-project-muted',
   };
   const label: Record<string, string> = {
     vigente:         'Calibración vigente',
@@ -228,32 +228,32 @@ export default function AsignarEquiposModal({
           w-4 h-4 mt-0.5 flex-shrink-0 rounded border transition-colors
           ${equipo.disponible
             ? seleccionado
-              ? 'bg-[#185FA5] border-[#185FA5] flex items-center justify-center'
+              ? 'bg-project border-project flex items-center justify-center'
               : 'border-gray-300 dark:border-white/[0.15]'
             : 'border-gray-200 dark:border-white/[0.08] flex items-center justify-center'
           }
         `}>
-          {equipo.disponible && seleccionado && <IconCheck size={10} className="text-white" />}
-          {!equipo.disponible && <IconLock size={9} className="text-gray-400 dark:text-[#3d5a72]" />}
+          {equipo.disponible && seleccionado && <IconCheck size={10} className="text-on-project" />}
+          {!equipo.disponible && <IconLock size={9} className="text-gray-400 dark:text-project-muted" />}
         </div>
 
         {/* Ícono tipo */}
         <div className="w-7 h-7 flex-shrink-0 rounded-lg bg-gray-100 dark:bg-white/[0.05] flex items-center justify-center">
-          <IconDeviceLaptop size={14} className="text-gray-400 dark:text-[#3d5a72]" />
+          <IconDeviceLaptop size={14} className="text-gray-400 dark:text-project-muted" />
         </div>
 
         {/* Info principal */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+            <span className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
               {equipo.numeroSerie}
             </span>
-            <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+            <span className="text-[11px] text-gray-400 dark:text-project-muted">
               {equipo.tipoEquipo}
             </span>
           </div>
           {equipo.nombreModelo && (
-            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
               {equipo.marca ? `${equipo.marca} · ` : ''}{equipo.nombreModelo}
             </p>
           )}
@@ -284,17 +284,17 @@ export default function AsignarEquiposModal({
     >
       <div className="
         w-full max-w-xl max-h-[88vh] flex flex-col
-        bg-white dark:bg-[#0e1c2f]
+        bg-white dark:bg-project-panel
         border border-black/[0.07] dark:border-white/[0.07]
         rounded-2xl shadow-2xl overflow-hidden
       ">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.05] flex-shrink-0">
           <div>
-            <h2 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h2 className="text-[14px] font-semibold text-gray-800 dark:text-project-label">
               Asignar equipos
             </h2>
-            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5 truncate max-w-[280px]">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5 truncate max-w-[280px]">
               {proyectoNombre}
             </p>
           </div>
@@ -309,7 +309,7 @@ export default function AsignarEquiposModal({
         {/* Búsqueda */}
         <div className="px-5 pt-4 pb-3 flex-shrink-0">
           <div className="relative">
-            <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72]" />
+            <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-project-muted" />
             <input
               type="text"
               placeholder="Buscar por serie, tipo o modelo..."
@@ -317,11 +317,11 @@ export default function AsignarEquiposModal({
               onChange={(e) => setBusqueda(e.target.value)}
               className="
                 w-full pl-8 pr-3 py-2 rounded-lg text-[12px] border outline-none transition-colors
-                text-gray-700 dark:text-[#7a9ab5]
-                placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+                text-gray-700 dark:text-project-muted
+                placeholder:text-gray-300 dark:placeholder:text-project-muted
                 border-black/[0.1] dark:border-white/[0.08]
-                bg-white dark:bg-[#0a1828]
-                focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+                bg-white dark:bg-project-input
+                focus:border-project
               "
             />
           </div>
@@ -330,7 +330,7 @@ export default function AsignarEquiposModal({
         {/* Cuerpo — lista */}
         <div className="flex-1 overflow-y-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-12 gap-2 text-gray-400 dark:text-[#3d5a72] text-[12px]">
+            <div className="flex items-center justify-center py-12 gap-2 text-gray-400 dark:text-project-muted text-[12px]">
               <IconLoader2 size={14} className="animate-spin" /> Cargando equipos...
             </div>
           ) : loadError ? (
@@ -338,7 +338,7 @@ export default function AsignarEquiposModal({
               {loadError}
             </div>
           ) : equiposFiltrados.length === 0 ? (
-            <div className="py-10 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
+            <div className="py-10 text-center text-[12px] text-gray-400 dark:text-project-muted">
               No se encontraron equipos.
             </div>
           ) : (
@@ -353,28 +353,28 @@ export default function AsignarEquiposModal({
                       w-full flex items-center gap-2 px-4 py-2.5
                       bg-gray-50 dark:bg-white/[0.02]
                       border-b border-black/[0.04] dark:border-white/[0.04]
-                      text-[11px] text-gray-500 dark:text-[#5a7a95]
+                      text-[11px] text-gray-500 dark:text-project-muted
                       hover:bg-gray-100 dark:hover:bg-white/[0.04] transition-colors
                     "
                   >
                     <div className={`
                       w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0
                       ${seleccionados.size === disponibles.length && disponibles.length > 0
-                        ? 'bg-[#185FA5] border-[#185FA5]'
+                        ? 'bg-project border-project'
                         : seleccionados.size > 0
-                          ? 'bg-[#185FA5]/30 border-[#185FA5]/50'
+                          ? 'bg-project/30 border-project/50'
                           : 'border-gray-300 dark:border-white/[0.15]'
                       }
                     `}>
                       {(seleccionados.size === disponibles.length && disponibles.length > 0) && (
-                        <IconCheck size={9} className="text-white" />
+                        <IconCheck size={9} className="text-on-project" />
                       )}
                     </div>
-                    <span className="font-medium text-[#185FA5] dark:text-[#5ba3d9]">
+                    <span className="font-medium text-project">
                       Disponibles ({disponibles.length})
                     </span>
                     {seleccionados.size > 0 && (
-                      <span className="ml-auto text-[#185FA5] dark:text-[#5ba3d9]">
+                      <span className="ml-auto text-project">
                         {seleccionados.size} seleccionado{seleccionados.size > 1 ? 's' : ''}
                       </span>
                     )}
@@ -387,7 +387,7 @@ export default function AsignarEquiposModal({
               {bloqueados.length > 0 && (
                 <div>
                   <div className="px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-t border-black/[0.04] dark:border-white/[0.04]">
-                    <span className="text-[11px] font-medium text-gray-400 dark:text-[#3d5a72]">
+                    <span className="text-[11px] font-medium text-gray-400 dark:text-project-muted">
                       No disponibles ({bloqueados.length})
                     </span>
                   </div>
@@ -426,7 +426,7 @@ export default function AsignarEquiposModal({
           <div className="flex items-center justify-between gap-3">
             <button
               onClick={onClose}
-              className="text-[12px] text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#5a7a95] transition-colors"
+              className="text-[12px] text-gray-400 dark:text-project-muted hover:text-gray-600 dark:hover:text-project-label transition-colors"
             >
               Cancelar
             </button>
@@ -435,8 +435,8 @@ export default function AsignarEquiposModal({
               disabled={seleccionados.size === 0 || guardando || exito}
               className="
                 flex items-center gap-2 px-4 py-2 rounded-lg
-                bg-[#185FA5] text-white text-[12px] font-medium
-                hover:bg-[#145089] transition-colors
+                bg-project text-on-project text-[12px] font-medium
+                hover:bg-project-hover transition-colors
                 disabled:opacity-50 disabled:cursor-not-allowed
               "
             >

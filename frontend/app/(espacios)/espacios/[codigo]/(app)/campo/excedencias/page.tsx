@@ -21,7 +21,7 @@ import {
 const input =
   "w-full rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface)] p-2 text-sm";
 const boton =
-  "rounded-lg border border-[var(--lg-overlay-border)] px-3 py-2 text-sm disabled:opacity-50";
+  "rounded-lg border border-project/40 text-project hover:bg-project/10 px-3 py-2 text-sm disabled:opacity-50";
 const seccion =
   "space-y-4 rounded-2xl border border-[var(--lg-overlay-border)] p-5";
 const estados: Record<string, string> = {
@@ -140,7 +140,7 @@ function Panel({ codigo }: { codigo: string }) {
     <div className="mx-auto max-w-7xl space-y-6">
       <div>
         <Link
-          className="text-sm underline"
+          className="text-sm text-project underline"
           href={rutaEspacio(codigo, "/campo")}
         >
           Volver a fichas

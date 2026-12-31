@@ -50,13 +50,13 @@ export function DevolucionModal({ asignacionId, onClose, onSuccess }: Devolucion
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/30 dark:bg-black/50" onClick={onClose} />
-      <div className="relative bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-2xl w-full max-w-lg m-4 p-6">
+      <div className="relative bg-white dark:bg-project-panel rounded-2xl shadow-2xl w-full max-w-lg m-4 p-6">
         {/* Cabecera */}
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-project-label">
             Registrar devolución de equipo
           </h2>
-          <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+          <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
             <IconX size={15} />
           </button>
         </div>
@@ -64,7 +64,7 @@ export function DevolucionModal({ asignacionId, onClose, onSuccess }: Devolucion
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Estado devolución */}
           <div>
-            <label className="block text-[11px] font-medium text-gray-500 dark:text-[#5a7a95] uppercase tracking-wide mb-2">
+            <label className="block text-[11px] font-medium text-gray-500 dark:text-project-muted uppercase tracking-wide mb-2">
               Estado de devolución
             </label>
             <div className="flex gap-3">
@@ -88,8 +88,8 @@ export function DevolucionModal({ asignacionId, onClose, onSuccess }: Devolucion
                     {estado === 'devuelto_operativo' && <div className="w-2 h-2 rounded-full bg-green-500" />}
                   </div>
                   <div>
-                    <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">Operativo</p>
-                    <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">Sin daños ni observaciones</p>
+                    <p className="text-[12px] font-medium text-gray-700 dark:text-project-muted">Operativo</p>
+                    <p className="text-[10px] text-gray-400 dark:text-project-muted">Sin daños ni observaciones</p>
                   </div>
                 </div>
               </label>
@@ -114,8 +114,8 @@ export function DevolucionModal({ asignacionId, onClose, onSuccess }: Devolucion
                     {estado === 'devuelto_con_observaciones' && <div className="w-2 h-2 rounded-full bg-amber-500" />}
                   </div>
                   <div>
-                    <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">Con observaciones</p>
-                    <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">Requiere descripción</p>
+                    <p className="text-[12px] font-medium text-gray-700 dark:text-project-muted">Con observaciones</p>
+                    <p className="text-[10px] text-gray-400 dark:text-project-muted">Requiere descripción</p>
                   </div>
                 </div>
               </label>
@@ -125,7 +125,7 @@ export function DevolucionModal({ asignacionId, onClose, onSuccess }: Devolucion
           {/* Observación condicional */}
           {estado === 'devuelto_con_observaciones' && (
             <div>
-              <label className="block text-[11px] font-medium text-gray-500 dark:text-[#5a7a95] uppercase tracking-wide mb-1.5">
+              <label className="block text-[11px] font-medium text-gray-500 dark:text-project-muted uppercase tracking-wide mb-1.5">
                 Observación <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -134,9 +134,9 @@ export function DevolucionModal({ asignacionId, onClose, onSuccess }: Devolucion
                 maxLength={500}
                 rows={4}
                 placeholder="Describa las observaciones de la devolución..."
-                className="w-full text-[12px] px-3 py-2 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-transparent dark:text-[#8ab4cc] resize-none focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30"
+                className="w-full text-[12px] px-3 py-2 rounded-lg border border-black/[0.1] dark:border-white/[0.1] bg-transparent dark:text-project-label resize-none focus:outline-none focus:ring-2 focus:ring-project/30"
               />
-              <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-1 text-right">
+              <p className="text-[10px] text-gray-400 dark:text-project-muted mt-1 text-right">
                 {observacion.length}/500
               </p>
             </div>
@@ -153,14 +153,14 @@ export function DevolucionModal({ asignacionId, onClose, onSuccess }: Devolucion
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-lg text-[12px] font-medium text-gray-500 dark:text-[#5a7a95] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+              className="px-3.5 py-2 rounded-lg text-[12px] font-medium text-gray-500 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-3.5 py-2 rounded-lg text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#145089] transition-colors disabled:opacity-60 flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-lg text-[12px] font-medium bg-project text-on-project hover:bg-project-hover transition-colors disabled:opacity-60 flex items-center gap-1.5"
             >
               {loading && <IconLoader2 size={13} className="animate-spin" />}
               Registrar devolución

@@ -54,6 +54,8 @@ export function InvitacionesPanel({ espacioId }: { espacioId: string }) {
     }
   }
 
+  if (filas?.length === 0 && !mensaje && !error) return null;
+
   return (
     <section className="mt-8" aria-labelledby="titulo-invitaciones">
       <h3 id="titulo-invitaciones" className="mb-4 text-xl font-semibold text-[var(--lg-on-surface)]">

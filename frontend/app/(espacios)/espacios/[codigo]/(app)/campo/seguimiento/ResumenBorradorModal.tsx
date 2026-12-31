@@ -113,14 +113,14 @@ export function ResumenBorradorModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-xl overflow-hidden"
+        className="relative w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-project-panel border border-gray-200 dark:border-white/10 shadow-xl overflow-hidden"
       >
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0e1c2f] shrink-0">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel shrink-0">
           <div className="min-w-0">
             <h2 className="text-[14px] font-semibold text-[#0B2341] dark:text-white truncate">
               Resumen del borrador — {titulo}
             </h2>
-            <p className="text-[11px] text-gray-400 dark:text-[#5b7a8e] truncate">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted truncate">
               {datos?.agenteNombre ?? '—'}
               {datos?.proyectoNombre ? ` · ${datos.proyectoCodigo ?? ''} ${datos.proyectoNombre}` : ''}
             </p>
@@ -180,10 +180,10 @@ export function ResumenBorradorModal({
               {/* Izquierda — campos de la ficha */}
               <div className="p-5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                  <h3 className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
                     Campos de la ficha
                   </h3>
-                  <span className="text-[10.5px] text-gray-400 dark:text-[#5b7a8e]">
+                  <span className="text-[10.5px] text-gray-400 dark:text-project-muted">
                     {camposPendientes === 0
                       ? 'Sin campos pendientes'
                       : `${camposPendientes} pendiente${camposPendientes !== 1 ? 's' : ''}`}
@@ -195,7 +195,7 @@ export function ResumenBorradorModal({
                     <li key={c.clave} className="flex items-start gap-2 text-[11.5px]">
                       <Marca ok={c.completo} />
                       <span className="min-w-0">
-                        <span className="text-gray-600 dark:text-[#7a9ab5]">{c.etiqueta}</span>
+                        <span className="text-gray-600 dark:text-project-muted">{c.etiqueta}</span>
                         {!c.obligatorio && (
                           <span className="ml-1 text-[9.5px] uppercase tracking-wide text-gray-400 dark:text-[#4d6b83]">
                             opcional
@@ -212,7 +212,7 @@ export function ResumenBorradorModal({
 
               {/* Derecha — estado de firmas */}
               <div className="p-5 space-y-3">
-                <h3 className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                <h3 className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
                   Estado de firmas
                 </h3>
 
@@ -231,14 +231,14 @@ export function ResumenBorradorModal({
                     <li key={f.rol} className="flex items-center gap-2 text-[11.5px]">
                       <Marca ok={f.completa} />
                       <span className="text-gray-700 dark:text-gray-200">{f.etiqueta}</span>
-                      <span className="text-gray-400 dark:text-[#5b7a8e]">
+                      <span className="text-gray-400 dark:text-project-muted">
                         {f.completa ? 'sí' : 'no'}
                       </span>
                     </li>
                   ))}
                 </ul>
 
-                <p className="text-[10.5px] text-gray-400 dark:text-[#5b7a8e] leading-relaxed">
+                <p className="text-[10.5px] text-gray-400 dark:text-project-muted leading-relaxed">
                   {datos.listaParaPendiente
                     ? 'La ficha está completa: revísela y use "Sincronizar ficha a Informes" para enviarla al líder del proyecto.'
                     : 'La ficha seguirá en Borrador hasta que se completen todos los campos y la firma del monitorista.'}
@@ -250,7 +250,7 @@ export function ResumenBorradorModal({
         </div>
 
         {datos && (
-            <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4 border-t border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0e1c2f] shrink-0">
+            <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4 border-t border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel shrink-0">
               <button
                 type="button"
                 onClick={onCerrar}
@@ -273,7 +273,7 @@ export function ResumenBorradorModal({
               <button
                 type="button"
                 onClick={onEditar}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px] font-medium rounded-lg bg-[#185FA5] text-white hover:bg-[#134a82]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px] font-medium rounded-lg bg-project text-on-project hover:bg-project-hover"
               >
                 <IconEdit size={14} />
                 Editar ficha

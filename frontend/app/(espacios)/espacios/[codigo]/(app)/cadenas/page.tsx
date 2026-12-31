@@ -43,7 +43,7 @@ interface ProyectoEspacio {
   nombre: string;
 }
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 function fechaHoyLocal(): string {
   const d = new Date();
@@ -201,8 +201,8 @@ function AgenteCard({
       onMouseDown={lanzarRipple}
       className={`group relative flex flex-col items-center justify-center gap-2.5 overflow-hidden rounded-xl border p-4 min-h-[128px] text-center transition-all duration-300 ease-out animate-agent-card-in ${
         activo
-          ? 'border-[rgba(255,225,108,0.7)] bg-[rgba(255,225,108,0.08)] shadow-[0_8px_28px_rgba(255,225,108,0.18)]'
-          : 'border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] hover:-translate-y-1 hover:border-[rgba(255,225,108,0.4)] hover:bg-[var(--lg-overlay-medium)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.12),0_4px_12px_rgba(255,225,108,0.10)]'
+          ? 'border-project/70 bg-project/8 shadow-[0_8px_28px_color-mix(in_srgb,_var(--lg-primary)_18%,_transparent)]'
+          : 'border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] hover:-translate-y-1 hover:border-project/40 hover:bg-[var(--lg-overlay-medium)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.12),0_4px_12px_color-mix(in_srgb,_var(--lg-primary)_10%,_transparent)]'
       }`}
       style={{ ['--i' as string]: index }}
     >
@@ -217,7 +217,7 @@ function AgenteCard({
       {activo && (
         <span
           className="animate-check-pop absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-black"
-          style={{ backgroundColor: PLANTILLA_ACCENT, boxShadow: '0 0 12px rgba(255,225,108,0.6)' }}
+          style={{ backgroundColor: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)', boxShadow: '0 0 12px color-mix(in srgb, var(--lg-primary) 60%, transparent)' }}
         >
           ✓
         </span>
@@ -447,9 +447,9 @@ function FichasTabContent() {
           {/* Toast de selección */}
           {toast && (
             <div className="fixed right-6 top-24 z-50 animate-toast-in rounded-xl border px-4 py-3 text-sm font-medium text-[var(--lg-on-surface)] shadow-[0_12px_32px_rgba(0,0,0,0.18)]"
-              style={{ borderColor: 'rgba(255,225,108,0.45)', background: 'var(--lg-surface-container)' }}
+              style={{ borderColor: 'color-mix(in srgb, var(--lg-primary) 45%, transparent)', background: 'var(--lg-surface-container)' }}
             >
-              <span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-black" style={{ background: PLANTILLA_ACCENT }}>✓</span>
+              <span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-black" style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}>✓</span>
               {toast}
             </div>
           )}
@@ -459,10 +459,10 @@ function FichasTabContent() {
             <div
               className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 animate-fade-in"
               style={{
-                border: `1px solid rgba(255, 225, 108, 0.45)`,
+                border: `1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)`,
                 color: PLANTILLA_ACCENT,
-                boxShadow: `0 0 24px rgba(255, 225, 108, 0.25)`,
-                background: 'rgba(255, 225, 108, 0.06)',
+                boxShadow: `0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)`,
+                background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
               }}
             >
               <IconClipboardPlus size={26} />
@@ -546,7 +546,7 @@ function FichasTabContent() {
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
                   placeholder="Buscar agente..."
-                  className="h-10 w-44 rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] pl-9 pr-8 text-[13px] text-[var(--lg-on-surface)] outline-none transition-all duration-300 ease-out placeholder:text-[var(--lg-on-surface-variant)] focus:w-64 focus:border-[rgba(255,225,108,0.6)] focus:shadow-[0_0_0_3px_rgba(255,225,108,0.12)]"
+                  className="h-10 w-44 rounded-xl border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container)] pl-9 pr-8 text-[13px] text-[var(--lg-on-surface)] outline-none transition-all duration-300 ease-out placeholder:text-[var(--lg-on-surface-variant)] focus:w-64 focus:border-project/60 focus:shadow-[0_0_0_3px_color-mix(in_srgb,_var(--lg-primary)_12%,_transparent)]"
                 />
                 {busqueda && (
                   <button
@@ -689,12 +689,12 @@ function NuevaFichaContent() {
     <div className="mx-auto w-full max-w-6xl flex flex-col gap-6">
       <FichasCampoTabsNav active={tab} vista={vista} onVista={irAVista} />
       {capturaHabilitada && (usuario?.rol?.nombre === ROL_ADMINISTRADOR || usuario?.rol?.nombre === ROL_OWNER) && (
-        <Link href={enEspacio('/campo/plantillas-pdf')} className="self-end rounded-lg border px-3 py-1.5 text-sm font-semibold text-[#185FA5] dark:text-blue-300">
+        <Link href={enEspacio('/campo/plantillas-pdf')} className="self-end rounded-lg border px-3 py-1.5 text-sm font-semibold text-project">
           Plantillas de extracción PDF
         </Link>
       )}
       {capturaHabilitada && usuario?.rol?.nombre === ROL_SUPERVISOR && (
-        <Link href={enEspacio('/campo/conflictos')} className="self-end rounded-lg border px-3 py-1.5 text-sm font-semibold text-[#185FA5] dark:text-blue-300">
+        <Link href={enEspacio('/campo/conflictos')} className="self-end rounded-lg border px-3 py-1.5 text-sm font-semibold text-project">
           Conflictos de sincronización
         </Link>
       )}

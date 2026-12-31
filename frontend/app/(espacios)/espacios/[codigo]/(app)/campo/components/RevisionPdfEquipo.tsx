@@ -64,7 +64,7 @@ export function RevisionPdfEquipo({ agenteId, fichaId, formulario, onConfirmar, 
   }
 
   return (
-    <section className="space-y-3 rounded-xl border border-black/10 bg-white p-4 dark:border-slate-700 dark:bg-[#0e1c2f]">
+    <section className="space-y-3 rounded-xl border border-black/10 bg-white p-4 dark:border-slate-700 dark:bg-project-panel">
       <h2 className="text-sm font-semibold">Autocompletar desde el PDF del equipo</h2>
       <label className="block text-sm">
         <span className="block">Reporte del equipo (PDF, máximo 5 MB)</span>
@@ -97,7 +97,7 @@ export function RevisionPdfEquipo({ agenteId, fichaId, formulario, onConfirmar, 
           ) : <p className="text-sm">No se encontraron valores que puedan aplicarse a la ficha.</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={confirmar} disabled={deshabilitada || !revision.valido || !Object.keys(revision.datos).length}
-              className="rounded-lg bg-[#185FA5] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              className="rounded-lg bg-project px-3 py-2 text-sm font-semibold text-on-project disabled:opacity-50">
               Confirmar y aplicar valores
             </button>
             <button type="button" onClick={() => setExtraccion(undefined)} className="rounded-lg border px-3 py-2 text-sm">

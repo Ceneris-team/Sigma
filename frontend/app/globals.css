@@ -18,10 +18,27 @@
 }
 
 @theme inline {
+  /* El contenedor de cada espacio resuelve los tonos de día y noche. */
+  --color-project: var(--lg-primary);
+  --color-on-project: var(--lg-on-primary);
+  --color-project-hover: color-mix(in srgb, var(--lg-primary) 88%, var(--lg-on-surface));
+  --color-project-panel: color-mix(in srgb, var(--lg-surface-container) 97%, var(--lg-primary));
+  --color-project-input: color-mix(in srgb, var(--lg-surface) 97%, var(--lg-primary));
+  --color-project-muted: color-mix(in srgb, var(--lg-on-surface-variant) 86%, var(--lg-surface));
+  --color-project-label: var(--lg-on-surface);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+@layer base {
+  [data-operacion] {
+    accent-color: var(--lg-primary);
+  }
+  [data-operacion] :focus-visible {
+    outline-color: var(--lg-primary);
+  }
 }
 
 body {

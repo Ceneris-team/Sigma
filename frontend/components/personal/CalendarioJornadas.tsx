@@ -128,7 +128,7 @@ export default function CalendarioJornadas({
   const hoyKey = fechaKeyLocal(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
 
   return (
-    <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0d1f2d] overflow-hidden">
+    <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel overflow-hidden">
       <div className="px-5 py-3.5 border-b border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between">
         <button
           type="button"
@@ -137,7 +137,7 @@ export default function CalendarioJornadas({
         >
           <IconChevronLeft size={15} className="text-gray-500 dark:text-[#5a8ca8]" />
         </button>
-        <span className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+        <span className="text-[13px] font-semibold text-gray-700 dark:text-project-label">
           {MESES[mes]} {anio}
         </span>
         <button
@@ -151,7 +151,7 @@ export default function CalendarioJornadas({
 
       <div className="grid grid-cols-7 border-b border-black/[0.04] dark:border-white/[0.04]">
         {DIAS.map((d) => (
-          <div key={d} className="py-2 text-center text-[10px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
+          <div key={d} className="py-2 text-center text-[10px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide">
             {d}
           </div>
         ))}
@@ -194,7 +194,7 @@ export default function CalendarioJornadas({
                 title={title}
               >
                 <div
-                  className={`w-full h-full rounded-md flex flex-col items-center justify-center text-[11px] font-medium relative ${ausenciaCls} ${esHoy ? 'ring-1 ring-[#185FA5]' : ''}`}
+                  className={`w-full h-full rounded-md flex flex-col items-center justify-center text-[11px] font-medium relative ${ausenciaCls} ${esHoy ? 'ring-1 ring-project' : ''}`}
                 >
                   <span>{dia}</span>
                   {evCritica.fuente === 'sync_rrhh' && (
@@ -214,7 +214,7 @@ export default function CalendarioJornadas({
               title={title}
             >
               <div
-                className={`relative w-full h-full rounded-md flex items-center justify-center overflow-hidden ${esHoy ? 'ring-1 ring-[#185FA5]' : ''}`}
+                className={`relative w-full h-full rounded-md flex items-center justify-center overflow-hidden ${esHoy ? 'ring-1 ring-project' : ''}`}
               >
                 {evAsignacion && (
                   <span

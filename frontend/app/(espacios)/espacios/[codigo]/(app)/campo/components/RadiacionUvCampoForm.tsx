@@ -17,7 +17,7 @@ import { useCargarBorrador } from '../useCargarBorrador';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputCls =
-  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 const textareaCls = `${inputCls} min-h-[56px] resize-y`;
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
@@ -395,9 +395,9 @@ export function RadiacionUvCampoForm() {
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Radiación UV</h1>
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">Radiación UV</h1>
           <span
             className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
               apiOnline
@@ -442,7 +442,7 @@ export function RadiacionUvCampoForm() {
       {/* Orden pensado para el llenado en campo, no para calcar el PDF: primero el
           buscador de trabajador (autocompleta DNI, puesto y área) y al final la
           zona, que es el único dato que el monitorista siempre escribe a mano. */}
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 grid md:grid-cols-2 gap-4">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 grid md:grid-cols-2 gap-4">
         <div className="md:col-span-2">
           <NombreTrabajadorBuscador
             proyectoId={proyectoId}
@@ -480,7 +480,7 @@ export function RadiacionUvCampoForm() {
         </label>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo de medición</h2>
         <EquipoSelector
           titulo="Equipo de medición UV"
@@ -496,7 +496,7 @@ export function RadiacionUvCampoForm() {
         />
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">UVA (W/m²)</h2>
         <div className="grid grid-cols-3 md:grid-cols-7 gap-2">
           {(['n1', 'n2', 'n3', 'n4', 'n5', 'n6'] as const).map((k, i) => (
@@ -531,7 +531,7 @@ export function RadiacionUvCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-2">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-2">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Descripción del ambiente</h2>
         <label className="block text-[10px] text-gray-500">
           Ubicación (lugar/altitud)
@@ -547,7 +547,7 @@ export function RadiacionUvCampoForm() {
         </label>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-2">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-2">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Exposición</h2>
         <label className="block text-[10px] text-gray-500">
           Tareas que desarrolla el puesto
@@ -567,7 +567,7 @@ export function RadiacionUvCampoForm() {
         </label>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">
           Descripción del equipo de protección
         </h2>
@@ -611,7 +611,7 @@ export function RadiacionUvCampoForm() {
         <table className="text-[10px] border border-black/[0.15] dark:border-white/[0.15] border-collapse">
           <tbody>
             <tr>
-              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-[#0a1828] px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
+              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-project-input px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
                 CÓDIGO
               </th>
               <td className="border border-black/[0.15] dark:border-white/[0.15] px-3 py-1 text-gray-700 dark:text-gray-200">
@@ -619,7 +619,7 @@ export function RadiacionUvCampoForm() {
               </td>
             </tr>
             <tr>
-              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-[#0a1828] px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
+              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-project-input px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
                 VERSIÓN
               </th>
               <td className="border border-black/[0.15] dark:border-white/[0.15] px-3 py-1 text-gray-700 dark:text-gray-200">
@@ -627,7 +627,7 @@ export function RadiacionUvCampoForm() {
               </td>
             </tr>
             <tr>
-              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-[#0a1828] px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
+              <th className="border border-black/[0.15] dark:border-white/[0.15] bg-gray-50 dark:bg-project-input px-3 py-1 text-left font-semibold text-gray-600 dark:text-gray-300">
                 FECHA
               </th>
               <td className="border border-black/[0.15] dark:border-white/[0.15] px-3 py-1 text-gray-700 dark:text-gray-200">
@@ -643,7 +643,7 @@ export function RadiacionUvCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('borrador')}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] border border-[#185FA5] text-[#185FA5] hover:bg-[#185FA5]/5 disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] border border-project text-project hover:bg-project/5 disabled:opacity-50"
         >
           Guardar borrador
         </button>
@@ -651,7 +651,7 @@ export function RadiacionUvCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('firmas')}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#134a84] disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] bg-project text-on-project hover:bg-project-hover disabled:opacity-50"
         >
           Guardar y firmar
         </button>

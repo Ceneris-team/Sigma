@@ -13,17 +13,17 @@ import { quitarDestacado, useDestacado } from "./destacar";
 /**
  * Piezas de presentación del módulo Análisis de datos. Reglas de color:
  * rojo solo para "fuera de límite", ámbar solo para advertencias reales
- * (baja cobertura, pendiente de justificar); todo lo demás en neutros.
+ * (baja cobertura, pendiente de justificar); el proyecto identifica acciones y foco.
  */
 
 export const inputCls =
-  "mt-1 w-full rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container-high)] px-3 py-2 text-sm text-[var(--lg-on-surface)] focus:outline-none focus:ring-2 focus:ring-[rgba(255,225,108,0.45)]";
+  "mt-1 w-full rounded-lg border border-[var(--lg-overlay-border)] bg-[var(--lg-surface-container-high)] px-3 py-2 text-sm text-[var(--lg-on-surface)] focus:outline-none focus:ring-2 focus:ring-project/45";
 export const labelCls =
   "block text-[11px] font-medium uppercase tracking-wide text-[var(--lg-on-surface-variant)]";
 export const btnSecundario =
   "inline-flex items-center gap-2 rounded-xl border border-[var(--lg-overlay-border)] px-3 py-2 text-sm text-[var(--lg-on-surface-variant)] transition-colors hover:bg-[var(--lg-overlay-medium)] hover:text-[var(--lg-on-surface)] disabled:opacity-50";
 export const btnPrimario =
-  "inline-flex items-center gap-2 rounded-xl bg-[var(--lg-on-surface)] px-3 py-2 text-sm font-semibold text-[var(--lg-surface)] transition-opacity hover:opacity-90 disabled:opacity-50";
+  "inline-flex items-center gap-2 rounded-xl bg-project px-3 py-2 text-sm font-semibold text-on-project transition-opacity hover:opacity-90 disabled:opacity-50";
 /** Acción discreta en línea (ícono + texto), sin borde. */
 export const btnEnlace =
   "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] text-[var(--lg-on-surface-variant)] transition-colors hover:bg-[var(--lg-overlay-medium)] hover:text-[var(--lg-on-surface)] disabled:opacity-50";

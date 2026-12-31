@@ -774,16 +774,16 @@ function CampoPageContent() {
         <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white tracking-tight">Generar ficha nueva</h1>
         <div className="flex flex-wrap items-center gap-2">
           {(usuario?.rol?.nombre === ROL_ADMINISTRADOR || usuario?.rol?.nombre === ROL_OWNER) && (
-            <Link href={enEspacio('/campo/plantillas-pdf')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#185FA5] dark:text-blue-300">
+            <Link href={enEspacio('/campo/plantillas-pdf')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-project">
               Plantillas de extracción PDF
             </Link>
           )}
           {usuario?.rol?.nombre === ROL_SUPERVISOR && (
             <>
-              <Link href={enEspacio('/campo/cadenas-custodia')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#185FA5] dark:text-blue-300">
+              <Link href={enEspacio('/campo/cadenas-custodia')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-project">
                 Cadenas de custodia
               </Link>
-              <Link href={enEspacio('/campo/conflictos')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#185FA5] dark:text-blue-300">
+              <Link href={enEspacio('/campo/conflictos')} className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-project">
                 Conflictos de sincronización
               </Link>
             </>
@@ -825,23 +825,23 @@ function CampoPageContent() {
 
       {/* Cabecera ficha: proyecto + sede — solo visual: glassmorphism, acento lateral, sombra, tipografía y entrada escalonada */}
       <div
-        className="relative z-30 mb-6 bg-gradient-to-br from-[#F8FAFF] to-white dark:bg-[#0e1c2f]/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-[#2563EB] rounded-2xl p-5 space-y-3 shadow-[0_4px_24px_rgba(30,58,95,0.08)] transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_12px_32px_rgba(30,58,95,0.13)] hover:-translate-y-[3px] animate-slide-up-fade"
+        className="relative z-30 mb-6 bg-gradient-to-br from-project/5 to-white dark:bg-project-panel/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-project rounded-2xl p-5 space-y-3 shadow-[0_4px_24px_rgba(30,58,95,0.08)] transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_12px_32px_rgba(30,58,95,0.13)] hover:-translate-y-[3px] animate-slide-up-fade"
         style={{ animationDelay: '0ms' }}
       >
         <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[rgba(37,99,235,0.1)] text-[#2563EB] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+          <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,_var(--lg-primary)_10%,_transparent)] text-project dark:bg-project/20">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z"/><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 11h6M9 15h6M9 19h3"/></svg>
           </span>
           <div>
-            <h2 className="text-base font-bold text-slate-800 dark:text-[#8ab4cc] tracking-tight">
+            <h2 className="text-base font-bold text-slate-800 dark:text-project-label tracking-tight">
               Ficha de campo
               {agenteSeleccionado ? (
-                <span className="font-normal text-gray-500 dark:text-[#5a7a95]">
+                <span className="font-normal text-gray-500 dark:text-project-muted">
                   {' '}— {agenteSeleccionado.nombre}
                 </span>
               ) : null}
             </h2>
-            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
               Proyecto y sede del espacio (macro Excel: headcount, traslado, inducción).
             </p>
           </div>
@@ -886,12 +886,12 @@ function CampoPageContent() {
               />
             </div>
             {proyectosCargados && !proyectos.length && !esMonitorista && (
-              <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-1.5">
+              <p className="text-[11px] text-gray-400 dark:text-project-muted mt-1.5">
                 Aún no hay proyectos en este espacio. Las fichas se registran por proyecto:{' '}
                 <button
                   type="button"
                   onClick={() => router.push(enEspacio('/cronograma?nuevo=1'))}
-                  className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] underline-offset-2 hover:underline"
+                  className="font-semibold text-project underline-offset-2 hover:underline"
                 >
                   crea uno en Cronograma
                 </button>{' '}
@@ -908,7 +908,7 @@ function CampoPageContent() {
               Modo offline: la sede del proyecto no se puede cambiar sin conexión.
             </p>
           ) : (
-            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted">
               Seleccione un proyecto para ver la sede asignada al proyecto.
             </p>
           )}
@@ -918,16 +918,16 @@ function CampoPageContent() {
       <div className="space-y-6">
         {/* Card Agente de Higiene — solo visual: glassmorphism, acento lateral, sombra, tipografía y entrada escalonada */}
         <div
-          className="bg-gradient-to-br from-[#F8FAFF] to-white dark:bg-[#0e1c2f]/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-[#2563EB] rounded-2xl p-6 space-y-4 shadow-[0_4px_24px_rgba(30,58,95,0.08)] transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_12px_32px_rgba(30,58,95,0.13)] hover:-translate-y-[3px] animate-slide-up-fade"
+          className="bg-gradient-to-br from-project/5 to-white dark:bg-project-panel/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-project rounded-2xl p-6 space-y-4 shadow-[0_4px_24px_rgba(30,58,95,0.08)] transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_12px_32px_rgba(30,58,95,0.13)] hover:-translate-y-[3px] animate-slide-up-fade"
           style={{ animationDelay: '120ms' }}
         >
           <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[rgba(37,99,235,0.1)] text-[#2563EB] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+            <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,_var(--lg-primary)_10%,_transparent)] text-project dark:bg-project/20">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2h6v5.5l3.5 8.5a2 2 0 0 1-1.9 2.7H7.4a2 2 0 0 1-1.9-2.7L9 7.5z"/><path d="M9 2h6"/><path d="M7 16h10"/></svg>
             </span>
             <div>
-              <h2 className="text-base font-bold text-slate-800 dark:text-[#8ab4cc] tracking-tight">Agente de Higiene</h2>
-              <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+              <h2 className="text-base font-bold text-slate-800 dark:text-project-label tracking-tight">Agente de Higiene</h2>
+              <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
                 {agenteSeleccionado
                   ? agenteSeleccionado.nombre
                   : `${agentes.length} de ${agentes.length} agentes disponibles`}
@@ -951,7 +951,7 @@ function CampoPageContent() {
         {agenteSeleccionado && (
           <div
             key={`continuar-${agenteId}`}
-            className="bg-gradient-to-br from-[#F8FAFF] to-white dark:bg-[#0e1c2f]/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-[#2563EB] rounded-2xl p-6 flex items-start justify-between gap-4 flex-wrap shadow-[0_4px_24px_rgba(30,58,95,0.08)] animate-slide-up-fade"
+            className="bg-gradient-to-br from-project/5 to-white dark:bg-project-panel/60 dark:from-transparent dark:to-transparent border border-gray-200/70 dark:border-white/10 border-l-4 border-l-project rounded-2xl p-6 flex items-start justify-between gap-4 flex-wrap shadow-[0_4px_24px_rgba(30,58,95,0.08)] animate-slide-up-fade"
           >
             <div className="flex items-start gap-3">
               {(() => {
@@ -967,10 +967,10 @@ function CampoPageContent() {
                 );
               })()}
               <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-[#8ab4cc]">
+                <p className="text-sm font-bold text-slate-800 dark:text-project-label">
                   Ficha de {agenteSeleccionado.nombre}
                 </p>
-                <p className="text-[13px] text-gray-400 dark:text-[#3d5a72] mt-1">
+                <p className="text-[13px] text-gray-400 dark:text-project-muted mt-1">
                   Complete el proyecto y continúe para abrir el formulario de campo.
                 </p>
               </div>
@@ -979,7 +979,7 @@ function CampoPageContent() {
               type="button"
               disabled={!proyectoId}
               onClick={handleContinuar}
-              className="rounded-xl px-5 h-11 text-sm font-semibold text-white bg-[#2563EB] transition-all duration-300 ease-out hover:shadow-[0_8px_24px_rgba(37,99,235,0.35)] hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
+              className="rounded-xl px-5 h-11 text-sm font-semibold text-on-project bg-project transition-all duration-300 ease-out hover:shadow-[0_8px_24px_color-mix(in_srgb,_var(--lg-primary)_35%,_transparent)] hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none"
             >
               Continuar
             </button>

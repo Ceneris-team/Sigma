@@ -486,7 +486,7 @@ export function Ayuda({
             </p>
             <CuerpoTermino t={termino} />
           </div>,
-          document.body,
+          document.getElementById('operacion-portales') ?? document.body,
         )}
     </span>
   );

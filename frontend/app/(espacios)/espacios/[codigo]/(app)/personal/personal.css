@@ -7,8 +7,8 @@
   --text-primary: #1e293b;
   --text-secondary: #475569;
   --text-muted: #94a3b8;
-  --accent: #2563eb;
-  --accent-glow: rgba(37, 99, 235, 0.2);
+  --accent: var(--lg-primary);
+  --accent-glow: color-mix(in srgb, var(--lg-primary) 20%, transparent);
   --radius: 12px;
   --radius-sm: 8px;
   --radius-full: 999px;
@@ -147,7 +147,7 @@
   transition: all var(--transition); cursor: pointer; border: none; background: transparent;
 }
 .view-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
-.view-btn.active { background: var(--accent); color: #fff; }
+.view-btn.active { background: var(--accent); color: var(--lg-on-primary); }
 
 .results-info { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px; }
 

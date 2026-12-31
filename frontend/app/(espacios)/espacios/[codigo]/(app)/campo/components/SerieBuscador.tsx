@@ -5,7 +5,7 @@ import { IconLoader2 } from '@tabler/icons-react';
 import { filtrarEquiposProyectoLocal, type EquipoProyectoCache } from '../campo-offline';
 
 const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 
 export interface EquipoCatalogoSerie {
   id: string;
@@ -122,7 +122,7 @@ export function SerieBuscador({
             }
           }}
           placeholder="Escanear o escribir número de serie"
-          className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100"
+          className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100"
         />
         {validando && (
           <IconLoader2 size={14} className="absolute right-2 top-2.5 animate-spin text-gray-400" />
@@ -130,7 +130,7 @@ export function SerieBuscador({
       </div>
 
       {abierto && sugerencias.length > 0 && (
-        <div className="absolute top-[calc(1.5rem+2.5rem)] left-0 right-0 max-h-52 overflow-y-auto bg-white dark:bg-[#0e1c2f] border border-black/[0.1] dark:border-white/[0.08] rounded-lg shadow-lg z-50">
+        <div className="absolute top-[calc(1.5rem+2.5rem)] left-0 right-0 max-h-52 overflow-y-auto bg-white dark:bg-project-panel border border-black/[0.1] dark:border-white/[0.08] rounded-lg shadow-lg z-50">
           {sugerencias.map((equipo) => (
             <button
               key={equipo.id}

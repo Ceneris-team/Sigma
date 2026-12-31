@@ -40,10 +40,10 @@ import { getApiUrl } from '@/lib/api-url';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 
 // Campos completados desde el archivo del equipo: en verde y bloqueados, para
 // que el dato del instrumento no se altere a mano.
@@ -796,15 +796,15 @@ export function GasesCampoForm() {
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
               COV&apos;s y Gases — Lectura directa
             </h1>
             <p className="text-[12px] text-gray-500 mt-1">
               Código de evaluación:{' '}
-              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
+              <span className="font-mono font-semibold text-project">{codigoCadena || 'se asigna al guardar'}</span>
             </p>
           </div>
           <span
@@ -855,7 +855,7 @@ export function GasesCampoForm() {
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos del colaborador</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
@@ -904,7 +904,7 @@ export function GasesCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo y medición</h2>
         <EquipoSelector
           titulo="Detector de gases"
@@ -920,7 +920,7 @@ export function GasesCampoForm() {
           }}
         />
         {esCov && (
-          <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <div className="rounded-lg border border-dashed border-project/40 bg-project/5 p-3 space-y-2">
             <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
               Cargar datos de equipo (CSV del datalogger COV)
             </label>
@@ -949,7 +949,7 @@ export function GasesCampoForm() {
           </div>
         )}
         {!esCov && (
-          <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+          <div className="rounded-lg border border-dashed border-project/40 bg-project/5 p-3 space-y-2">
             <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
               Cargar datos de equipo (CSV o Excel del detector multigas)
             </label>
@@ -1055,7 +1055,7 @@ export function GasesCampoForm() {
         <div className="overflow-x-auto pt-2">
           <table className="w-full min-w-[480px] text-[11px] border-collapse">
             <thead>
-              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-project-input/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
                 <th className="p-2 border border-black/[0.08]">Agente evaluado</th>
                 <th className="p-2 border border-black/[0.08]">Resultado</th>
@@ -1106,12 +1106,12 @@ export function GasesCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tareas y área de trabajo</h2>
         <div className="overflow-x-auto pt-2">
           <table className="w-full min-w-[700px] text-[11px] border-collapse">
             <thead>
-              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-project-input/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
                 <th className="p-2 border border-black/[0.08] min-w-[180px]">Ubicación</th>
                 <th className="p-2 border border-black/[0.08] min-w-[300px]">Descripción de tareas</th>
@@ -1169,7 +1169,7 @@ export function GasesCampoForm() {
         onChange={setEpp}
       />
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Exposición y controles</h2>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Fuente de exposición</label>
@@ -1182,7 +1182,7 @@ export function GasesCampoForm() {
       </section>
 
       {seriesOrdenadas.length > 0 && (
-        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
+        <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-5">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
           <p className="text-[11px] text-gray-500">
             Evolución de cada gas registrado por el equipo
@@ -1222,14 +1222,14 @@ export function GasesCampoForm() {
         </section>
       )}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Prueba de evidencia de software de Blaze</h2>
         <p className="text-[11px] text-gray-500">
           Adjunte una o varias imágenes o capturas relacionadas con esta ficha. Se
           incluirán en el PDF exportado. Las imágenes se subirán al servidor
           automáticamente al guardar la ficha.
         </p>
-        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+        <div className="rounded-lg border border-dashed border-project/40 bg-project/5 p-3 space-y-2">
           <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
             Subir imagen(es)
           </label>
@@ -1255,7 +1255,7 @@ export function GasesCampoForm() {
             {fotosServidor.map((foto) => (
               <div
                 key={foto.id}
-                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-project-input/60"
               >
                 <a href={urlFoto(foto.fotoUrl)} target="_blank" rel="noopener noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1274,7 +1274,7 @@ export function GasesCampoForm() {
             {imagenesLocales.map((img) => (
               <div
                 key={img.id}
-                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-project-input/60"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.previewUrl} alt={img.file.name} className="w-full h-28 object-cover" />
@@ -1321,7 +1321,7 @@ export function GasesCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('borrador')}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12px] font-medium border border-[#185FA5] text-[#185FA5] hover:bg-[#185FA5]/5 disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12px] font-medium border border-project text-project hover:bg-project/5 disabled:opacity-50"
         >
           {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
           Guardar borrador
@@ -1330,7 +1330,7 @@ export function GasesCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('firmas')}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#134a82] disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12px] font-medium bg-project text-on-project hover:bg-project-hover disabled:opacity-50"
         >
           {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
           Guardar y firmar

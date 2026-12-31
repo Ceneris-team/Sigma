@@ -27,8 +27,8 @@ const ESTADO_INICIAL = {
 };
 
 const inputCls =
-  'w-full border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-[13px] bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:outline-none focus:border-[#185FA5]';
-const labelCls = 'block text-[11px] font-medium text-gray-600 dark:text-[#8ab4cc] mb-1';
+  'w-full border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-[13px] bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white focus:outline-none focus:border-project';
+const labelCls = 'block text-[11px] font-medium text-gray-600 dark:text-project-label mb-1';
 
 export default function NuevoPersonalModal({
   open,
@@ -102,17 +102,17 @@ export default function NuevoPersonalModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-nuevo-personal"
-        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-xl"
+        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-project-panel border border-gray-200 dark:border-white/10 shadow-xl"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-white/10">
           <div>
             <h2
               id="titulo-nuevo-personal"
-              className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]"
+              className="text-[15px] font-semibold text-gray-800 dark:text-project-label"
             >
               Registrar trabajador
             </h2>
-            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
               Alta individual, sin pasar por la importación masiva de Excel.
             </p>
           </div>
@@ -269,7 +269,7 @@ export default function NuevoPersonalModal({
             </div>
           </div>
 
-          <p className="text-[11px] text-gray-500 dark:text-[#3d5a72]">
+          <p className="text-[11px] text-gray-500 dark:text-project-muted">
             Queda como disponible y se puede asignar a un proyecto.
           </p>
 
@@ -285,7 +285,7 @@ export default function NuevoPersonalModal({
             <button
               type="submit"
               disabled={!puedeGuardar}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#134a85] disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] font-medium bg-project text-on-project hover:bg-project-hover disabled:opacity-60 transition-colors"
             >
               {guardando && <IconLoader2 size={14} className="animate-spin" />}
               {guardando ? 'Guardando…' : 'Registrar'}

@@ -131,7 +131,7 @@ export function GraficaGasCard({ serie, horaInicio, graficaRef }: GraficaGasCard
         {tiles.map((t) => (
           <div
             key={t.etiqueta}
-            className="rounded-lg border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 px-2.5 py-1.5"
+            className="rounded-lg border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 px-2.5 py-1.5"
           >
             <p className="text-[9.5px] uppercase tracking-wide text-gray-400">{t.etiqueta}</p>
             <p className="text-[12px] font-semibold text-gray-800 dark:text-gray-100 tabular-nums">{t.valor}</p>

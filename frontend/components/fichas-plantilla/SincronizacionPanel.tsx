@@ -149,7 +149,7 @@ export function SincronizacionPanel() {
               onClick={() => void subirTodas()}
               disabled={sincronizando || pendientes.length === 0 || !online}
               className="inline-flex items-center gap-1.5 rounded-xl px-4 h-10 text-[12px] font-semibold text-black transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ background: PLANTILLA_ACCENT }}
+              style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
             >
               {sincronizando ? <IconLoader2 size={14} className="animate-spin" /> : <IconCloudUpload size={14} />}
               Sincronizar todas ({pendientes.length})
@@ -194,7 +194,7 @@ export function SincronizacionPanel() {
                 className="relative overflow-hidden rounded-xl border px-4 py-3 pl-5 flex flex-wrap items-center justify-between gap-3"
                 style={{ borderColor: 'rgba(234,179,8,0.30)', background: 'rgba(234,179,8,0.06)' }}
               >
-                <span className="absolute inset-y-0 left-0 w-1" style={{ background: PLANTILLA_ACCENT }} />
+                <span className="absolute inset-y-0 left-0 w-1" style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }} />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[var(--lg-on-surface)]">{item.agenteNombre}</p>
                   <p className="text-[12px] text-[var(--lg-on-surface-variant)]">{resumenPendientePlantilla(item)}</p>
@@ -215,7 +215,7 @@ export function SincronizacionPanel() {
                     type="button"
                     onClick={() => void subirUna(item)}
                     disabled={!online || subiendoId === item.idLocal}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12px] font-semibold text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.5)] hover:bg-[rgba(255,225,108,0.08)] transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12px] font-semibold text-[var(--lg-on-surface)] hover:border-project/50 hover:bg-project/8 transition-colors disabled:opacity-50"
                   >
                     {subiendoId === item.idLocal ? (
                       <IconLoader2 size={14} className="animate-spin" />

@@ -47,11 +47,11 @@ type FilaMatriz = {
 
 function inputCls(hasError = false) {
   return `w-full px-3 py-2 rounded-lg text-[13px] border outline-none transition-colors
-    text-gray-700 dark:text-[#7a9ab5]
-    placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+    text-gray-700 dark:text-project-muted
+    placeholder:text-gray-300 dark:placeholder:text-project-muted
     ${hasError
       ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 focus:border-red-400'
-      : 'border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] focus:border-[#185FA5] dark:focus:border-[#5ba3d9]'
+      : 'border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input focus:border-project'
     }`;
 }
 
@@ -316,14 +316,14 @@ export default function MetasMonitoreoPage() {
         <div>
           <Link
             href={enEspacio("/inicio")}
-            className="inline-flex items-center gap-1 text-[11px] text-gray-400 dark:text-[#3d5a72] hover:text-[#185FA5] dark:hover:text-[#5ba3d9] mb-2"
+            className="inline-flex items-center gap-1 text-[11px] text-gray-400 dark:text-project-muted hover:text-project mb-2"
           >
             <IconArrowLeft size={12} /> Volver a inicio
           </Link>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
             Metas de monitoreo
           </h1>
-          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
             Matriz de agentes por tipo de higiene y proyección operativa del proyecto
           </p>
         </div>
@@ -331,7 +331,7 @@ export default function MetasMonitoreoPage() {
           type="button"
           onClick={() => void handleGuardar()}
           disabled={saving || loadingInit || loadingMetas}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-[13px] font-medium hover:bg-project-hover transition-colors disabled:opacity-60"
         >
           {saving ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
           {saving ? 'Guardando...' : 'Guardar metas'}
@@ -339,9 +339,9 @@ export default function MetasMonitoreoPage() {
       </div>
 
       {/* Selector de proyecto */}
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex flex-col gap-4">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex flex-col gap-4">
         <div>
-          <label className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95] mb-1.5 block">
+          <label className="text-[11.5px] font-medium text-gray-600 dark:text-project-muted mb-1.5 block">
             Proyecto activo
           </label>
           {loadingInit ? (
@@ -367,7 +367,7 @@ export default function MetasMonitoreoPage() {
             </div>
           )}
           {proyectoSeleccionado && (
-            <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-gray-400 dark:text-[#3d5a72]">
+            <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-gray-400 dark:text-project-muted">
               <span>{proyectoSeleccionado.clienteRazonSocial}</span>
               <span>·</span>
               <span>{proyectoSeleccionado.sedeNombre}</span>
@@ -378,7 +378,7 @@ export default function MetasMonitoreoPage() {
         </div>
 
         <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
-          <label className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95] mb-1.5 block">
+          <label className="text-[11.5px] font-medium text-gray-600 dark:text-project-muted mb-1.5 block">
             Puntos totales del proyecto <span className="text-red-400">*</span>
           </label>
           <input
@@ -400,11 +400,11 @@ export default function MetasMonitoreoPage() {
         className={`rounded-xl border p-4 ${
           resumenVivo.excedeTotal
             ? 'border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-950/20'
-            : 'border-[#185FA5]/20 dark:border-[#5ba3d9]/25 bg-blue-50/40 dark:bg-blue-950/20'
+            : 'border-project/25 bg-project/10'
         }`}
       >
         <div className="flex items-center justify-between mb-3">
-          <span className="text-[13px] font-medium text-gray-700 dark:text-[#7a9ab5]">
+          <span className="text-[13px] font-medium text-gray-700 dark:text-project-muted">
             Distribución de puntos (tiempo real)
           </span>
           {resumenVivo.excedeTotal && (
@@ -415,13 +415,13 @@ export default function MetasMonitoreoPage() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
           <div>
-            <p className="text-[20px] font-bold text-gray-800 dark:text-[#8ab4cc]">
+            <p className="text-[20px] font-bold text-gray-800 dark:text-project-label">
               {resumenVivo.puntosTotalesProyecto ?? '—'}
             </p>
             <p className="text-[10px] text-gray-400 uppercase tracking-wide">Total proyecto</p>
           </div>
           <div>
-            <p className="text-[20px] font-bold text-[#185FA5] dark:text-[#5ba3d9]">
+            <p className="text-[20px] font-bold text-project">
               {resumenVivo.puntosAsignados}
             </p>
             <p className="text-[10px] text-gray-400 uppercase tracking-wide">Asignados</p>
@@ -439,7 +439,7 @@ export default function MetasMonitoreoPage() {
             <p className="text-[10px] text-gray-400 uppercase tracking-wide">Pendientes por distribuir</p>
           </div>
           <div>
-            <p className="text-[20px] font-bold text-gray-800 dark:text-[#8ab4cc]">
+            <p className="text-[20px] font-bold text-gray-800 dark:text-project-label">
               {resumenVivo.agentesConMeta}
             </p>
             <p className="text-[10px] text-gray-400 uppercase tracking-wide">Agentes con puntos</p>
@@ -449,7 +449,7 @@ export default function MetasMonitoreoPage() {
           <div className="h-2 rounded-full bg-gray-100 dark:bg-white/[0.06] overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                resumenVivo.excedeTotal ? 'bg-red-500' : 'bg-[#185FA5] dark:bg-[#5ba3d9]'
+                resumenVivo.excedeTotal ? 'bg-red-500' : 'bg-project'
               }`}
               style={{ width: `${pctAsignado}%` }}
             />
@@ -472,10 +472,10 @@ export default function MetasMonitoreoPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Matriz de agentes por tipo de higiene */}
-        <div className="xl:col-span-2 bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+        <div className="xl:col-span-2 bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
           <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center gap-2">
-            <IconTarget size={16} className="text-[#185FA5] dark:text-[#5ba3d9]" />
-            <span className="text-[13px] font-medium text-gray-700 dark:text-[#7a9ab5]">
+            <IconTarget size={16} className="text-project" />
+            <span className="text-[13px] font-medium text-gray-700 dark:text-project-muted">
               Matriz de agentes por tipo de higiene
             </span>
           </div>
@@ -488,7 +488,7 @@ export default function MetasMonitoreoPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="bg-gray-50/80 dark:bg-[#0a1828] text-[10px] uppercase tracking-wide text-gray-400">
+                  <tr className="bg-gray-50/80 dark:bg-project-input text-[10px] uppercase tracking-wide text-gray-400">
                     <th className="px-4 py-2.5 font-medium">Tipo de agente</th>
                     <th className="px-4 py-2.5 font-medium w-28">Puntos</th>
                     <th className="px-4 py-2.5 font-medium w-24">Pts/día</th>
@@ -507,7 +507,7 @@ export default function MetasMonitoreoPage() {
                         className="border-t border-black/[0.04] dark:border-white/[0.04]"
                       >
                         <td className="px-4 py-3">
-                          <p className="text-[13px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+                          <p className="text-[13px] font-medium text-gray-800 dark:text-project-label">
                             {f.label}
                           </p>
                           {sinAgente && (
@@ -562,21 +562,21 @@ export default function MetasMonitoreoPage() {
         </div>
 
         {/* Proyección operativa */}
-        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex flex-col gap-4 h-fit">
+        <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex flex-col gap-4 h-fit">
           <div className="flex items-center gap-2">
-            <IconChartBar size={16} className="text-[#185FA5] dark:text-[#5ba3d9]" />
-            <span className="text-[13px] font-medium text-gray-700 dark:text-[#7a9ab5]">
+            <IconChartBar size={16} className="text-project" />
+            <span className="text-[13px] font-medium text-gray-700 dark:text-project-muted">
               Proyección operativa
             </span>
           </div>
 
           <div>
             <p className="text-[10px] text-gray-400 uppercase tracking-wide mb-1">Total puntos (matriz)</p>
-            <p className="text-[28px] font-bold text-[#185FA5] dark:text-[#5ba3d9]">{puntosAsignadosVivo}</p>
+            <p className="text-[28px] font-bold text-project">{puntosAsignadosVivo}</p>
           </div>
 
           <div>
-            <label className="text-[11px] font-medium text-gray-600 dark:text-[#5a7a95] mb-1.5 block">
+            <label className="text-[11px] font-medium text-gray-600 dark:text-project-muted mb-1.5 block">
               Meta rendimiento (puntos/día)
             </label>
             <select
@@ -594,7 +594,7 @@ export default function MetasMonitoreoPage() {
 
           <div>
             <p className="text-[10px] text-gray-400 uppercase tracking-wide mb-1">Días estimados</p>
-            <p className="text-[28px] font-bold text-gray-800 dark:text-[#8ab4cc]">{diasEstimados}</p>
+            <p className="text-[28px] font-bold text-gray-800 dark:text-project-label">{diasEstimados}</p>
             <p className="text-[11px] text-gray-400 mt-1">
               {puntosAsignadosVivo} ÷ {metaRendimiento} pts/día
             </p>

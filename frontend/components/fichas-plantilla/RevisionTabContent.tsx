@@ -8,7 +8,7 @@ import { getEstadoFichaBadge } from '@/modules/informes/ficha-estado.util';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { programaParam } from '@/lib/programa-activo';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 interface FichaPendienteRevision {
   fichaId: string;
@@ -110,10 +110,10 @@ export function RevisionTabContent() {
         <div
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
-            border: `1px solid rgba(255, 225, 108, 0.45)`,
+            border: `1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)`,
             color: PLANTILLA_ACCENT,
-            boxShadow: `0 0 24px rgba(255, 225, 108, 0.25)`,
-            background: 'rgba(255, 225, 108, 0.06)',
+            boxShadow: `0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)`,
+            background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
           }}
         >
           <IconClipboardCheck size={26} />
@@ -191,7 +191,7 @@ export function RevisionTabContent() {
                           <Link
                             href={rutaFichaCompleta(f) as string}
                             className="text-xs font-semibold px-3 py-1.5 rounded-full"
-                            style={{ color: PLANTILLA_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
+                            style={{ color: PLANTILLA_ACCENT, background: 'color-mix(in srgb, var(--lg-primary) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--lg-primary) 30%, transparent)' }}
                           >
                             Revisar
                           </Link>

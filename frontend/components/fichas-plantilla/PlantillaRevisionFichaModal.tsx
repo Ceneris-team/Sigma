@@ -20,7 +20,7 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { slugAgentePlantilla } from '@/modules/monitoreo/cadenas-plantilla.util';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 interface FichaDetalle {
   id: string;
@@ -139,7 +139,7 @@ function VersionRow({
       onClick={onClick}
       className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
         destacado
-          ? 'border-[rgba(255,225,108,0.35)] bg-[rgba(255,225,108,0.08)] hover:bg-[rgba(255,225,108,0.14)]'
+          ? 'border-project/35 bg-project/8 hover:bg-project/14'
           : 'border-gray-100 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5'
       }`}
     >
@@ -147,7 +147,7 @@ function VersionRow({
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
           destacado ? '' : 'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400'
         }`}
-        style={destacado ? { color: PLANTILLA_ACCENT, background: 'rgba(255, 225, 108, 0.16)' } : undefined}
+        style={destacado ? { color: PLANTILLA_ACCENT, background: 'color-mix(in srgb, var(--lg-primary) 16%, transparent)' } : undefined}
       >
         {icon}
       </span>
@@ -184,7 +184,7 @@ function VersionOverlay({ titulo, url, onClose }: { titulo: string; url: string;
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-3 sm:p-6">
-      <div className="bg-white dark:bg-[#0e1c2f] rounded-2xl w-full h-full max-w-[1400px] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-white dark:bg-project-panel rounded-2xl w-full h-full max-w-[1400px] flex flex-col shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-gray-100 dark:border-white/10 shrink-0">
           <h3 className="text-sm font-bold text-[#0B2341] dark:text-white truncate">{titulo}</h3>
           <button
@@ -193,8 +193,8 @@ function VersionOverlay({ titulo, url, onClose }: { titulo: string; url: string;
             autoFocus
             title="Cerrar esta versión (Esc)"
             aria-label="Cerrar esta versión"
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 h-9 text-xs font-bold text-black shadow-sm transition-transform duration-150 hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[rgba(255,225,108,0.9)]"
-            style={{ background: PLANTILLA_ACCENT }}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 h-9 text-xs font-bold text-black shadow-sm transition-transform duration-150 hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-project/90"
+            style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
           >
             <IconX size={15} stroke={2.5} />
             CERRAR
@@ -203,7 +203,7 @@ function VersionOverlay({ titulo, url, onClose }: { titulo: string; url: string;
         <iframe src={url} title={titulo} className="w-full flex-1 border-0" />
       </div>
     </div>,
-    document.body,
+    document.getElementById('operacion-portales') ?? document.body,
   );
 }
 
@@ -293,15 +293,15 @@ export function PlantillaRevisionFichaModal({
     <>
       {createPortal(
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0e1c2f] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
+          <div className="bg-white dark:bg-project-panel rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
             <div className="flex items-start justify-between gap-3 mb-5">
               <div className="flex items-start gap-3 min-w-0">
                 <span
                   className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
                   style={{
                     color: PLANTILLA_ACCENT,
-                    background: 'rgba(255, 225, 108, 0.12)',
-                    border: '1px solid rgba(255, 225, 108, 0.30)',
+                    background: 'color-mix(in srgb, var(--lg-primary) 12%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--lg-primary) 30%, transparent)',
                   }}
                 >
                   <IconFileCheck size={19} />
@@ -415,7 +415,7 @@ export function PlantillaRevisionFichaModal({
             )}
           </div>
         </div>,
-        document.body,
+        document.getElementById('operacion-portales') ?? document.body,
       )}
 
       {version === 'campo' && urlCampo && (

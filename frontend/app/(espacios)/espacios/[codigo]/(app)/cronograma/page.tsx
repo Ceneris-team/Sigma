@@ -261,17 +261,17 @@ export default function CronogramaPage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
               Cronograma
             </h1>
-            <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
               Gestión de cronogramas por etapa del proyecto
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={handleAbrirModal}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-[13px] font-medium hover:bg-project-hover transition-colors"
             >
               <IconPlus size={15} />
               Crear nuevo proyecto
@@ -291,8 +291,8 @@ export default function CronogramaPage() {
                 className={`
                   flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all
                   ${isActive
-                    ? 'bg-white dark:bg-[#0e1c2f] text-[#185FA5] dark:text-[#5ba3d9] shadow-sm border border-black/[0.06] dark:border-white/[0.08]'
-                    : 'text-gray-500 dark:text-[#5a7a95] hover:text-gray-700 dark:hover:text-[#8ab4cc]'
+                    ? 'bg-white dark:bg-project-panel text-project shadow-sm border border-black/[0.06] dark:border-white/[0.08]'
+                    : 'text-gray-500 dark:text-project-muted hover:text-gray-700 dark:hover:text-project-label'
                   }
                 `}
               >
@@ -301,8 +301,8 @@ export default function CronogramaPage() {
                   className={`
                     text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums
                     ${isActive
-                      ? 'bg-[#185FA5]/10 dark:bg-[#185FA5]/20 text-[#185FA5] dark:text-[#5ba3d9]'
-                      : 'bg-black/[0.05] dark:bg-white/[0.06] text-gray-400 dark:text-[#3d5a72]'
+                      ? 'bg-project/10 dark:bg-project/20 text-project'
+                      : 'bg-black/[0.05] dark:bg-white/[0.06] text-gray-400 dark:text-project-muted'
                     }
                   `}
                 >
@@ -314,12 +314,12 @@ export default function CronogramaPage() {
         </div>
 
         {/* Filtros */}
-        <div className="mb-4 p-3 rounded-xl bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07]">
+        <div className="mb-4 p-3 rounded-xl bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07]">
           <div className="flex flex-col lg:flex-row gap-2">
             <div className="relative flex-1 min-w-0">
               <IconSearch
                 size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72] pointer-events-none"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-project-muted pointer-events-none"
               />
               <input
                 type="text"
@@ -328,10 +328,10 @@ export default function CronogramaPage() {
                 onChange={(e) => setBusqueda(e.target.value)}
                 className={`
                   w-full pl-9 pr-3 py-2 rounded-lg text-[13px] border outline-none transition-colors
-                  text-gray-700 dark:text-[#7a9ab5]
-                  placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
-                  border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]
-                  focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+                  text-gray-700 dark:text-project-muted
+                  placeholder:text-gray-300 dark:placeholder:text-project-muted
+                  border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input
+                  focus:border-project
                 `}
               />
             </div>
@@ -354,7 +354,7 @@ export default function CronogramaPage() {
               className="
                 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[12.5px] font-medium
                 border border-black/[0.08] dark:border-white/[0.08]
-                text-gray-500 dark:text-[#5a7a95]
+                text-gray-500 dark:text-project-muted
                 hover:bg-gray-50 dark:hover:bg-white/[0.04]
                 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent
                 transition-colors whitespace-nowrap
@@ -365,7 +365,7 @@ export default function CronogramaPage() {
             </button>
           </div>
 
-          <p className="mt-2 text-[11px] text-gray-400 dark:text-[#3d5a72]">
+          <p className="mt-2 text-[11px] text-gray-400 dark:text-project-muted">
             {hayFiltrosActivos
               ? `${resultCount} resultado${resultCount !== 1 ? 's' : ''} en esta sección`
               : `${resultCount} proyecto${resultCount !== 1 ? 's' : ''} en esta sección`}
@@ -376,7 +376,7 @@ export default function CronogramaPage() {
         {activeTab === 'en_curso' && (
           <>
             {loading ? (
-              <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+              <div className="flex items-center justify-center h-48 text-gray-400 dark:text-project-muted">
                 <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando proyectos...
               </div>
             ) : proyectosEnCurso.length === 0 ? (
@@ -408,7 +408,7 @@ export default function CronogramaPage() {
         {activeTab === 'en_planificacion' && (
           <>
             {loading ? (
-              <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+              <div className="flex items-center justify-center h-48 text-gray-400 dark:text-project-muted">
                 <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando proyectos...
               </div>
             ) : proyectosPlanificacion.length === 0 ? (
@@ -439,12 +439,12 @@ export default function CronogramaPage() {
 
         {activeTab === 'completados' && (
           <>
-            <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-3">
+            <p className="text-[11.5px] text-gray-400 dark:text-project-muted mb-3">
               Historial con evaluación de liderazgo al cierre (Req. #15)
             </p>
 
             {loadingCompletados ? (
-              <div className="flex items-center justify-center h-32 text-gray-400 dark:text-[#3d5a72]">
+              <div className="flex items-center justify-center h-32 text-gray-400 dark:text-project-muted">
                 <IconLoader2 size={18} className="animate-spin mr-2" /> Cargando completados...
               </div>
             ) : completados.length === 0 ? (
@@ -489,7 +489,7 @@ export default function CronogramaPage() {
             />
           </div>
         </>,
-        document.body
+        document.getElementById('operacion-portales') ?? document.body
       )}
     </>
   );
@@ -509,7 +509,7 @@ function EmptyState({
   return (
     <div
       className={`
-        flex flex-col items-center justify-center h-40 gap-2 text-gray-400 dark:text-[#3d5a72]
+        flex flex-col items-center justify-center h-40 gap-2 text-gray-400 dark:text-project-muted
         ${dashed ? 'rounded-xl border border-dashed border-black/[0.08] dark:border-white/[0.08]' : ''}
       `}
     >
@@ -523,9 +523,9 @@ function EmptyState({
 function filterSelectCls() {
   return `
     w-full lg:w-44 px-3 py-2 rounded-lg text-[13px] border outline-none transition-colors
-    text-gray-700 dark:text-[#7a9ab5]
-    border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]
-    focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+    text-gray-700 dark:text-project-muted
+    border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input
+    focus:border-project
   `;
 }
 
@@ -546,7 +546,7 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
     <div
       onClick={onClick}
       className="
-        bg-white dark:bg-[#0e1c2f]
+        bg-white dark:bg-project-panel
         border border-black/[0.07] dark:border-white/[0.07]
         rounded-xl p-4 flex items-center gap-4
         transition-all cursor-pointer
@@ -557,7 +557,7 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1 flex-wrap">
           {p.codigo && (
-            <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
+            <span className="text-[10px] font-medium text-gray-400 dark:text-project-muted bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
               {p.codigo}
             </span>
           )}
@@ -571,14 +571,14 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
           )}
         </div>
 
-        <h3 className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc] truncate">
+        <h3 className="text-[14px] font-medium text-gray-800 dark:text-project-label truncate">
           {p.nombre}
         </h3>
         <div className="flex items-center gap-3 mt-1">
-          <span className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+          <span className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-project-muted">
             <IconBuilding size={12} /> {p.clienteRazonSocial}
           </span>
-          <span className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+          <span className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-project-muted">
             <IconMapPin size={12} /> {p.sedeNombre}
           </span>
         </div>
@@ -589,9 +589,9 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
         {/* Badge acción: días de campo (solo si cronograma ya activado) */}
         {cronogramaActivado && (
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium
-            bg-[#185FA5]/10 dark:bg-[#185FA5]/20
-            text-[#185FA5] dark:text-[#5ba3d9]
-            border border-[#185FA5]/20 dark:border-[#185FA5]/30
+            bg-project/10 dark:bg-project/20
+            text-project
+            border border-project/20 dark:border-project/30
             flex-shrink-0"
           >
             <IconPick size={11} />
@@ -600,7 +600,7 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
         )}
 
         <div>
-          <div className="flex items-center gap-1 text-[12px] text-gray-500 dark:text-[#3d5a72] justify-end">
+          <div className="flex items-center gap-1 text-[12px] text-gray-500 dark:text-project-muted justify-end">
             <IconCalendar size={12} />
             <span>{formatFecha(p.fechaInicio)}</span>
             <span className="text-gray-300 dark:text-white/10">→</span>
@@ -610,11 +610,11 @@ function ProyectoCard({ proyecto: p, onClick }: { proyecto: Proyecto; onClick: (
           {/* Label contextual según estado */}
           <p className="text-[11px] mt-1 text-right">
             {necesitaActivar ? (
-              <span className="text-[#185FA5] dark:text-[#5ba3d9] font-medium">
+              <span className="text-project font-medium">
                 Activar cronograma →
               </span>
             ) : (
-              <span className="text-[#185FA5] dark:text-[#5ba3d9] font-medium">
+              <span className="text-project font-medium">
                 Registrar días →
               </span>
             )}
@@ -659,7 +659,7 @@ function ProyectoCompletadoCard({
     <div
       onClick={onClick}
       className="
-        bg-white dark:bg-[#0e1c2f]
+        bg-white dark:bg-project-panel
         border border-black/[0.07] dark:border-white/[0.07]
         rounded-xl p-4 cursor-pointer
         transition-all hover:shadow-sm dark:hover:shadow-none
@@ -670,7 +670,7 @@ function ProyectoCompletadoCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             {p.codigo && (
-              <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
+              <span className="text-[10px] font-medium text-gray-400 dark:text-project-muted bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
                 {p.codigo}
               </span>
             )}
@@ -684,11 +684,11 @@ function ProyectoCompletadoCard({
             )}
           </div>
 
-          <h3 className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+          <h3 className="text-[14px] font-medium text-gray-800 dark:text-project-label">
             {p.nombre}
           </h3>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11.5px] text-gray-400 dark:text-[#3d5a72]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11.5px] text-gray-400 dark:text-project-muted">
             <span className="flex items-center gap-1">
               <IconBuilding size={12} /> {p.clienteRazonSocial}
             </span>
@@ -700,7 +700,7 @@ function ProyectoCompletadoCard({
             {p.tipoServicio && <span>{p.tipoServicio}</span>}
           </div>
 
-          <div className="flex items-center gap-1 mt-2 text-[11px] text-gray-500 dark:text-[#5a7a95]">
+          <div className="flex items-center gap-1 mt-2 text-[11px] text-gray-500 dark:text-project-muted">
             <IconCalendar size={11} />
             <span>{formatFecha(p.fechaInicio)}</span>
             <span className="opacity-40">→</span>
@@ -714,35 +714,35 @@ function ProyectoCompletadoCard({
               <IconStar size={14} className="fill-amber-400 text-amber-400" />
               <span className="text-[22px] font-bold leading-none">{p.puntajeLider}</span>
             </div>
-            <span className="text-[9px] text-gray-500 dark:text-[#5a7a95]">/ 5</span>
+            <span className="text-[9px] text-gray-500 dark:text-project-muted">/ 5</span>
           </div>
         )}
       </div>
 
       <div className="mt-3 pt-3 border-t border-black/[0.05] dark:border-white/[0.05] grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-project-muted mb-1">
             Líder encargado
           </p>
-          <p className="text-[12px] text-gray-700 dark:text-[#8ab4cc] flex items-center gap-1.5">
+          <p className="text-[12px] text-gray-700 dark:text-project-label flex items-center gap-1.5">
             <IconUser size={13} className="text-gray-400 shrink-0" />
             {nombreLider(p)}
           </p>
         </div>
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-project-muted mb-1">
             Evaluación registrada
           </p>
-          <p className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+          <p className="text-[11px] text-gray-500 dark:text-project-muted">
             {p.puntajeLiderRegistradoEn ? fmtFechaHora(p.puntajeLiderRegistradoEn) : 'Sin fecha'}
           </p>
         </div>
         {p.puntajeLiderComentario && (
           <div className="sm:col-span-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-1">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-project-muted mb-1">
               Comentarios
             </p>
-            <p className="text-[12px] text-gray-600 dark:text-[#8ab4cc] whitespace-pre-wrap leading-snug">
+            <p className="text-[12px] text-gray-600 dark:text-project-label whitespace-pre-wrap leading-snug">
               {p.puntajeLiderComentario}
             </p>
           </div>
@@ -756,7 +756,7 @@ function ProyectoCompletadoCard({
         )}
       </div>
 
-      <p className="text-[10.5px] text-[#185FA5] dark:text-[#5ba3d9] font-medium mt-3 text-right">
+      <p className="text-[10.5px] text-project font-medium mt-3 text-right">
         Ver detalle del proyecto →
       </p>
     </div>

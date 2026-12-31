@@ -39,7 +39,7 @@ import { getApiUrl } from '@/lib/api-url';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 
 interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
@@ -322,11 +322,11 @@ function DosimetriaForm() {
     }));
   };
   const inputDetalleCls =
-    'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+    'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
   const renderDetalleAuditivo = (keyId: string) => {
     const det = detallesAuditivos[keyId] ?? DETALLE_VACIO;
     return (
-      <div className="pl-3 border-l-2 border-[#185FA5]/30 space-y-3 pt-2 mt-2">
+      <div className="pl-3 border-l-2 border-project/30 space-y-3 pt-2 mt-2">
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de uso (frecuencia de cambio)</label>
           <input value={det.descripcionUso} onChange={(e) => setDetalle(keyId, 'descripcionUso', e.target.value)}
@@ -915,16 +915,16 @@ function DosimetriaForm() {
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
               Dosimetría de Ruido
             </h1>
             <p className="text-[12px] text-gray-500 mt-1">
               Cadena de custodia:{' '}
               {codigoCadena ? (
-                <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena}</span>
+                <span className="font-mono font-semibold text-project">{codigoCadena}</span>
               ) : (
                 <span className="italic">se asignará al guardar</span>
               )}
@@ -964,7 +964,7 @@ function DosimetriaForm() {
                   );
                 }
               }}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100"
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100"
             >
               <option value="">Seleccionar proyecto...</option>
               {proyectos.map((p) => (
@@ -975,7 +975,7 @@ function DosimetriaForm() {
           {proyectoId ? (
             <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" soloLectura />
           ) : (
-            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted">
               Seleccione un proyecto para ver la sede asignada al proyecto.
             </p>
           )}
@@ -984,13 +984,13 @@ function DosimetriaForm() {
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Trabajador</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Fecha de campo</label>
             <input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
           </div>
           <div className="sm:col-span-2">
             <NombreTrabajadorBuscador
@@ -1044,24 +1044,24 @@ function DosimetriaForm() {
             <label className="text-[10.5px] text-gray-500 block mb-1">Zona donde labora</label>
             <input value={ubicacion} onChange={(e) => setUbicacion(e.target.value)}
               placeholder="Ej. Tajo Atocongo"
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Hora inicio</label>
               <input type="time" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
             </div>
             <div>
               <label className="text-[10.5px] text-gray-500 block mb-1">Hora fin</label>
               <input type="time" value={horaFin} onChange={(e) => setHoraFin(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
             </div>
           </div>
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipos</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <EquipoSelector
@@ -1093,9 +1093,9 @@ function DosimetriaForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Criterios técnicos</h2>
-        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+        <div className="rounded-lg border border-dashed border-project/40 bg-project/5 p-3 space-y-2">
           <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
             Cargar datos de equipo (CSV del datalogger de dosimetría)
           </label>
@@ -1119,7 +1119,7 @@ function DosimetriaForm() {
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Respuesta</label>
             <select value={respuesta} onChange={(e) => setRespuesta(e.target.value as '' | 'SLOW' | 'FAST')}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100">
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100">
               <option value="">— Seleccionar —</option>
               <option value="SLOW">SLOW</option>
               <option value="FAST">FAST</option>
@@ -1128,12 +1128,12 @@ function DosimetriaForm() {
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Tasa de cambio</label>
             <input type="number" step="0.1" value={tasaCambio} onChange={(e) => setTasaCambio(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Ponderación</label>
             <select value={ponderacion} onChange={(e) => setPonderacion(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100">
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100">
               <option value="">— Seleccionar —</option>
               <option value="A">A</option>
               <option value="C">C</option>
@@ -1143,34 +1143,34 @@ function DosimetriaForm() {
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Pre-calibración dB(A)</label>
             <input type="number" step="0.1" value={precalibracionDb} onChange={(e) => setPrecalibracionDb(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Post-calibración dB(A)</label>
             <input type="number" step="0.1" value={postcalibracionDb} onChange={(e) => setPostcalibracionDb(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
           </div>
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">LMP dB(A)</label>
             <input type="number" step="0.1" value={lmp} onChange={(e) => setLmp(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
           </div>
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Horas de exposición</label>
           <input value={periodoEvaluacion} onChange={(e) => setPeriodoEvaluacion(e.target.value)}
             placeholder="Ej. 12h"
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Tiempo de evaluación</label>
           <input value={estrategiaMuestreo} onChange={(e) => setEstrategiaMuestreo(e.target.value)}
             placeholder="Ej. 2h"
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Resultados</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {[
@@ -1186,7 +1186,7 @@ function DosimetriaForm() {
               <label className="text-[10.5px] text-gray-500 block mb-1">{label as string}</label>
               <input type="number" step="0.1" value={val as string}
                 onChange={(e) => (set as (v: string) => void)(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+                className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
             </div>
           ))}
         </div>
@@ -1195,7 +1195,7 @@ function DosimetriaForm() {
           <div className="overflow-x-auto">
             <table className="w-full text-[11px] border-collapse">
               <thead>
-                <tr className="bg-gray-100 dark:bg-[#0a1828]">
+                <tr className="bg-gray-100 dark:bg-project-input">
                   {['N°', 'Hora', 'Descripción de tarea', 'Ubicación', 'Fuente'].map((h) => (
                     <th key={h} className="px-2 py-1.5 text-left font-semibold text-gray-600 dark:text-gray-400 border border-black/[0.1] dark:border-white/[0.08] whitespace-nowrap">{h}</th>
                   ))}
@@ -1229,7 +1229,7 @@ function DosimetriaForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">
           Descripción del equipo de protección
         </h2>
@@ -1274,34 +1274,34 @@ function DosimetriaForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Página 2 — Observaciones</h2>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Descripción del ambiente / observaciones</label>
           <textarea value={descripcionAmbiente} onChange={(e) => setDescripcionAmbiente(e.target.value)} rows={3}
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Puestos de labores conjuntas</label>
           <textarea value={puestosLaboresConjuntas} onChange={(e) => setPuestosLaboresConjuntas(e.target.value)} rows={2}
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
         </div>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Información adicional</label>
           <textarea value={informacionAdicional} onChange={(e) => setInformacionAdicional(e.target.value)} rows={2}
-            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100" />
+            className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100" />
         </div>
         <p className="text-[10px] text-gray-400">
           Tras generar el reporte, completa las firmas del trabajador y SOMA. Carga el archivo del dosímetro en{' '}
-          <Link href="/campo/carga-data" className="text-[#185FA5] hover:underline">Carga de data</Link>.
+          <Link href="/campo/carga-data" className="text-project hover:underline">Carga de data</Link>.
           La <strong>FICHA DE CAMPO (PDF)</strong> se descarga en{' '}
-          <Link href="/informes" className="text-[#185FA5] hover:underline">Informes</Link> → botón{' '}
+          <Link href="/informes" className="text-project hover:underline">Informes</Link> → botón{' '}
           <strong>Fichas de campo PDF</strong> en la tarjeta Dosimetría.
         </p>
       </section>
 
       {serieTemporal.length > 0 && (
-        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
+        <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-5">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
           <p className="text-[11px] text-gray-500">
             Generado a partir del archivo del dosímetro recién cargado. Marque la casilla si desea
@@ -1351,7 +1351,7 @@ function DosimetriaForm() {
                     <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} width={50} />
                     <Tooltip formatter={(v) => `${v} dB(A)`} />
-                    <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="valor" fill="var(--lg-primary)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1389,14 +1389,14 @@ function DosimetriaForm() {
         </section>
       )}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Prueba de evidencia de software de Blaze</h2>
         <p className="text-[11px] text-gray-500">
           Adjunte una o varias imágenes o capturas relacionadas con esta ficha. Se
           incluirán en el PDF exportado. Las imágenes se subirán al servidor
           automáticamente al guardar la ficha.
         </p>
-        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+        <div className="rounded-lg border border-dashed border-project/40 bg-project/5 p-3 space-y-2">
           <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
             Subir imagen(es)
           </label>
@@ -1422,7 +1422,7 @@ function DosimetriaForm() {
             {fotosServidor.map((foto) => (
               <div
                 key={foto.id}
-                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-project-input/60"
               >
                 <a href={urlFoto(foto.fotoUrl)} target="_blank" rel="noopener noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1441,7 +1441,7 @@ function DosimetriaForm() {
             {imagenesLocales.map((img) => (
               <div
                 key={img.id}
-                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-project-input/60"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.previewUrl} alt={img.file.name} className="w-full h-28 object-cover" />
@@ -1491,13 +1491,13 @@ function DosimetriaForm() {
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={guardando}
             onClick={() => void guardar('borrador')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] font-medium hover:bg-[#185FA5]/5 disabled:opacity-50">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-project text-project text-[12px] font-medium hover:bg-project/5 disabled:opacity-50">
             {guardando && <IconLoader2 size={14} className="animate-spin" />}
             Guardar borrador
           </button>
           <button type="button" disabled={guardando || !proyectoId || !equipoId || !dni || !nombre}
             onClick={() => void guardar('generar')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium disabled:opacity-50">
             {guardando && <IconLoader2 size={14} className="animate-spin" />}
             Guardar y firmar
           </button>

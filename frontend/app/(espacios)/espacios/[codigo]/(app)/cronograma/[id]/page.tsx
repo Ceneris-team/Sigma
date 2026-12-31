@@ -216,7 +216,7 @@ function SelectorPuntajeLider({
           className={`min-w-[36px] h-9 px-2 rounded-lg text-[12px] font-semibold border transition-colors disabled:opacity-50 ${
             value === n
               ? 'bg-amber-100 dark:bg-amber-950/50 border-amber-400 dark:border-amber-600 text-amber-800 dark:text-amber-300'
-              : 'bg-gray-50 dark:bg-white/[0.03] border-black/[0.08] dark:border-white/[0.08] text-gray-600 dark:text-[#7a9ab5] hover:border-amber-300'
+              : 'bg-gray-50 dark:bg-white/[0.03] border-black/[0.08] dark:border-white/[0.08] text-gray-600 dark:text-project-muted hover:border-amber-300'
           }`}
         >
           {n}
@@ -257,7 +257,7 @@ function CambiarEstadoMenu({
 
   if (proyectoCerrado || disponibles.length === 0) {
     return (
-      <span className="text-[9.5px] text-gray-400 dark:text-[#3d5a72] italic flex items-center gap-1">
+      <span className="text-[9.5px] text-gray-400 dark:text-project-muted italic flex items-center gap-1">
         <IconLockFilled size={9} /> Sin transiciones disponibles
       </span>
     );
@@ -268,20 +268,20 @@ function CambiarEstadoMenu({
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
-        className="flex items-center gap-1 text-[9.5px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:underline px-1.5 py-0.5 rounded border border-[#185FA5]/30 dark:border-[#5ba3d9]/30"
+        className="flex items-center gap-1 text-[9.5px] font-medium text-project hover:underline px-1.5 py-0.5 rounded border border-project/30 dark:border-project/30"
       >
         Cambiar estado <IconChevronDown size={9} />
       </button>
       {abierto && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setAbierto(false)} />
-          <div className="absolute z-50 top-full mt-1 left-0 bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.08] rounded-lg shadow-lg py-1 min-w-[180px]">
+          <div className="absolute z-50 top-full mt-1 left-0 bg-white dark:bg-project-panel border border-black/[0.08] dark:border-white/[0.08] rounded-lg shadow-lg py-1 min-w-[180px]">
             {disponibles.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => { setAbierto(false); onSeleccionar(s); }}
-                className="w-full text-left px-3 py-1.5 text-[11.5px] text-gray-700 dark:text-[#8ab4cc] hover:bg-gray-50 dark:hover:bg-white/[0.05] flex items-center gap-2"
+                className="w-full text-left px-3 py-1.5 text-[11.5px] text-gray-700 dark:text-project-label hover:bg-gray-50 dark:hover:bg-white/[0.05] flex items-center gap-2"
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${
                   s === 'cerrado' ? 'bg-slate-400' :
@@ -323,7 +323,7 @@ const CALIBRACION_CFG: Record<string, string> = {
   vigente:         'bg-green-100  text-green-700  dark:bg-green-950/60  dark:text-green-400',
   por_vencer:      'bg-amber-100  text-amber-700  dark:bg-amber-950/60  dark:text-amber-400',
   vencida:         'bg-red-100    text-red-700    dark:bg-red-950/60    dark:text-red-400',
-  sin_certificado: 'bg-gray-100   text-gray-500   dark:bg-white/[0.05]  dark:text-[#3d5a72]',
+  sin_certificado: 'bg-gray-100   text-gray-500   dark:bg-white/[0.05]  dark:text-project-muted',
 };
 
 const CALIBRACION_LABEL: Record<string, string> = {
@@ -367,7 +367,7 @@ function TarjetaBloque({
         w-full text-left p-3.5 rounded-xl border transition-all
         ${bloqueado || !onClick
           ? 'bg-gray-50 dark:bg-white/[0.02] border-black/[0.05] dark:border-white/[0.04] cursor-default opacity-60'
-          : 'bg-white dark:bg-[#0e1c2f] border-black/[0.07] dark:border-white/[0.07] cursor-pointer hover:shadow-sm hover:border-black/[0.12] dark:hover:border-white/[0.12]'
+          : 'bg-white dark:bg-project-panel border-black/[0.07] dark:border-white/[0.07] cursor-pointer hover:shadow-sm hover:border-black/[0.12] dark:hover:border-white/[0.12]'
         }
       `}
     >
@@ -381,12 +381,12 @@ function TarjetaBloque({
           }
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[12.5px] font-semibold text-gray-700 dark:text-[#8ab4cc]">{titulo}</p>
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[12.5px] font-semibold text-gray-700 dark:text-project-label">{titulo}</p>
+          <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
             {bloqueado ? motivoBloqueo : descripcion}
           </p>
           {rango && (
-            <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] mt-1 flex items-center gap-1">
+            <p className="text-[10.5px] text-gray-400 dark:text-project-muted mt-1 flex items-center gap-1">
               <IconCalendar size={9} />
               {rango}
               {dias !== undefined && (
@@ -1523,7 +1523,7 @@ export default function DetalleProyectoPage({
   // ── Loading ─────────────────────────────────────────────────────────────────
   if (loadingP) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-400 dark:text-[#3d5a72]">
+      <div className="flex items-center justify-center h-64 text-gray-400 dark:text-project-muted">
         <IconLoader2 size={18} className="animate-spin mr-2" /> Cargando proyecto...
       </div>
     );
@@ -1533,7 +1533,7 @@ export default function DetalleProyectoPage({
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-2 text-gray-400">
         <p className="text-[13px]">Proyecto no encontrado.</p>
-        <button onClick={() => router.push(enEspacio('/cronograma'))} className="text-[#185FA5] text-[12px]">
+        <button onClick={() => router.push(enEspacio('/cronograma'))} className="text-project text-[12px]">
           Volver al cronograma
         </button>
       </div>
@@ -1561,34 +1561,34 @@ export default function DetalleProyectoPage({
       <div className="max-w-3xl mx-auto">
 
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 mb-6 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+        <div className="flex items-center gap-2 mb-6 text-[12px] text-gray-400 dark:text-project-muted">
           <button
             onClick={() => router.push(enEspacio('/cronograma'))}
-            className="flex items-center gap-1.5 hover:text-gray-600 dark:hover:text-[#5a7a95] transition-colors"
+            className="flex items-center gap-1.5 hover:text-gray-600 dark:hover:text-project-label transition-colors"
           >
             <IconArrowLeft size={13} />
             Cronograma
           </button>
           <IconChevronRight size={11} className="opacity-40" />
-          <span className="text-gray-700 dark:text-[#8ab4cc] truncate max-w-[300px]">
+          <span className="text-gray-700 dark:text-project-label truncate max-w-[300px]">
             {proyecto.nombre}
           </span>
           <button
             type="button"
             onClick={() => router.push(enEspacio(`/cronograma/${proyectoId}/historial`))}
-            className="ml-auto flex items-center gap-1 text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] hover:text-[#185FA5] dark:hover:text-[#5ba3d9]"
+            className="ml-auto flex items-center gap-1 text-[10.5px] font-medium text-gray-500 dark:text-project-muted hover:text-project"
           >
             <IconHistory size={11} /> Ver historial
           </button>
         </div>
 
         {/* Header del proyecto */}
-        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
+        <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap mb-1.5">
                 {proyecto.codigo && (
-                  <span className="text-[10px] font-mono text-gray-400 dark:text-[#3d5a72] bg-gray-100 dark:bg-white/[0.05] px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-mono text-gray-400 dark:text-project-muted bg-gray-100 dark:bg-white/[0.05] px-2 py-0.5 rounded">
                     {proyecto.codigo}
                   </span>
                 )}
@@ -1608,11 +1608,11 @@ export default function DetalleProyectoPage({
                 )}
               </div>
 
-              <h1 className="text-[17px] font-semibold text-gray-800 dark:text-[#8ab4cc] leading-snug">
+              <h1 className="text-[17px] font-semibold text-gray-800 dark:text-project-label leading-snug">
                 {proyecto.nombre}
               </h1>
 
-              <div className="flex items-center gap-3 mt-2 flex-wrap text-[11.5px] text-gray-400 dark:text-[#3d5a72]">
+              <div className="flex items-center gap-3 mt-2 flex-wrap text-[11.5px] text-gray-400 dark:text-project-muted">
                 <span className="flex items-center gap-1">
                   <IconBuilding size={11} /> {clienteNombre}
                 </span>
@@ -1635,7 +1635,7 @@ export default function DetalleProyectoPage({
                     label="Sede del proyecto"
                   />
                 ) : (
-                  <p className="text-[12px] text-gray-600 dark:text-[#7a9ab5] flex items-center gap-1.5">
+                  <p className="text-[12px] text-gray-600 dark:text-project-muted flex items-center gap-1.5">
                     <IconMapPin size={12} /> {sedeNombre}
                   </p>
                 )}
@@ -1645,12 +1645,12 @@ export default function DetalleProyectoPage({
                 {errorSede && (
                   <p className="text-[10px] text-red-600 dark:text-red-400 mt-2">{errorSede}</p>
                 )}
-                <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-1.5">
+                <p className="text-[10px] text-gray-400 dark:text-project-muted mt-1.5">
                   Al cambiar sede se cargan headcount, traslado e inducción preconfigurados (tipo macro Excel).
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 mt-2 text-[11.5px] text-gray-400 dark:text-[#3d5a72]">
+              <div className="flex items-center gap-1.5 mt-2 text-[11.5px] text-gray-400 dark:text-project-muted">
                 <IconCalendar size={11} />
                 <span>{fmt(proyecto.fechaInicio)}</span>
                 <span className="opacity-40">→</span>
@@ -1669,7 +1669,7 @@ export default function DetalleProyectoPage({
                     ? 'No se puede editar un proyecto completado o cerrado.'
                     : undefined
                 }
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-black/[0.1] dark:border-white/[0.1] text-[11.5px] font-medium text-gray-600 dark:text-[#7a9ab5] hover:border-[#185FA5] hover:text-[#185FA5] dark:hover:text-[#5ba3d9] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-black/[0.1] disabled:hover:text-gray-600"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-black/[0.1] dark:border-white/[0.1] text-[11.5px] font-medium text-gray-600 dark:text-project-muted hover:border-project hover:text-project disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-black/[0.1] disabled:hover:text-gray-600"
               >
                 <IconPencil size={12} />
                 Editar proyecto
@@ -1678,7 +1678,7 @@ export default function DetalleProyectoPage({
               {!cronogramaActivado && (
                 <button
                   onClick={() => router.push(enEspacio(`/cronograma/${proyectoId}/activar`))}
-                  className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                  className="flex items-center gap-1.5 text-[11.5px] font-medium text-project hover:underline"
                 >
                   Activar cronograma
                   <IconExternalLink size={11} />
@@ -1696,10 +1696,10 @@ export default function DetalleProyectoPage({
 
         {/* ── Req #15: Evaluación de liderazgo al cierre ─────────────────── */}
         {(proyectoPuedeCerrar || (proyectoCerrado && !tienePuntajeLider) || tienePuntajeLider) && (
-          <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
+          <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
             <div className="flex items-center gap-2 mb-2">
               <IconStar size={14} className="text-amber-500" />
-              <p className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+              <p className="text-[12.5px] font-semibold text-gray-600 dark:text-project-muted uppercase tracking-wide">
                 Puntaje de liderazgo al cierre
               </p>
             </div>
@@ -1721,27 +1721,27 @@ export default function DetalleProyectoPage({
                   <span className="text-[28px] font-bold text-amber-600 dark:text-amber-400 leading-none">
                     {proyecto.puntajeLider}
                   </span>
-                  <span className="text-[12px] text-gray-500 dark:text-[#5a7a95]">/ 5</span>
+                  <span className="text-[12px] text-gray-500 dark:text-project-muted">/ 5</span>
                   {encargadoLider && (
-                    <span className="text-[11px] text-gray-500 dark:text-[#5a7a95] ml-1">
-                      — Líder: <strong className="text-gray-700 dark:text-[#8ab4cc]">{encargadoLider}</strong>
+                    <span className="text-[11px] text-gray-500 dark:text-project-muted ml-1">
+                      — Líder: <strong className="text-gray-700 dark:text-project-label">{encargadoLider}</strong>
                     </span>
                   )}
                 </div>
                 {proyecto.puntajeLiderComentario && (
-                  <p className="text-[12px] text-gray-600 dark:text-[#8ab4cc] mt-2 whitespace-pre-wrap">
+                  <p className="text-[12px] text-gray-600 dark:text-project-label mt-2 whitespace-pre-wrap">
                     {proyecto.puntajeLiderComentario}
                   </p>
                 )}
                 {proyecto.puntajeLiderRegistradoEn && (
-                  <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-2">
+                  <p className="text-[10px] text-gray-400 dark:text-project-muted mt-2">
                     Registrado el {fmtFechaHora(proyecto.puntajeLiderRegistradoEn)}
                   </p>
                 )}
               </div>
             ) : proyectoPuedeCerrar ? (
               <div className="space-y-3">
-                <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                <p className="text-[11.5px] text-gray-500 dark:text-project-muted">
                   Al cerrar el proyecto registre la evaluación del liderazgo en campo (escala 0 a 5).
                   {encargadoLider ? (
                     <> Líder designado: <strong>{encargadoLider}</strong>.</>
@@ -1758,7 +1758,7 @@ export default function DetalleProyectoPage({
                     setModalCerrarAbierto(true);
                   }}
                   disabled={!encargadoPersonalId}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B2341] dark:bg-[#185FA5] text-white text-[11.5px] font-medium hover:opacity-90 disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-project text-on-project text-[11.5px] font-medium hover:opacity-90 disabled:opacity-50"
                 >
                   <IconLock size={13} />
                   Cerrar proyecto y evaluar liderazgo
@@ -1766,14 +1766,14 @@ export default function DetalleProyectoPage({
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+                <p className="text-[11.5px] text-gray-500 dark:text-project-muted">
                   Proyecto cerrado sin evaluación registrada.
                   {encargadoLider ? ` Líder: ${encargadoLider}.` : ' Sin líder designado.'}
                 </p>
                 {encargadoPersonalId && (
                   <>
                     <div>
-                      <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1.5 block">
+                      <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1.5 block">
                         Puntaje (0 = muy deficiente, 5 = excelente)
                       </label>
                       <SelectorPuntajeLider
@@ -1783,7 +1783,7 @@ export default function DetalleProyectoPage({
                       />
                     </div>
                     <div>
-                      <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                      <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                         Comentario (opcional)
                       </label>
                       <textarea
@@ -1793,7 +1793,7 @@ export default function DetalleProyectoPage({
                         maxLength={500}
                         disabled={guardandoCierre}
                         placeholder="Observaciones del cliente o del responsable de cierre..."
-                        className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50 resize-y"
+                        className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project disabled:opacity-50 resize-y"
                       />
                     </div>
                     <button
@@ -1815,14 +1815,14 @@ export default function DetalleProyectoPage({
         {/* ── Bloques de ejecución ────────────────────────────────────────── */}
         <div className="mb-5">
           <div className="flex items-center justify-between px-1 mb-2">
-            <p className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
+            <p className="text-[11px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide">
               Bloques de ejecución
             </p>
             {cronogramaActivado ? (
               editandoBloques ? (
                 <button
                   onClick={cancelarEdicionBloques}
-                  className="text-[11px] text-gray-500 dark:text-[#5a7a95] hover:underline"
+                  className="text-[11px] text-gray-500 dark:text-project-muted hover:underline"
                 >
                   Cancelar edición
                 </button>
@@ -1830,7 +1830,7 @@ export default function DetalleProyectoPage({
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => router.push(enEspacio(`/cronograma/${proyectoId}/activar`))}
-                    className="text-[11px] text-gray-400 dark:text-[#3d5a72] hover:underline"
+                    className="text-[11px] text-gray-400 dark:text-project-muted hover:underline"
                   >
                     Sustento documental →
                   </button>
@@ -1844,7 +1844,7 @@ export default function DetalleProyectoPage({
                   ) : (
                     <button
                       onClick={iniciarEdicionBloques}
-                      className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                      className="text-[11px] text-project hover:underline"
                     >
                       Editar bloques →
                     </button>
@@ -1854,7 +1854,7 @@ export default function DetalleProyectoPage({
             ) : (
               <button
                 onClick={() => router.push(enEspacio(`/cronograma/${proyectoId}/activar`))}
-                className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                className="text-[11px] text-project hover:underline"
               >
                 Activar cronograma →
               </button>
@@ -1868,35 +1868,35 @@ export default function DetalleProyectoPage({
           )}
 
           {editandoBloques && (
-            <div className="mb-3 p-4 rounded-xl bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07]">
-              <p className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95] mb-3">
+            <div className="mb-3 p-4 rounded-xl bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07]">
+              <p className="text-[11.5px] font-medium text-gray-600 dark:text-project-muted mb-3">
                 Ajusta fechas y días de traslado/inducción. Los bloques se recalculan automáticamente.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Fecha de inicio
                   </label>
                   <input
                     type="date"
                     value={fechaInicioEdit}
                     onChange={(e) => setFechaInicioEdit(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Fecha de fin
                   </label>
                   <input
                     type="date"
                     value={fechaFinEdit}
                     onChange={(e) => setFechaFinEdit(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Días de traslado
                   </label>
                   <input
@@ -1904,11 +1904,11 @@ export default function DetalleProyectoPage({
                     min={0}
                     value={diasTrasladoEdit}
                     onChange={(e) => setDiasTrasladoEdit(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Días de inducción
                   </label>
                   <input
@@ -1916,13 +1916,13 @@ export default function DetalleProyectoPage({
                     min={0}
                     value={diasInduccionEdit}
                     onChange={(e) => setDiasInduccionEdit(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
               </div>
 
               {loadingPreview && (
-                <div className="flex items-center gap-2 text-[11px] text-gray-400 dark:text-[#3d5a72] mb-2">
+                <div className="flex items-center gap-2 text-[11px] text-gray-400 dark:text-project-muted mb-2">
                   <IconLoader2 size={12} className="animate-spin" /> Recalculando bloques...
                 </div>
               )}
@@ -1953,7 +1953,7 @@ export default function DetalleProyectoPage({
               )}
 
               <div>
-                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                   Motivo de la reprogramación <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -1961,7 +1961,7 @@ export default function DetalleProyectoPage({
                   value={motivoReprog}
                   onChange={(e) => setMotivoReprog(e.target.value)}
                   placeholder="Ej. Bloqueo de vías, solicitud del cliente"
-                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                 />
               </div>
 
@@ -1970,7 +1970,7 @@ export default function DetalleProyectoPage({
                   type="button"
                   onClick={cancelarEdicionBloques}
                   disabled={guardandoBloques}
-                  className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-project-muted border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -1978,7 +1978,7 @@ export default function DetalleProyectoPage({
                   type="button"
                   onClick={() => void handleGuardarBloques()}
                   disabled={guardandoBloques || !!previewError || loadingPreview}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-project text-on-project text-[11.5px] font-medium hover:bg-project-hover disabled:opacity-50 transition-colors"
                 >
                   {guardandoBloques && <IconLoader2 size={12} className="animate-spin" />}
                   Guardar cambios
@@ -2067,7 +2067,7 @@ export default function DetalleProyectoPage({
 
         {/* ── Recursos ────────────────────────────────────────────────────── */}
         <div className="mb-5">
-          <p className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide px-1 mb-2">
+          <p className="text-[11px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide px-1 mb-2">
             Recursos
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -2105,23 +2105,23 @@ export default function DetalleProyectoPage({
         {activeRecurso === 'equipos' && (
         <div
           id="seccion-equipos"
-          className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden"
+          className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden"
         >
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.05]">
             <div className="flex items-center gap-2">
-              <IconDeviceLaptop size={14} className="text-gray-400 dark:text-[#3d5a72]" />
-              <h2 className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+              <IconDeviceLaptop size={14} className="text-gray-400 dark:text-project-muted" />
+              <h2 className="text-[12.5px] font-semibold text-gray-600 dark:text-project-muted uppercase tracking-wide">
                 Equipos asignados
               </h2>
               {!loadingEquipos && (
-                <span className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] bg-gray-100 dark:bg-white/[0.05] px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-gray-400 dark:text-project-muted bg-gray-100 dark:bg-white/[0.05] px-2 py-0.5 rounded-full">
                   {equipos.length}
                 </span>
               )}
             </div>
             <button
               onClick={() => { setModalEquiposKey((k) => k + 1); setModalAbierto(true); }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-project text-on-project text-[11.5px] font-medium hover:bg-project-hover transition-colors"
             >
               <IconPlus size={12} />
               Asignar equipos
@@ -2130,20 +2130,20 @@ export default function DetalleProyectoPage({
 
           <div className="p-5">
             {loadingEquipos ? (
-              <div className="flex items-center gap-2 py-6 justify-center text-gray-400 dark:text-[#3d5a72] text-[12px]">
+              <div className="flex items-center gap-2 py-6 justify-center text-gray-400 dark:text-project-muted text-[12px]">
                 <IconLoader2 size={13} className="animate-spin" /> Cargando equipos...
               </div>
             ) : equipos.length === 0 ? (
               <div className="py-8 text-center">
                 <div className="w-10 h-10 mx-auto rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] flex items-center justify-center mb-3">
-                  <IconDeviceLaptop size={18} className="text-gray-300 dark:text-[#2a4a62]" />
+                  <IconDeviceLaptop size={18} className="text-gray-300 dark:text-project-muted" />
                 </div>
-                <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                <p className="text-[12px] text-gray-400 dark:text-project-muted">
                   No hay equipos asignados a este proyecto.
                 </p>
                 <button
                   onClick={() => { setModalEquiposKey((k) => k + 1); setModalAbierto(true); }}
-                  className="text-[11.5px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline mt-2 block mx-auto"
+                  className="text-[11.5px] text-project hover:underline mt-2 block mx-auto"
                 >
                   Asignar el primer equipo →
                 </button>
@@ -2155,20 +2155,20 @@ export default function DetalleProyectoPage({
                     key={equipo.id}
                     className="flex items-center gap-3 p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02]"
                   >
-                    <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-white dark:bg-[#0a1828] border border-black/[0.07] dark:border-white/[0.07] flex items-center justify-center">
-                      <IconDeviceLaptop size={14} className="text-[#185FA5] dark:text-[#5ba3d9]" />
+                    <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-white dark:bg-project-input border border-black/[0.07] dark:border-white/[0.07] flex items-center justify-center">
+                      <IconDeviceLaptop size={14} className="text-project" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                        <span className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
                           {equipo.numeroSerie}
                         </span>
-                        <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+                        <span className="text-[11px] text-gray-400 dark:text-project-muted">
                           {equipo.tipoEquipo}
                         </span>
                       </div>
                       {equipo.nombreModelo && (
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+                        <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
                           {equipo.nombreModelo}
                         </p>
                       )}
@@ -2184,7 +2184,7 @@ export default function DetalleProyectoPage({
                       </div>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <div className="flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+                      <div className="flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-project-muted">
                         <IconClockHour4 size={10} />
                         <span>Desde {fmt(equipo.fechaAsignacion)}</span>
                       </div>
@@ -2205,23 +2205,23 @@ export default function DetalleProyectoPage({
 
         {/* ── Sección: Personal asignado (HU-14) ──────────────────────────── */}
         {activeRecurso === 'personal' && (
-        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
 
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.05]">
             <div className="flex items-center gap-2">
-              <IconUsers size={14} className="text-gray-400 dark:text-[#3d5a72]" />
-              <h2 className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+              <IconUsers size={14} className="text-gray-400 dark:text-project-muted" />
+              <h2 className="text-[12.5px] font-semibold text-gray-600 dark:text-project-muted uppercase tracking-wide">
                 Personal asignado
               </h2>
               {!loadingPersonal && (
-                <span className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] bg-gray-100 dark:bg-white/5 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-gray-400 dark:text-project-muted bg-gray-100 dark:bg-white/5 px-2 py-0.5 rounded-full">
                   {personalAsignado.length}
                 </span>
               )}
             </div>
             <button
               onClick={() => { setModalPersonalKey((k) => k + 1); setModalPersonal(true); }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-project text-on-project text-[11.5px] font-medium hover:bg-project-hover transition-colors"
             >
               <IconPlus size={12} />
               Asignar personal
@@ -2230,20 +2230,20 @@ export default function DetalleProyectoPage({
 
           <div className="p-5">
             {loadingPersonal ? (
-              <div className="flex items-center gap-2 py-6 justify-center text-gray-400 dark:text-[#3d5a72] text-[12px]">
+              <div className="flex items-center gap-2 py-6 justify-center text-gray-400 dark:text-project-muted text-[12px]">
                 <IconLoader2 size={13} className="animate-spin" /> Cargando personal...
               </div>
             ) : personalAsignado.length === 0 ? (
               <div className="py-8 text-center">
                 <div className="w-10 h-10 mx-auto rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-black/6 dark:border-white/6 flex items-center justify-center mb-3">
-                  <IconHelmet size={18} className="text-gray-300 dark:text-[#2a4a62]" />
+                  <IconHelmet size={18} className="text-gray-300 dark:text-project-muted" />
                 </div>
-                <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                <p className="text-[12px] text-gray-400 dark:text-project-muted">
                   No hay personal asignado a este proyecto.
                 </p>
                 <button
                   onClick={() => { setModalPersonalKey((k) => k + 1); setModalPersonal(true); }}
-                  className="text-[11.5px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline mt-2 block mx-auto"
+                  className="text-[11.5px] text-project hover:underline mt-2 block mx-auto"
                 >
                   Asignar el primer trabajador →
                 </button>
@@ -2252,7 +2252,7 @@ export default function DetalleProyectoPage({
               <>
                 <div className="flex flex-col sm:flex-row gap-3 mb-4">
                   <div className="relative flex-1">
-                    <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72]" />
+                    <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-project-muted" />
                     <input
                       type="text"
                       placeholder="Buscar por nombre, DNI o cargo..."
@@ -2260,16 +2260,16 @@ export default function DetalleProyectoPage({
                       onChange={(e) => setBusquedaPersonal(e.target.value)}
                       className="
                         w-full pl-8 pr-3 py-2 rounded-lg text-[12px] border outline-none transition-colors
-                        text-gray-700 dark:text-[#7a9ab5]
-                        placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+                        text-gray-700 dark:text-project-muted
+                        placeholder:text-gray-300 dark:placeholder:text-project-muted
                         border-black/[0.1] dark:border-white/[0.08]
-                        bg-white dark:bg-[#0a1828]
-                        focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+                        bg-white dark:bg-project-input
+                        focus:border-project
                       "
                     />
                   </div>
                   <div className="sm:w-64">
-                    <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                    <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                       Encargado / líder del proyecto
                     </label>
                     <select
@@ -2278,10 +2278,10 @@ export default function DetalleProyectoPage({
                       onChange={(e) => void handleDesignarEncargado(e.target.value)}
                       className="
                         w-full px-3 py-2 rounded-lg text-[12px] border outline-none transition-colors
-                        text-gray-700 dark:text-[#7a9ab5]
+                        text-gray-700 dark:text-project-muted
                         border-black/[0.1] dark:border-white/[0.08]
-                        bg-white dark:bg-[#0a1828]
-                        focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+                        bg-white dark:bg-project-input
+                        focus:border-project
                         disabled:opacity-60
                       "
                     >
@@ -2302,7 +2302,7 @@ export default function DetalleProyectoPage({
                 )}
 
                 {personalFiltrado.length === 0 ? (
-                  <p className="py-6 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                  <p className="py-6 text-center text-[12px] text-gray-400 dark:text-project-muted">
                     No se encontraron trabajadores con esa búsqueda.
                   </p>
                 ) : (
@@ -2326,7 +2326,7 @@ export default function DetalleProyectoPage({
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                        <span className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
                           {p.apellidos}, {p.nombres}
                         </span>
                         {p.esEncargado && (
@@ -2341,12 +2341,12 @@ export default function DetalleProyectoPage({
                         )}
                       </div>
                       {p.cargo && (
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{p.cargo}</p>
+                        <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">{p.cargo}</p>
                       )}
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+                      <div className="flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-project-muted">
                         <IconClockHour4 size={10} />
                         <span>Desde {fmt(p.fechaAsignacion)}</span>
                       </div>
@@ -2434,11 +2434,11 @@ export default function DetalleProyectoPage({
 
       {modalCerrarAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white dark:bg-[#0e1c2f] rounded-xl border border-gray-200 dark:border-white/10 p-5 w-full max-w-md shadow-xl">
-            <h3 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc] mb-1">
+          <div className="bg-white dark:bg-project-panel rounded-xl border border-gray-200 dark:border-white/10 p-5 w-full max-w-md shadow-xl">
+            <h3 className="text-[15px] font-semibold text-gray-800 dark:text-project-label mb-1">
               Cerrar proyecto y evaluar liderazgo
             </h3>
-            <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95] mb-4">
+            <p className="text-[11.5px] text-gray-500 dark:text-project-muted mb-4">
               El proyecto pasará a estado <strong>Completado</strong>.
               {encargadoLider ? (
                 <> Evalúe al líder <strong>{encargadoLider}</strong> (0 a 5).</>
@@ -2453,7 +2453,7 @@ export default function DetalleProyectoPage({
 
             <div className="space-y-3 mb-4">
               <div>
-                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1.5 block">
+                <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1.5 block">
                   Puntaje de liderazgo (obligatorio)
                 </label>
                 <SelectorPuntajeLider
@@ -2463,7 +2463,7 @@ export default function DetalleProyectoPage({
                 />
               </div>
               <div>
-                <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                   Comentario (opcional)
                 </label>
                 <textarea
@@ -2473,7 +2473,7 @@ export default function DetalleProyectoPage({
                   maxLength={500}
                   disabled={guardandoCierre}
                   placeholder="Observaciones del cliente sobre el liderazgo en campo..."
-                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50 resize-y"
+                  className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project disabled:opacity-50 resize-y"
                 />
               </div>
             </div>
@@ -2494,7 +2494,7 @@ export default function DetalleProyectoPage({
                 type="button"
                 disabled={guardandoCierre || puntajeForm === null}
                 onClick={() => void enviarPuntajeLider('cerrar')}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B2341] dark:bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium disabled:opacity-50"
               >
                 {guardandoCierre && <IconLoader2 size={13} className="animate-spin" />}
                 <IconLock size={13} />
@@ -2512,13 +2512,13 @@ export default function DetalleProyectoPage({
           onClick={() => setModalTrasladoAbierto(false)}
         >
           <div
-            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            className="w-full max-w-md bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
               <div className="flex items-center gap-2">
                 <IconTruck size={15} className="text-orange-500" />
-                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-project-label">
                   Registrar días de traslado
                 </h3>
               </div>
@@ -2532,7 +2532,7 @@ export default function DetalleProyectoPage({
             </div>
 
             <div className="p-4 overflow-y-auto flex-1 space-y-4">
-              <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+              <p className="text-[11.5px] text-gray-500 dark:text-project-muted">
                 Registra fechas específicas destinadas al traslado del equipo hacia/desde la sede minera.
                 Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
                 {trasladoCountBackend !== null && (
@@ -2556,7 +2556,7 @@ export default function DetalleProyectoPage({
               {/* Form para agregar nueva fecha */}
               <div className="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Nueva fecha de traslado
                   </label>
                   <input
@@ -2565,11 +2565,11 @@ export default function DetalleProyectoPage({
                     min={proyecto?.fechaInicio ?? ''}
                     max={proyecto?.fechaFin ?? ''}
                     onChange={(e) => setNuevaFechaTraslado(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Comentario (opcional)
                   </label>
                   <input
@@ -2577,7 +2577,7 @@ export default function DetalleProyectoPage({
                     value={nuevoComentarioTraslado}
                     onChange={(e) => setNuevoComentarioTraslado(e.target.value)}
                     placeholder="Ej. Viaje Lima → Atocongo"
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <button
@@ -2593,7 +2593,7 @@ export default function DetalleProyectoPage({
 
               {/* Lista de días registrados */}
               <div>
-                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide mb-2">
+                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide mb-2">
                   Días registrados ({diasTrasladoRegistrados.length})
                 </p>
                 {cargandoTraslados ? (
@@ -2601,7 +2601,7 @@ export default function DetalleProyectoPage({
                     <IconLoader2 size={12} className="animate-spin" /> Cargando...
                   </div>
                 ) : diasTrasladoRegistrados.length === 0 ? (
-                  <div className="py-6 text-center text-gray-400 dark:text-[#3d5a72] text-[11.5px]">
+                  <div className="py-6 text-center text-gray-400 dark:text-project-muted text-[11.5px]">
                     Aún no hay días de traslado registrados.
                   </div>
                 ) : (
@@ -2613,11 +2613,11 @@ export default function DetalleProyectoPage({
                       >
                         <IconTruck size={13} className="text-orange-500 flex-shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                          <p className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
                             {fmt(d.fecha)}
                           </p>
                           {d.notas && (
-                            <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95] truncate">
+                            <p className="text-[10.5px] text-gray-500 dark:text-project-muted truncate">
                               {d.notas}
                             </p>
                           )}
@@ -2642,7 +2642,7 @@ export default function DetalleProyectoPage({
               <button
                 type="button"
                 onClick={() => setModalTrasladoAbierto(false)}
-                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-project-muted border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
               >
                 Cerrar
               </button>
@@ -2658,13 +2658,13 @@ export default function DetalleProyectoPage({
           onClick={() => setModalDescansoAbierto(false)}
         >
           <div
-            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            className="w-full max-w-md bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
               <div className="flex items-center gap-2">
                 <IconBed size={15} className="text-green-600 dark:text-green-400" />
-                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-project-label">
                   Registrar días de descanso
                 </h3>
               </div>
@@ -2678,7 +2678,7 @@ export default function DetalleProyectoPage({
             </div>
 
             <div className="p-4 overflow-y-auto flex-1 space-y-4">
-              <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+              <p className="text-[11.5px] text-gray-500 dark:text-project-muted">
                 Registra fechas específicas de descanso del personal según su régimen laboral.
                 Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
                 {descansoCountBackend !== null && (
@@ -2702,7 +2702,7 @@ export default function DetalleProyectoPage({
               {/* Form para agregar nueva fecha */}
               <div className="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Nueva fecha de descanso
                   </label>
                   <input
@@ -2711,18 +2711,18 @@ export default function DetalleProyectoPage({
                     min={proyecto?.fechaInicio ?? ''}
                     max={proyecto?.fechaFin ?? ''}
                     onChange={(e) => setNuevaFechaDescanso(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Régimen laboral (opcional)
                   </label>
                   <select
                     value={regimenSeleccionado}
                     onChange={(e) => setRegimenSeleccionado(e.target.value)}
                     disabled={cargandoRegimenes}
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project disabled:opacity-50"
                   >
                     <option value="">— Sin régimen (manual) —</option>
                     {regimenes.map((r) => (
@@ -2732,13 +2732,13 @@ export default function DetalleProyectoPage({
                     ))}
                   </select>
                   {regimenSeleccionado && (
-                    <p className="text-[10px] text-gray-500 dark:text-[#5a7a95] mt-1 italic">
+                    <p className="text-[10px] text-gray-500 dark:text-project-muted mt-1 italic">
                       {regimenes.find((r) => r.id === regimenSeleccionado)?.descripcion}
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Comentario (opcional)
                   </label>
                   <input
@@ -2746,7 +2746,7 @@ export default function DetalleProyectoPage({
                     value={nuevoComentarioDescanso}
                     onChange={(e) => setNuevoComentarioDescanso(e.target.value)}
                     placeholder="Ej. Turno noche, descanso largo, etc."
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <button
@@ -2762,7 +2762,7 @@ export default function DetalleProyectoPage({
 
               {/* Lista de días registrados */}
               <div>
-                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide mb-2">
+                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide mb-2">
                   Días registrados ({diasDescansoRegistrados.length})
                 </p>
                 {cargandoDescansos ? (
@@ -2770,7 +2770,7 @@ export default function DetalleProyectoPage({
                     <IconLoader2 size={12} className="animate-spin" /> Cargando...
                   </div>
                 ) : diasDescansoRegistrados.length === 0 ? (
-                  <div className="py-6 text-center text-gray-400 dark:text-[#3d5a72] text-[11.5px]">
+                  <div className="py-6 text-center text-gray-400 dark:text-project-muted text-[11.5px]">
                     Aún no hay días de descanso registrados.
                   </div>
                 ) : (
@@ -2783,7 +2783,7 @@ export default function DetalleProyectoPage({
                         <IconBed size={13} className="text-green-600 dark:text-green-400 flex-shrink-0" />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <p className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                            <p className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
                               {fmt(d.fecha)}
                             </p>
                             {d.regimen && (
@@ -2793,7 +2793,7 @@ export default function DetalleProyectoPage({
                             )}
                           </div>
                           {d.notas && (
-                            <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95] truncate">
+                            <p className="text-[10.5px] text-gray-500 dark:text-project-muted truncate">
                               {d.notas}
                             </p>
                           )}
@@ -2818,7 +2818,7 @@ export default function DetalleProyectoPage({
               <button
                 type="button"
                 onClick={() => setModalDescansoAbierto(false)}
-                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-project-muted border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
               >
                 Cerrar
               </button>
@@ -2834,16 +2834,16 @@ export default function DetalleProyectoPage({
           onClick={() => setModalCampoAbierto(false)}
         >
           <div
-            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            className="w-full max-w-md bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
               <div className="flex items-center gap-2">
                 <IconPick size={15} className="text-amber-500" />
-                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-project-label">
                   Días de campo
                 </h3>
-                <span className="text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+                <span className="text-[10.5px] text-gray-400 dark:text-project-muted">
                   ({diasCampoRegistrados.length})
                 </span>
               </div>
@@ -2868,7 +2868,7 @@ export default function DetalleProyectoPage({
                 </div>
               )}
 
-              <p className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+              <p className="text-[11px] text-gray-500 dark:text-project-muted">
                 Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
                 {campoCountBackend !== null && (
                   <span className="ml-1">Total: <strong>{campoCountBackend}</strong>.</span>
@@ -2883,7 +2883,7 @@ export default function DetalleProyectoPage({
                   min={proyecto?.fechaInicio ?? ''}
                   max={proyecto?.fechaFin ?? ''}
                   onChange={(e) => setNuevaFechaCampo(e.target.value)}
-                  className="flex-1 px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                  className="flex-1 px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                 />
                 <button
                   type="button"
@@ -2900,7 +2900,7 @@ export default function DetalleProyectoPage({
                   <IconLoader2 size={12} className="animate-spin" />
                 </div>
               ) : diasCampoRegistrados.length === 0 ? (
-                <p className="py-4 text-center text-gray-400 dark:text-[#3d5a72] text-[11px]">
+                <p className="py-4 text-center text-gray-400 dark:text-project-muted text-[11px]">
                   Sin días registrados.
                 </p>
               ) : (
@@ -2911,7 +2911,7 @@ export default function DetalleProyectoPage({
                       className="flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-gray-50 dark:hover:bg-white/[0.04] group"
                     >
                       <IconPick size={12} className="text-amber-500 flex-shrink-0" />
-                      <span className="flex-1 text-[12px] text-gray-700 dark:text-[#8ab4cc]">
+                      <span className="flex-1 text-[12px] text-gray-700 dark:text-project-label">
                         {fmt(d.fecha)}
                       </span>
                       <button
@@ -2939,13 +2939,13 @@ export default function DetalleProyectoPage({
           onClick={() => setModalInduccionAbierto(false)}
         >
           <div
-            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            className="w-full max-w-md bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
               <div className="flex items-center gap-2">
                 <IconSchool size={15} className="text-blue-500" />
-                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-project-label">
                   Registrar días de inducción
                 </h3>
               </div>
@@ -2959,7 +2959,7 @@ export default function DetalleProyectoPage({
             </div>
 
             <div className="p-4 overflow-y-auto flex-1 space-y-4">
-              <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+              <p className="text-[11.5px] text-gray-500 dark:text-project-muted">
                 Registra fechas específicas destinadas a la inducción del personal en la sede minera.
                 Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
                 {induccionCountBackend !== null && (
@@ -2983,7 +2983,7 @@ export default function DetalleProyectoPage({
               {/* Form para agregar nueva fecha */}
               <div className="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Nueva fecha de inducción
                   </label>
                   <input
@@ -2992,11 +2992,11 @@ export default function DetalleProyectoPage({
                     min={proyecto?.fechaInicio ?? ''}
                     max={proyecto?.fechaFin ?? ''}
                     onChange={(e) => setNuevaFechaInduccion(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Comentario (opcional)
                   </label>
                   <input
@@ -3004,14 +3004,14 @@ export default function DetalleProyectoPage({
                     value={nuevoComentarioInduccion}
                     onChange={(e) => setNuevoComentarioInduccion(e.target.value)}
                     placeholder="Ej. Inducción SSOMA, inducción de operaciones"
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleAgregarFechaInduccion()}
                   disabled={guardandoInducciones || !nuevaFechaInduccion}
-                  className="flex items-center gap-1.5 w-full justify-center px-3 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-[12px] font-medium disabled:opacity-50"
+                  className="flex items-center gap-1.5 w-full justify-center px-3 py-2 rounded-lg bg-project hover:bg-project-hover text-on-project text-[12px] font-medium disabled:opacity-50"
                 >
                   {guardandoInducciones ? <IconLoader2 size={12} className="animate-spin" /> : <IconPlus size={12} />}
                   Agregar día
@@ -3020,7 +3020,7 @@ export default function DetalleProyectoPage({
 
               {/* Lista de días registrados */}
               <div>
-                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide mb-2">
+                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide mb-2">
                   Días registrados ({diasInduccionRegistrados.length})
                 </p>
                 {cargandoInducciones ? (
@@ -3028,7 +3028,7 @@ export default function DetalleProyectoPage({
                     <IconLoader2 size={12} className="animate-spin" /> Cargando...
                   </div>
                 ) : diasInduccionRegistrados.length === 0 ? (
-                  <div className="py-6 text-center text-gray-400 dark:text-[#3d5a72] text-[11.5px]">
+                  <div className="py-6 text-center text-gray-400 dark:text-project-muted text-[11.5px]">
                     Aún no hay días de inducción registrados.
                   </div>
                 ) : (
@@ -3040,11 +3040,11 @@ export default function DetalleProyectoPage({
                       >
                         <IconSchool size={13} className="text-blue-500 flex-shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                          <p className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
                             {fmt(d.fecha)}
                           </p>
                           {d.notas && (
-                            <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95] truncate">
+                            <p className="text-[10.5px] text-gray-500 dark:text-project-muted truncate">
                               {d.notas}
                             </p>
                           )}
@@ -3069,7 +3069,7 @@ export default function DetalleProyectoPage({
               <button
                 type="button"
                 onClick={() => setModalInduccionAbierto(false)}
-                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-project-muted border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
               >
                 Cerrar
               </button>
@@ -3085,13 +3085,13 @@ export default function DetalleProyectoPage({
           onClick={() => setModalGabineteAbierto(false)}
         >
           <div
-            className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+            className="w-full max-w-md bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
               <div className="flex items-center gap-2">
                 <IconReportAnalytics size={15} className="text-gray-500" />
-                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-project-label">
                   Registrar días de gabinete
                 </h3>
               </div>
@@ -3105,7 +3105,7 @@ export default function DetalleProyectoPage({
             </div>
 
             <div className="p-4 overflow-y-auto flex-1 space-y-4">
-              <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+              <p className="text-[11.5px] text-gray-500 dark:text-project-muted">
                 Registra fechas específicas para trabajo de gabinete (análisis de datos y elaboración de informes técnicos).
                 Estos días se registran <strong>después de los días de campo</strong>, como parte final del proceso operativo.
                 Rango del proyecto: <strong>{proyecto?.fechaInicio}</strong> — <strong>{proyecto?.fechaFin}</strong>.
@@ -3130,7 +3130,7 @@ export default function DetalleProyectoPage({
               {/* Form para agregar nueva fecha */}
               <div className="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Nueva fecha de gabinete
                   </label>
                   <input
@@ -3139,11 +3139,11 @@ export default function DetalleProyectoPage({
                     min={proyecto?.fechaInicio ?? ''}
                     max={proyecto?.fechaFin ?? ''}
                     onChange={(e) => setNuevaFechaGabinete(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <div>
-                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+                  <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
                     Comentario (opcional)
                   </label>
                   <input
@@ -3151,7 +3151,7 @@ export default function DetalleProyectoPage({
                     value={nuevoComentarioGabinete}
                     onChange={(e) => setNuevoComentarioGabinete(e.target.value)}
                     placeholder="Ej. Análisis de datos, elaboración de informe"
-                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+                    className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
                   />
                 </div>
                 <button
@@ -3167,7 +3167,7 @@ export default function DetalleProyectoPage({
 
               {/* Lista de días registrados */}
               <div>
-                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide mb-2">
+                <p className="text-[10.5px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide mb-2">
                   Días registrados ({diasGabineteRegistrados.length})
                 </p>
                 {cargandoGabinetes ? (
@@ -3175,7 +3175,7 @@ export default function DetalleProyectoPage({
                     <IconLoader2 size={12} className="animate-spin" /> Cargando...
                   </div>
                 ) : diasGabineteRegistrados.length === 0 ? (
-                  <div className="py-6 text-center text-gray-400 dark:text-[#3d5a72] text-[11.5px]">
+                  <div className="py-6 text-center text-gray-400 dark:text-project-muted text-[11.5px]">
                     Aún no hay días de gabinete registrados.
                   </div>
                 ) : (
@@ -3187,11 +3187,11 @@ export default function DetalleProyectoPage({
                       >
                         <IconReportAnalytics size={13} className="text-gray-500 flex-shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                          <p className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
                             {fmt(d.fecha)}
                           </p>
                           {d.notas && (
-                            <p className="text-[10.5px] text-gray-500 dark:text-[#5a7a95] truncate">
+                            <p className="text-[10.5px] text-gray-500 dark:text-project-muted truncate">
                               {d.notas}
                             </p>
                           )}
@@ -3216,7 +3216,7 @@ export default function DetalleProyectoPage({
               <button
                 type="button"
                 onClick={() => setModalGabineteAbierto(false)}
-                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+                className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-project-muted border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
               >
                 Cerrar
               </button>
@@ -3254,7 +3254,7 @@ function ModalCambioEstado({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+        className="w-full max-w-md bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
@@ -3262,7 +3262,7 @@ function ModalCambioEstado({
             {esCierre ? <IconLockFilled size={14} className="text-slate-500" /> :
              esReactiv ? <IconLockOpen size={14} className="text-blue-500" /> :
              <IconArrowsRightLeft size={14} className="text-emerald-500" />}
-            <h3 className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h3 className="text-[13px] font-semibold text-gray-800 dark:text-project-label">
               Cambiar estado del proyecto
             </h3>
           </div>
@@ -3272,7 +3272,7 @@ function ModalCambioEstado({
         </div>
 
         <div className="p-4 space-y-3">
-          <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+          <p className="text-[11.5px] text-gray-500 dark:text-project-muted">
             {esCierre && (
               <>El proyecto pasará a estado <strong>Cerrado</strong> de forma definitiva. No podrá reactivarse.</>
             )}
@@ -3291,7 +3291,7 @@ function ModalCambioEstado({
           )}
 
           <div>
-            <label className="text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block">
+            <label className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block">
               Motivo del cambio <span className="text-red-500">*</span>
             </label>
             <textarea
@@ -3304,9 +3304,9 @@ function ModalCambioEstado({
                 : esReactiv ? 'Ej. Cliente requiere extender el alcance'
                 : 'Ej. Cambio de alcance, solicitud del cliente'
               }
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] resize-none"
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project resize-none"
             />
-            <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-1">
+            <p className="text-[10px] text-gray-400 dark:text-project-muted mt-1">
               Mínimo 5 caracteres. Quedará registrado en el historial del proyecto.
             </p>
           </div>
@@ -3317,7 +3317,7 @@ function ModalCambioEstado({
             type="button"
             onClick={onClose}
             disabled={guardando}
-            className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-[#5a7a95] border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
+            className="px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-gray-500 dark:text-project-muted border border-black/[0.08] dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.03] disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -3335,7 +3335,7 @@ function ModalCambioEstado({
                 setGuardando(false);
               }
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-project text-on-project text-[11.5px] font-medium hover:bg-project-hover disabled:opacity-50"
           >
             {guardando && <IconLoader2 size={12} className="animate-spin" />}
             {esCierre ? 'Cerrar definitivamente' : esReactiv ? 'Reactivar' : 'Confirmar cambio'}

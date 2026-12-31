@@ -35,15 +35,15 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
-const BTN_PRIMARY_BG = '#d4541e';
-const ACCENT = '#F5A623';
+const BTN_PRIMARY_BG = 'var(--lg-primary)';
+const ACCENT = 'var(--lg-primary)';
 const SURFACE_BG = '#f5f5f5';
 
 const inputCls =
-  'w-full min-w-0 border border-[#ccc] rounded px-2 h-7 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white placeholder:text-gray-400 disabled:opacity-60 disabled:bg-gray-100 font-[\'Roboto_Condensed\',sans-serif]';
+  'w-full min-w-0 border border-[#ccc] rounded px-2 h-7 text-xs text-gray-800 outline-none focus:border-project transition-colors duration-200 bg-white placeholder:text-gray-400 disabled:opacity-60 disabled:bg-gray-100 font-[\'Roboto_Condensed\',sans-serif]';
 const selectCls = `${inputCls} appearance-none`;
 const textareaCls =
-  'w-full min-w-0 border border-[#ccc] rounded px-2 py-1.5 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white resize-y font-[\'Roboto_Condensed\',sans-serif]';
+  'w-full min-w-0 border border-[#ccc] rounded px-2 py-1.5 text-xs text-gray-800 outline-none focus:border-project transition-colors duration-200 bg-white resize-y font-[\'Roboto_Condensed\',sans-serif]';
 /* Caja del campo de imagen (misma que Dosimetría): borde punteado donde se pega
  * con Ctrl+V, con el botón "Subir imagen" dentro. */
 const fileCls =
@@ -184,7 +184,7 @@ function CondicionesAmbientalesModal({
           <div className="flex items-center justify-center gap-3 pt-2">
             <button type="button" onClick={onSave}
               className="px-5 h-8 rounded text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02]"
-              style={{ background: BTN_PRIMARY_BG }}>
+              style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
               GUARDAR
             </button>
             <button type="button" onClick={onClose}
@@ -658,7 +658,7 @@ function GasesSo2H2sPlantillaExcelContent() {
           <p className="text-sm text-gray-700">No se encontró el proyecto para esta ficha. Vuelva a seleccionarlo.</p>
           <button type="button" onClick={volver}
             className="flex items-center gap-1 px-4 h-8 rounded text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
+            style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
             Volver a Fichas de campo
           </button>
         </div>
@@ -683,11 +683,11 @@ function GasesSo2H2sPlantillaExcelContent() {
       {/* HEADER FIJO */}
       <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
-          <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
+          <span className="text-lg font-black tracking-tight" style={{ color: 'var(--lg-primary)' }}>
             <span className="inline-flex items-center gap-1">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="10" stroke="#d4541e" strokeWidth="2" fill="none"/>
-                <path d="M8 12 C8 8, 16 8, 16 12 C16 16, 8 16, 8 12Z" fill="#d4541e"/>
+                <circle cx="12" cy="12" r="10" stroke="var(--lg-primary)" strokeWidth="2" fill="none"/>
+                <path d="M8 12 C8 8, 16 8, 16 12 C16 16, 8 16, 8 12Z" fill="var(--lg-primary)"/>
               </svg>
               Ceneris
             </span>
@@ -703,13 +703,13 @@ function GasesSo2H2sPlantillaExcelContent() {
                 <>
                   <button type="button" onClick={() => { setEditando(true); setExito(null); }}
                     className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                    style={{ background: BTN_PRIMARY_BG }}>
+                    style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                     EDITAR
                   </button>
                   {estadoActual !== 'aprobada' && (
                     <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
                       className="px-3 h-7 rounded text-[11px] font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
-                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      style={{ background: 'var(--lg-primary)', color: 'var(--lg-on-primary)' }}>
                       {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
                     </button>
                   )}
@@ -718,7 +718,7 @@ function GasesSo2H2sPlantillaExcelContent() {
                 <>
                   <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
                     className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                    style={{ background: BTN_PRIMARY_BG }}>
+                    style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                     {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
                   </button>
                   <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
@@ -731,19 +731,19 @@ function GasesSo2H2sPlantillaExcelContent() {
           ) : estadoActual === 'pendiente_oficina' ? (
             <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
               className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-              style={{ background: BTN_PRIMARY_BG }}>
+              style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
               {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
             </button>
           ) : (
             <>
               <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                style={{ background: BTN_PRIMARY_BG }}>
+                style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                 {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
               </button>
               <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                style={{ background: BTN_PRIMARY_BG }}>
+                style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                 {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
               </button>
             </>
@@ -752,7 +752,7 @@ function GasesSo2H2sPlantillaExcelContent() {
           {!incrustado && (
             <button type="button" onClick={volver}
               className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-              style={{ background: BTN_PRIMARY_BG }}>
+              style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
               REGRESAR
             </button>
           )}
@@ -1019,13 +1019,13 @@ function GasesSo2H2sPlantillaExcelContent() {
                         <label className="flex items-center gap-1 h-7 text-[10px] text-gray-700">
                           <input type="checkbox" checked={controles[idx]?.bueno ?? false}
                             onChange={(e) => setControlCampo(idx, 'bueno', e.target.checked)}
-                            className="w-3 h-3 accent-[#d4541e]" />
+                            className="w-3 h-3 accent-project" />
                           Bueno
                         </label>
                         <label className="flex items-center gap-1 h-7 text-[10px] text-gray-700">
                           <input type="checkbox" checked={controles[idx]?.deficiente ?? false}
                             onChange={(e) => setControlCampo(idx, 'deficiente', e.target.checked)}
-                            className="w-3 h-3 accent-[#d4541e]" />
+                            className="w-3 h-3 accent-project" />
                           Deficiente
                         </label>
                         <Field label="Detalles Adicionales">

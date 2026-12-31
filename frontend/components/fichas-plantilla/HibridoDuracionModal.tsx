@@ -136,6 +136,6 @@ export function HibridoDuracionModal({
         </div>
       </div>
     </div>,
-    document.body,
+    document.getElementById('operacion-portales') ?? document.body,
   );
 }

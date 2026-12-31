@@ -493,7 +493,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
           <div
             role="dialog"
             aria-modal="true"
-            className="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-xl p-6 text-center space-y-4"
+            className="relative w-full max-w-md rounded-2xl bg-white dark:bg-project-panel border border-gray-200 dark:border-white/10 shadow-xl p-6 text-center space-y-4"
           >
             {resultadoGuardado.listaParaPendiente ? (
               <>
@@ -519,7 +519,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
                     type="button"
                     onClick={() => void enviarDirectoAInformes()}
                     disabled={enviandoAInformes}
-                    className="px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-semibold hover:bg-[#134a82] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-5 py-2.5 rounded-lg bg-project text-on-project text-[13px] font-semibold hover:bg-project-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {enviandoAInformes ? 'Enviando…' : 'Enviar a Informes'}
                   </button>
@@ -545,7 +545,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
                 <button
                   type="button"
                   onClick={() => cerrarResultadoGuardado('borradores')}
-                  className="px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-semibold hover:bg-[#134a82] transition-colors"
+                  className="px-5 py-2.5 rounded-lg bg-project text-on-project text-[13px] font-semibold hover:bg-project-hover transition-colors"
                 >
                   Entendido
                 </button>
@@ -852,7 +852,7 @@ export function CapturaFirmasPanel({ fichaId, onGuardado }: CapturaFirmasPanelPr
           title={
             puedeGuardar ? undefined : `Indique el ${labelRolMonitorista.toLowerCase()} de la ficha`
           }
-          className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-blue-700"
+          className="w-full py-3 rounded-xl bg-project text-on-project font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-project-hover"
         >
           {guardando ? 'Guardando…' : 'Guardar firmas'}
         </button>

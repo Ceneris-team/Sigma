@@ -35,14 +35,14 @@ import { useOpcionesCatalogo, CAMPO_SUPERVISOR_RESPONSABLE, CAMPO_RESPONSABLE_RE
 import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
-const BTN_PRIMARY_BG = '#d4541e';
+const BTN_PRIMARY_BG = 'var(--lg-primary)';
 const SURFACE_BG = '#f5f5f5';
 
 const inputCls =
-  'w-full min-w-0 rounded-lg bg-white border border-[#ccc] px-3 h-10 text-[13px] text-gray-800 outline-none focus:border-[#F5A623] transition-colors placeholder:text-gray-400 disabled:opacity-60';
+  'w-full min-w-0 rounded-lg bg-white border border-[#ccc] px-3 h-10 text-[13px] text-gray-800 outline-none focus:border-project transition-colors placeholder:text-gray-400 disabled:opacity-60';
 const selectCls = `${inputCls} appearance-none`;
 const textareaCls =
-  'w-full min-w-0 rounded-lg bg-white border border-[#ccc] px-3 py-2 text-[13px] text-gray-800 outline-none focus:border-[#F5A623] transition-colors resize-y';
+  'w-full min-w-0 rounded-lg bg-white border border-[#ccc] px-3 py-2 text-[13px] text-gray-800 outline-none focus:border-project transition-colors resize-y';
 const fileCls =
   'w-full min-w-0 rounded-lg bg-white border border-dashed border-[#999] px-3 py-2 text-[12px] text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#f0f0f0] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-gray-700';
 const labelCls = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-600 mb-1.5';
@@ -864,11 +864,11 @@ function HumosMetalicosPlantillaExcelContent() {
       {/* HEADER FIJO */}
       <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
-          <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
+          <span className="text-lg font-black tracking-tight" style={{ color: 'var(--lg-primary)' }}>
             <span className="inline-flex items-center gap-1">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="10" stroke="#d4541e" strokeWidth="2" fill="none"/>
-                <path d="M8 12 C8 8, 16 8, 16 12 C16 16, 8 16, 8 12Z" fill="#d4541e"/>
+                <circle cx="12" cy="12" r="10" stroke="var(--lg-primary)" strokeWidth="2" fill="none"/>
+                <path d="M8 12 C8 8, 16 8, 16 12 C16 16, 8 16, 8 12Z" fill="var(--lg-primary)"/>
               </svg>
               Ceneris
             </span>
@@ -885,13 +885,13 @@ function HumosMetalicosPlantillaExcelContent() {
                 <>
                   <button type="button" onClick={() => { setEditando(true); setExito(null); }}
                     className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                    style={{ background: BTN_PRIMARY_BG }}>
+                    style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                     EDITAR
                   </button>
                   {estadoActual !== 'aprobada' && (
                     <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
                       className="px-3 h-7 rounded text-[11px] font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
-                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      style={{ background: 'var(--lg-primary)', color: 'var(--lg-on-primary)' }}>
                       {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
                     </button>
                   )}
@@ -900,7 +900,7 @@ function HumosMetalicosPlantillaExcelContent() {
                 <>
                   <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
                     className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                    style={{ background: BTN_PRIMARY_BG }}>
+                    style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                     {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
                   </button>
                   <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
@@ -915,19 +915,19 @@ function HumosMetalicosPlantillaExcelContent() {
             // de oficina solo puede terminarla y generar el reporte final.
             <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
               className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-              style={{ background: BTN_PRIMARY_BG }}>
+              style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
               {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
             </button>
           ) : (
             <>
               <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                style={{ background: BTN_PRIMARY_BG }}>
+                style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                 {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
               </button>
               <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                style={{ background: BTN_PRIMARY_BG }}>
+                style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                 {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
               </button>
             </>
@@ -936,7 +936,7 @@ function HumosMetalicosPlantillaExcelContent() {
           {!incrustado && (
             <button type="button" onClick={volver}
               className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-              style={{ background: BTN_PRIMARY_BG }}>
+              style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
               REGRESAR
             </button>
           )}
@@ -975,11 +975,11 @@ function HumosMetalicosPlantillaExcelContent() {
           <Field label="Tipo de monitoreo">
             <div className="flex items-center gap-5 h-10">
               <label className="flex items-center gap-2 text-[13px] text-gray-800">
-                <input type="checkbox" className="w-3.5 h-3.5 accent-[#d4541e]" checked={tipoOcupacional} onChange={(e) => setTipoOcupacional(e.target.checked)} />
+                <input type="checkbox" className="w-3.5 h-3.5 accent-project" checked={tipoOcupacional} onChange={(e) => setTipoOcupacional(e.target.checked)} />
                 Ocupacional
               </label>
               <label className="flex items-center gap-2 text-[13px] text-gray-800">
-                <input type="checkbox" className="w-3.5 h-3.5 accent-[#d4541e]" checked={tipoAmbiental} onChange={(e) => setTipoAmbiental(e.target.checked)} />
+                <input type="checkbox" className="w-3.5 h-3.5 accent-project" checked={tipoAmbiental} onChange={(e) => setTipoAmbiental(e.target.checked)} />
                 Ambiental
               </label>
             </div>
@@ -1378,7 +1378,7 @@ function HumosMetalicosPlantillaExcelContent() {
                   <label className="flex items-center gap-2 h-10 text-[13px] text-gray-800">
                     <input
                       type="checkbox"
-                      className="w-3.5 h-3.5 accent-[#d4541e]"
+                      className="w-3.5 h-3.5 accent-project"
                       checked={estadoEquipo[idx]?.bueno ?? false}
                       onChange={(e) => setEstadoEquipoCampo(idx, 'bueno', e.target.checked)}
                     />
@@ -1387,7 +1387,7 @@ function HumosMetalicosPlantillaExcelContent() {
                   <label className="flex items-center gap-2 h-10 text-[13px] text-gray-800">
                     <input
                       type="checkbox"
-                      className="w-3.5 h-3.5 accent-[#d4541e]"
+                      className="w-3.5 h-3.5 accent-project"
                       checked={estadoEquipo[idx]?.deficiente ?? false}
                       onChange={(e) => setEstadoEquipoCampo(idx, 'deficiente', e.target.checked)}
                     />

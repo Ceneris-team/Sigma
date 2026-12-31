@@ -55,10 +55,10 @@ function crearIntentoEdicion(): string {
 type ResultadoEdicion = { fichaId: string; codigoCadena: string; versionEdicion: number } | { conflictoId: string };
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 const labelCls = 'text-[12px] font-medium text-gray-700 dark:text-gray-300';
 const tarjetaCls =
-  'bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.08] rounded-xl p-4';
+  'bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.08] rounded-xl p-4';
 
 interface Proyecto {
   id: string;
@@ -522,7 +522,7 @@ export function FichaDinamicaForm() {
     return (
       <div className="max-w-3xl mx-auto px-4 py-10 text-center space-y-3">
         <p className="text-[13px] text-red-600">{errorCarga ?? 'No se pudo cargar la ficha.'}</p>
-        <Link href={enEspacio('/campo')} className="text-[12px] text-[#185FA5] underline">
+        <Link href={enEspacio('/campo')} className="text-[12px] text-project underline">
           Volver a fichas de campo
         </Link>
       </div>
@@ -565,7 +565,7 @@ export function FichaDinamicaForm() {
 
       <section className={`${tarjetaCls} space-y-3`} aria-labelledby="ficha-titulo">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h1 id="ficha-titulo" className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h1 id="ficha-titulo" className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
             {definicion.agente.nombre}
           </h1>
           {versionFicha !== null && (
@@ -576,7 +576,7 @@ export function FichaDinamicaForm() {
         </div>
         <p className="text-[12px] text-gray-500">
           Código:{' '}
-          <span className="font-mono font-semibold text-[#185FA5]">
+          <span className="font-mono font-semibold text-project">
             {codigoCadena || 'se asigna al guardar'}
           </span>
         </p>
@@ -628,7 +628,7 @@ export function FichaDinamicaForm() {
       </section>
 
       <section className={`${tarjetaCls} space-y-3`} aria-labelledby="ficha-evaluado">
-        <h2 id="ficha-evaluado" className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+        <h2 id="ficha-evaluado" className="text-[13px] font-semibold text-gray-800 dark:text-project-label">
           {ref === 'puesto' ? 'Trabajador evaluado' : ref === 'area' ? 'Área evaluada' : 'Punto de monitoreo'}
         </h2>
         {ref === 'puesto' && (
@@ -702,14 +702,14 @@ export function FichaDinamicaForm() {
           aria-labelledby="fd-cadenas"
           className={`${tarjetaCls} space-y-2`}
         >
-          <h2 id="fd-cadenas" className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h2 id="fd-cadenas" className="text-[13px] font-semibold text-gray-800 dark:text-project-label">
             Cadenas de esta jornada ({cadenas.length})
           </h2>
           <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
             {cadenas.map((c) => (
               <li key={c.fichaId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[12px]">
                 <span className="min-w-0">
-                  <span className="font-mono font-semibold text-[#185FA5]">{c.codigoCadena}</span>
+                  <span className="font-mono font-semibold text-project">{c.codigoCadena}</span>
                   <span className="ml-2 text-gray-600 dark:text-gray-300">{c.etiqueta}</span>
                   {c.fichaId === fichaId && (
                     <span className="ml-2 text-[10px] text-gray-500">(en pantalla)</span>
@@ -719,12 +719,12 @@ export function FichaDinamicaForm() {
                   {c.fichaId !== fichaId && (
                     <Link
                       href={enEspacio(rutaFichaDinamica({ agenteId: definicion.agente.id, proyectoId: cab.proyectoId, fichaId: c.fichaId }))}
-                      className="text-[#185FA5] underline"
+                      className="text-project underline"
                     >
                       Editar
                     </Link>
                   )}
-                  <Link href={enEspacio(`/campo/firmas/${c.fichaId}`)} className="text-[#185FA5] underline">
+                  <Link href={enEspacio(`/campo/firmas/${c.fichaId}`)} className="text-project underline">
                     Firmas
                   </Link>
                 </span>
@@ -739,7 +739,7 @@ export function FichaDinamicaForm() {
           type="button"
           disabled={guardando || !!envioEdicion}
           onClick={() => void guardar('borrador')}
-          className="px-4 py-2 rounded-lg text-[12px] font-semibold border border-[#185FA5] text-[#185FA5] hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-60"
+          className="px-4 py-2 rounded-lg text-[12px] font-semibold border border-project text-project hover:bg-project/10 disabled:opacity-60"
         >
           Guardar borrador
         </button>
@@ -748,7 +748,7 @@ export function FichaDinamicaForm() {
           disabled={guardando || !!envioEdicion}
           onClick={() => void guardar('borrador', { otraCadena: true })}
           title="Guarda esta cadena como borrador y empieza otra con el mismo proyecto, fecha, horario y equipo"
-          className="px-4 py-2 rounded-lg text-[12px] font-semibold border border-[#185FA5] text-[#185FA5] hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-60"
+          className="px-4 py-2 rounded-lg text-[12px] font-semibold border border-project text-project hover:bg-project/10 disabled:opacity-60"
         >
           Guardar y registrar otra cadena
         </button>
@@ -756,7 +756,7 @@ export function FichaDinamicaForm() {
           type="button"
           disabled={guardando || !!envioEdicion}
           onClick={() => void guardar('firmas')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] font-semibold bg-[#185FA5] text-white hover:bg-[#134d85] disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12px] font-semibold bg-project text-on-project hover:bg-project-hover disabled:opacity-60"
         >
           {guardando && <IconLoader2 size={13} className="animate-spin" />}
           Guardar y pasar a firmas

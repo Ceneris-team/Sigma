@@ -324,7 +324,7 @@ export default function ActivarCronogramaPage({
   // ── Estados de carga ────────────────────────────────────────────────────────
   if (loadingProyecto) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-400 dark:text-[#3d5a72]">
+      <div className="flex items-center justify-center h-64 text-gray-400 dark:text-project-muted">
         <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando proyecto...
       </div>
     );
@@ -334,7 +334,7 @@ export default function ActivarCronogramaPage({
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-2 text-gray-400">
         <p className="text-[13px]">Proyecto no encontrado.</p>
-        <button onClick={() => router.push(enEspacio('/cronograma'))} className="text-[#185FA5] text-[12px]">
+        <button onClick={() => router.push(enEspacio('/cronograma'))} className="text-project text-[12px]">
           Volver al cronograma
         </button>
       </div>
@@ -354,31 +354,31 @@ export default function ActivarCronogramaPage({
     <div className="max-w-3xl mx-auto">
 
       {/* ── Breadcrumb ────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 mb-6 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+      <div className="flex items-center gap-2 mb-6 text-[12px] text-gray-400 dark:text-project-muted">
         <button
           onClick={() => router.push(enEspacio('/cronograma'))}
-          className="flex items-center gap-1.5 hover:text-gray-600 dark:hover:text-[#5a7a95] transition-colors"
+          className="flex items-center gap-1.5 hover:text-gray-600 dark:hover:text-project-label transition-colors"
         >
           <IconArrowLeft size={13} />
           Cronograma
         </button>
         <IconChevronRight size={11} className="opacity-40" />
-        <span className="truncate text-gray-500 dark:text-[#5a7a95]">{proyecto.nombre}</span>
+        <span className="truncate text-gray-500 dark:text-project-muted">{proyecto.nombre}</span>
         <IconChevronRight size={11} className="opacity-40" />
-        <span className="text-gray-700 dark:text-[#8ab4cc]">Activar cronograma</span>
+        <span className="text-gray-700 dark:text-project-label">Activar cronograma</span>
       </div>
 
       {/* ── Header del proyecto ───────────────────────────────────────────── */}
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 mb-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mb-1 uppercase tracking-wide font-medium">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted mb-1 uppercase tracking-wide font-medium">
               Paso 2 de 2 · Configuración de cronograma base
             </p>
-            <h1 className="text-[17px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h1 className="text-[17px] font-semibold text-gray-800 dark:text-project-label">
               {proyecto.nombre}
             </h1>
-            <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
+            <p className="text-[12px] text-gray-400 dark:text-project-muted mt-1">
               {proyecto.cliente.razonSocial} · {proyecto.sede.nombre}
             </p>
           </div>
@@ -387,11 +387,11 @@ export default function ActivarCronogramaPage({
             <div className="w-6 h-6 rounded-full bg-green-100 dark:bg-green-950 flex items-center justify-center">
               <IconCheck size={12} className="text-green-600 dark:text-green-400" />
             </div>
-            <div className="w-8 h-[2px] bg-[#185FA5]/30 dark:bg-[#185FA5]/40" />
+            <div className="w-8 h-[2px] bg-project/30 dark:bg-project/40" />
             <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
               yaActivado
                 ? 'bg-green-100 dark:bg-green-950'
-                : 'bg-[#185FA5]'
+                : 'bg-project'
             }`}>
               {yaActivado
                 ? <IconCheck size={12} className="text-green-600 dark:text-green-400" />
@@ -449,7 +449,7 @@ export default function ActivarCronogramaPage({
 
         {/* ── Sustento documental ───────────────────────────────────────────── */}
         <Section title="Sustento documental" icon={IconUpload}>
-          <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mb-3">
+          <p className="text-[11.5px] text-gray-400 dark:text-project-muted mb-3">
             {yaActivado
               ? 'Opcional: adjunta un nuevo acta o requerimiento del cliente. El documento vigente se conserva en el historial.'
               : 'Adjunta el acta o requerimiento del cliente en formato PDF (máx. 10 MB).'}
@@ -478,7 +478,7 @@ export default function ActivarCronogramaPage({
               border-2 border-dashed transition-colors
               ${errors.pdf
                 ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/20'
-                : 'border-black/[0.1] dark:border-white/[0.08] hover:border-[#185FA5]/50 dark:hover:border-[#5ba3d9]/40 hover:bg-blue-50/30 dark:hover:bg-blue-950/10'
+                : 'border-black/[0.1] dark:border-white/[0.08] hover:border-project/50 dark:hover:border-project/40 hover:bg-blue-50/30 dark:hover:bg-blue-950/10'
               }
             `}>
               <input
@@ -488,13 +488,13 @@ export default function ActivarCronogramaPage({
                 onChange={e => e.target.files?.[0] && handlePdfChange(e.target.files[0])}
               />
               <div className="w-10 h-10 rounded-full bg-gray-100 dark:bg-white/[0.05] flex items-center justify-center">
-                <IconUpload size={18} className="text-gray-400 dark:text-[#3d5a72]" />
+                <IconUpload size={18} className="text-gray-400 dark:text-project-muted" />
               </div>
               <div className="text-center">
-                <p className="text-[12px] font-medium text-gray-600 dark:text-[#5a7a95]">
+                <p className="text-[12px] font-medium text-gray-600 dark:text-project-muted">
                   {yaActivado ? 'Haz clic para adjuntar un nuevo PDF (opcional)' : 'Haz clic para seleccionar un PDF'}
                 </p>
-                <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+                <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
                   Solo PDF · Máximo 10 MB
                 </p>
               </div>
@@ -508,12 +508,12 @@ export default function ActivarCronogramaPage({
                 }
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5] truncate">
+                <p className="text-[12px] font-medium text-gray-700 dark:text-project-muted truncate">
                   {pdfFile.name}
                 </p>
                 <p className="text-[11px] mt-0.5">
                   {uploadingPdf
-                    ? <span className="text-gray-400 dark:text-[#3d5a72]">Subiendo archivo...</span>
+                    ? <span className="text-gray-400 dark:text-project-muted">Subiendo archivo...</span>
                     : pdfUrl
                       ? <span className="flex items-center gap-1 text-green-600 dark:text-green-400"><IconCheck size={10} /> Listo</span>
                       : <span className="text-gray-400">Pendiente</span>
@@ -534,12 +534,12 @@ export default function ActivarCronogramaPage({
           )}
 
           {loadingSustentos ? (
-            <div className="mt-4 flex items-center gap-2 text-[11px] text-gray-400 dark:text-[#3d5a72]">
+            <div className="mt-4 flex items-center gap-2 text-[11px] text-gray-400 dark:text-project-muted">
               <IconLoader2 size={12} className="animate-spin" /> Cargando historial...
             </div>
           ) : sustentos && sustentos.historial.length > 0 && (
             <div className="mt-4 pt-4 border-t border-black/[0.06] dark:border-white/[0.06]">
-              <p className="text-[11px] font-semibold text-gray-500 dark:text-[#5a7a95] uppercase tracking-wide mb-2">
+              <p className="text-[11px] font-semibold text-gray-500 dark:text-project-muted uppercase tracking-wide mb-2">
                 Historial de sustentos
               </p>
               <div className="flex flex-col gap-2">
@@ -552,7 +552,7 @@ export default function ActivarCronogramaPage({
                       href={`${API}${item.url}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 min-w-0 text-[11.5px] text-gray-700 dark:text-[#8ab4cc] hover:underline"
+                      className="flex items-center gap-2 min-w-0 text-[11.5px] text-gray-700 dark:text-project-label hover:underline"
                     >
                       <IconFileTypePdf size={13} className="text-red-500 flex-shrink-0" />
                       <span className="truncate">{item.nombre}</span>
@@ -563,7 +563,7 @@ export default function ActivarCronogramaPage({
                           Vigente
                         </span>
                       )}
-                      <span className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+                      <span className="text-[10px] text-gray-400 dark:text-project-muted">
                         {new Date(item.created_at).toLocaleDateString('es-PE')}
                       </span>
                     </div>
@@ -585,7 +585,7 @@ export default function ActivarCronogramaPage({
         <div className="flex items-center justify-between pb-8">
           <button
             onClick={() => router.push(yaActivado ? enEspacio(`/cronograma/${proyectoId}`) : enEspacio('/cronograma'))}
-            className="text-[13px] text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#5a7a95] transition-colors flex items-center gap-1.5"
+            className="text-[13px] text-gray-400 dark:text-project-muted hover:text-gray-600 dark:hover:text-project-label transition-colors flex items-center gap-1.5"
           >
             <IconArrowLeft size={13} />
             {yaActivado ? 'Volver al proyecto' : 'Volver sin activar'}
@@ -593,7 +593,7 @@ export default function ActivarCronogramaPage({
           <button
             onClick={handleGuardar}
             disabled={saving || uploadingPdf}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-project text-on-project text-[13px] font-medium hover:bg-project-hover transition-colors disabled:opacity-60"
           >
             {saving && <IconLoader2 size={13} className="animate-spin" />}
             {saving
@@ -650,7 +650,7 @@ function CalendarioBloques({ bloques }: { bloques: BloqueProyectado[] }) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className={`text-[12px] font-semibold ${cfg.text}`}>{cfg.label}</p>
-                <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+                <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
                   {fmt(b.fecha_inicio)}
                   {b.fecha_inicio !== b.fecha_fin && (
                     <> <span className="opacity-40">→</span> {fmt(b.fecha_fin)}</>
@@ -659,7 +659,7 @@ function CalendarioBloques({ bloques }: { bloques: BloqueProyectado[] }) {
               </div>
               <div className="text-right flex-shrink-0">
                 <p className={`text-[13px] font-bold ${cfg.text}`}>{b.duracion_dias}</p>
-                <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">días</p>
+                <p className="text-[10px] text-gray-400 dark:text-project-muted">días</p>
               </div>
             </div>
           );
@@ -668,8 +668,8 @@ function CalendarioBloques({ bloques }: { bloques: BloqueProyectado[] }) {
 
       {/* Total */}
       <div className="flex items-center justify-between pt-1 border-t border-black/[0.06] dark:border-white/[0.06]">
-        <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">Total del proyecto</span>
-        <span className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+        <span className="text-[11px] text-gray-400 dark:text-project-muted">Total del proyecto</span>
+        <span className="text-[13px] font-semibold text-gray-700 dark:text-project-label">
           {total} días
         </span>
       </div>
@@ -682,10 +682,10 @@ function Section({ title, icon: Icon, children }: {
   title: string; icon: React.ElementType; children: React.ReactNode;
 }) {
   return (
-    <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+    <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
       <div className="flex items-center gap-2 px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.05]">
-        <Icon size={14} className="text-gray-400 dark:text-[#3d5a72]" />
-        <h2 className="text-[12.5px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+        <Icon size={14} className="text-gray-400 dark:text-project-muted" />
+        <h2 className="text-[12.5px] font-semibold text-gray-600 dark:text-project-muted uppercase tracking-wide">
           {title}
         </h2>
       </div>
@@ -699,7 +699,7 @@ function Field({ label, required, error, children }: {
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95]">
+      <label className="text-[11.5px] font-medium text-gray-600 dark:text-project-muted">
         {label} {required && <span className="text-red-400">*</span>}
       </label>
       {children}
@@ -711,11 +711,11 @@ function Field({ label, required, error, children }: {
 function inputCls(hasError: boolean) {
   return `
     w-full px-3 py-2 rounded-lg text-[13px] border outline-none transition-colors
-    text-gray-700 dark:text-[#7a9ab5]
-    placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+    text-gray-700 dark:text-project-muted
+    placeholder:text-gray-300 dark:placeholder:text-project-muted
     ${hasError
       ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 focus:border-red-400'
-      : 'border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] focus:border-[#185FA5] dark:focus:border-[#5ba3d9]'
+      : 'border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input focus:border-project'
     }
   `;
 }

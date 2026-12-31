@@ -396,10 +396,10 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
             Disponibilidad del Personal
           </h1>
-          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
             Vista en tiempo real del estado de cada trabajador
           </p>
         </div>
@@ -426,7 +426,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
             type="button"
             onClick={() => inputImportRef.current?.click()}
             disabled={importando}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium border border-[#185FA5] text-[#185FA5] hover:bg-[#185FA5]/10 disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium border border-project text-project hover:bg-project/10 disabled:opacity-60 transition-colors"
           >
             {importando ? <IconLoader2 size={14} className="animate-spin" /> : <IconUpload size={14} />}
             Importar Excel
@@ -435,12 +435,12 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
             type="button"
             onClick={() => void exportarExcel()}
             disabled={exportando}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#134a85] disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-project text-on-project hover:bg-project-hover disabled:opacity-60 transition-colors"
           >
             {exportando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDownload size={14} />}
             Exportar Excel
           </button>
-          <div className="flex items-center gap-2 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+          <div className="flex items-center gap-2 text-[12px] text-gray-400 dark:text-project-muted">
             <IconUsers size={14} />
             <span>{resumen ? `${resumen.total} activos` : '—'}</span>
           </div>
@@ -459,12 +459,12 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                 p-3 rounded-xl border text-left transition-all
                 cursor-pointer
                 ${isActive
-                  ? 'border-[#185FA5] dark:border-[#5ba3d9] bg-blue-50 dark:bg-blue-950/30'
-                  : 'border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] hover:border-black/12 dark:hover:border-white/12'
+                  ? 'border-project bg-project/10'
+                  : 'border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-project-panel hover:border-black/12 dark:hover:border-white/12'
                 }
               `}
             >
-              <div className="text-[22px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              <div className="text-[22px] font-semibold text-gray-800 dark:text-project-label">
                 {resumen ? getCount(key) : '—'}
               </div>
               <div className={`flex items-center gap-1 text-[11px] font-medium mt-1 ${pill} w-fit px-2 py-0.5 rounded-full`}>
@@ -478,13 +478,13 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
       {/* Barra de filtros + toggle de vista */}
       <div className="flex items-center gap-3 mb-4">
         <div className="relative flex-1">
-          <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72]" />
+          <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-project-muted" />
           <input
             type="text"
             placeholder="Buscar por nombre, cargo o DNI..."
             value={busqueda}
             onChange={e => { setBusqueda(e.target.value); setPage(1); }}
-            className="w-full pl-8 pr-3 py-2 rounded-lg text-[13px] border border-black/10 dark:border-white/8 bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-[#7a9ab5] placeholder:text-gray-300 dark:placeholder:text-[#2a4a62] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors"
+            className="w-full pl-8 pr-3 py-2 rounded-lg text-[13px] border border-black/10 dark:border-white/8 bg-white dark:bg-project-panel text-gray-700 dark:text-project-muted placeholder:text-gray-300 dark:placeholder:text-project-muted outline-none focus:border-project transition-colors"
           />
         </div>
 
@@ -492,7 +492,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
           <select
             value={filtroDisp}
             onChange={e => setFiltroDisp(e.target.value)}
-            className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/10 dark:border-white/8 bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+            className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/10 dark:border-white/8 bg-white dark:bg-project-panel text-gray-600 dark:text-project-muted outline-none focus:border-project transition-colors cursor-pointer"
           >
             <option value="">Disponibilidad</option>
             <option value="disponible">Disponible</option>
@@ -509,7 +509,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
           <select
             value={filtroSede}
             onChange={e => setFiltroSede(e.target.value)}
-            className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/10 dark:border-white/8 bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+            className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/10 dark:border-white/8 bg-white dark:bg-project-panel text-gray-600 dark:text-project-muted outline-none focus:border-project transition-colors cursor-pointer"
           >
             <option value="">Todas las sedes</option>
             {sedes.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
@@ -520,7 +520,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
         {hayFiltros && (
           <button
             onClick={limpiarFiltros}
-            className="flex items-center gap-1 px-3 py-2 rounded-lg text-[12px] text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/6 transition-colors border border-black/[0.07] dark:border-white/[0.07]"
+            className="flex items-center gap-1 px-3 py-2 rounded-lg text-[12px] text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/6 transition-colors border border-black/[0.07] dark:border-white/[0.07]"
           >
             <IconX size={12} /> Limpiar filtros
           </button>
@@ -534,8 +534,8 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
             title="Vista tarjetas"
             className={`p-2 transition-colors ${
               viewMode === 'grid'
-                ? 'bg-[#185FA5] text-white'
-                : 'bg-white dark:bg-[#0e1c2f] text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#5ba3d9]'
+                ? 'bg-project text-on-project'
+                : 'bg-white dark:bg-project-panel text-gray-400 dark:text-project-muted hover:text-gray-600 dark:hover:text-project'
             }`}
           >
             <IconLayoutGrid size={15} />
@@ -545,8 +545,8 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
             title="Vista tabla"
             className={`p-2 transition-colors border-l border-black/[0.07] dark:border-white/[0.07] ${
               viewMode === 'table'
-                ? 'bg-[#185FA5] text-white'
-                : 'bg-white dark:bg-[#0e1c2f] text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#5ba3d9]'
+                ? 'bg-project text-on-project'
+                : 'bg-white dark:bg-project-panel text-gray-400 dark:text-project-muted hover:text-gray-600 dark:hover:text-project'
             }`}
           >
             <IconList size={15} />
@@ -555,7 +555,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
       </div>
 
       {/* Conteo */}
-      <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mb-3">
+      <p className="text-[12px] text-gray-400 dark:text-project-muted mb-3">
         {loading
           ? 'Cargando...'
           : tab === 'monitoristas'
@@ -587,14 +587,14 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
 
       {/* Cargando */}
       {loading && (
-        <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+        <div className="flex items-center justify-center h-48 text-gray-400 dark:text-project-muted">
           <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando personal...
         </div>
       )}
 
       {/* Empty state */}
       {!loading && !error && totalItems === 0 && (
-        <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72] text-center">
+        <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-project-muted text-center">
           {tab === 'monitoristas' ? <IconUserCheck size={36} className="opacity-30" /> : <IconUsers size={36} className="opacity-30" />}
           <p className="text-[13px]">
             {hayFiltros
@@ -613,12 +613,12 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
 
       {/* Vista monitoristas: cuentas creadas en el panel del espacio */}
       {!loading && !error && totalItems > 0 && tab === 'monitoristas' && (
-        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-black/[0.07] dark:border-white/[0.07]">
                 {['Monitorista', 'Cuenta', 'Proyecto asignado', 'Fecha de alta', 'Estado', 'Acciones'].map(h => (
-                  <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide whitespace-nowrap">
+                  <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -646,17 +646,17 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                           {inicialesPersonal(u)}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc] truncate">
+                          <p className="text-[13px] font-semibold text-gray-800 dark:text-project-label truncate">
                             {u.nombre}
                           </p>
-                          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] truncate">
+                          <p className="text-[11px] text-gray-400 dark:text-project-muted truncate">
                             {u.dni ? `DNI ${u.dni}` : 'Sin DNI'}{u.cargo ? ` · ${u.cargo}` : ''}
                           </p>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-3 max-w-[220px]">
-                      <div className="flex items-center gap-1 text-[12px] text-gray-600 dark:text-[#5a7a95] min-w-0">
+                      <div className="flex items-center gap-1 text-[12px] text-gray-600 dark:text-project-muted min-w-0">
                         <IconMail size={12} className="shrink-0 opacity-60" />
                         <span className="truncate">{u.email}</span>
                       </div>
@@ -671,7 +671,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                             value={u.proyectoId ?? ''}
                             disabled={guardandoProyecto === u.usuarioId}
                             onChange={(e) => cambiarProyecto(u.usuarioId, e.target.value || null)}
-                            className="w-full px-2 py-1.5 rounded-lg text-[11px] bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5] disabled:opacity-50"
+                            className="w-full px-2 py-1.5 rounded-lg text-[11px] bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] text-gray-700 dark:text-project-label focus:outline-none focus:ring-1 focus:ring-project disabled:opacity-50"
                           >
                             <option value="">Sin proyecto</option>
                             {proyectosAsignables.map(p => (
@@ -689,7 +689,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                             )}
                           </select>
                           {u.proyectoNombre && (
-                            <p className="text-[10px] text-gray-500 dark:text-[#3d5a72] mt-1">
+                            <p className="text-[10px] text-gray-500 dark:text-project-muted mt-1">
                               {fmtFechaProyecto(u.proyectoFechaInicio)} — {fmtFechaProyecto(u.proyectoFechaFin)}
                             </p>
                           )}
@@ -703,7 +703,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1 text-[12px] text-gray-500 dark:text-[#3d5a72] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-[12px] text-gray-500 dark:text-project-muted whitespace-nowrap">
                         <IconCalendar size={12} className="opacity-60" />
                         {fmtFechaAlta(u.creadoEn)}
                       </span>
@@ -739,14 +739,14 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                           <Link
                             href={enEspacio(`/personal/${u.personalId}`)}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-[#185FA5] dark:bg-blue-950 dark:text-[#5ba3d9] hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
+                            className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-project/10 text-project hover:bg-project/20 transition-colors"
                             title="Ver jornadas y descanso"
                           >
                             <IconExternalLink size={10} /> Perfil
                           </Link>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">—</span>
+                        <span className="text-[11px] text-gray-400 dark:text-project-muted">—</span>
                       )}
                     </td>
                   </tr>
@@ -767,7 +767,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
               <div
                 key={w.id}
                 onClick={() => setSelectedId(w.id)}
-                className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden hover:shadow-md hover:border-[#185FA5]/30 dark:hover:border-[#5ba3d9]/30 transition-all cursor-pointer"
+                className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden hover:shadow-md hover:border-project/30 dark:hover:border-project/30 transition-all cursor-pointer"
               >
                 {/* Franja de color según estado */}
                 <div className={`h-1 ${cfg.stripe}`} />
@@ -779,11 +779,11 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                       {getInitials(w)}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc] leading-tight truncate">
+                      <p className="text-[13px] font-semibold text-gray-800 dark:text-project-label leading-tight truncate">
                         {nombrePersonalDisplay(w)}
                       </p>
                       {w.cargo && (
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] truncate">{w.cargo}</p>
+                        <p className="text-[11px] text-gray-400 dark:text-project-muted truncate">{w.cargo}</p>
                       )}
                     </div>
                   </div>
@@ -799,14 +799,14 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
 
                   {/* Sede */}
                   {w.sedeNombre && (
-                    <div className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-[#3d5a72] mb-1">
+                    <div className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-project-muted mb-1">
                       <IconMapPin size={11} /> {w.sedeNombre}
                     </div>
                   )}
 
                   {/* Retorno */}
                   {w.fechaRetornoEstimada && (
-                    <div className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-[#3d5a72]">
+                    <div className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-project-muted">
                       <IconCalendar size={11} /> Retorno: {w.fechaRetornoEstimada}
                     </div>
                   )}
@@ -814,11 +814,11 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
 
                 {/* DNI al pie + acceso a perfil HU-09 */}
                 <div className="px-4 py-2.5 border-t border-black/5 dark:border-white/5 flex items-center justify-between">
-                  <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">DNI {w.dni || '—'}</span>
+                  <span className="text-[11px] text-gray-400 dark:text-project-muted">DNI {w.dni || '—'}</span>
                   <Link
                     href={enEspacio(`/personal/${w.id}`)}
                     onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-1 text-[10px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                    className="flex items-center gap-1 text-[10px] font-medium text-project hover:underline"
                     title="Ver jornadas y descanso"
                   >
                     <IconExternalLink size={11} /> Perfil
@@ -832,12 +832,12 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
 
       {/* Vista tabla */}
       {!loading && !error && totalItems > 0 && tab === 'trabajadores' && viewMode === 'table' && (
-        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
           <table className="w-full">
             <thead>
               <tr className="border-b border-black/[0.07] dark:border-white/[0.07]">
                 {['Trabajador', 'Cargo', 'Proyecto', 'Estado', 'Sede', 'Retorno', 'Acciones'].map(h => (
-                  <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
+                  <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide">
                     {h}
                   </th>
                 ))}
@@ -859,15 +859,15 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                           {getInitials(w)}
                         </div>
                         <div>
-                          <p className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+                          <p className="text-[13px] font-semibold text-gray-800 dark:text-project-label">
                             {nombrePersonalDisplay(w)}
                           </p>
-                          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">DNI {w.dni || '—'}</p>
+                          <p className="text-[11px] text-gray-400 dark:text-project-muted">DNI {w.dni || '—'}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-[12px] text-gray-600 dark:text-[#5a7a95]">{w.cargo || '—'}</span>
+                      <span className="text-[12px] text-gray-600 dark:text-project-muted">{w.cargo || '—'}</span>
                     </td>
                     <td className="px-4 py-3 max-w-[200px]">
                       {w.proyectoNombre ? (
@@ -875,12 +875,12 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                           <p className="font-medium text-amber-800 dark:text-amber-300 truncate">
                             {w.proyectoCodigo ? `[${w.proyectoCodigo}] ` : ''}{w.proyectoNombre}
                           </p>
-                          <p className="text-[10px] text-gray-500 dark:text-[#3d5a72] mt-0.5">
+                          <p className="text-[10px] text-gray-500 dark:text-project-muted mt-0.5">
                             {fmtFechaProyecto(w.proyectoFechaInicio)} — {fmtFechaProyecto(w.proyectoFechaFin)}
                           </p>
                         </div>
                       ) : (
-                        <span className="text-[12px] text-gray-400 dark:text-[#3d5a72]">—</span>
+                        <span className="text-[12px] text-gray-400 dark:text-project-muted">—</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -889,17 +889,17 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-[12px] text-gray-500 dark:text-[#3d5a72]">{w.sedeNombre || '—'}</span>
+                      <span className="text-[12px] text-gray-500 dark:text-project-muted">{w.sedeNombre || '—'}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-[12px] text-gray-500 dark:text-[#3d5a72]">{w.fechaRetornoEstimada || '—'}</span>
+                      <span className="text-[12px] text-gray-500 dark:text-project-muted">{w.fechaRetornoEstimada || '—'}</span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Link
                           href={enEspacio(`/personal/${w.id}`)}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-[#185FA5] dark:bg-blue-950 dark:text-[#5ba3d9] hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
+                          className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-project/10 text-project hover:bg-project/20 transition-colors"
                           title="Ver jornadas y descanso"
                         >
                           <IconExternalLink size={10} /> Perfil
@@ -917,7 +917,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
       {/* Paginación */}
       {!loading && !error && totalPages > 1 && (
         <div className="flex items-center justify-between mt-5">
-          <span className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
+          <span className="text-[12px] text-gray-400 dark:text-project-muted">
             Página {page} de {totalPages}
           </span>
 
@@ -925,7 +925,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-gray-500 dark:text-[#5a7a95] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#185FA5] dark:hover:border-[#5ba3d9] transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-project-panel text-gray-500 dark:text-project-muted disabled:opacity-40 disabled:cursor-not-allowed hover:border-project transition-colors"
             >
               <IconChevronLeft size={13} /> Anterior
             </button>
@@ -936,8 +936,8 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
                 onClick={() => setPage(n)}
                 className={`w-8 h-8 rounded-lg text-[12px] font-medium transition-colors border ${
                   page === n
-                    ? 'bg-[#185FA5] text-white border-[#185FA5]'
-                    : 'bg-white dark:bg-[#0e1c2f] text-gray-500 dark:text-[#5a7a95] border-black/[0.07] dark:border-white/[0.07] hover:border-[#185FA5] dark:hover:border-[#5ba3d9]'
+                    ? 'bg-project text-on-project border-project'
+                    : 'bg-white dark:bg-project-panel text-gray-500 dark:text-project-muted border-black/[0.07] dark:border-white/[0.07] hover:border-project'
                 }`}
               >
                 {n}
@@ -947,7 +947,7 @@ export default function PersonalContent({ vista = 'trabajadores' }: { vista?: Ta
             <button
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-gray-500 dark:text-[#5a7a95] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#185FA5] dark:hover:border-[#5ba3d9] transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-project-panel text-gray-500 dark:text-project-muted disabled:opacity-40 disabled:cursor-not-allowed hover:border-project transition-colors"
             >
               Siguiente <IconChevronRight size={13} />
             </button>

@@ -135,12 +135,12 @@ export default function MiFirmaPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
       <header className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#185FA5]/10 text-[#185FA5]">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-project/10 text-project">
           <IconSignature size={20} />
         </span>
         <div>
           <h1 className="text-lg font-bold text-[#0B2341] dark:text-white">Mi firma</h1>
-          <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
+          <p className="text-[12px] text-gray-500 dark:text-project-muted">
             {nombreCompleto || 'Cargando…'}
           </p>
         </div>
@@ -158,13 +158,13 @@ export default function MiFirmaPage() {
         </div>
       )}
 
-      <section className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] p-5 space-y-4">
+      <section className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-project-input p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[13px] font-semibold text-[#0B2341] dark:text-white">
             Firma asignada
           </h2>
           {esPredefinida && (
-            <span className="rounded-full bg-[#185FA5]/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#185FA5]">
+            <span className="rounded-full bg-project/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-project">
               Predefinida
             </span>
           )}
@@ -172,7 +172,7 @@ export default function MiFirmaPage() {
 
         {urlMostrada ? (
           <>
-            <div className="flex min-h-[160px] items-center justify-center rounded-xl border border-dashed border-black/[0.12] dark:border-white/[0.12] bg-gray-50 dark:bg-[#0e1c2f] p-4">
+            <div className="flex min-h-[160px] items-center justify-center rounded-xl border border-dashed border-black/[0.12] dark:border-white/[0.12] bg-gray-50 dark:bg-project-panel p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={urlMostrada}
@@ -180,19 +180,19 @@ export default function MiFirmaPage() {
                 className="max-h-40 max-w-full object-contain"
               />
             </div>
-            <p className="text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+            <p className="text-[11.5px] text-gray-500 dark:text-project-muted">
               {esPredefinida
                 ? 'Esta es la firma registrada en el servidor a su nombre. Se estampa sola cuando usted llena una ficha de campo; no hace falta que suba nada.'
                 : 'Se estampa sola cuando usted llena una ficha de campo.'}
             </p>
           </>
         ) : (
-          <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/[0.12] dark:border-white/[0.12] bg-gray-50 dark:bg-[#0e1c2f] p-4 text-center">
+          <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/[0.12] dark:border-white/[0.12] bg-gray-50 dark:bg-project-panel p-4 text-center">
             <IconSignature size={26} className="text-gray-400" />
-            <p className="text-[12px] font-medium text-gray-600 dark:text-[#7a9ab5]">
+            <p className="text-[12px] font-medium text-gray-600 dark:text-project-muted">
               Todavía no tiene una firma cargada
             </p>
-            <p className="max-w-sm text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+            <p className="max-w-sm text-[11.5px] text-gray-500 dark:text-project-muted">
               Suba una foto o escaneo de su firma para que se estampe sola en sus fichas. Es
               opcional: puede guardar borradores y enviar fichas a Informes sin ella.
             </p>
@@ -203,13 +203,13 @@ export default function MiFirmaPage() {
       {/* Las firmas predefinidas se dejan tal cual: son las que ya venían
           versionadas en el servidor y no se reemplazan desde aquí. */}
       {!esPredefinida && (
-        <section className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] p-5 space-y-4">
+        <section className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-project-input p-5 space-y-4">
           <h2 className="text-[13px] font-semibold text-[#0B2341] dark:text-white">
             {firmaGuardada ? 'Reemplazar mi firma' : 'Subir mi firma'}
           </h2>
 
           {previa && (
-            <div className="flex min-h-[140px] items-center justify-center rounded-xl border border-dashed border-[#185FA5]/40 bg-[#185FA5]/[0.04] p-4">
+            <div className="flex min-h-[140px] items-center justify-center rounded-xl border border-dashed border-project/40 bg-project/[0.04] p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={previa} alt="Vista previa de la firma" className="max-h-32 object-contain" />
             </div>
@@ -228,7 +228,7 @@ export default function MiFirmaPage() {
               type="button"
               onClick={elegirArchivo}
               disabled={guardando || eliminando}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#185FA5] px-3.5 py-2 text-[12px] font-semibold text-[#185FA5] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-project px-3.5 py-2 text-[12px] font-semibold text-project disabled:opacity-50"
             >
               <IconUpload size={15} />
               {previa ? 'Elegir otra imagen' : 'Elegir imagen'}
@@ -238,7 +238,7 @@ export default function MiFirmaPage() {
                 type="button"
                 onClick={() => void guardar()}
                 disabled={guardando}
-                className="rounded-lg bg-[#185FA5] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#134a82] disabled:opacity-50"
+                className="rounded-lg bg-project px-4 py-2 text-[12px] font-semibold text-on-project hover:bg-project-hover disabled:opacity-50"
               >
                 {guardando ? 'Guardando…' : 'Guardar firma'}
               </button>
@@ -266,7 +266,7 @@ export default function MiFirmaPage() {
             )}
           </div>
 
-          <p className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+          <p className="text-[11px] text-gray-500 dark:text-project-muted">
             Formatos JPG o PNG, hasta 4 MB. Use fondo claro y recorte solo la firma o el sello.
           </p>
         </section>

@@ -156,7 +156,7 @@ export default function CalendarioJornadasConsolidado({
   const hoyKey = fechaKeyLocal(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
 
   return (
-    <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0d1f2d] overflow-hidden">
+    <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel overflow-hidden">
       {/* Header con navegación */}
       <div className="px-5 py-3.5 border-b border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between">
         <div className="flex items-center gap-1">
@@ -180,16 +180,16 @@ export default function CalendarioJornadasConsolidado({
             <button
               type="button"
               onClick={irHoy}
-              className="ml-1.5 px-2 py-0.5 text-[10.5px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+              className="ml-1.5 px-2 py-0.5 text-[10.5px] font-medium text-project hover:underline"
             >
               Ir a hoy
             </button>
           )}
         </div>
-        <span className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+        <span className="text-[13px] font-semibold text-gray-700 dark:text-project-label">
           {MESES[mes]} {anio}
         </span>
-        <span className="text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+        <span className="text-[10.5px] text-gray-400 dark:text-project-muted">
           {Object.entries(conteoPorTipo)
             .filter(([, n]) => n > 0)
             .map(([t]) => COLORES[t as TipoDiaCalendario].label)
@@ -200,7 +200,7 @@ export default function CalendarioJornadasConsolidado({
       {/* Encabezado de días */}
       <div className="grid grid-cols-7 border-b border-black/[0.04] dark:border-white/[0.04]">
         {DIAS.map((d) => (
-          <div key={d} className="py-2 text-center text-[10px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">
+          <div key={d} className="py-2 text-center text-[10px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide">
             {d}
           </div>
         ))}
@@ -262,7 +262,7 @@ export default function CalendarioJornadasConsolidado({
             >
               <div
                 className={`relative w-full h-full rounded-md flex items-center justify-center overflow-hidden ${
-                  esHoy ? 'ring-1 ring-[#185FA5]' : ''
+                  esHoy ? 'ring-1 ring-project' : ''
                 }`}
               >
                 {/* Traslado: marco naranja + centro más oscuro */}

@@ -28,8 +28,8 @@ const CABECERA = [
   ['dniEvaluado', 'DNI'], ['nombreEvaluado', 'Trabajador'], ['puestoEvaluado', 'Puesto'],
   ['areaEvaluado', 'Área'], ['puntoMonitoreo', 'Punto de monitoreo'], ['notasCampo', 'Notas de campo'],
 ] as const;
-const panel = 'rounded-xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-[#0e1c2f] sm:p-5';
-const enlace = 'font-semibold text-[#185FA5] underline underline-offset-4 dark:text-blue-300';
+const panel = 'rounded-xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-project-panel sm:p-5';
+const enlace = 'font-semibold text-project underline underline-offset-4';
 
 function texto(valor: unknown, clave: string): string {
   if (valor == null || valor === '') return '—';
@@ -140,7 +140,7 @@ function Comparar({ id }: { id: string }) {
               {guardando === 'servidor' ? 'Guardando…' : 'Conservar servidor'}
             </button>
             <button type="button" disabled={!!guardando || !par.puedeAplicar} onClick={() => void resolver('dispositivo')}
-              className="rounded-lg bg-[#185FA5] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              className="rounded-lg bg-project px-4 py-2 text-sm font-semibold text-on-project disabled:opacity-50">
               {guardando === 'dispositivo' ? 'Guardando…' : 'Aplicar versión del dispositivo'}
             </button>
           </div>

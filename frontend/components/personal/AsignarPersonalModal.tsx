@@ -73,13 +73,13 @@ function FilaTrabajador({
         w-4 h-4 mt-1 flex-shrink-0 rounded border transition-colors
         ${trabajador.elegible
           ? seleccionado
-            ? 'bg-[#185FA5] border-[#185FA5] flex items-center justify-center'
+            ? 'bg-project border-project flex items-center justify-center'
             : 'border-gray-300 dark:border-white/[0.15]'
           : 'border-gray-200 dark:border-white/[0.08] flex items-center justify-center'
         }
       `}>
-        {trabajador.elegible && seleccionado && <IconCheck size={10} className="text-white" />}
-        {!trabajador.elegible && <IconLock size={9} className="text-gray-400 dark:text-[#3d5a72]" />}
+        {trabajador.elegible && seleccionado && <IconCheck size={10} className="text-on-project" />}
+        {!trabajador.elegible && <IconLock size={9} className="text-gray-400 dark:text-project-muted" />}
       </div>
 
       <div className={`
@@ -88,7 +88,7 @@ function FilaTrabajador({
           ? enDescanso
             ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400'
             : 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
-          : 'bg-gray-100 dark:bg-white/[0.05] text-gray-400 dark:text-[#3d5a72]'
+          : 'bg-gray-100 dark:bg-white/[0.05] text-gray-400 dark:text-project-muted'
         }
       `}>
         {getInitials(trabajador.nombres, trabajador.apellidos)}
@@ -96,17 +96,17 @@ function FilaTrabajador({
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+          <span className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
             {trabajador.apellidos}, {trabajador.nombres}
           </span>
           {trabajador.cargo && (
-            <span className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+            <span className="text-[11px] text-gray-400 dark:text-project-muted">
               · {trabajador.cargo}
             </span>
           )}
         </div>
 
-        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+        <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
           DNI {trabajador.dni}
         </p>
 
@@ -292,17 +292,17 @@ export default function AsignarPersonalModal({
     >
       <div className="
         w-full max-w-xl max-h-[88vh] flex flex-col
-        bg-white dark:bg-[#0e1c2f]
+        bg-white dark:bg-project-panel
         border border-black/[0.07] dark:border-white/[0.07]
         rounded-2xl shadow-2xl overflow-hidden
       ">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.05] flex-shrink-0">
           <div>
-            <h2 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h2 className="text-[14px] font-semibold text-gray-800 dark:text-project-label">
               Asignar personal
             </h2>
-            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5 truncate max-w-[280px]">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5 truncate max-w-[280px]">
               {proyectoNombre}
             </p>
           </div>
@@ -317,7 +317,7 @@ export default function AsignarPersonalModal({
         {/* Búsqueda */}
         <div className="px-5 pt-4 pb-3 flex-shrink-0">
           <div className="relative">
-            <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72]" />
+            <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-project-muted" />
             <input
               type="text"
               placeholder="Buscar por nombre, cargo o DNI..."
@@ -325,11 +325,11 @@ export default function AsignarPersonalModal({
               onChange={(e) => setBusqueda(e.target.value)}
               className="
                 w-full pl-8 pr-3 py-2 rounded-lg text-[12px] border outline-none transition-colors
-                text-gray-700 dark:text-[#7a9ab5]
-                placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+                text-gray-700 dark:text-project-muted
+                placeholder:text-gray-300 dark:placeholder:text-project-muted
                 border-black/[0.1] dark:border-white/[0.08]
-                bg-white dark:bg-[#0a1828]
-                focus:border-[#185FA5] dark:focus:border-[#5ba3d9]
+                bg-white dark:bg-project-input
+                focus:border-project
               "
             />
           </div>
@@ -338,7 +338,7 @@ export default function AsignarPersonalModal({
         {/* Cuerpo — lista */}
         <div ref={listaRef} onScroll={handleScrollLista} className="flex-1 overflow-y-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-12 gap-2 text-gray-400 dark:text-[#3d5a72] text-[12px]">
+            <div className="flex items-center justify-center py-12 gap-2 text-gray-400 dark:text-project-muted text-[12px]">
               <IconLoader2 size={14} className="animate-spin" /> Cargando personal...
             </div>
           ) : loadError ? (
@@ -346,7 +346,7 @@ export default function AsignarPersonalModal({
               {loadError}
             </div>
           ) : filtrados.length === 0 ? (
-            <div className="py-10 text-center text-[12px] text-gray-400 dark:text-[#3d5a72]">
+            <div className="py-10 text-center text-[12px] text-gray-400 dark:text-project-muted">
               {busqueda ? 'No se encontraron trabajadores.' : 'No hay personal activo registrado.'}
             </div>
           ) : (
@@ -360,29 +360,29 @@ export default function AsignarPersonalModal({
                       w-full flex items-center gap-2 px-4 py-2.5
                       bg-gray-50 dark:bg-white/[0.02]
                       border-b border-black/[0.04] dark:border-white/[0.04]
-                      text-[11px] text-gray-500 dark:text-[#5a7a95]
+                      text-[11px] text-gray-500 dark:text-project-muted
                       hover:bg-gray-100 dark:hover:bg-white/[0.04] transition-colors
                     "
                   >
                     <div className={`
                       w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0
                       ${seleccionados.size === elegibles.length && elegibles.length > 0
-                        ? 'bg-[#185FA5] border-[#185FA5]'
+                        ? 'bg-project border-project'
                         : seleccionados.size > 0
-                          ? 'bg-[#185FA5]/30 border-[#185FA5]/50'
+                          ? 'bg-project/30 border-project/50'
                           : 'border-gray-300 dark:border-white/[0.15]'
                       }
                     `}>
                       {(seleccionados.size === elegibles.length && elegibles.length > 0) && (
-                        <IconCheck size={9} className="text-white" />
+                        <IconCheck size={9} className="text-on-project" />
                       )}
                     </div>
-                    <IconHelmet size={12} className="text-[#185FA5] dark:text-[#5ba3d9]" />
-                    <span className="font-medium text-[#185FA5] dark:text-[#5ba3d9]">
+                    <IconHelmet size={12} className="text-project" />
+                    <span className="font-medium text-project">
                       Elegibles ({elegibles.length})
                     </span>
                     {seleccionados.size > 0 && (
-                      <span className="ml-auto text-[#185FA5] dark:text-[#5ba3d9]">
+                      <span className="ml-auto text-project">
                         {seleccionados.size} seleccionado{seleccionados.size > 1 ? 's' : ''}
                       </span>
                     )}
@@ -402,7 +402,7 @@ export default function AsignarPersonalModal({
               {bloqueados.length > 0 && (
                 <div>
                   <div className="px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-t border-black/[0.04] dark:border-white/[0.04]">
-                    <span className="text-[11px] font-medium text-gray-400 dark:text-[#3d5a72]">
+                    <span className="text-[11px] font-medium text-gray-400 dark:text-project-muted">
                       No elegibles ({bloqueados.length})
                     </span>
                   </div>
@@ -418,7 +418,7 @@ export default function AsignarPersonalModal({
               )}
 
               {hayMasPorRenderizar && (
-                <div className="flex items-center justify-center gap-2 py-3 text-[11px] text-gray-400 dark:text-[#3d5a72]">
+                <div className="flex items-center justify-center gap-2 py-3 text-[11px] text-gray-400 dark:text-project-muted">
                   <IconLoader2 size={12} className="animate-spin" /> Cargando más...
                 </div>
               )}
@@ -460,7 +460,7 @@ export default function AsignarPersonalModal({
           <div className="flex items-center justify-between gap-3">
             <button
               onClick={onClose}
-              className="text-[12px] text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#5a7a95] transition-colors"
+              className="text-[12px] text-gray-400 dark:text-project-muted hover:text-gray-600 dark:hover:text-project-label transition-colors"
             >
               Cancelar
             </button>
@@ -469,8 +469,8 @@ export default function AsignarPersonalModal({
               disabled={seleccionados.size === 0 || guardando || exito}
               className="
                 flex items-center gap-2 px-4 py-2 rounded-lg
-                bg-[#185FA5] text-white text-[12px] font-medium
-                hover:bg-[#145089] transition-colors
+                bg-project text-on-project text-[12px] font-medium
+                hover:bg-project-hover transition-colors
                 disabled:opacity-50 disabled:cursor-not-allowed
               "
             >

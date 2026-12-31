@@ -102,7 +102,7 @@ export default function PersonalDetallePage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <IconLoader2 size={24} className="animate-spin text-[#185FA5]" />
+        <IconLoader2 size={24} className="animate-spin text-project" />
       </div>
     );
   }
@@ -111,7 +111,7 @@ export default function PersonalDetallePage() {
     return (
       <div className="max-w-2xl mx-auto px-6 py-12 text-center">
         <p className="text-red-500 mb-4">{error || 'No encontrado.'}</p>
-        <Link href={enEspacio("/personal")} className="text-[#185FA5] text-[13px] underline">
+        <Link href={enEspacio("/personal")} className="text-project text-[13px] underline">
           Volver a personal
         </Link>
       </div>
@@ -126,21 +126,21 @@ export default function PersonalDetallePage() {
       <div className="flex items-center gap-2">
         <Link
           href={enEspacio("/personal")}
-          className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-[#3d5a72] hover:text-[#185FA5] transition-colors"
+          className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-project-muted hover:text-project transition-colors"
         >
           <IconArrowLeft size={14} />
           Personal
         </Link>
         <span className="text-[12px] text-gray-300 dark:text-[#1e3a50]">/</span>
-        <span className="text-[12px] text-gray-600 dark:text-[#8ab4cc]">
+        <span className="text-[12px] text-gray-600 dark:text-project-label">
           {nombrePersonalDisplay(personal)}
         </span>
       </div>
 
       {/* Header del trabajador */}
-      <div className="flex items-start gap-4 p-5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0d1f2d]">
-        <div className="w-14 h-14 rounded-full bg-[#185FA5]/10 dark:bg-[#185FA5]/20 flex items-center justify-center flex-shrink-0">
-          <IconUser size={24} className="text-[#185FA5]" />
+      <div className="flex items-start gap-4 p-5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel">
+        <div className="w-14 h-14 rounded-full bg-project/10 dark:bg-project/20 flex items-center justify-center flex-shrink-0">
+          <IconUser size={24} className="text-project" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
@@ -151,7 +151,7 @@ export default function PersonalDetallePage() {
               {personal.disponibilidad}
             </span>
           </div>
-          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
             DNI {personal.dni}{personal.cargo ? ` · ${personal.cargo}` : ''}
           </p>
           {novedadesLineas.length > 0 && (
@@ -159,7 +159,7 @@ export default function PersonalDetallePage() {
               {novedadesLineas.map((linea, i) => (
                 <li
                   key={`${i}-${linea}`}
-                  className="text-[11px] text-gray-600 dark:text-[#7a9ab5] flex gap-1.5"
+                  className="text-[11px] text-gray-600 dark:text-project-muted flex gap-1.5"
                 >
                   <span className="text-gray-400 shrink-0">•</span>
                   <span>{linea}</span>
@@ -168,7 +168,7 @@ export default function PersonalDetallePage() {
             </ul>
           )}
           {personal.sedeNombre && (
-            <p className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-[#3d5a72] mt-1">
+            <p className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-project-muted mt-1">
               <IconMapPin size={11} /> {personal.sedeNombre}
               {personal.sedeUbicacion ? ` — ${personal.sedeUbicacion}` : ''}
             </p>
@@ -196,13 +196,13 @@ export default function PersonalDetallePage() {
             <p className="text-[20px] font-bold text-gray-800 dark:text-[#c5daea]">
               {parseFloat(personal.diasDescansoAcumulados ?? '0').toFixed(1)}
             </p>
-            <p className="text-[9px] text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">días descanso</p>
+            <p className="text-[9px] text-gray-400 dark:text-project-muted uppercase tracking-wide">días descanso</p>
           </div>
           <div className="text-center">
             <p className="text-[20px] font-bold text-gray-800 dark:text-[#c5daea]">
               {saldo?.totalJornadas ?? 0}
             </p>
-            <p className="text-[9px] text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">jornadas campo</p>
+            <p className="text-[9px] text-gray-400 dark:text-project-muted uppercase tracking-wide">jornadas campo</p>
           </div>
         </div>
       </div>
@@ -220,8 +220,8 @@ export default function PersonalDetallePage() {
             className={`
               flex items-center gap-1.5 px-4 py-2.5 text-[12px] font-medium border-b-2 transition-colors
               ${tab === key
-                ? 'border-[#185FA5] text-[#185FA5] dark:text-[#60a5fa]'
-                : 'border-transparent text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#5a8ca8]'
+                ? 'border-project text-project dark:text-[#60a5fa]'
+                : 'border-transparent text-gray-400 dark:text-project-muted hover:text-gray-600 dark:hover:text-[#5a8ca8]'
               }
             `}
           >
@@ -235,7 +235,7 @@ export default function PersonalDetallePage() {
             onClick={() => setTab('jornadas')}
             className={`
               ml-auto flex items-center gap-1.5 px-3 py-1.5 mb-1 rounded-lg text-[11px] font-semibold transition-colors
-              bg-[#185FA5] hover:bg-[#1a6dbf] text-white
+              bg-project hover:bg-project-hover text-on-project
             `}
           >
             <IconHelmet size={12} />

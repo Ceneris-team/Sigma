@@ -50,10 +50,10 @@ interface FormState {
 
 const INPUT_CLS =
   'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] ' +
-  'bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] disabled:opacity-50';
+  'bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project disabled:opacity-50';
 
 const LABEL_CLS =
-  'text-[10.5px] font-medium text-gray-500 dark:text-[#5a7a95] mb-1 block';
+  'text-[10.5px] font-medium text-gray-500 dark:text-project-muted mb-1 block';
 
 function fmtFecha(iso: string) {
   return new Date(iso + 'T12:00:00').toLocaleDateString('es-PE', {
@@ -176,13 +176,13 @@ export default function EditarProyectoModal({ proyecto, onClose, onGuardado }: P
       onClick={intentarCancelar}
     >
       <div
-        className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
+        className="w-full max-w-lg bg-white dark:bg-project-panel rounded-2xl shadow-xl border border-black/[0.07] dark:border-white/[0.07] max-h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-4 border-b border-black/[0.06] dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <IconPencil size={15} className="text-[#185FA5] dark:text-[#5ba3d9]" />
-            <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <IconPencil size={15} className="text-project" />
+            <h3 className="text-[13.5px] font-semibold text-gray-800 dark:text-project-label">
               Editar proyecto
             </h3>
           </div>
@@ -272,7 +272,7 @@ export default function EditarProyectoModal({ proyecto, onClose, onGuardado }: P
             />
           </div>
 
-          <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+          <p className="text-[10px] text-gray-400 dark:text-project-muted">
             La sede minera se cambia desde la cabecera del proyecto. La reasignación de
             equipos y personal se gestiona desde las secciones de recursos.
           </p>
@@ -289,7 +289,7 @@ export default function EditarProyectoModal({ proyecto, onClose, onGuardado }: P
         <div className="p-4 border-t border-black/[0.06] dark:border-white/[0.06]">
           {confirmandoCancelar ? (
             <div className="space-y-2">
-              <p className="text-[11.5px] text-gray-600 dark:text-[#7a9ab5]">
+              <p className="text-[11.5px] text-gray-600 dark:text-project-muted">
                 Hay cambios sin guardar. ¿Descartarlos y mantener la información
                 original del proyecto?
               </p>
@@ -297,7 +297,7 @@ export default function EditarProyectoModal({ proyecto, onClose, onGuardado }: P
                 <button
                   type="button"
                   onClick={() => setConfirmandoCancelar(false)}
-                  className="px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-[12px] text-gray-600 dark:text-[#7a9ab5]"
+                  className="px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-[12px] text-gray-600 dark:text-project-muted"
                 >
                   Seguir editando
                 </button>
@@ -316,7 +316,7 @@ export default function EditarProyectoModal({ proyecto, onClose, onGuardado }: P
                 type="button"
                 disabled={guardando}
                 onClick={intentarCancelar}
-                className="px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-[12px] text-gray-600 dark:text-[#7a9ab5] disabled:opacity-50"
+                className="px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-[12px] text-gray-600 dark:text-project-muted disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -324,7 +324,7 @@ export default function EditarProyectoModal({ proyecto, onClose, onGuardado }: P
                 type="button"
                 disabled={guardando || rangoInvalido || nombreInvalido || !hayCambios}
                 onClick={() => void guardar(advertencias !== null)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B2341] dark:bg-[#185FA5] text-white text-[12px] font-medium hover:opacity-90 disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium hover:opacity-90 disabled:opacity-50"
               >
                 {guardando && <IconLoader2 size={13} className="animate-spin" />}
                 {advertencias ? 'Guardar de todas formas' : 'Guardar cambios'}
@@ -353,7 +353,7 @@ function PanelAdvertencias({ advertencias }: { advertencias: AdvertenciasEdicion
             Con las nuevas fechas estos recursos podrían quedar en conflicto. Revísalos
             en las secciones de equipos y personal del proyecto.
           </p>
-          <ul className="text-[11px] text-gray-600 dark:text-[#8ab4cc] space-y-0.5">
+          <ul className="text-[11px] text-gray-600 dark:text-project-label space-y-0.5">
             {conflictosRecursos.personales.map((p) => (
               <li key={`p-${p.personalId}-${p.proyectoId}`}>
                 · {p.nombres} {p.apellidos} ({p.dni}) — también en{' '}
@@ -381,7 +381,7 @@ function PanelAdvertencias({ advertencias }: { advertencias: AdvertenciasEdicion
             <IconCalendarOff size={13} /> {diasFueraDeRango.total} día(s) registrado(s)
             quedarían fuera del nuevo rango
           </p>
-          <ul className="text-[11px] text-gray-600 dark:text-[#8ab4cc] space-y-0.5">
+          <ul className="text-[11px] text-gray-600 dark:text-project-label space-y-0.5">
             {diasFueraDeRango.porTipo.map((t) => (
               <li key={t.tipoDia}>
                 · <strong>{TIPO_DIA_LABEL[t.tipoDia] ?? t.tipoDia}</strong> ({t.cantidad}):{' '}
@@ -402,7 +402,7 @@ function PanelAdvertencias({ advertencias }: { advertencias: AdvertenciasEdicion
             Esta edición no recalcula los bloques. Usa <strong>Reprogramar</strong> para
             ajustarlos a las nuevas fechas.
           </p>
-          <ul className="text-[11px] text-gray-600 dark:text-[#8ab4cc] space-y-0.5">
+          <ul className="text-[11px] text-gray-600 dark:text-project-label space-y-0.5">
             {bloquesFueraDeRango.map((b) => (
               <li key={`${b.tipoBloque}-${b.fechaInicio}`}>
                 · {b.tipoBloque}: {fmtFecha(b.fechaInicio)} → {fmtFecha(b.fechaFin)}

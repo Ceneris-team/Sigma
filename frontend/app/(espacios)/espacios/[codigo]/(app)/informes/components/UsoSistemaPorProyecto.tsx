@@ -46,7 +46,7 @@ export default function UsoSistemaPorProyecto() {
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-[#185FA5]/25 dark:border-[#185FA5]/35 bg-[#185FA5]/[0.04] dark:bg-[#185FA5]/10 px-4 py-10 flex items-center justify-center gap-2 text-gray-400 dark:text-[#5b7a8e] text-[12px]">
+      <div className="rounded-xl border border-project/25 dark:border-project/35 bg-project/[0.04] dark:bg-project/10 px-4 py-10 flex items-center justify-center gap-2 text-gray-400 dark:text-project-muted text-[12px]">
         <IconLoader2 size={16} className="animate-spin" />
         Cargando uso del sistema por proyecto...
       </div>
@@ -64,25 +64,25 @@ export default function UsoSistemaPorProyecto() {
   if (!data || data.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-[#185FA5]/25 dark:border-[#185FA5]/35 bg-[#185FA5]/[0.04] dark:bg-[#185FA5]/10 px-4 py-4 space-y-4">
+    <div className="rounded-xl border border-project/25 dark:border-project/35 bg-project/[0.04] dark:bg-project/10 px-4 py-4 space-y-4">
       <div className="flex items-center gap-2">
-        <IconUsersGroup size={18} className="text-[#185FA5] dark:text-[#5a9fd4]" />
+        <IconUsersGroup size={18} className="text-project" />
         <div>
-          <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-[#8ab4cc]">
+          <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-project-label">
             Uso del sistema por proyecto
           </p>
-          <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e]">
+          <p className="text-[11px] text-gray-500 dark:text-project-muted">
             Agentes de higiene con al menos una ficha registrada — mide qué proyectos están usando la plataforma.
           </p>
         </div>
       </div>
 
-      <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] overflow-hidden">
+      <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-project-panel overflow-hidden">
         <div className="grid grid-cols-[1fr_110px_90px_110px] gap-2 px-4 py-2.5 bg-gray-50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06]">
           {['Proyecto', 'Agentes usados', 'Fichas', '% Adopción'].map((h) => (
             <span
               key={h}
-              className="text-[10.5px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide"
+              className="text-[10.5px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide"
             >
               {h}
             </span>
@@ -96,17 +96,17 @@ export default function UsoSistemaPorProyecto() {
               className="grid grid-cols-[1fr_110px_90px_110px] gap-2 px-4 py-3 items-center"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <IconBuilding size={14} className="text-gray-400 dark:text-[#5b7a8e] shrink-0" />
-                <span className="text-[12.5px] font-medium text-gray-800 dark:text-[#8ab4cc] truncate">
+                <IconBuilding size={14} className="text-gray-400 dark:text-project-muted shrink-0" />
+                <span className="text-[12.5px] font-medium text-gray-800 dark:text-project-label truncate">
                   {p.proyectoCodigo ? `${p.proyectoCodigo} - ${p.proyectoNombre}` : p.proyectoNombre}
                 </span>
               </div>
 
-              <span className="text-[12px] text-gray-600 dark:text-[#7a9ab5]">
+              <span className="text-[12px] text-gray-600 dark:text-project-muted">
                 {p.agentesUsados} de {p.totalAgentes}
               </span>
 
-              <span className="text-[12px] text-gray-600 dark:text-[#7a9ab5]">{p.fichasTotales}</span>
+              <span className="text-[12px] text-gray-600 dark:text-project-muted">{p.fichasTotales}</span>
 
               <div className="flex items-center gap-2">
                 <div className="flex-1 h-1.5 rounded-full bg-gray-100 dark:bg-white/10 overflow-hidden">

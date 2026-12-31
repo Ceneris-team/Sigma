@@ -91,9 +91,7 @@ export default function InicioPage() {
                 key={a.href}
                 href={enEspacio(a.href)}
                 style={{ animationDelay: `${80 + index * 70}ms` }}
-                className={`group flex flex-col justify-between gap-7 rounded-2xl border border-black/10 bg-white p-6 outline-offset-4 focus-visible:outline-2 focus-visible:outline-amber-500 dark:border-white/10 dark:bg-white/[0.04] motion-safe:animate-fade-in-up motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:border-current hover:shadow-[0_4px_24px_color-mix(in_srgb,currentColor_10%,transparent)] ${
-                  a.modulo === 'campo' ? 'text-amber-800 dark:text-[#ffca60]' : 'text-emerald-800 dark:text-emerald-300'
-                }`}
+                className="group flex flex-col justify-between gap-7 rounded-2xl border border-black/10 bg-white p-6 outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--lg-primary)] dark:border-white/10 dark:bg-white/[0.04] motion-safe:animate-fade-in-up motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:border-current hover:shadow-[0_4px_24px_color-mix(in_srgb,currentColor_10%,transparent)] text-[var(--lg-primary)]"
               >
                 <div className="flex items-start gap-3">
                   <span className="rounded-xl bg-current/10 p-3">{a.icon}</span>

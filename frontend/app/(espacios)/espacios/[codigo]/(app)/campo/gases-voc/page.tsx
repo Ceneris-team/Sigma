@@ -36,17 +36,17 @@ import { AGENTES_PLANTILLA_EXCEL } from '../agentes-plantilla';
 import { CAT_GENERAL } from '@/modules/catalogos/campos-catalogo';
 
 const HEADER_BG = '#37474F';
-const BTN_PRIMARY_BG = '#d4541e';
-const BTN_PRIMARY_HOVER = '#b8441a';
-const ACCENT = '#F5A623';
+const BTN_PRIMARY_BG = 'var(--lg-primary)';
+const BTN_PRIMARY_HOVER = 'color-mix(in srgb, var(--lg-primary) 88%, var(--lg-on-surface))';
+const ACCENT = 'var(--lg-primary)';
 const SURFACE_BG = '#f5f5f5';
 const BORDER_COLOR = '#ccc';
 
 const inputCls =
-  'w-full min-w-0 border border-[#ccc] rounded px-2 h-7 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white placeholder:text-gray-400 disabled:opacity-60 disabled:bg-gray-100 font-[\'Roboto_Condensed\',sans-serif]';
+  'w-full min-w-0 border border-[#ccc] rounded px-2 h-7 text-xs text-gray-800 outline-none focus:border-project transition-colors duration-200 bg-white placeholder:text-gray-400 disabled:opacity-60 disabled:bg-gray-100 font-[\'Roboto_Condensed\',sans-serif]';
 const selectCls = `${inputCls} appearance-none`;
 const textareaCls =
-  'w-full min-w-0 border border-[#ccc] rounded px-2 py-1.5 text-xs text-gray-800 outline-none focus:border-[#F5A623] transition-colors duration-200 bg-white resize-y font-[\'Roboto_Condensed\',sans-serif]';
+  'w-full min-w-0 border border-[#ccc] rounded px-2 py-1.5 text-xs text-gray-800 outline-none focus:border-project transition-colors duration-200 bg-white resize-y font-[\'Roboto_Condensed\',sans-serif]';
 const fileCls =
   'w-full border border-dashed border-[#999] rounded px-2 py-1.5 text-[11px] text-gray-500 bg-white file:mr-2 file:rounded file:border-0 file:bg-[#f0f0f0] file:px-2 file:py-1 file:text-[11px] file:font-medium file:text-gray-700';
 const labelCls = 'block text-[10px] font-bold uppercase tracking-wide text-gray-600 mb-1 font-[\'Roboto_Condensed\',sans-serif]';
@@ -57,12 +57,12 @@ const GRID_BOX = 'bg-[#ccc] p-[2px]';
 const CELL = 'bg-white flex items-center justify-center text-center px-2 py-2 min-w-0';
 const CELL_LABEL = "text-[11px] font-bold uppercase leading-tight text-gray-900 font-['Roboto_Condensed',sans-serif]";
 const gridInputCls =
-  "w-full min-w-0 h-7 border border-[#b0b0b0] rounded-[2px] bg-white px-2 text-[12px] text-gray-800 outline-none focus:border-[#F5A623] focus:ring-2 focus:ring-[#F5A623]/20 transition-colors placeholder:text-gray-400 font-['Roboto_Condensed',sans-serif]";
+  "w-full min-w-0 h-7 border border-[#b0b0b0] rounded-[2px] bg-white px-2 text-[12px] text-gray-800 outline-none focus:border-project focus:ring-2 focus:ring-project/20 transition-colors placeholder:text-gray-400 font-['Roboto_Condensed',sans-serif]";
 const gridSelectCls = `${gridInputCls} appearance-none`;
 const pillCls =
   "px-4 py-1 rounded-full border-2 border-gray-900 bg-white text-[10px] font-bold uppercase tracking-wide text-gray-900 text-center leading-tight font-['Roboto_Condensed',sans-serif]";
 const checkBoxCls =
-  'appearance-none w-5 h-5 rounded-[4px] border-2 border-gray-900 bg-white cursor-pointer checked:bg-[#d4541e] checked:border-[#d4541e] transition-colors';
+  'appearance-none w-5 h-5 rounded-[4px] border-2 border-gray-900 bg-white cursor-pointer checked:bg-project checked:border-project transition-colors';
 
 const JORNADA_OPTS = ['8 Horas', '12 Horas'];
 const REGIMEN_OPTS = ['14x7', '10x10', '5x2', '4x3', 'Otro'];
@@ -239,7 +239,7 @@ function CondicionesAmbientalesModal({
           <div className="flex items-center justify-center gap-3 pt-2">
             <button type="button" onClick={onSave}
               className="px-5 h-8 rounded text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02]"
-              style={{ background: BTN_PRIMARY_BG }}>
+              style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
               GUARDAR
             </button>
             <button type="button" onClick={onClose}
@@ -844,7 +844,7 @@ function GasesVocPlantillaExcelContent() {
           <EstadoConexionBadge />
           <button type="button" onClick={volver}
             className="flex items-center gap-1 px-4 h-8 rounded text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02]"
-            style={{ background: BTN_PRIMARY_BG }}>
+            style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
             Volver a Fichas de campo
           </button>
         </div>
@@ -869,11 +869,11 @@ function GasesVocPlantillaExcelContent() {
       {/* HEADER FIJO */}
       <header className={`sticky z-50 flex items-center justify-between px-4 py-2 shadow-md ${versionHistorica ? 'top-0' : 'top-[74px]'}`} style={{ background: HEADER_BG }}>
         <div className="flex items-center gap-2">
-          <span className="text-lg font-black tracking-tight" style={{ color: '#d4541e' }}>
+          <span className="text-lg font-black tracking-tight" style={{ color: 'var(--lg-primary)' }}>
             <span className="inline-flex items-center gap-1">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="10" stroke="#d4541e" strokeWidth="2" fill="none"/>
-                <path d="M8 12 C8 8, 16 8, 16 12 C16 16, 8 16, 8 12Z" fill="#d4541e"/>
+                <circle cx="12" cy="12" r="10" stroke="var(--lg-primary)" strokeWidth="2" fill="none"/>
+                <path d="M8 12 C8 8, 16 8, 16 12 C16 16, 8 16, 8 12Z" fill="var(--lg-primary)"/>
               </svg>
               Ceneris
             </span>
@@ -889,13 +889,13 @@ function GasesVocPlantillaExcelContent() {
                 <>
                   <button type="button" onClick={() => { setEditando(true); setExito(null); }}
                     className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                    style={{ background: BTN_PRIMARY_BG }}>
+                    style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                     EDITAR
                   </button>
                   {estadoActual !== 'aprobada' && (
                     <button type="button" onClick={() => void aprobarCadena()} disabled={guardando !== null}
                       className="px-3 h-7 rounded text-[11px] font-bold text-black transition-all duration-150 hover:scale-[1.02] disabled:opacity-60"
-                      style={{ background: 'rgb(255, 225, 108)' }}>
+                      style={{ background: 'var(--lg-primary)', color: 'var(--lg-on-primary)' }}>
                       {guardando === 'aprobar' ? 'APROBANDO...' : 'APROBAR CADENA'}
                     </button>
                   )}
@@ -904,7 +904,7 @@ function GasesVocPlantillaExcelContent() {
                 <>
                   <button type="button" onClick={() => void guardar('editar_revision')} disabled={guardando !== null}
                     className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                    style={{ background: BTN_PRIMARY_BG }}>
+                    style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                     {guardando === 'editar_revision' ? 'GUARDANDO...' : 'GUARDAR CAMBIOS'}
                   </button>
                   <button type="button" onClick={() => { setEditando(false); setError(null); }} disabled={guardando !== null}
@@ -919,19 +919,19 @@ function GasesVocPlantillaExcelContent() {
             // de oficina solo puede terminarla y generar el reporte final.
             <button type="button" onClick={() => void guardar('generar')} disabled={guardando !== null}
               className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-              style={{ background: BTN_PRIMARY_BG }}>
+              style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
               {guardando === 'generar' ? 'GENERANDO...' : 'GENERAR REPORTE'}
             </button>
           ) : (
             <>
               <button type="button" onClick={() => void guardar('borrador')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                style={{ background: BTN_PRIMARY_BG }}>
+                style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                 {guardando === 'borrador' ? 'GUARDANDO...' : 'GUARDAR BORRADOR'}
               </button>
               <button type="button" onClick={() => void guardar('pasar_revision')} disabled={guardando !== null}
                 className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-                style={{ background: BTN_PRIMARY_BG }}>
+                style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
                 {guardando === 'pasar_revision' ? 'ENVIANDO...' : 'PASAR A REVISIÓN'}
               </button>
             </>
@@ -940,7 +940,7 @@ function GasesVocPlantillaExcelContent() {
           {!incrustado && (
             <button type="button" onClick={volver}
               className="px-3 h-7 rounded text-[11px] font-bold text-white transition-all duration-150 hover:scale-[1.02]"
-              style={{ background: BTN_PRIMARY_BG }}>
+              style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}>
               REGRESAR
             </button>
           )}
@@ -975,12 +975,12 @@ function GasesVocPlantillaExcelContent() {
         <div className="bg-white rounded border border-[#ccc] p-3 flex items-center gap-6 flex-wrap">
           <label className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
             <input type="checkbox" checked={tipoOcupacional} onChange={(e) => setTipoOcupacional(e.target.checked)}
-              className="w-3.5 h-3.5 accent-[#d4541e]" />
+              className="w-3.5 h-3.5 accent-project" />
             OCUPACIONAL
           </label>
           <label className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
             <input type="checkbox" checked={tipoAmbiental} onChange={(e) => setTipoAmbiental(e.target.checked)}
-              className="w-3.5 h-3.5 accent-[#d4541e]" />
+              className="w-3.5 h-3.5 accent-project" />
             AMBIENTAL
           </label>
         </div>

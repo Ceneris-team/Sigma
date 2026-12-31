@@ -102,10 +102,10 @@ export function FotosFichaDinamica({ fichaId, asegurarFicha, soloLectura = false
   return (
     <section
       aria-labelledby="fd-fotos"
-      className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.08] rounded-xl p-4 space-y-3"
+      className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.08] rounded-xl p-4 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="fd-fotos" className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+        <h2 id="fd-fotos" className="text-[13px] font-semibold text-gray-800 dark:text-project-label">
           Fotografías
         </h2>
         <span className="text-[11px] text-gray-500">JPG o PNG, máx. 15 MB</span>
@@ -123,7 +123,7 @@ export function FotosFichaDinamica({ fichaId, asegurarFicha, soloLectura = false
               maxLength={120}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Ej.: Punto de medición"
-              className="mt-1 w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100"
+              className="mt-1 w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100"
             />
           </div>
           <input
@@ -139,7 +139,7 @@ export function FotosFichaDinamica({ fichaId, asegurarFicha, soloLectura = false
           <label
             htmlFor="fd-foto-archivo"
             aria-disabled={subiendo}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] font-semibold border border-[#185FA5] text-[#185FA5] hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer ${subiendo ? 'pointer-events-none opacity-60' : ''}`}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] font-semibold border border-project text-project hover:bg-project/10 cursor-pointer ${subiendo ? 'pointer-events-none opacity-60' : ''}`}
           >
             {subiendo ? <IconLoader2 size={14} className="animate-spin" /> : <IconPhotoPlus size={14} />}
             {subiendo ? 'Subiendo…' : 'Agregar fotos'}

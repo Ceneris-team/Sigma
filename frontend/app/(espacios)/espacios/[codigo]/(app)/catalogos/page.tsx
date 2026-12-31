@@ -28,12 +28,12 @@ import {
   type CampoCatalogo,
 } from '@/modules/catalogos/campos-catalogo';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 const ROLES_PERMITIDOS = ROLES_GESTION_CATALOGOS;
 
 const inputCls =
-  'rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors';
+  'rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-project/60 transition-colors';
 
 /** Pestaña "General" + una por cadena. */
 const GRUPO_GENERAL_ID = '__general__';
@@ -196,10 +196,10 @@ export default function CatalogosPage() {
         <div
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
-            border: '1px solid rgba(255, 225, 108, 0.45)',
+            border: '1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)',
             color: PLANTILLA_ACCENT,
-            boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
-            background: 'rgba(255, 225, 108, 0.06)',
+            boxShadow: '0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)',
+            background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
           }}
         >
           <IconListDetails size={26} />
@@ -300,7 +300,7 @@ export default function CatalogosPage() {
                     {c.esGeneral && (
                       <span
                         className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                        style={{ background: 'rgba(255, 225, 108, 0.12)', color: PLANTILLA_ACCENT }}
+                        style={{ background: 'color-mix(in srgb, var(--lg-primary) 12%, transparent)', color: PLANTILLA_ACCENT }}
                         title="Campo compartido: al editarlo cambia en todas las cadenas que lo usan."
                       >
                         General
@@ -341,7 +341,7 @@ export default function CatalogosPage() {
                           onClick={() => void agregar(c.campo)}
                           disabled={guardandoNuevo || !nuevoValor.trim()}
                           className="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-4 h-11 text-sm font-semibold text-black transition-opacity disabled:opacity-50"
-                          style={{ background: PLANTILLA_ACCENT }}
+                          style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
                         >
                           <IconPlus size={16} />
                           Añadir
@@ -457,7 +457,7 @@ function BotonGrupo({
       className="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-[13px] font-medium transition-colors"
       style={
         activo
-          ? { background: 'rgba(255, 225, 108, 0.12)', color: PLANTILLA_ACCENT }
+          ? { background: 'color-mix(in srgb, var(--lg-primary) 12%, transparent)', color: PLANTILLA_ACCENT }
           : { color: 'var(--lg-on-surface-variant)' }
       }
     >

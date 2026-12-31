@@ -17,7 +17,8 @@ import type {
   UsuarioEspacio,
 } from '@/modules/espacios/types';
 import { GlassButton } from '../../ui/GlassButton';
-import { GlassCard } from '../../ui/GlassCard';
+import { IconUserPlus, IconChevronDown } from '@tabler/icons-react';
+import { GlassModal } from '../../ui/GlassModal';
 import { EliminarUsuarioModal } from '../EliminarUsuarioModal';
 import { InvitarUsuarioModal } from '../InvitarUsuarioModal';
 import { InvitacionesPanel } from '../InvitacionesPanel';
@@ -34,9 +35,13 @@ import { ExcelMaestros } from '@/components/campo/ExcelMaestros';
 export function UsuariosTab() {
   const { espacio } = useEspacioContext();
   const { usuario: usuarioActual } = useAuth();
-  const { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar } =
+  const { usuarios, loading, error, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar } =
     useUsuariosEspacio(espacio.id);
 
+  const [roles, setRoles] = useState(false);
+  const [cambio, setCambio] = useState<UsuarioEspacio | null>(null);
+  const [destino, setDestino] = useState<RolUsuarioEspacio>('monitorista');
+  const [saving, setSaving] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [invitando, setInvitando] = useState(false);
   const [invitacionEnviada, setInvitacionEnviada] = useState<string | null>(null);
@@ -48,24 +53,19 @@ export function UsuariosTab() {
 
   const esOwner = usuarioActual?.rol?.nombre?.toLowerCase() === ROL_OWNER;
 
-  // Orden del ciclo del botón "Cambiar rol", de menor a mayor alcance.
-  const ORDEN_ROLES: RolUsuarioEspacio[] = ['monitorista', 'gabinete', 'supervisor', 'lider', 'administrador'];
+  const opciones: RolUsuarioEspacio[] = ['monitorista', 'gabinete', 'supervisor', 'lider', 'administrador'];
 
-  async function siguienteRol(usuarioId: string, rolActual: RolUsuarioEspacio) {
-    // 'aprobador_firmante' queda fuera del ciclo a propósito: no es un escalón
-    // de alcance sino una capacidad (firma final); se asigna desde "Editar".
-    // Sin este corte, indexOf devuelve -1 y el cálculo de "siguiente" lo
-    // degradaría en silencio a 'monitorista'.
-    if (rolActual === 'owner' || rolActual === ROL_APROBADOR_FIRMANTE) return;
-    const idx = ORDEN_ROLES.indexOf(rolActual);
-    const siguiente = ORDEN_ROLES[(idx + 1) % ORDEN_ROLES.length];
+  async function guardarRol() {
+    if (!cambio || saving || cambio.rol === destino) return;
+    setSaving(true);
     setErrorRol(null);
     try {
-      await cambiarRol(usuarioId, siguiente);
+      await cambiarRol(cambio.id, destino);
+      setCambio(null);
     } catch (e) {
-      // Pasar a monitorista exige DNI registrado: sin esto el botón no hacía
-      // nada visible y el rechazo del backend se perdía como promesa sin capturar.
-      setErrorRol(e instanceof Error ? e.message : 'No se pudo cambiar el rol');
+      setErrorRol(e instanceof Error ? e.message : 'No se pudo cambiar el rol.');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -94,65 +94,66 @@ export function UsuariosTab() {
     }
   }
 
+  const vacio = !error && !loading && usuarios.length === 0;
+  const invitar = <button className="lg-action lg-primary" onClick={() => setInvitando(true)}>Invitar usuario ↗</button>;
+
   return (
-    <div>
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold text-[var(--lg-primary)] mb-1 tracking-widest uppercase">
-            {espacio.nombre}
-          </p>
-          <h2 className="text-4xl font-bold text-[var(--lg-on-surface)] leading-none">Usuarios permitidos</h2>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <GlassButton variant="ghost" onClick={() => setModalOpen(true)}>
-            <span className="material-symbols-outlined text-base">add</span>
-            Nuevo usuario
-          </GlassButton>
-          <GlassButton onClick={() => setInvitando(true)}>
-            <span className="material-symbols-outlined text-base">mail</span>
-            Invitar usuario
-          </GlassButton>
-        </div>
+    <div className="lg-users">
+      <header className="lg-heading">
+        <h1>Usuarios</h1>
+        {!roles && <>
+          <button className="lg-action" popoverTarget="users-excel">Excel <IconChevronDown size={15} /></button>
+          <div id="users-excel" className="lg-picker" popover="auto">
+            <ExcelMaestros ruta="/usuarios/personal-maestro" nombre="monitoristas-y-supervisores.xlsx" onImportar={recargar}
+              ayuda="Usa las columnas del Excel exportado. Para altas agrega una fila sin ID y escribe la contraseña inicial en Contrasena. Las cuentas ya registradas no cambian de rol ni contraseña desde Excel." />
+          </div>
+          <button className="lg-action" onClick={() => setModalOpen(true)}>Crear cuenta</button>
+          {!vacio && !loading && invitar}
+        </>}
       </header>
-
-      <RolesTenantPanel codigo={espacio.programaCodigo ?? espacio.codigo} usuarios={usuarios} />
-      <div className="mb-5">
-        <ExcelMaestros ruta="/usuarios/personal-maestro" nombre="monitoristas-y-supervisores.xlsx" onImportar={recargar}
-          ayuda="Usa las columnas del Excel exportado. Para altas agrega una fila sin ID y escribe la contraseña inicial en Contrasena. Las cuentas ya registradas no cambian de rol ni contraseña desde Excel." />
+      <div className="lg-tabs" role="group" aria-label="Secciones de usuarios">
+        <button aria-pressed={!roles} onClick={() => setRoles(false)}>Acceso al proyecto</button>
+        <button aria-pressed={roles} onClick={() => setRoles(true)}>Roles de la organización</button>
       </div>
-
+      {error && <div role="alert">{error} <button className="lg-action" onClick={recargar}>Reintentar</button></div>}
+      <div hidden={!roles}>
+        <RolesTenantPanel codigo={espacio.programaCodigo ?? espacio.codigo} usuarios={usuarios} />
+      </div>
+      <div hidden={roles}>
       {invitacionEnviada && (
         <p role="status" className="mb-4 text-sm text-[var(--lg-on-surface)]">
           Invitación enviada a {invitacionEnviada}.
         </p>
       )}
 
-      {errorRol && (
+      {errorRol && !cambio && (
         <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
           {errorRol}
         </div>
       )}
 
-      <GlassCard className="!p-0 overflow-hidden">
+      <div className="lg-directory">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wider text-[var(--lg-on-surface-variant)] border-b border-white/10">
+            <tr className="text-left text-sm text-[var(--lg-on-surface-variant)] border-b border-white/10">
               <th className="px-6 py-4 font-semibold">Usuario</th>
-              <th className="px-6 py-4 font-semibold">Email</th>
+              <th className="px-6 py-4 font-semibold">Correo electrónico</th>
               <th className="px-6 py-4 font-semibold">Rol</th>
               <th className="px-6 py-4 font-semibold"></th>
             </tr>
           </thead>
           <tbody>
-            {!loading && usuarios.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-[var(--lg-on-surface-variant)]">
-                  Aún no hay usuarios en este espacio.
-                </td>
-              </tr>
-            )}
-            {usuarios.map((usuario) => (
-              <tr key={usuario.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+            {loading && <tr><td colSpan={4} role="status" className="p-8">Cargando usuarios…</td></tr>}
+            {vacio && <tr><td colSpan={4}>
+              <div className="lg-empty">
+                <IconUserPlus size={46} stroke={1} aria-hidden />
+                <h2>Este proyecto aún no tiene usuarios</h2>
+                <p>Invita a una persona por correo o crea su cuenta desde aquí.</p>
+                {invitar}
+              </div>
+            </td></tr>}
+            {!loading && !error && usuarios.map((usuario) => (
+              <tr key={usuario.id} data-user="" className="border-b border-white/5 hover:bg-white/5 transition-colors">
                 <td className="px-6 py-4 flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-[var(--lg-surface-bright)] flex items-center justify-center text-[var(--lg-primary)] font-bold text-xs shrink-0">
                     {usuario.nombre.slice(0, 2).toUpperCase()}
@@ -182,7 +183,7 @@ export function UsuariosTab() {
                     </span>
                   ) : (
                     <button
-                      onClick={() => void siguienteRol(usuario.id, usuario.rol)}
+                      onClick={() => { setErrorRol(null); setCambio(usuario); setDestino(usuario.rol); }}
                       className="px-3 py-1.5 rounded-full text-xs transition-opacity hover:opacity-80"
                       style={estiloBadgeRol(usuario.rol)}
                       title="Cambiar rol"
@@ -228,9 +229,21 @@ export function UsuariosTab() {
             ))}
           </tbody>
         </table>
-      </GlassCard>
+      </div>
+      <p className="lg-help">Para modificar permisos, abre <button onClick={() => setRoles(true)}>Roles de la organización</button>.</p>
 
       <InvitacionesPanel key={`${espacio.id}:${revisionInvitaciones}`} espacioId={espacio.id} />
+      </div>
+      <GlassModal open={!!cambio} title="Cambiar rol" onClose={() => { if (!saving) { setCambio(null); setErrorRol(null); } }}>
+        <p>{cambio?.nombre} · {cambio && ROL_LABEL[cambio.rol]}</p>
+        <label>Nuevo rol
+          <select className="lg-action w-full my-4" disabled={saving} value={destino} onChange={e => setDestino(e.target.value as RolUsuarioEspacio)}>
+            {opciones.map(rol => <option key={rol} value={rol}>{ROL_LABEL[rol]}</option>)}
+          </select>
+        </label>
+        {errorRol && <p role="alert">{errorRol}</p>}
+        <GlassButton disabled={saving || destino === cambio?.rol} onClick={guardarRol}>Guardar rol</GlassButton>
+      </GlassModal>
       <UsuarioFormModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={handleCrear} />
       {invitando && (
         <InvitarUsuarioModal

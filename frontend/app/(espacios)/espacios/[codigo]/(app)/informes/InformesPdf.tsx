@@ -179,10 +179,10 @@ export default function InformesPage() {
       <div className="flex flex-col gap-6">
         {/* Header */}
         <div>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
             Informes Técnicos
           </h1>
-          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
             Generación y gestión de informes por agente de higiene ocupacional
           </p>
         </div>
@@ -214,15 +214,15 @@ export default function InformesPage() {
 
         {/* Selector de proyecto */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="group relative flex items-center gap-3 rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] pl-3 pr-3 py-2 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:border-[#185FA5]/40 dark:hover:border-[#5a9fd4]/40 hover:shadow-[0_6px_18px_rgba(24,95,165,0.10)] focus-within:border-[#185FA5]/60 focus-within:ring-2 focus-within:ring-[#185FA5]/20 transition-all min-w-[320px]">
+          <div className="group relative flex items-center gap-3 rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-project-panel pl-3 pr-3 py-2 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:border-project/40 dark:hover:border-project/40 hover:shadow-[0_6px_18px_color-mix(in_srgb,_var(--lg-primary)_10%,_transparent)] focus-within:border-project/60 focus-within:ring-2 focus-within:ring-project/20 transition-all min-w-[320px]">
             <span
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white shadow-sm"
-              style={{ background: 'linear-gradient(145deg, #185FA5, #134a82)' }}
+              style={{ background: 'var(--lg-primary)', color: 'var(--lg-on-primary)' }}
             >
               <IconBuildingFactory2 size={18} stroke={1.9} />
             </span>
             <div className="flex flex-col leading-tight min-w-0 flex-1">
-              <span className="text-[9.5px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#5a7a95]">
+              <span className="text-[9.5px] font-semibold uppercase tracking-wide text-gray-400 dark:text-project-muted">
                 Proyecto
               </span>
               <div className="relative">
@@ -230,22 +230,22 @@ export default function InformesPage() {
                   value={proyectoId}
                   onChange={(e) => handleCambioProyecto(e.target.value)}
                   disabled={loadingProyectos}
-                  className="appearance-none w-full bg-transparent pr-6 py-0.5 text-[13px] font-semibold text-[#0B2341] dark:text-[#8ab4cc] focus:outline-none cursor-pointer disabled:cursor-not-allowed truncate"
+                  className="appearance-none w-full bg-transparent pr-6 py-0.5 text-[13px] font-semibold text-[#0B2341] dark:text-project-label focus:outline-none cursor-pointer disabled:cursor-not-allowed truncate"
                 >
                   {proyectos.length === 0 && (
-                    <option value="" disabled className="bg-white dark:bg-[#0e1c2f] text-gray-400">
+                    <option value="" disabled className="bg-white dark:bg-project-panel text-gray-400">
                       {loadingProyectos ? 'Cargando…' : 'Sin proyectos en este espacio'}
                     </option>
                   )}
                   {proyectos.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-[#8ab4cc]">
+                    <option key={p.id} value={p.id} className="bg-white dark:bg-project-panel text-gray-700 dark:text-project-label">
                       {p.nombre}
                     </option>
                   ))}
                   {!esMonitorista && (
                     <option
                       value={OPCION_NUEVO_PROYECTO}
-                      className="bg-white dark:bg-[#0e1c2f] text-[#185FA5] dark:text-[#5a9fd4] font-semibold"
+                      className="bg-white dark:bg-project-panel text-project font-semibold"
                     >
                       ＋ Crear nuevo proyecto…
                     </option>
@@ -253,7 +253,7 @@ export default function InformesPage() {
                 </select>
                 <IconChevronDown
                   size={14}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 text-[#185FA5] dark:text-[#5a9fd4] pointer-events-none transition-transform group-hover:translate-y-[-30%]"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 text-project pointer-events-none transition-transform group-hover:translate-y-[-30%]"
                 />
               </div>
             </div>
@@ -266,17 +266,17 @@ export default function InformesPage() {
             const noIniciado = hoy < inicio;
             return (
               <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-500/20 bg-gradient-to-r from-blue-50/80 to-white dark:from-blue-950/20 dark:to-[#0e1c2f] shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-                <IconChartBar size={15} className="text-[#185FA5] dark:text-[#5a9fd4] shrink-0" />
+                <IconChartBar size={15} className="text-project shrink-0" />
                 <div className="leading-tight">
-                  <p className="text-[9px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#5a7a95]">
+                  <p className="text-[9px] font-semibold uppercase tracking-wide text-gray-400 dark:text-project-muted">
                     Avance esperado
                   </p>
                   {noIniciado ? (
-                    <p className="text-[12px] font-bold text-gray-500 dark:text-[#7a9ab5]">
+                    <p className="text-[12px] font-bold text-gray-500 dark:text-project-muted">
                       No iniciado
                     </p>
                   ) : (
-                    <p className="text-[14px] font-bold text-[#0B2341] dark:text-[#8ab4cc] tabular-nums">
+                    <p className="text-[14px] font-bold text-[#0B2341] dark:text-project-label tabular-nums">
                       {datosAvanceMonitoristas.avanceEsperadoProyecto}%
                     </p>
                   )}
@@ -288,7 +288,7 @@ export default function InformesPage() {
           <button
             onClick={() => cargarAgentes(proyectoId)}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-[12px] font-medium text-gray-600 dark:text-[#7a9ab5] hover:border-[#185FA5]/40 hover:text-[#185FA5] hover:bg-[#185FA5]/[0.04] dark:hover:bg-[#1a3a5c] transition-all disabled:opacity-50 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-project-panel text-[12px] font-medium text-gray-600 dark:text-project-muted hover:border-project/40 hover:text-project hover:bg-project/[0.04] dark:hover:bg-project/10 transition-all disabled:opacity-50 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
           >
             <IconRefresh size={14} className={loading ? 'animate-spin' : ''} />
             Actualizar
@@ -301,7 +301,7 @@ export default function InformesPage() {
             <button
               type="button"
               onClick={() => setProgramacionAbierto((v) => !v)}
-              className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+              className="flex items-center gap-1.5 text-[11.5px] font-medium text-project hover:underline"
             >
               <IconChevronRight size={14} className={`transition-transform ${programacionAbierto ? 'rotate-90' : ''}`} />
               {programacionAbierto ? 'Ocultar' : 'Ver'} programar evaluaciones por agente ocupacional
@@ -325,7 +325,7 @@ export default function InformesPage() {
             <button
               type="button"
               onClick={() => setAvanceAbierto((v) => !v)}
-              className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+              className="flex items-center gap-1.5 text-[11.5px] font-medium text-project hover:underline"
             >
               <IconChevronRight size={14} className={`transition-transform ${avanceAbierto ? 'rotate-90' : ''}`} />
               {avanceAbierto ? 'Ocultar' : 'Ver'} avance de evaluaciones ocupacionales
@@ -346,8 +346,8 @@ export default function InformesPage() {
         {/* Sin proyectos en este espacio (p. ej. un demo recién creado): se
             lista igual el catálogo de agentes, sin fichas ni informes. */}
         {!loadingProyectos && proyectos.length === 0 && (
-          <div className="flex items-center gap-2 rounded-lg border border-dashed border-gray-200 dark:border-white/[0.1] bg-white dark:bg-[#0e1c2f] px-4 py-2.5 text-[12px] text-gray-500 dark:text-[#5a7a95]">
-            <IconBuildingFactory2 size={15} stroke={1.8} className="shrink-0 text-gray-400 dark:text-[#3d5a72]" />
+          <div className="flex items-center gap-2 rounded-lg border border-dashed border-gray-200 dark:border-white/[0.1] bg-white dark:bg-project-panel px-4 py-2.5 text-[12px] text-gray-500 dark:text-project-muted">
+            <IconBuildingFactory2 size={15} stroke={1.8} className="shrink-0 text-gray-400 dark:text-project-muted" />
             <span>
               Este espacio aún no tiene proyectos en ejecución. Las fichas e informes se registran por
               proyecto:{' '}
@@ -358,7 +358,7 @@ export default function InformesPage() {
                   <button
                     type="button"
                     onClick={() => setModalCrearOpen(true)}
-                    className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] underline-offset-2 hover:underline"
+                    className="font-semibold text-project underline-offset-2 hover:underline"
                   >
                     crea un nuevo proyecto
                   </button>{' '}
@@ -371,7 +371,7 @@ export default function InformesPage() {
 
         {/* Loading */}
         {(loading || loadingProyectos) && (
-          <div className="flex items-center justify-center gap-2 py-16 text-gray-400 dark:text-[#3d5a72] text-[13px]">
+          <div className="flex items-center justify-center gap-2 py-16 text-gray-400 dark:text-project-muted text-[13px]">
             <IconLoader2 size={18} className="animate-spin" />
             Cargando agentes...
           </div>
@@ -404,7 +404,7 @@ export default function InformesPage() {
             />
           </div>
         </>,
-        document.body,
+        document.getElementById('operacion-portales') ?? document.body,
       )}
     </>
   );

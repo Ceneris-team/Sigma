@@ -16,8 +16,8 @@ const reglaInicial: ReglaExtraccionPdf = { campo: '', rotulo: '', lineaSiguiente
 const plantillaInicial: ConfiguracionPlantillaPdf = {
   agenteId: '', marca: '', modelo: '', identificadores: [], reglas: [reglaInicial], separadorDecimal: '.', activa: true,
 };
-const control = 'block w-full rounded-lg border bg-transparent px-3 py-2 text-sm dark:border-slate-600 dark:bg-[#0a1828]';
-const panel = 'rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#0e1c2f] sm:p-5';
+const control = 'block w-full rounded-lg border bg-transparent px-3 py-2 text-sm dark:border-slate-600 dark:bg-project-input';
+const panel = 'rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-project-panel sm:p-5';
 
 function GestionPlantillas() {
   const [agentes, setAgentes] = useState<Agente[]>([]);
@@ -197,7 +197,7 @@ function GestionPlantillas() {
               <input type="checkbox" checked={plantilla.activa} onChange={(e) => setPlantilla({ ...plantilla, activa: e.target.checked })} />
               Disponible para detectar PDFs
             </label>
-            <button type="submit" disabled={!campos.length} className="rounded-lg bg-[#185FA5] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            <button type="submit" disabled={!campos.length} className="rounded-lg bg-project px-4 py-2 text-sm font-semibold text-on-project disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar plantilla'}
             </button>
           </fieldset>
@@ -213,7 +213,7 @@ export default function PlantillasPdfPage() {
   const administrador = usuario?.rol?.nombre === ROL_ADMINISTRADOR || usuario?.rol?.nombre === ROL_OWNER;
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
-      <Link href={enEspacio('/campo')} className="text-sm font-semibold text-[#185FA5] underline dark:text-blue-300">Volver a Campo</Link>
+      <Link href={enEspacio('/campo')} className="text-sm font-semibold text-project underline">Volver a Campo</Link>
       <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white">Plantillas de extracción PDF</h1>
       {loading ? <p role="status">Cargando…</p> : administrador
         ? <GestionPlantillas />

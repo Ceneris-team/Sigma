@@ -49,10 +49,10 @@ export default function RegistrarAjusteForm({ personalId, token, onAjusteRegistr
   };
 
   return (
-    <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0d1f2d] overflow-hidden">
+    <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel overflow-hidden">
       <div className="px-5 py-3.5 border-b border-black/[0.04] dark:border-white/[0.04] flex items-center gap-2">
         <IconAdjustments size={15} className="text-violet-500" />
-        <h3 className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+        <h3 className="text-[13px] font-semibold text-gray-700 dark:text-project-label">
           Nuevo ajuste manual
         </h3>
       </div>
@@ -66,7 +66,7 @@ export default function RegistrarAjusteForm({ personalId, token, onAjusteRegistr
             <select
               value={tipo}
               onChange={(e) => setTipo(e.target.value as 'agregar' | 'descontar')}
-              className="w-full h-8 px-2.5 rounded-lg border border-black/8 dark:border-white/8 bg-transparent text-[12px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
+              className="w-full h-8 px-2.5 rounded-lg border border-black/8 dark:border-white/8 bg-transparent text-[12px] text-gray-700 dark:text-project-label focus:outline-none focus:ring-1 focus:ring-project"
             >
               <option value="agregar">+ Agregar días</option>
               <option value="descontar">− Descontar días</option>
@@ -84,7 +84,7 @@ export default function RegistrarAjusteForm({ personalId, token, onAjusteRegistr
               onChange={(e) => setDias(e.target.value)}
               placeholder="0.5"
               required
-              className="w-full h-8 px-2.5 rounded-lg border border-black/8 dark:border-white/8 bg-transparent text-[12px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5] placeholder:text-gray-300 dark:placeholder:text-[#1e3a50]"
+              className="w-full h-8 px-2.5 rounded-lg border border-black/8 dark:border-white/8 bg-transparent text-[12px] text-gray-700 dark:text-project-label focus:outline-none focus:ring-1 focus:ring-project placeholder:text-gray-300 dark:placeholder:text-[#1e3a50]"
             />
           </div>
         </div>
@@ -99,7 +99,7 @@ export default function RegistrarAjusteForm({ personalId, token, onAjusteRegistr
             rows={2}
             placeholder="Describe el motivo del ajuste..."
             required
-            className="w-full px-2.5 py-1.5 rounded-lg border border-black/8 dark:border-white/8 bg-transparent text-[12px] text-gray-700 dark:text-[#8ab4cc] resize-none focus:outline-none focus:ring-1 focus:ring-[#185FA5] placeholder:text-gray-300 dark:placeholder:text-[#1e3a50]"
+            className="w-full px-2.5 py-1.5 rounded-lg border border-black/8 dark:border-white/8 bg-transparent text-[12px] text-gray-700 dark:text-project-label resize-none focus:outline-none focus:ring-1 focus:ring-project placeholder:text-gray-300 dark:placeholder:text-[#1e3a50]"
           />
         </div>
 

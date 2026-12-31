@@ -167,14 +167,14 @@ export default function PersonalAsignarContent() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
             Asignar personal a proyectos
           </h1>
-          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
             Selecciona un proyecto para ver y gestionar el personal asignado
           </p>
         </div>
-        <div className="flex items-center gap-2 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+        <div className="flex items-center gap-2 text-[12px] text-gray-400 dark:text-project-muted">
           <IconUsers size={14} />
           <span>
             {loading ? '—' : `${proyectos.length} proyecto${proyectos.length !== 1 ? 's' : ''} activo${proyectos.length !== 1 ? 's' : ''}`}
@@ -184,26 +184,26 @@ export default function PersonalAsignarContent() {
 
       {/* Búsqueda */}
       <div className="relative mb-4">
-        <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72]" />
+        <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-project-muted" />
         <input
           type="text"
           placeholder="Buscar por nombre del proyecto, cliente o sede..."
           value={busqueda}
           onChange={e => setBusqueda(e.target.value)}
-          className="w-full pl-8 pr-3 py-2 rounded-lg text-[13px] border border-black/10 dark:border-white/8 bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-[#7a9ab5] placeholder:text-gray-300 dark:placeholder:text-[#2a4a62] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors"
+          className="w-full pl-8 pr-3 py-2 rounded-lg text-[13px] border border-black/10 dark:border-white/8 bg-white dark:bg-project-panel text-gray-700 dark:text-project-muted placeholder:text-gray-300 dark:placeholder:text-project-muted outline-none focus:border-project transition-colors"
         />
       </div>
 
       {/* Estado de carga */}
       {loading && (
-        <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+        <div className="flex items-center justify-center h-48 text-gray-400 dark:text-project-muted">
           <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando proyectos...
         </div>
       )}
 
       {/* Sin resultados */}
       {!loading && displayedProyectos.length === 0 && (
-        <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72]">
+        <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-project-muted">
           <IconCalendar size={36} className="opacity-30" />
           <p className="text-[13px]">
             {busqueda.trim()
@@ -226,7 +226,7 @@ export default function PersonalAsignarContent() {
             return (
               <div
                 key={proyecto.id}
-                className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden transition-all"
+                className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden transition-all"
               >
                 {/* Fila del proyecto (botón colapsable) */}
                 <button
@@ -236,7 +236,7 @@ export default function PersonalAsignarContent() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       {proyecto.codigo && (
-                        <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
+                        <span className="text-[10px] font-medium text-gray-400 dark:text-project-muted bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
                           {proyecto.codigo}
                         </span>
                       )}
@@ -250,15 +250,15 @@ export default function PersonalAsignarContent() {
                       )}
                     </div>
 
-                    <h3 className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc] truncate">
+                    <h3 className="text-[14px] font-medium text-gray-800 dark:text-project-label truncate">
                       {proyecto.nombre}
                     </h3>
 
                     <div className="flex items-center gap-3 mt-1 flex-wrap">
-                      <span className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                      <span className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-project-muted">
                         <IconBuilding size={12} /> {proyecto.clienteRazonSocial}
                       </span>
-                      <span className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                      <span className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-project-muted">
                         <IconMapPin size={12} /> {proyecto.sedeNombre}
                       </span>
                     </div>
@@ -266,14 +266,14 @@ export default function PersonalAsignarContent() {
 
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <div className="flex items-center gap-1 text-[12px] text-gray-500 dark:text-[#3d5a72] justify-end">
+                      <div className="flex items-center gap-1 text-[12px] text-gray-500 dark:text-project-muted justify-end">
                         <IconCalendar size={12} />
                         <span>{fmt(proyecto.fechaInicio)}</span>
                         <span className="text-gray-300 dark:text-white/10">→</span>
                         <span>{fmt(proyecto.fechaFin)}</span>
                       </div>
                       {personalList !== undefined && (
-                        <div className="flex items-center gap-1 mt-0.5 justify-end text-[11px] text-gray-400 dark:text-[#3d5a72]">
+                        <div className="flex items-center gap-1 mt-0.5 justify-end text-[11px] text-gray-400 dark:text-project-muted">
                           <IconHelmet size={11} />
                           <span>
                             {personalList.length} asignado{personalList.length !== 1 ? 's' : ''}
@@ -283,7 +283,7 @@ export default function PersonalAsignarContent() {
                     </div>
                     <IconChevronDown
                       size={15}
-                      className={`text-gray-400 dark:text-[#3d5a72] transition-transform duration-200 ${isSelected ? 'rotate-180' : ''}`}
+                      className={`text-gray-400 dark:text-project-muted transition-transform duration-200 ${isSelected ? 'rotate-180' : ''}`}
                     />
                   </div>
                 </button>
@@ -295,19 +295,19 @@ export default function PersonalAsignarContent() {
                     {/* Cabecera de la sección */}
                     <div className="flex items-center justify-between px-5 py-3 border-b border-black/[0.04] dark:border-white/[0.04] bg-gray-50/50 dark:bg-white/[0.02]">
                       <div className="flex items-center gap-2">
-                        <IconHelmet size={13} className="text-gray-400 dark:text-[#3d5a72]" />
-                        <span className="text-[12px] font-semibold text-gray-600 dark:text-[#5a7a95] uppercase tracking-wide">
+                        <IconHelmet size={13} className="text-gray-400 dark:text-project-muted" />
+                        <span className="text-[12px] font-semibold text-gray-600 dark:text-project-muted uppercase tracking-wide">
                           Personal asignado
                         </span>
                         {personalList && (
-                          <span className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] bg-gray-100 dark:bg-white/[0.05] px-2 py-0.5 rounded-full">
+                          <span className="text-[11px] font-semibold text-gray-400 dark:text-project-muted bg-gray-100 dark:bg-white/[0.05] px-2 py-0.5 rounded-full">
                             {personalList.length}
                           </span>
                         )}
                       </div>
                       <button
                         onClick={() => setModalProjectId(proyecto.id)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-project text-on-project text-[11.5px] font-medium hover:bg-project-hover transition-colors"
                       >
                         <IconPlus size={12} />
                         Asignar personal
@@ -317,20 +317,20 @@ export default function PersonalAsignarContent() {
                     {/* Cuerpo */}
                     <div className="p-4">
                       {isLoadingP ? (
-                        <div className="flex items-center gap-2 py-4 justify-center text-gray-400 dark:text-[#3d5a72] text-[12px]">
+                        <div className="flex items-center gap-2 py-4 justify-center text-gray-400 dark:text-project-muted text-[12px]">
                           <IconLoader2 size={13} className="animate-spin" /> Cargando personal...
                         </div>
                       ) : !personalList || personalList.length === 0 ? (
                         <div className="py-6 text-center">
                           <div className="w-9 h-9 mx-auto rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] flex items-center justify-center mb-2.5">
-                            <IconHelmet size={16} className="text-gray-300 dark:text-[#2a4a62]" />
+                            <IconHelmet size={16} className="text-gray-300 dark:text-project-muted" />
                           </div>
-                          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                          <p className="text-[12px] text-gray-400 dark:text-project-muted">
                             No hay personal asignado a este proyecto.
                           </p>
                           <button
                             onClick={() => setModalProjectId(proyecto.id)}
-                            className="text-[11.5px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline mt-1.5 block mx-auto"
+                            className="text-[11.5px] text-project hover:underline mt-1.5 block mx-auto"
                           >
                             Asignar el primer trabajador →
                           </button>
@@ -348,7 +348,7 @@ export default function PersonalAsignarContent() {
 
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+                                  <span className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
                                     {p.apellidos}, {p.nombres}
                                   </span>
                                   {p.rolEnProyecto && (
@@ -358,15 +358,15 @@ export default function PersonalAsignarContent() {
                                   )}
                                 </div>
                                 {p.cargo && (
-                                  <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{p.cargo}</p>
+                                  <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">{p.cargo}</p>
                                 )}
-                                <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+                                <p className="text-[10.5px] text-gray-400 dark:text-project-muted mt-0.5">
                                   DNI {p.dni}
                                 </p>
                               </div>
 
                               <div className="text-right shrink-0">
-                                <div className="flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+                                <div className="flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-project-muted">
                                   <IconClockHour4 size={10} />
                                   <span>Desde {fmt(p.fechaAsignacion)}</span>
                                 </div>

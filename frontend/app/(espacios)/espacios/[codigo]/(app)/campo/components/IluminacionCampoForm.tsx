@@ -25,7 +25,7 @@ function urlUpload(path: string | null | undefined): string | null {
 }
 
 const inputCls =
-  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100 placeholder:text-gray-600 dark:placeholder:text-gray-400';
+  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100 placeholder:text-gray-600 dark:placeholder:text-gray-400';
 const textareaCls = `${inputCls} min-h-[64px] resize-y`;
 
 interface Proyecto {
@@ -341,9 +341,9 @@ export function IluminacionCampoForm() {
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Iluminación</h1>
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">Iluminación</h1>
           <span
             className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
               apiOnline
@@ -355,7 +355,7 @@ export function IluminacionCampoForm() {
           </span>
         </div>
         <p className="text-[12px] text-gray-700 dark:text-gray-300">
-          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
+          Código: <span className="font-mono font-semibold text-project">{codigoCadena || 'se asigna al guardar'}</span>
           <span className="ml-3 text-[10px]">GLO-PY-PR-01-F-08</span>
         </p>
         <select
@@ -388,7 +388,7 @@ export function IluminacionCampoForm() {
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-700 dark:text-gray-300">Datos generales</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <label className="block">
@@ -428,12 +428,12 @@ export function IluminacionCampoForm() {
         />
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-700 dark:text-gray-300">Resultados de evaluación</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-[10px] border-collapse">
             <thead>
-              <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-700 dark:text-gray-300">
+              <tr className="bg-gray-50 dark:bg-project-input/60 text-[9px] uppercase text-gray-700 dark:text-gray-300">
                 <th className="p-2 border w-10">N°</th>
                 <th className="p-2 border w-16">MAX</th>
                 <th className="p-2 border w-16">MIN</th>
@@ -478,12 +478,12 @@ export function IluminacionCampoForm() {
         <AgregarFilasLote onAgregar={agregarFilasResultados} etiqueta="puntos de medición" />
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-700 dark:text-gray-300">Puestos y actividades</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-[10px] border-collapse">
             <thead>
-              <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-700 dark:text-gray-300">
+              <tr className="bg-gray-50 dark:bg-project-input/60 text-[9px] uppercase text-gray-700 dark:text-gray-300">
                 <th className="p-2 border">Puestos dentro del área o zona evaluada</th>
                 <th className="p-2 border">Actividades que desarrollan</th>
               </tr>
@@ -520,7 +520,7 @@ export function IluminacionCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 grid md:grid-cols-2 gap-5">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 grid md:grid-cols-2 gap-5">
         <div className="space-y-2">
           <h2 className="text-[13px] font-semibold uppercase text-gray-700 dark:text-gray-300">Tipo de luminaria</h2>
           {tiposLuminaria.map((t, idx) => (
@@ -631,7 +631,7 @@ export function IluminacionCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('borrador')}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] border border-[#185FA5] text-[#185FA5] hover:bg-[#185FA5]/5 disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] border border-project text-project hover:bg-project/5 disabled:opacity-50"
         >
           Guardar borrador
         </button>
@@ -639,7 +639,7 @@ export function IluminacionCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('firmas')}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#134a84] disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] bg-project text-on-project hover:bg-project-hover disabled:opacity-50"
         >
           Guardar y firmar
         </button>

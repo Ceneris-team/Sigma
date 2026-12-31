@@ -67,14 +67,14 @@ export default function ProgramacionEvaluaciones({
   }
 
   return (
-    <div className="rounded-xl border border-[#185FA5]/25 dark:border-[#185FA5]/35 bg-[#185FA5]/[0.04] dark:bg-[#185FA5]/10 px-4 py-4">
+    <div className="rounded-xl border border-project/25 dark:border-project/35 bg-project/[0.04] dark:bg-project/10 px-4 py-4">
       <div className="flex items-center gap-2">
-        <IconTarget size={18} className="text-[#185FA5] dark:text-[#5a9fd4]" />
-        <span className="text-[12.5px] font-semibold text-[#0B2341] dark:text-[#8ab4cc]">
+        <IconTarget size={18} className="text-project" />
+        <span className="text-[12.5px] font-semibold text-[#0B2341] dark:text-project-label">
           Programar evaluaciones por agente ocupacional
         </span>
       </div>
-      <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e] mt-1 mb-3 max-w-2xl">
+      <p className="text-[11px] text-gray-500 dark:text-project-muted mt-1 mb-3 max-w-2xl">
         Define cuántas evaluaciones se esperan completar por agente en este proyecto. Este número es el
         &quot;Programado&quot; del dashboard de avance.
       </p>
@@ -97,7 +97,7 @@ export default function ProgramacionEvaluaciones({
                   onChange={(e) =>
                     setValores((prev) => ({ ...prev, [a.agenteId]: e.target.value }))
                   }
-                  className="w-24 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0a1828] text-[12px] text-gray-700 dark:text-[#8ab4cc] text-center focus:outline-none focus:ring-2 focus:ring-[#185FA5]/30"
+                  className="w-24 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-project-input text-[12px] text-gray-700 dark:text-project-label text-center focus:outline-none focus:ring-2 focus:ring-project/30"
                   placeholder="0"
                 />
               </div>
@@ -115,7 +115,7 @@ export default function ProgramacionEvaluaciones({
             type="button"
             onClick={() => void guardar()}
             disabled={guardando}
-            className="mt-3 flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#185FA5] text-[11.5px] font-medium text-white hover:bg-[#134a82] transition-colors disabled:opacity-50"
+            className="mt-3 flex items-center gap-1.5 px-3 py-2 rounded-lg bg-project text-[11.5px] font-medium text-on-project hover:bg-project-hover transition-colors disabled:opacity-50"
           >
             {guardando ? <IconLoader2 size={14} className="animate-spin" /> : <IconDeviceFloppy size={14} />}
             Guardar programación

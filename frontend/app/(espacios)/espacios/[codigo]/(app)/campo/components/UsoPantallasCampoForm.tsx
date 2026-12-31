@@ -14,8 +14,8 @@ import { usePreguntaFirmasBorrador } from './usePreguntaFirmasBorrador';
 import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
-const inputCls = 'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
-const inputReadonly = 'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+const inputCls = 'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
+const inputReadonly = 'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 const textareaCls = `${inputCls} min-h-[72px] resize-y`;
 
 type RespuestaEvaluacion = 'si' | 'no' | null;
@@ -290,12 +290,12 @@ export function UsoPantallasCampoForm() {
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Uso de Pantallas de Visualización</h1>
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">Uso de Pantallas de Visualización</h1>
           <span className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${apiOnline ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}`}>● {apiOnline ? 'En línea' : 'Sin conexión — guardado local'}</span>
         </div>
-        <p className="text-[12px] text-gray-500">Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span><span className="ml-3 text-[10px]">GLO-PY-PR-01-F-15</span></p>
+        <p className="text-[12px] text-gray-500">Código: <span className="font-mono font-semibold text-project">{codigoCadena || 'se asigna al guardar'}</span><span className="ml-3 text-[10px]">GLO-PY-PR-01-F-15</span></p>
         <div className="pt-2 border-t space-y-3">
           <select value={proyectoId} onChange={(e) => { const id = e.target.value; setProyectoId(id); if (id) { void cargarPrefill(id); void precargarRosterProyecto(id, () => apiFetch<RosterPersonalProyecto[]>(`/monitoreo/personal-proyecto?proyecto_id=${id}`), () => apiFetch<EquipoProyectoCache[]>(`/monitoreo/equipos?proyecto_id=${id}`)); } else setCodigoCadena(''); }} className={inputCls}>
             <option value="">Seleccionar proyecto...</option>
@@ -307,7 +307,7 @@ export function UsoPantallasCampoForm() {
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos generales</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <label className="block"><span className="text-[10px] text-gray-500 uppercase">Fecha</span><input type="date" value={fechaCampo} onChange={(e) => setFechaCampo(e.target.value)} className={inputCls} /></label>
@@ -325,11 +325,11 @@ export function UsoPantallasCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">1. Principales tareas del puesto</h2>
         <table className="w-full text-[10px] border-collapse">
           <thead>
-            <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-500">
+            <tr className="bg-gray-50 dark:bg-project-input/60 text-[9px] uppercase text-gray-500">
               <th className="p-1.5 border w-12">N°</th>
               <th className="p-1.5 border">Descripción</th>
               <th className="p-1.5 border w-24">Duración</th>
@@ -347,7 +347,7 @@ export function UsoPantallasCampoForm() {
         </table>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">2. Mobiliario y observaciones</h2>
         <label className="block">
           <span className="text-[10px] text-gray-500 uppercase">Condiciones de mobiliario (detallar)</span>
@@ -359,15 +359,15 @@ export function UsoPantallasCampoForm() {
         </label>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">3. Checklist de evaluación ergonómica</h2>
         {CATEGORIAS_EVALUACION.map((cat) => (
           <div key={cat.categoria} className="space-y-2">
-            <h3 className="text-[11px] font-bold uppercase text-gray-600 bg-gray-50 dark:bg-[#0a1828]/60 px-2 py-1 rounded">{cat.categoria}</h3>
+            <h3 className="text-[11px] font-bold uppercase text-gray-600 bg-gray-50 dark:bg-project-input/60 px-2 py-1 rounded">{cat.categoria}</h3>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-[10px] border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-500">
+                  <tr className="bg-gray-50 dark:bg-project-input/60 text-[9px] uppercase text-gray-500">
                     <th className="p-2 border">Consideración</th>
                     <th className="p-2 border w-28 text-center">SÍ / NO</th>
                     <th className="p-2 border w-48">Observaciones</th>
@@ -405,10 +405,10 @@ export function UsoPantallasCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
-        <button type="button" disabled={guardando} onClick={() => void guardar('borrador')} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] hover:bg-[#185FA5]/5 disabled:opacity-50">
+        <button type="button" disabled={guardando} onClick={() => void guardar('borrador')} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-project text-project text-[12px] hover:bg-project/5 disabled:opacity-50">
           {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null} Guardar borrador
         </button>
-        <button type="button" disabled={guardando} onClick={() => void guardar('firmas')} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] hover:bg-[#134a82] disabled:opacity-50">
+        <button type="button" disabled={guardando} onClick={() => void guardar('firmas')} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-[12px] hover:bg-project-hover disabled:opacity-50">
           {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null} Guardar y firmar
         </button>
       </div>

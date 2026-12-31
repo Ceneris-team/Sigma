@@ -8,7 +8,7 @@ import { esAgentePlantilla, rutaFichaPlantilla } from '@/modules/monitoreo/caden
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { programaParam } from '@/lib/programa-activo';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 interface ProyectoExcel {
   id: string;
@@ -103,7 +103,7 @@ export function PorCompletarWidget() {
             <div className="min-w-0 flex items-center gap-3">
               <span
                 className="inline-flex items-center gap-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                style={{ color: PLANTILLA_ACCENT, background: 'rgba(255, 225, 108, 0.10)', border: '1px solid rgba(255, 225, 108, 0.30)' }}
+                style={{ color: PLANTILLA_ACCENT, background: 'color-mix(in srgb, var(--lg-primary) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--lg-primary) 30%, transparent)' }}
               >
                 <IconClockHour4 size={11} />
                 Por completar

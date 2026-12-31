@@ -14,9 +14,9 @@ import { useCargarBorrador } from '../useCargarBorrador';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 const textareaCls = `${inputCls} min-h-[72px] resize-y`;
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
@@ -365,7 +365,7 @@ export function BiologicosCampoForm() {
         </span>
       </div>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tipo de biológico</h2>
         <div className="flex flex-wrap gap-4">
           {(['superficie', 'aire'] as const).map((tipo) => (
@@ -375,7 +375,7 @@ export function BiologicosCampoForm() {
                 fichaId ? 'cursor-default opacity-70' : 'cursor-pointer'
               } ${
                 tipoBiologico === tipo
-                  ? 'border-[#0B2341] bg-[#0B2341]/5 dark:bg-white/5'
+                  ? 'border-project bg-project/10'
                   : 'border-black/[0.1] dark:border-white/[0.08]'
               }`}
             >
@@ -395,7 +395,7 @@ export function BiologicosCampoForm() {
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <div className="space-y-3 pb-3 border-b border-black/[0.06]">
           <div>
             <label className="text-[10.5px] font-semibold uppercase text-gray-500 block mb-1">Proyecto</label>
@@ -460,14 +460,14 @@ export function BiologicosCampoForm() {
       </section>
 
       {tipoBiologico === 'superficie' ? (
-        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">
             Identificación de muestra / Biológicos superficie
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[800px] text-[11px] border-collapse">
               <thead>
-                <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+                <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-project-input/60">
                   <th className="p-2 border w-10">N°</th>
                   <th className="p-2 border w-20">Cantidad</th>
                   <th className="p-2 border w-24">Hora</th>
@@ -506,14 +506,14 @@ export function BiologicosCampoForm() {
           </div>
         </section>
       ) : (
-        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+        <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">
             Identificación de muestra / Biológicos aire
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-[11px] border-collapse">
               <thead>
-                <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+                <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-project-input/60">
                   <th className="p-2 border w-10">N°</th>
                   <th className="p-2 border w-20">Cantidad</th>
                   <th className="p-2 border w-24">Hora</th>
@@ -557,7 +557,7 @@ export function BiologicosCampoForm() {
         </section>
       )}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Ambiente y desinfección</h2>
         <div className="space-y-3">
           <div>
@@ -604,7 +604,7 @@ export function BiologicosCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('borrador')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-sm hover:bg-[#185FA5]/5 disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-project text-project text-sm hover:bg-project/5 disabled:opacity-50"
         >
           Guardar borrador
         </button>
@@ -612,7 +612,7 @@ export function BiologicosCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('firmas')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B2341] text-white text-sm"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-sm"
         >
           Guardar y firmar
         </button>

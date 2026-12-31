@@ -149,14 +149,14 @@ export default function VistaGeneralCronogramaPage() {
       <header className="space-y-1">
         <button
           onClick={() => router.push(enEspacio('/cronograma'))}
-          className="flex items-center gap-1.5 text-[12px] text-gray-400 dark:text-[#3d5a72] hover:text-gray-600 dark:hover:text-[#5a7a95]"
+          className="flex items-center gap-1.5 text-[12px] text-project hover:underline"
         >
           <IconArrowLeft size={13} /> Cronograma
         </button>
-        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
           Vista general del cronograma
         </h1>
-        <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
+        <p className="text-[12px] text-gray-500 dark:text-project-muted">
           Línea de tiempo de todos los proyectos activos y en reprogramación.
           Los colores representan los tipos de día (traslado, inducción, campo, gabinete, descanso).
         </p>
@@ -169,7 +169,7 @@ export default function VistaGeneralCronogramaPage() {
           <select
             value={sedeId}
             onChange={(e) => setSedeId(e.target.value)}
-            className="px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+            className="px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
           >
             <option value="">Todas las sedes</option>
             {sedesCatalogo.map((s) => (
@@ -182,7 +182,7 @@ export default function VistaGeneralCronogramaPage() {
           <select
             value={escala}
             onChange={(e) => setEscala(e.target.value as Escala)}
-            className="px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-700 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5]"
+            className="px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-700 dark:text-project-muted outline-none focus:border-project"
           >
             <option value="mes">Por mes</option>
             <option value="quincena">Por quincena</option>
@@ -210,14 +210,14 @@ export default function VistaGeneralCronogramaPage() {
 
       {/* Resumen del rango */}
       {data && data.proyectos.length > 0 && (
-        <div className="flex items-center gap-4 text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+        <div className="flex items-center gap-4 text-[11.5px] text-gray-500 dark:text-project-muted">
           <span>
-            <strong className="text-gray-700 dark:text-[#8ab4cc]">{data.total_proyectos}</strong> proyecto(s) activo(s)
+            <strong className="text-gray-700 dark:text-project-label">{data.total_proyectos}</strong> proyecto(s) activo(s)
           </span>
           <span>·</span>
           <span>
-            Rango: <strong className="text-gray-700 dark:text-[#8ab4cc]">{data.rango.fecha_min}</strong> →{' '}
-            <strong className="text-gray-700 dark:text-[#8ab4cc]">{data.rango.fecha_max}</strong>
+            Rango: <strong className="text-gray-700 dark:text-project-label">{data.rango.fecha_min}</strong> →{' '}
+            <strong className="text-gray-700 dark:text-project-label">{data.rango.fecha_max}</strong>
           </span>
           {data.solapamientos.length > 0 && (
             <>
@@ -237,17 +237,17 @@ export default function VistaGeneralCronogramaPage() {
           <IconLoader2 size={14} className="animate-spin mr-2" /> Cargando vista general…
         </div>
       ) : !data || data.proyectos.length === 0 ? (
-        <div className="bg-white dark:bg-[#0e1c2f] rounded-xl border border-black/[0.07] dark:border-white/[0.07] p-10 text-center">
-          <IconCalendar size={32} className="mx-auto text-gray-300 dark:text-[#2a4a62] mb-3" />
-          <p className="text-[13px] text-gray-600 dark:text-[#5a7a95]">
+        <div className="bg-white dark:bg-project-panel rounded-xl border border-black/[0.07] dark:border-white/[0.07] p-10 text-center">
+          <IconCalendar size={32} className="mx-auto text-gray-300 dark:text-project-muted mb-3" />
+          <p className="text-[13px] text-gray-600 dark:text-project-muted">
             No hay proyectos activos en el cronograma
           </p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#0e1c2f] rounded-xl border border-black/[0.07] dark:border-white/[0.07] overflow-hidden">
+        <div className="bg-white dark:bg-project-panel rounded-xl border border-black/[0.07] dark:border-white/[0.07] overflow-hidden">
           {/* Header del timeline */}
           <div className="grid border-b border-black/[0.06] dark:border-white/[0.06]" style={{ gridTemplateColumns: '200px 1fr' }}>
-            <div className="px-3 py-2 text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#5a7a95] border-r border-black/[0.06] dark:border-white/[0.06]">
+            <div className="px-3 py-2 text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-project-muted border-r border-black/[0.06] dark:border-white/[0.06]">
               Proyecto
             </div>
             <div className="overflow-x-auto">
@@ -261,7 +261,7 @@ export default function VistaGeneralCronogramaPage() {
                 {columnas.map((c) => (
                   <div
                     key={c.fecha}
-                    className="px-2 py-2 text-center text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#5a7a95] border-l border-black/[0.04] dark:border-white/[0.04] first:border-l-0"
+                    className="px-2 py-2 text-center text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-project-muted border-l border-black/[0.04] dark:border-white/[0.04] first:border-l-0"
                   >
                     {c.label}
                   </div>
@@ -284,13 +284,13 @@ export default function VistaGeneralCronogramaPage() {
           ))}
 
           {/* Leyenda */}
-          <div className="px-3 py-2.5 flex flex-wrap items-center gap-3 text-[10.5px] text-gray-500 dark:text-[#5a7a95] border-t border-black/[0.06] dark:border-white/[0.06] bg-gray-50/30 dark:bg-[#0a1828]/30">
+          <div className="px-3 py-2.5 flex flex-wrap items-center gap-3 text-[10.5px] text-gray-500 dark:text-project-muted border-t border-black/[0.06] dark:border-white/[0.06] bg-gray-50/30 dark:bg-project-input/30">
             {TIPO_ORDEN.map((t) => {
               const c = colorClasesTipo(t);
               return (
                 <span key={t} className="flex items-center gap-1.5">
                   <span className={`inline-block w-3 h-3 rounded ${c.bg}`} />
-                  <span className="text-gray-600 dark:text-[#7a9ab5]">{c.label}</span>
+                  <span className="text-gray-600 dark:text-project-muted">{c.label}</span>
                 </span>
               );
             })}
@@ -364,15 +364,15 @@ function FilaProyecto({
       >
         <div className="flex items-center gap-1.5">
           {proyecto.codigo && (
-            <span className="text-[10px] font-mono text-gray-400 dark:text-[#3d5a72] bg-gray-100 dark:bg-white/[0.05] px-1.5 py-0.5 rounded">
+            <span className="text-[10px] font-mono text-gray-400 dark:text-project-muted bg-gray-100 dark:bg-white/[0.05] px-1.5 py-0.5 rounded">
               {proyecto.codigo}
             </span>
           )}
-          <span className="text-[12px] font-medium text-gray-700 dark:text-[#8ab4cc] truncate">
+          <span className="text-[12px] font-medium text-gray-700 dark:text-project-label truncate">
             {proyecto.nombre}
           </span>
         </div>
-        <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-400 dark:text-[#3d5a72]">
+        <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-400 dark:text-project-muted">
           {proyecto.cliente && (
             <span className="flex items-center gap-0.5 truncate">
               <IconBuilding size={9} /> {proyecto.cliente.razon_social}

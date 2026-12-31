@@ -100,14 +100,14 @@ export function Tarjeta({
   sinRelleno?: boolean;
 }) {
   return (
-    <div id={id} className={`flex flex-col bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(11,35,65,0.04)] ${className}`}>
+    <div id={id} className={`flex flex-col bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(11,35,65,0.04)] ${className}`}>
       <div className="flex items-center gap-2.5 px-5 py-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-        <div className="w-8 h-8 shrink-0 rounded-lg bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-[#185FA5] dark:text-[#5ba3d9]">
+        <div className="w-8 h-8 shrink-0 rounded-lg bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-[var(--lg-primary)]">
           {icono}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-gray-700 dark:text-[#7a9ab5]">{titulo}</p>
-          {subtitulo && <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e]">{subtitulo}</p>}
+          <p className="text-[13px] font-semibold text-gray-700 dark:text-project-muted">{titulo}</p>
+          {subtitulo && <p className="text-[11px] text-gray-500 dark:text-project-muted">{subtitulo}</p>}
         </div>
         {accion}
       </div>
@@ -118,11 +118,11 @@ export function Tarjeta({
 
 export function CajaTooltip({ titulo, valor, detalle }: { titulo: string; valor: string | number; detalle: string }) {
   return (
-    <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] px-3 py-2 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
-      <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-[#5b7a8e]">{titulo}</p>
-      <p className="mt-0.5 flex items-baseline gap-1 text-[15px] font-bold text-gray-800 dark:text-[#8ab4cc] tabular-nums">
+    <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-project-panel px-3 py-2 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
+      <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-project-muted">{titulo}</p>
+      <p className="mt-0.5 flex items-baseline gap-1 text-[15px] font-bold text-gray-800 dark:text-project-label tabular-nums">
         {valor}
-        <span className="text-[10px] font-medium text-gray-500 dark:text-[#7a9ab5]">{detalle}</span>
+        <span className="text-[10px] font-medium text-gray-500 dark:text-project-muted">{detalle}</span>
       </p>
     </div>
   );
@@ -188,24 +188,24 @@ export function DonaEstados({
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-[26px] font-bold leading-none text-[#0B2341] dark:text-white tabular-nums">{total}</span>
-          <span className="mt-1 text-[10.5px] text-gray-400 dark:text-[#5b7a8e]">{unidad}</span>
+          <span className="mt-1 text-[10.5px] text-gray-400 dark:text-project-muted">{unidad}</span>
         </div>
       </div>
       <div className="w-full flex-1">
         <ul className="space-y-2">
           {segmentos.map((s) => (
             <li key={s.nombre} className="flex items-center justify-between gap-3 text-[12px]">
-              <span className="flex items-center gap-2 text-gray-600 dark:text-[#7a9ab5]">
+              <span className="flex items-center gap-2 text-gray-600 dark:text-project-muted">
                 <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: s.color }} />
                 {s.nombre}
                 {s.nota && <span className="text-[10px] font-semibold text-orange-700 dark:text-orange-300">{s.nota}</span>}
               </span>
-              <span className="font-semibold text-gray-800 dark:text-[#8ab4cc] tabular-nums">{s.valor}</span>
+              <span className="font-semibold text-gray-800 dark:text-project-label tabular-nums">{s.valor}</span>
             </li>
           ))}
         </ul>
         {pie && (
-          <p className="mt-2.5 border-t border-black/[0.06] dark:border-white/[0.06] pt-2 text-[11px] text-gray-500 dark:text-[#7a9ab5]">
+          <p className="mt-2.5 border-t border-black/[0.06] dark:border-white/[0.06] pt-2 text-[11px] text-gray-500 dark:text-project-muted">
             {pie}
           </p>
         )}
@@ -234,19 +234,19 @@ export function Indicador({
 }) {
   return (
     <div
-      className={`flex gap-3 rounded-2xl border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] px-4 py-3.5 shadow-[0_1px_2px_rgba(11,35,65,0.04)] ${
+      className={`flex gap-3 rounded-2xl border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-project-panel px-4 py-3.5 shadow-[0_1px_2px_rgba(11,35,65,0.04)] ${
         detalle ? 'items-start' : 'items-center'
       }`}
     >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#185FA5]/10 dark:bg-[#185FA5]/20 text-[#185FA5] dark:text-[#5ba3d9]">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--lg-primary-fixed)] text-[var(--lg-primary)]">
         {icono}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-[22px] font-bold leading-none text-[#0B2341] dark:text-white tabular-nums">{valor}</p>
-        <p className="mt-1 text-[11px] text-gray-500 dark:text-[#5b7a8e]">{etiqueta}</p>
+        <p className="mt-1 text-[11px] text-gray-500 dark:text-project-muted">{etiqueta}</p>
         {children}
         {detalle && (
-          <p className={`mt-1 text-[11px] font-semibold ${alerta ? 'text-orange-700 dark:text-orange-300' : 'text-gray-500 dark:text-[#7a9ab5]'}`}>
+          <p className={`mt-1 text-[11px] font-semibold ${alerta ? 'text-orange-700 dark:text-orange-300' : 'text-gray-500 dark:text-project-muted'}`}>
             {detalle}
           </p>
         )}
@@ -376,7 +376,7 @@ function AvancePorAgente({ avance }: { avance: AvanceResponse }) {
       <div className="space-y-3">
         {visibles.map((f) => (
           <div key={f.id} className="flex items-center gap-2.5">
-            <span className="w-[130px] shrink-0 truncate text-right text-[11px] text-gray-500 dark:text-[#7a9ab5]" title={f.nombre}>
+            <span className="w-[130px] shrink-0 truncate text-right text-[11px] text-gray-500 dark:text-project-muted" title={f.nombre}>
               {f.nombre}
             </span>
             <div className="flex h-3 min-w-0 flex-1 gap-0.5 overflow-hidden rounded">
@@ -390,7 +390,7 @@ function AvancePorAgente({ avance }: { avance: AvanceResponse }) {
                   ? 'text-red-700 dark:text-red-300'
                   : f.porcentaje >= 100
                     ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-gray-600 dark:text-[#8ab4cc]'
+                    : 'text-gray-600 dark:text-project-label'
               }`}
             >
               {f.completadas} de {f.programado}
@@ -398,7 +398,7 @@ function AvancePorAgente({ avance }: { avance: AvanceResponse }) {
           </div>
         ))}
       </div>
-      <div className="mt-4 flex flex-wrap gap-x-3.5 gap-y-1 text-[11px] text-gray-500 dark:text-[#7a9ab5]">
+      <div className="mt-4 flex flex-wrap gap-x-3.5 gap-y-1 text-[11px] text-gray-500 dark:text-project-muted">
         {leyenda.map((l) => (
           <span key={l.nombre} className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-sm" style={{ background: l.color }} />
@@ -475,7 +475,7 @@ export function CurvaAcumulada({
   return (
     <Tarjeta titulo={titulo} subtitulo={subtitulo} icono={<IconTrendingUp size={16} />}>
       {puntos.length < 2 ? (
-        <p className="py-6 text-center text-[12px] text-gray-400 dark:text-[#5b7a8e]">
+        <p className="py-6 text-center text-[12px] text-gray-400 dark:text-project-muted">
           La curva aparece cuando haya registros en al menos dos fechas de campo.
         </p>
       ) : (
@@ -576,7 +576,7 @@ export function PanoramaAvance({ resumen, conCampo }: { resumen: ResumenProyecto
             AVANCE DEL MONITOREO
           </h2>
           {conDatos && (
-            <span className="text-[12px] text-gray-500 dark:text-[#7a9ab5]">
+            <span className="text-[12px] text-gray-500 dark:text-project-muted">
               Día {plazo.diaActual} de {plazo.diasTotales}
             </span>
           )}
@@ -599,7 +599,7 @@ export function PanoramaAvance({ resumen, conCampo }: { resumen: ResumenProyecto
           )}
           <Link
             href={hrefInformes}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#ffca60] px-4 text-sm font-semibold text-[#241a08] hover:bg-[#ffda89] focus-visible:outline-offset-4"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--lg-primary)] px-4 text-sm font-semibold text-[var(--lg-on-primary)] hover:brightness-110 focus-visible:outline-offset-4"
           >
             Ver informes <IconArrowRight size={16} />
           </Link>
@@ -614,7 +614,7 @@ export function PanoramaAvance({ resumen, conCampo }: { resumen: ResumenProyecto
         </div>
       ) : !conDatos ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-14 text-center dark:border-white/10 dark:bg-white/[0.035]">
-          <IconCalendarEvent size={64} stroke={1.5} className="rounded-2xl bg-amber-400/10 p-3 text-amber-700 dark:text-[#ffca60]" aria-hidden />
+          <IconCalendarEvent size={64} stroke={1.5} className="rounded-2xl bg-[var(--lg-primary-fixed)] p-3 text-[var(--lg-primary)]" aria-hidden />
           <div>
             <p className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
               {proyectos.length === 0

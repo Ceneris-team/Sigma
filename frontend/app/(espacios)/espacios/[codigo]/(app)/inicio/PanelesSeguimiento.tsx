@@ -66,7 +66,7 @@ function EnlaceAccion({ href, children }: { href: string; children: React.ReactN
   return (
     <Link
       href={href}
-      className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#185FA5] dark:text-[#5ba3d9] hover:gap-1.5 transition-all"
+      className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[var(--lg-primary)] hover:gap-1.5 transition-all"
     >
       {children} <IconArrowRight size={11} />
     </Link>
@@ -118,7 +118,7 @@ export function PanelAtencion({
               </span>
               <div className="min-w-[200px] flex-1">
                 <p className="text-[13px] font-semibold leading-snug text-[#0B2341] dark:text-[#d7e4ef]">{p.titulo}</p>
-                <p className="text-[12px] text-gray-500 dark:text-[#7a9ab5]">{p.detalle}</p>
+                <p className="text-[12px] text-gray-500 dark:text-project-muted">{p.detalle}</p>
               </div>
               <span className={`w-11 shrink-0 text-[11px] font-semibold ${estilo.texto}`}>{estilo.etiqueta}</span>
               {visible && <EnlaceAccion href={enEspacio(p.href)}>{p.accion}</EnlaceAccion>}
@@ -274,7 +274,7 @@ export function PlanFrenteReal({
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-500 dark:text-[#7a9ab5]">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-500 dark:text-project-muted">
         <Leyenda texto="Real" muestra={<span className="h-[3px] w-3.5 rounded-sm" style={{ background: colores.serie }} />} />
         <Leyenda texto="Plan" muestra={<span className="h-0.5 w-3.5" style={{ background: colores.neutro }} />} />
         {proyeccion && (
@@ -289,7 +289,7 @@ export function PlanFrenteReal({
 
 const ESTADO_MONITORISTA: Record<EstadoMonitorista, { etiqueta: string; texto: string; barra: 'serie' | 'aprobado' | 'vencido' }> = {
   retrasado: { etiqueta: 'Retrasado', texto: 'font-semibold text-red-700 dark:text-red-300', barra: 'vencido' },
-  en_progreso: { etiqueta: 'En progreso', texto: 'text-gray-500 dark:text-[#7a9ab5]', barra: 'serie' },
+  en_progreso: { etiqueta: 'En progreso', texto: 'text-gray-500 dark:text-project-muted', barra: 'serie' },
   completado: { etiqueta: 'Completado', texto: 'font-semibold text-emerald-700 dark:text-emerald-400', barra: 'aprobado' },
 };
 
@@ -306,7 +306,7 @@ export function EquipoEnCampo({
   const colorBarra = { serie: colores.serie, aprobado: COLOR.aprobado, vencido: COLOR.vencido };
   return (
     <section>
-      <h2 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-[#3d5a72]">
+      <h2 className="mb-3 px-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 dark:text-project-muted">
         Equipo en campo
       </h2>
       <Tarjeta
@@ -320,7 +320,7 @@ export function EquipoEnCampo({
             const estado = ESTADO_MONITORISTA[m.estado];
             return (
               <div key={m.personalId} className="flex items-center gap-2.5">
-                <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#185FA5]/10 dark:bg-[#185FA5]/20 text-[11px] font-semibold text-[#185FA5] dark:text-[#5ba3d9]">
+                <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[var(--lg-primary-fixed)] text-[11px] font-semibold text-[var(--lg-primary)]">
                   {m.iniciales}
                 </span>
                 <div className="min-w-0 flex-1">

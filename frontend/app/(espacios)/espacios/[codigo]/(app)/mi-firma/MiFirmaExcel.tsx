@@ -8,7 +8,7 @@ import { getErrorMessage } from '@/lib/api';
 import { getApiUrl } from '@/lib/api-url';
 import { comprimirFotoPlantilla } from '@/modules/fichas-plantilla/fotos-plantilla';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 const FORMATOS_PERMITIDOS = ['image/png', 'image/jpeg'];
 
 function urlFirma(path: string | null | undefined): string | null {
@@ -117,10 +117,10 @@ export default function MiFirmaPage() {
         <div
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
-            border: '1px solid rgba(255, 225, 108, 0.45)',
+            border: '1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)',
             color: PLANTILLA_ACCENT,
-            boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
-            background: 'rgba(255, 225, 108, 0.06)',
+            boxShadow: '0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)',
+            background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
           }}
         >
           <IconSignature size={26} />
@@ -185,7 +185,7 @@ export default function MiFirmaPage() {
             <button
               type="button"
               onClick={elegirArchivo}
-              className="rounded-xl border-2 border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] hover:border-[rgba(255,225,108,0.5)] transition-colors h-40 flex items-center justify-center"
+              className="rounded-xl border-2 border-dashed border-[var(--lg-overlay-border-strong)] bg-[var(--lg-overlay-soft)] hover:border-project/50 transition-colors h-40 flex items-center justify-center"
             >
               {previa ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -215,7 +215,7 @@ export default function MiFirmaPage() {
                 disabled={guardando || !previa}
                 onClick={() => void guardar()}
                 className="text-xs font-semibold px-4 py-2 rounded-full text-black disabled:opacity-50"
-                style={{ background: PLANTILLA_ACCENT }}
+                style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
               >
                 {guardando ? 'Guardando…' : 'Guardar firma'}
               </button>

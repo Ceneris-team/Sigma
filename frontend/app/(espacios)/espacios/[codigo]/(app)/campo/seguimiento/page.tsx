@@ -80,14 +80,14 @@ export default function SeguimientoCampoPage() {
       {/* Cabecera del módulo */}
       {esLider === null ? null : (
         <div className="flex items-start gap-3.5 animate-fade-in">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#185FA5]/15 to-[#185FA5]/5 border border-[#185FA5]/30 text-[#185FA5] dark:text-[#5a9fd4] shadow-sm">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-project/15 to-project/5 border border-project/30 text-project shadow-sm">
             <IconRadar2 size={24} stroke={1.8} />
           </div>
           <div>
             <h1 className="text-xl font-bold text-[#0B2341] dark:text-white leading-tight">
               {copy.titulo}
             </h1>
-            <p className="text-[12.5px] text-gray-500 dark:text-[#7a9ab5] mt-0.5">
+            <p className="text-[12.5px] text-gray-500 dark:text-project-muted mt-0.5">
               {copy.subtitulo}
             </p>
           </div>
@@ -107,8 +107,8 @@ export default function SeguimientoCampoPage() {
                 aria-current={activa ? 'page' : undefined}
                 className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
                   activa
-                    ? 'bg-white dark:bg-[#16283d] text-[#185FA5] dark:text-[#5a9fd4] shadow-sm'
-                    : 'text-gray-500 dark:text-[#7a9ab5] hover:text-gray-700 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#16283d] text-project shadow-sm'
+                    : 'text-gray-500 dark:text-project-muted hover:text-gray-700 dark:hover:text-white'
                 }`}
               >
                 <Icon size={15} />

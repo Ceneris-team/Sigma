@@ -427,6 +427,7 @@ export async function actualizarEspacio(
   cambios: Partial<
     Pick<
       Espacio,
+      | 'colorRgb'
       | 'imagenUrl'
       | 'ubicacion'
       | 'responsable'
@@ -452,12 +453,14 @@ export async function actualizarEspacio(
   }
 
   const visuales: {
+    colorRgb?: string;
     imagenUrl?: string | null;
     iaHabilitada?: boolean;
     normaGases?: string | null;
     estado?: EstadoEspacio;
     presetFicha?: string;
   } = {};
+  if (cambios.colorRgb !== undefined) visuales.colorRgb = cambios.colorRgb;
   if (cambios.estado !== undefined) visuales.estado = cambios.estado;
   if (cambios.iaHabilitada !== undefined) visuales.iaHabilitada = cambios.iaHabilitada;
   if (cambios.normaGases !== undefined) visuales.normaGases = cambios.normaGases;

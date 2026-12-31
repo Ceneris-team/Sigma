@@ -66,13 +66,13 @@ interface TendenciaTooltipProps {
 function TendenciaTooltip({ active, payload, label }: TendenciaTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] px-3 py-2 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
-      <p className="text-[9.5px] uppercase tracking-wide text-gray-400 dark:text-[#5b7a8e]">
+    <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-project-panel px-3 py-2 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
+      <p className="text-[9.5px] uppercase tracking-wide text-gray-400 dark:text-project-muted">
         {fmtFechaLarga(label)}
       </p>
-      <p className="mt-0.5 flex items-baseline gap-1 text-[15px] font-bold text-[#185FA5] dark:text-[#5a9fd4] tabular-nums">
+      <p className="mt-0.5 flex items-baseline gap-1 text-[15px] font-bold text-project tabular-nums">
         {payload[0].value}
-        <span className="text-[9.5px] font-medium text-gray-500 dark:text-[#7a9ab5]">aprobadas acum.</span>
+        <span className="text-[9.5px] font-medium text-gray-500 dark:text-project-muted">aprobadas acum.</span>
       </p>
     </div>
   );
@@ -168,7 +168,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-[#185FA5]/25 dark:border-[#185FA5]/35 bg-[#185FA5]/[0.04] dark:bg-[#185FA5]/10 px-4 py-10 flex items-center justify-center gap-2 text-gray-400 dark:text-[#5b7a8e] text-[12px]">
+      <div className="rounded-xl border border-project/25 dark:border-project/35 bg-project/[0.04] dark:bg-project/10 px-4 py-10 flex items-center justify-center gap-2 text-gray-400 dark:text-project-muted text-[12px]">
         <IconLoader2 size={16} className="animate-spin" />
         Cargando avance de evaluaciones...
       </div>
@@ -190,17 +190,17 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
   const avanceCompleto = totales.porcentajeAvanceGeneral >= 100 && totales.restante === 0;
 
   return (
-    <div className="rounded-xl border border-[#185FA5]/25 dark:border-[#185FA5]/35 bg-[#185FA5]/[0.04] dark:bg-[#185FA5]/10 px-4 py-4 space-y-5">
+    <div className="rounded-xl border border-project/25 dark:border-project/35 bg-project/[0.04] dark:bg-project/10 px-4 py-4 space-y-5">
       <CompletadoEstilos />
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <IconChartBar size={18} className="text-[#185FA5] dark:text-[#5a9fd4]" />
-            <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-[#8ab4cc]">
+            <IconChartBar size={18} className="text-project" />
+            <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-project-label">
               Avance de evaluaciones ocupacionales
             </p>
           </div>
-          <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e] mt-1 max-w-2xl">
+          <p className="text-[11px] text-gray-500 dark:text-project-muted mt-1 max-w-2xl">
             Programado vs. avance real por agente ocupacional. Incluye borradores, observadas y completadas.
           </p>
         </div>
@@ -208,7 +208,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
           type="button"
           onClick={() => void exportarExcel()}
           disabled={exportando}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-500/40 bg-white dark:bg-[#0e1c2f] text-[11.5px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors disabled:opacity-50 shrink-0"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 dark:border-emerald-500/40 bg-white dark:bg-project-panel text-[11.5px] font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors disabled:opacity-50 shrink-0"
         >
           {exportando ? <IconLoader2 size={14} className="animate-spin" /> : <IconFileSpreadsheet size={14} />}
           Exportar Resumen Ejecutivo
@@ -221,27 +221,27 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
       {avanceEsperadoProyecto != null && proyectoInfo && (
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-blue-200/80 dark:border-blue-500/20 bg-gradient-to-r from-blue-50/80 to-white dark:from-blue-950/20 dark:to-[#0e1c2f] px-4 py-3">
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e]">
+            <p className="text-[11px] text-gray-500 dark:text-project-muted">
               {proyectoInfo.clienteRazonSocial} · {proyectoInfo.sedeNombre}
             </p>
-            <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            <p className="text-[10.5px] text-gray-400 dark:text-project-muted mt-0.5">
               {fmtFechaLarga(proyectoInfo.fechaInicio)} — {fmtFechaLarga(proyectoInfo.fechaFin)}
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/[0.07]">
-              <IconChartBar size={15} className="text-[#185FA5] dark:text-[#5a9fd4]" />
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-project-panel border border-gray-200 dark:border-white/[0.07]">
+              <IconChartBar size={15} className="text-project" />
               <div>
-                <p className="text-[9.5px] text-gray-500 dark:text-[#5b7a8e] leading-none">Avance esperado</p>
-                <p className="text-[14px] font-bold text-[#0B2341] dark:text-[#8ab4cc] mt-0.5 tabular-nums">
+                <p className="text-[9.5px] text-gray-500 dark:text-project-muted leading-none">Avance esperado</p>
+                <p className="text-[14px] font-bold text-[#0B2341] dark:text-project-label mt-0.5 tabular-nums">
                   {avanceEsperadoProyecto}%
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/[0.07]">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-project-panel border border-gray-200 dark:border-white/[0.07]">
               <IconTrendingUp size={15} className="text-emerald-600 dark:text-emerald-400" />
               <div>
-                <p className="text-[9.5px] text-gray-500 dark:text-[#5b7a8e] leading-none">Avance real</p>
+                <p className="text-[9.5px] text-gray-500 dark:text-project-muted leading-none">Avance real</p>
                 <p className="text-[14px] font-bold tabular-nums mt-0.5" style={{ color: pctColor }}>
                   {totales.porcentajeAvanceGeneral}%
                 </p>
@@ -252,7 +252,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
       )}
 
       {/* Tabla resumen */}
-      <div className="overflow-x-auto rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f]">
+      <div className="overflow-x-auto rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-project-panel">
         <table className="w-full text-[11px] border-collapse min-w-[660px]">
           <thead>
             <tr className="bg-[#0B2341] text-white">
@@ -268,7 +268,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
               <tr
                 key={a.agenteId}
                 className={`border-t border-gray-100 dark:border-white/[0.05] ${
-                  idx % 2 === 0 ? 'bg-gray-50/50 dark:bg-[#0a1828]/50' : ''
+                  idx % 2 === 0 ? 'bg-gray-50/50 dark:bg-project-input/50' : ''
                 }`}
               >
                 <td className="px-3 py-2 text-left font-semibold text-gray-900 dark:text-[#c3d4e0]">
@@ -303,7 +303,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t-2 border-[#0B2341]/20 bg-[#185FA5]/[0.08] dark:bg-[#185FA5]/15 font-bold text-gray-900 dark:text-[#c3d4e0]">
+            <tr className="border-t-2 border-[#0B2341]/20 bg-project/[0.08] dark:bg-project/15 font-bold text-gray-900 dark:text-[#c3d4e0]">
               <td className="px-3 py-2.5 text-left">TOTAL</td>
               <td className="px-3 py-2.5 text-center">{totales.programado}</td>
               <td className="px-3 py-2.5 text-center text-amber-700 dark:text-amber-400">{totales.enBorrador}</td>
@@ -314,7 +314,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
           </tfoot>
         </table>
         {data.agentes.length === 0 && (
-          <p className="text-[11px] text-gray-500 dark:text-[#5b7a8e] py-4 text-center">
+          <p className="text-[11px] text-gray-500 dark:text-project-muted py-4 text-center">
             No hay metas de monitoreo ni evaluaciones registradas para este proyecto.
           </p>
         )}
@@ -322,9 +322,9 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
 
       {/* KPIs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-4">
+        <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-project-panel p-4">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-[11.5px] font-semibold text-gray-700 dark:text-[#8ab4cc]">Porcentaje de avance general</p>
+            <p className="text-[11.5px] font-semibold text-gray-700 dark:text-project-label">Porcentaje de avance general</p>
             {avanceCompleto ? (
               <CompletadoBadge show={avanceCompleto} />
             ) : (
@@ -343,7 +343,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
 
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
           {[
-            { label: 'Programado', valor: totales.programado, color: 'text-gray-700 dark:text-[#8ab4cc]' },
+            { label: 'Programado', valor: totales.programado, color: 'text-gray-700 dark:text-project-label' },
             { label: 'Borradores', valor: totales.enBorrador, color: 'text-amber-700 dark:text-amber-400' },
             { label: 'Observadas', valor: totales.observadas, color: 'text-orange-700 dark:text-orange-400' },
             { label: 'Completadas', valor: totales.completadas, color: 'text-emerald-700 dark:text-emerald-400' },
@@ -351,15 +351,15 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
             {
               label: '% Avance',
               valor: `${totales.porcentajeAvanceGeneral}%`,
-              color: 'text-[#185FA5] dark:text-[#5a9fd4]',
+              color: 'text-project',
               esAvance: true,
             },
           ].map((k) => (
             <div
               key={k.label}
-              className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3 text-center"
+              className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-project-panel p-3 text-center"
             >
-              <p className="text-[10px] text-gray-500 dark:text-[#5b7a8e]">{k.label}</p>
+              <p className="text-[10px] text-gray-500 dark:text-project-muted">{k.label}</p>
               {k.esAvance && avanceCompleto ? (
                 <div className="mt-1 flex justify-center">
                   <CompletadoBadge show={avanceCompleto} />
@@ -375,7 +375,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
       {/* Gráficos ejecutivos */}
       {data.agentes.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3">
+          <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-project-panel p-3">
             <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-2">Avance por agente</p>
             <div style={{ height: Math.max(256, agentesProgramados.length * 34) }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -395,7 +395,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
             </div>
           </div>
 
-          <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3">
+          <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-project-panel p-3">
             <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-2">Cumplimiento %</p>
             <div style={{ height: Math.max(256, cumplimientoOrdenado.length * 34) }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -414,7 +414,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
             </div>
           </div>
 
-          <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3">
+          <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-project-panel p-3">
             <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-2">Distribución general</p>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
@@ -438,20 +438,20 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-gradient-to-br from-white to-[#185FA5]/[0.04] dark:from-[#0e1c2f] dark:to-[#185FA5]/[0.08] p-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <div className="relative overflow-hidden rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-gradient-to-br from-white to-project/[0.04] dark:from-[#0e1c2f] dark:to-project/[0.08] p-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
             {/* Acento superior tipo tablero */}
-            <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#2563EB] via-[#185FA5] to-transparent" />
+            <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-project via-project to-transparent" />
 
             <div className="flex items-start justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-project/10 text-project dark:bg-project/20">
                   <IconTrendingUp size={15} stroke={2.2} />
                 </span>
                 <div>
                   <p className="text-[11px] font-semibold text-gray-700 dark:text-gray-200 leading-none">
                     Tendencia de avance
                   </p>
-                  <p className="text-[9.5px] text-gray-400 dark:text-[#5b7a8e] mt-1">Aprobadas acumuladas en el tiempo</p>
+                  <p className="text-[9.5px] text-gray-400 dark:text-project-muted mt-1">Aprobadas acumuladas en el tiempo</p>
                 </div>
               </div>
 
@@ -461,13 +461,13 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
                     <p className="text-[20px] font-bold text-[#0B2341] dark:text-white tabular-nums">
                       {tendenciaResumen.actual}
                     </p>
-                    <p className="text-[8.5px] uppercase tracking-wide text-gray-400 dark:text-[#5b7a8e] mt-1">actual</p>
+                    <p className="text-[8.5px] uppercase tracking-wide text-gray-400 dark:text-project-muted mt-1">actual</p>
                   </div>
                   <span
                     className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9.5px] font-bold ${
                       tendenciaResumen.delta > 0
                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
-                        : 'bg-gray-100 text-gray-500 dark:bg-white/[0.06] dark:text-[#7a9ab5]'
+                        : 'bg-gray-100 text-gray-500 dark:bg-white/[0.06] dark:text-project-muted'
                     }`}
                   >
                     {tendenciaResumen.delta > 0 ? <IconArrowUpRight size={11} /> : <IconMinus size={11} />}
@@ -484,11 +484,11 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
                     <defs>
                       <linearGradient id="tendenciaFill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#2563EB" stopOpacity={0.32} />
-                        <stop offset="100%" stopColor="#185FA5" stopOpacity={0} />
+                        <stop offset="100%" stopColor="var(--lg-primary)" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="tendenciaStroke" x1="0" y1="0" x2="1" y2="0">
                         <stop offset="0%" stopColor="#2563EB" />
-                        <stop offset="100%" stopColor="#185FA5" />
+                        <stop offset="100%" stopColor="var(--lg-primary)" />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="4 4" vertical={false} opacity={0.25} />
@@ -534,8 +534,8 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
                 </ResponsiveContainer>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center gap-1.5 text-center">
-                  <IconTrendingUp size={26} className="text-gray-300 dark:text-[#3d5a72]" />
-                  <p className="text-[11px] text-gray-400 dark:text-[#5b7a8e]">
+                  <IconTrendingUp size={26} className="text-gray-300 dark:text-project-muted" />
+                  <p className="text-[11px] text-gray-400 dark:text-project-muted">
                     Aún no hay suficientes datos para mostrar la tendencia.
                   </p>
                 </div>
@@ -546,7 +546,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
           {/* Desglose de fichas por monitorista + Observaciones ejecutivas (ancho completo) */}
           {monitoristas && monitoristas.length > 0 && (
             <div className="lg:col-span-2 flex flex-col gap-4">
-              <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-3">
+              <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-white dark:bg-project-panel p-3">
                 <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-2">
                   Desglose de fichas por monitorista
                 </p>
@@ -652,18 +652,18 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
 
       {/* Avance por monitorista */}
       {monitoristas && monitoristas.length > 0 && (
-        <div className="relative overflow-hidden rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-gradient-to-br from-white to-[#185FA5]/[0.03] dark:from-[#0e1c2f] dark:to-[#185FA5]/[0.06] p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+        <div className="relative overflow-hidden rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-gradient-to-br from-white to-project/[0.03] dark:from-[#0e1c2f] dark:to-project/[0.06] p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
           <span className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#3b82f6] via-[#10b981] to-transparent" />
 
           <div className="flex items-center gap-2 mb-4">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#185FA5]/20 dark:text-[#5a9fd4]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-project/10 text-project dark:bg-project/20">
               <IconUsers size={15} stroke={2.2} />
             </span>
             <div>
               <p className="text-[11.5px] font-semibold text-gray-700 dark:text-gray-200 leading-none">
                 Fichas de campo por monitorista
               </p>
-              <p className="text-[9.5px] text-gray-400 dark:text-[#5b7a8e] mt-1">
+              <p className="text-[9.5px] text-gray-400 dark:text-project-muted mt-1">
                 Desglose individual: borradores, observadas y completadas
               </p>
             </div>
@@ -681,7 +681,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
                   className={`rounded-lg border px-3 py-2.5 transition-colors ${
                     m.requiereAtencion
                       ? 'border-red-200 dark:border-red-500/25 bg-red-50/50 dark:bg-red-950/15'
-                      : 'border-gray-100 dark:border-white/[0.05] bg-white/60 dark:bg-[#0a1828]/40'
+                      : 'border-gray-100 dark:border-white/[0.05] bg-white/60 dark:bg-project-input/40'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
@@ -707,7 +707,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
                         />
                         {m.estado === 'completado' ? 'Completado' : m.estado === 'retrasado' ? 'Retrasado' : 'En progreso'}
                       </span>
-                      <span className="text-[11px] font-bold tabular-nums text-gray-700 dark:text-[#8ab4cc]">
+                      <span className="text-[11px] font-bold tabular-nums text-gray-700 dark:text-project-label">
                         {m.porcentajeAvance}%
                       </span>
                     </div>
@@ -737,7 +737,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
                         />
                       )}
                     </div>
-                    <span className="text-[10px] tabular-nums text-gray-400 dark:text-[#5b7a8e] w-12 text-right shrink-0">
+                    <span className="text-[10px] tabular-nums text-gray-400 dark:text-project-muted w-12 text-right shrink-0">
                       {total}/{m.actividadesPlanificadas}
                     </span>
                   </div>
@@ -762,7 +762,7 @@ export default function DashboardAvance({ proyectoId, monitoristas, avanceEspera
                       </span>
                     )}
                     {total === 0 && (
-                      <span className="text-[9.5px] text-gray-400 dark:text-[#5b7a8e]">Sin fichas registradas</span>
+                      <span className="text-[9.5px] text-gray-400 dark:text-project-muted">Sin fichas registradas</span>
                     )}
                   </div>
                 </div>

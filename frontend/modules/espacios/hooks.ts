@@ -113,14 +113,20 @@ export function useCatalogoModulos() {
 }
 
 export function useUsuariosEspacio(espacioId: string) {
+  const [error, setError] = useState<string | null>(null);
   const [usuarios, setUsuarios] = useState<Espacio['usuarios']>([]);
   const [loading, setLoading] = useState(true);
 
   const recargar = useCallback(async () => {
     setLoading(true);
-    const data = await api.fetchUsuariosEspacio(espacioId);
-    setUsuarios(data);
-    setLoading(false);
+    setError(null);
+    try {
+      setUsuarios(await api.fetchUsuariosEspacio(espacioId));
+    } catch (e) {
+      setError(getErrorMessage(e, 'No se pudieron cargar los usuarios.'));
+    } finally {
+      setLoading(false);
+    }
   }, [espacioId]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -171,7 +177,7 @@ export function useUsuariosEspacio(espacioId: string) {
     [espacioId],
   );
 
-  return { usuarios, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar };
+  return { usuarios, error, loading, crearUsuario, cambiarRol, editarUsuario, resetearContrasena, eliminarUsuario, recargar };
 }
 
 /** Subproyectos del programa del espacio (su id es el código de programa). */

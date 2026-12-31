@@ -138,7 +138,7 @@ export default function ImagePasteInput({
           <button
             type="button"
             onClick={(e) => e.currentTarget.focus()}
-            className="inline-flex items-center gap-0.5 text-[9px] text-gray-600 outline-none focus:ring-1 focus:ring-[#F5A623] rounded px-0.5"
+            className="inline-flex items-center gap-0.5 text-[9px] text-gray-600 outline-none focus:ring-1 focus:ring-project rounded px-0.5"
             title="Clic aquí y pega con Ctrl+V"
           >
             <IconClipboard size={11} stroke={2} />
@@ -166,7 +166,7 @@ export default function ImagePasteInput({
       <div
         tabIndex={0}
         onPaste={handlePaste}
-        className={`flex items-center justify-between gap-2 cursor-text outline-none focus:ring-1 focus:ring-[#F5A623] transition-colors ${className ?? CAJA_POR_DEFECTO}`}
+        className={`flex items-center justify-between gap-2 cursor-text outline-none focus:ring-1 focus:ring-project transition-colors ${className ?? CAJA_POR_DEFECTO}`}
       >
         <span className="flex items-center gap-1.5 min-w-0 flex-1 text-gray-500">
           <IconClipboard size={15} stroke={1.75} className="shrink-0" />

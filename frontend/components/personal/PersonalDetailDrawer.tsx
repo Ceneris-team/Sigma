@@ -54,8 +54,8 @@ function Section({ title, icon: Icon, children }: { title: string; icon: React.E
   return (
     <div>
       <div className="flex items-center gap-2 mb-3">
-        <Icon size={14} className="text-[#185FA5] shrink-0" />
-        <span className="text-[11px] font-semibold text-[#185FA5] uppercase tracking-wide">{title}</span>
+        <Icon size={14} className="text-project shrink-0" />
+        <span className="text-[11px] font-semibold text-project uppercase tracking-wide">{title}</span>
       </div>
       <div className="space-y-2">{children}</div>
     </div>
@@ -65,8 +65,8 @@ function Section({ title, icon: Icon, children }: { title: string; icon: React.E
 function Field({ label, value, className = '' }: { label: string; value: React.ReactNode; className?: string }) {
   return (
     <div className="flex items-start justify-between gap-4">
-      <span className="text-[11px] text-gray-400 dark:text-[#3d5a72] shrink-0">{label}</span>
-      <span className={`text-[12px] text-gray-700 dark:text-[#8ab4cc] text-right ${className}`}>{value ?? '—'}</span>
+      <span className="text-[11px] text-gray-400 dark:text-project-muted shrink-0">{label}</span>
+      <span className={`text-[12px] text-gray-700 dark:text-project-label text-right ${className}`}>{value ?? '—'}</span>
     </div>
   );
 }
@@ -168,7 +168,7 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
       >
         {/* Header fijo */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.07] dark:border-white/[0.07] shrink-0">
-          <span className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+          <span className="text-[13px] font-semibold text-gray-700 dark:text-project-label">
             Detalle del trabajador
           </span>
           <div className="flex items-center gap-2">
@@ -176,7 +176,7 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
               <Link
                 href={enEspacio(`/personal/${personalId}`)}
                 onClick={onClose}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:bg-[#185FA5]/10 dark:hover:bg-[#5ba3d9]/10 transition-colors"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-project hover:bg-project/10 dark:hover:bg-project/10 transition-colors"
                 title="Ver perfil completo con jornadas y descanso"
               >
                 <IconExternalLink size={13} />
@@ -185,7 +185,7 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
             )}
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-[#5ba3d9] hover:bg-gray-100 dark:hover:bg-white/6 transition-colors"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-project hover:bg-gray-100 dark:hover:bg-white/6 transition-colors"
             >
               <IconX size={16} />
             </button>
@@ -195,7 +195,7 @@ export default function PersonalDetailDrawer({ personalId, onClose }: Props) {
         {/* Contenido con scroll */}
         <div className="flex-1 overflow-y-auto">
           {loading && (
-            <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+            <div className="flex items-center justify-center h-48 text-gray-400 dark:text-project-muted">
               <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando...
             </div>
           )}
@@ -233,7 +233,7 @@ function ListaNovedades({
 }) {
   if (loading) {
     return (
-      <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-2 flex items-center gap-1.5">
+      <p className="text-[11px] text-gray-400 dark:text-project-muted mt-2 flex items-center gap-1.5">
         <IconLoader2 size={12} className="animate-spin shrink-0" />
         Cargando ausencias y asignaciones…
       </p>
@@ -245,9 +245,9 @@ function ListaNovedades({
       {lineas.map((linea, i) => (
         <li
           key={`${i}-${linea}`}
-          className="text-[11px] text-gray-600 dark:text-[#7a9ab5] leading-snug flex gap-1.5"
+          className="text-[11px] text-gray-600 dark:text-project-muted leading-snug flex gap-1.5"
         >
-          <span className="text-gray-400 dark:text-[#3d5a72] shrink-0">•</span>
+          <span className="text-gray-400 dark:text-project-muted shrink-0">•</span>
           <span>{linea}</span>
         </li>
       ))}
@@ -285,11 +285,11 @@ function DrawerBody({
             {getInitials(data.nombres, data.apellidos)}
           </div>
           <div>
-            <p className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc] leading-tight">
+            <p className="text-[15px] font-semibold text-gray-800 dark:text-project-label leading-tight">
               {data.nombres} {data.apellidos}
             </p>
             {data.cargo && (
-              <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{data.cargo}</p>
+              <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">{data.cargo}</p>
             )}
             <div className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full mt-2 ${cfg.pill}`}>
               <Icon size={10} /> {cfg.label}
@@ -318,7 +318,7 @@ function DrawerBody({
                         <IconMapPin size={11} className="shrink-0" />
                         {sedeNombre}
                         {origenProyecto && (
-                          <span className="text-[10px] text-gray-400 dark:text-[#3d5a72] italic ml-1">
+                          <span className="text-[10px] text-gray-400 dark:text-project-muted italic ml-1">
                             (proyecto)
                           </span>
                         )}
@@ -345,7 +345,7 @@ function DrawerBody({
         {activo && (
           <Section title="Calendario de disponibilidad" icon={IconCalendar}>
             {loadingExtras ? (
-              <div className="flex items-center justify-center h-24 text-gray-400 dark:text-[#3d5a72]">
+              <div className="flex items-center justify-center h-24 text-gray-400 dark:text-project-muted">
                 <IconLoader2 size={16} className="animate-spin mr-2" />
                 <span className="text-[12px]">Cargando calendario...</span>
               </div>
@@ -368,7 +368,7 @@ function DrawerBody({
               <Field label="Retorno estimado" value={formatDate(data.fechaRetornoEstimada)} />
             )}
             {disp === 'disponible' && (
-              <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] italic">Sin novedades activas.</p>
+              <p className="text-[12px] text-gray-400 dark:text-project-muted italic">Sin novedades activas.</p>
             )}
           </Section>
         )}
@@ -393,15 +393,15 @@ function DrawerBody({
               if (enTramite.length === 0) return null;
               return (
                 <div className="mt-2 space-y-2">
-                  <p className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">En trámite</p>
+                  <p className="text-[10px] font-medium text-gray-400 dark:text-project-muted uppercase tracking-wide">En trámite</p>
                   {enTramite.map((v) => (
                     <div key={v.id} className="flex items-start gap-2 p-2 rounded-lg bg-gray-50 dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.04]">
-                      <IconClock size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
+                      <IconClock size={13} className="text-gray-400 dark:text-project-muted mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-[11px] text-gray-700 dark:text-[#7a9ab5]">
+                        <p className="text-[11px] text-gray-700 dark:text-project-muted">
                           {formatDate(v.fechaInicio)} — {formatDate(v.fechaFin)}
                         </p>
-                        <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+                        <p className="text-[10px] text-gray-400 dark:text-project-muted">
                           {v.estado === 'pendiente' ? 'Pendiente' : v.estado === 'aprobado_lider' ? 'Aprobado por líder' : 'Pendiente RRHH'}
                           {v.motivo ? ` · ${v.motivo}` : ''}
                         </p>
@@ -415,15 +415,15 @@ function DrawerBody({
             {/* Vacaciones aprobadas */}
             {(saldoVacaciones?.historialVacaciones?.length ?? 0) > 0 && (
               <div className="mt-2 space-y-2">
-                <p className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide">Aprobadas</p>
+                <p className="text-[10px] font-medium text-gray-400 dark:text-project-muted uppercase tracking-wide">Aprobadas</p>
                 {saldoVacaciones!.historialVacaciones.map((v) => (
                   <div key={v.id} className="flex items-start gap-2 p-2 rounded-lg bg-gray-50 dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.04]">
                     <IconCircleCheckFilled size={13} className="text-green-500 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-[11px] text-gray-700 dark:text-[#7a9ab5]">
+                      <p className="text-[11px] text-gray-700 dark:text-project-muted">
                         {formatDate(v.fechaInicio)} — {formatDate(v.fechaFin)}
                       </p>
-                      <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+                      <p className="text-[10px] text-gray-400 dark:text-project-muted">
                         {v.dias} días · Aprobado por {v.aprobadoPorNombre} · {formatDate(v.aprobadoEn?.split('T')[0])}
                       </p>
                     </div>
@@ -433,14 +433,14 @@ function DrawerBody({
             )}
             {(!saldoVacaciones?.historialVacaciones || saldoVacaciones.historialVacaciones.length === 0) &&
               ausencias.filter((a) => a.tipo === 'vacaciones').length === 0 && (
-              <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] italic">Sin vacaciones registradas.</p>
+              <p className="text-[12px] text-gray-400 dark:text-project-muted italic">Sin vacaciones registradas.</p>
             )}
           </Section>
         )}
 
         {/* Inactivo */}
         {!activo && (
-          <div className="p-3 rounded-lg bg-gray-50 dark:bg-white/4 border border-black/6 dark:border-white/6 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+          <div className="p-3 rounded-lg bg-gray-50 dark:bg-white/4 border border-black/6 dark:border-white/6 text-[12px] text-gray-400 dark:text-project-muted">
             Este trabajador está inactivo en el sistema.
           </div>
         )}
@@ -455,7 +455,7 @@ function DrawerBody({
 function ProyectoBlock({ proyecto }: { proyecto: PersonalDetalle['proyecto'] }) {
   if (!proyecto) {
     return (
-      <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] italic">
+      <p className="text-[12px] text-gray-400 dark:text-project-muted italic">
         Sin proyecto asignado actualmente.
       </p>
     );

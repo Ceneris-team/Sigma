@@ -165,7 +165,7 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
       {fichaRecien && items.some((c) => c.id === fichaRecien) && (
         <div
           className="flex items-start gap-3 rounded-xl px-4 py-3 text-sm"
-          style={{ border: '1px solid rgba(255, 225, 108, 0.45)', background: 'rgba(255, 225, 108, 0.08)' }}
+          style={{ border: '1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)', background: 'color-mix(in srgb, var(--lg-primary) 8%, transparent)' }}
         >
           <IconCircleCheck size={18} className="mt-0.5 shrink-0" style={{ color: PLANTILLA_ACCENT }} />
           <p className="text-[var(--lg-on-surface)]">
@@ -203,7 +203,7 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
                       className="[&>td]:border-t [&>td]:border-[var(--lg-overlay-border)] align-top"
                       style={
                         recien
-                          ? { background: 'rgba(255, 225, 108, 0.10)', boxShadow: `inset 3px 0 0 ${PLANTILLA_ACCENT}` }
+                          ? { background: 'color-mix(in srgb, var(--lg-primary) 10%, transparent)', boxShadow: `inset 3px 0 0 ${PLANTILLA_ACCENT}` }
                           : undefined
                       }
                     >
@@ -212,7 +212,7 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
                         {recien && (
                           <span
                             className="mt-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black"
-                            style={{ background: PLANTILLA_ACCENT }}
+                            style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
                           >
                             Recién guardada
                           </span>
@@ -246,7 +246,7 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
                             <button
                               type="button"
                               onClick={() => abrir(c)}
-                              className="flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] w-9 h-9 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.4)] transition-colors"
+                              className="flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] w-9 h-9 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:border-project/40 transition-colors"
                               aria-label="Continuar cadena"
                               title="Continuar"
                             >
@@ -271,7 +271,7 @@ export function CadenasEnProcesoPanel({ modo }: { modo: ModoCadenasEnProceso }) 
                           <button
                             type="button"
                             onClick={() => abrir(c)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12px] font-semibold text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.5)] hover:bg-[rgba(255,225,108,0.08)] transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12px] font-semibold text-[var(--lg-on-surface)] hover:border-project/50 hover:bg-project/8 transition-colors"
                           >
                             Completar
                             <IconArrowRight size={14} />

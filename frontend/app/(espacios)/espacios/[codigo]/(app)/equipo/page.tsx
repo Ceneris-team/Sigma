@@ -9,7 +9,7 @@ import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ROLES_EQUIPO_TRABAJO } from '@/modules/fichas-plantilla/equipo-trabajo.api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 /**
  * "Equipo de trabajo" (Cerro Verde): composición de la cuadrilla — quién
@@ -41,10 +41,10 @@ export default function EquipoTrabajoPage() {
         <div
           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl"
           style={{
-            border: '1px solid rgba(255, 225, 108, 0.45)',
+            border: '1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)',
             color: PLANTILLA_ACCENT,
-            boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
-            background: 'rgba(255, 225, 108, 0.06)',
+            boxShadow: '0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)',
+            background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
           }}
         >
           <IconUsersGroup size={26} />

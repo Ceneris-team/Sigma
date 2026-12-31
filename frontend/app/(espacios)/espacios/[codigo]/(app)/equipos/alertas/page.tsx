@@ -67,10 +67,10 @@ export default function AlertasCalibracionPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
           Alertas de calibración
         </h1>
-        <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+        <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
           Equipos con calibración próxima a vencer o vencida — requieren atención.
         </p>
       </div>
@@ -81,7 +81,7 @@ export default function AlertasCalibracionPage() {
             label="Total alertas activas"
             value={noLeidas.length}
             icon={<IconBell size={18} />}
-            colorCls="text-[#185FA5] dark:text-[#5ba3d9]"
+            colorCls="text-project"
             bgCls="bg-blue-50 dark:bg-blue-950/40"
             active={filtro === 'todas'}
             onClick={() => setFiltro('todas')}
@@ -119,7 +119,7 @@ export default function AlertasCalibracionPage() {
       )}
 
       {!loading && !error && alertasFiltradas.length > 0 && (
-        <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
           {filtro !== 'todas' && (
             <div className="px-4 py-2 border-b border-black/[0.06] dark:border-white/[0.06] bg-gray-50/80 dark:bg-white/[0.02]">
               <p className="text-[11px] text-gray-500 dark:text-[#5a8ca8]">
@@ -129,7 +129,7 @@ export default function AlertasCalibracionPage() {
                 <button
                   type="button"
                   onClick={() => setFiltro('todas')}
-                  className="text-[#185FA5] dark:text-[#5ba3d9] hover:underline font-medium"
+                  className="text-project hover:underline font-medium"
                 >
                   Ver todas
                 </button>
@@ -141,7 +141,7 @@ export default function AlertasCalibracionPage() {
             {['Equipo', 'Tipo', 'Vencimiento', 'Estado alerta', 'Enviada', 'Acción'].map((h) => (
               <span
                 key={h}
-                className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wide"
+                className="text-[11px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wide"
               >
                 {h}
               </span>
@@ -155,7 +155,7 @@ export default function AlertasCalibracionPage() {
           </div>
 
           {filtro !== 'todas' && (
-            <div className="px-4 py-2 border-t border-black/[0.06] dark:border-white/[0.06] text-[11px] text-gray-400 dark:text-[#3d5a72]">
+            <div className="px-4 py-2 border-t border-black/[0.06] dark:border-white/[0.06] text-[11px] text-gray-400 dark:text-project-muted">
               {alertasFiltradas.length} de {alertas.length} alertas
             </div>
           )}
@@ -206,11 +206,11 @@ function FilaAlerta({
     `}
     >
       <div className="min-w-0">
-        <p className="text-[13px] font-medium text-gray-800 dark:text-[#8ab4cc] truncate">
+        <p className="text-[13px] font-medium text-gray-800 dark:text-project-label truncate">
           {alerta.numeroSerie}
         </p>
         {alerta.nombreModelo && (
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] truncate">{alerta.nombreModelo}</p>
+          <p className="text-[11px] text-gray-400 dark:text-project-muted truncate">{alerta.nombreModelo}</p>
         )}
       </div>
 
@@ -229,7 +229,7 @@ function FilaAlerta({
         {cfg.icon} {cfg.label}
       </span>
 
-      <span className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
+      <span className="text-[12px] text-gray-400 dark:text-project-muted">
         {new Date(alerta.enviadaEn).toLocaleDateString('es-PE', {
           day: '2-digit',
           month: 'short',
@@ -243,7 +243,7 @@ function FilaAlerta({
             router.push(enEspacio(`/equipos?q=${encodeURIComponent(alerta.numeroSerie)}`));
           }}
           title="Ver equipo en el listado"
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] hover:text-[#185FA5] dark:hover:text-[#5ba3d9] transition-colors"
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] hover:text-project transition-colors"
         >
           <IconExternalLink size={13} />
         </button>
@@ -253,7 +253,7 @@ function FilaAlerta({
             type="button"
             onClick={() => void onMarcarLeida(alerta.id)}
             title="Marcar como atendida"
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-green-50 dark:hover:bg-green-950/30 hover:text-green-600 dark:hover:text-green-400 transition-colors"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-green-50 dark:hover:bg-green-950/30 hover:text-green-600 dark:hover:text-green-400 transition-colors"
           >
             <IconCheck size={13} />
           </button>
@@ -286,10 +286,10 @@ function ResumenCard({
       onClick={onClick}
       className={`
         text-left w-full rounded-xl p-4 flex items-start gap-3
-        transition-all hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#185FA5]/50
+        transition-all hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-project/50
         ${active
-          ? 'border border-[#185FA5] dark:border-[#5ba3d9] ring-2 ring-[#185FA5]/20 dark:ring-[#5ba3d9]/20 bg-white dark:bg-[#0e1c2f]'
-          : 'border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] hover:border-[#185FA5]/30'
+          ? 'border border-project ring-2 ring-project/20 dark:ring-project/20 bg-white dark:bg-project-panel'
+          : 'border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-project-panel hover:border-project/30'
         }
       `}
     >
@@ -297,7 +297,7 @@ function ResumenCard({
         {icon}
       </div>
       <div>
-        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] leading-tight">{label}</p>
+        <p className="text-[11px] text-gray-400 dark:text-project-muted leading-tight">{label}</p>
         <p className={`text-[22px] font-bold leading-tight ${colorCls}`}>{value}</p>
       </div>
     </button>
@@ -306,7 +306,7 @@ function ResumenCard({
 
 function LoadingState() {
   return (
-    <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden animate-pulse">
+    <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden animate-pulse">
       {[0, 1, 2, 3].map((i) => (
         <div
           key={i}
@@ -324,10 +324,10 @@ function LoadingState() {
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72]">
+    <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-project-muted">
       <IconMoodEmpty size={36} className="opacity-30" />
       <p className="text-[13px]">No hay alertas de calibración pendientes.</p>
-      <p className="text-[11px] text-gray-300 dark:text-[#2a4a62]">
+      <p className="text-[11px] text-gray-300 dark:text-project-muted">
         Las alertas se generan automáticamente cuando un equipo está a 30 días o menos de vencer.
       </p>
     </div>
@@ -336,13 +336,13 @@ function EmptyState() {
 
 function EmptyFilterState({ filtro, onVerTodas }: { filtro: string; onVerTodas: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center h-40 gap-2 text-gray-400 dark:text-[#3d5a72]">
+    <div className="flex flex-col items-center justify-center h-40 gap-2 text-gray-400 dark:text-project-muted">
       <IconMoodEmpty size={32} className="opacity-30" />
       <p className="text-[13px]">No hay alertas {filtro}.</p>
       <button
         type="button"
         onClick={onVerTodas}
-        className="text-[12px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline font-medium"
+        className="text-[12px] text-project hover:underline font-medium"
       >
         Ver todas las alertas
       </button>
@@ -358,7 +358,7 @@ function ErrorState({ mensaje, onReintentar }: { mensaje: string; onReintentar: 
       <button
         type="button"
         onClick={onReintentar}
-        className="px-4 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors"
+        className="px-4 py-1.5 rounded-lg text-[12px] bg-project text-on-project hover:bg-project-hover transition-colors"
       >
         Reintentar
       </button>

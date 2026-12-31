@@ -54,7 +54,7 @@ function PreferenciasNotificaciones() {
                 <div className="flex flex-wrap gap-4" role="group" aria-label={alertas[evento]}>
                   {opcionesCanal.map((canal) => (
                     <label key={canal} className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" checked={preferencias[evento].includes(canal)}
+                      <input type="checkbox" className="accent-project" checked={preferencias[evento].includes(canal)}
                         disabled={!!guardando} onChange={() => void cambiar(evento, canal)} />
                       {canales[canal]}
                     </label>

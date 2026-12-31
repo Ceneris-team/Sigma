@@ -17,7 +17,7 @@ import {
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { programaParam } from '@/lib/programa-activo';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 interface ProyectoExcel {
   id: string;
@@ -207,10 +207,10 @@ export function BorradoresTabContent() {
         <div
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
-            border: '1px solid rgba(255, 225, 108, 0.45)',
+            border: '1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)',
             color: PLANTILLA_ACCENT,
-            boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
-            background: 'rgba(255, 225, 108, 0.06)',
+            boxShadow: '0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)',
+            background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
           }}
         >
           <IconFileText size={26} />
@@ -250,8 +250,8 @@ export function BorradoresTabContent() {
         <div
           className="flex items-start gap-3 rounded-xl px-4 py-3 text-sm"
           style={{
-            border: '1px solid rgba(255, 225, 108, 0.45)',
-            background: 'rgba(255, 225, 108, 0.08)',
+            border: '1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)',
+            background: 'color-mix(in srgb, var(--lg-primary) 8%, transparent)',
           }}
         >
           <IconCircleCheck size={18} className="mt-0.5 shrink-0" style={{ color: PLANTILLA_ACCENT }} />
@@ -300,7 +300,7 @@ export function BorradoresTabContent() {
                     style={
                       recien
                         ? {
-                            background: 'rgba(255, 225, 108, 0.10)',
+                            background: 'color-mix(in srgb, var(--lg-primary) 10%, transparent)',
                             boxShadow: `inset 3px 0 0 ${PLANTILLA_ACCENT}`,
                           }
                         : undefined
@@ -311,7 +311,7 @@ export function BorradoresTabContent() {
                       {recien && (
                         <span
                           className="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black"
-                          style={{ background: PLANTILLA_ACCENT }}
+                          style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
                         >
                           Recién guardada
                         </span>
@@ -353,7 +353,7 @@ export function BorradoresTabContent() {
                         <button
                           type="button"
                           onClick={() => editar(b)}
-                          className="flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] w-9 h-9 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.4)] transition-colors"
+                          className="flex items-center justify-center rounded-lg border border-[var(--lg-overlay-border)] w-9 h-9 text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:border-project/40 transition-colors"
                           aria-label="Continuar ficha"
                           title="Continuar"
                         >

@@ -288,10 +288,10 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
-            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
               Equipos de monitoreo
             </h1>
-            <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
               Estado de calibración y operatividad
             </p>
           </div>
@@ -299,7 +299,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             {puedeExportar && hayFiltros && (
               <button
                 onClick={() => void handleExportar(false)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
               >
                 <IconFileDownload size={13} /> Exportar filtrados
               </button>
@@ -307,7 +307,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             {puedeExportar && (
               <button
                 onClick={() => void handleExportar(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
               >
                 <IconFileDownload size={13} /> Exportar todo
               </button>
@@ -315,7 +315,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             {!esMonitorista && (
               <button
                 onClick={() => setModalImportar(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] border border-black/[0.08] dark:border-white/[0.07] text-gray-600 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors font-medium"
               >
                 <IconFileUpload size={13} /> Importar
               </button>
@@ -323,7 +323,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             {!esMonitorista && (
               <button
                 onClick={() => setModalRegistrar(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-project text-on-project hover:bg-project-hover transition-colors font-medium"
               >
                 <IconPlus size={13} /> Registrar equipo
               </button>
@@ -336,10 +336,10 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
           <button
             onClick={limpiarFiltros}
             aria-pressed={!hayFiltros}
-            className={`p-3 rounded-xl border text-left transition-all ${!hayFiltros ? 'border-[#185FA5] dark:border-[#5ba3d9] bg-blue-50 dark:bg-blue-950/30' : 'border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] hover:border-black/[0.12]'}`}
+            className={`p-3 rounded-xl border text-left transition-all ${!hayFiltros ? 'border-project bg-project/10' : 'border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-project-panel hover:border-black/[0.12]'}`}
           >
-            <div className="text-[22px] font-semibold text-gray-800 dark:text-[#8ab4cc]">{totales?.total ?? '-'}</div>
-            <div className="flex items-center gap-1 text-[11px] font-medium mt-1 text-[#185FA5] dark:text-[#8ab4cc]"><IconTool size={11} /> Todos los equipos</div>
+            <div className="text-[22px] font-semibold text-gray-800 dark:text-project-label">{totales?.total ?? '-'}</div>
+            <div className="flex items-center gap-1 text-[11px] font-medium mt-1 text-project dark:text-project-label"><IconTool size={11} /> Todos los equipos</div>
           </button>
           {(Object.entries(CALIBRACION_CONFIG) as [EstadoCalibracion, typeof CALIBRACION_CONFIG[EstadoCalibracion]][]).map(([key, cfg]) => (
             <button
@@ -349,12 +349,12 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
               className={`
                 p-3 rounded-xl border text-left transition-all
                 ${filtroCalib === key
-                  ? 'border-[#185FA5] dark:border-[#5ba3d9] bg-blue-50 dark:bg-blue-950/30'
-                  : 'border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] hover:border-black/[0.12] dark:hover:border-white/[0.12]'
+                  ? 'border-project bg-project/10'
+                  : 'border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-project-panel hover:border-black/[0.12] dark:hover:border-white/[0.12]'
                 }
               `}
             >
-              <div className="text-[22px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+              <div className="text-[22px] font-semibold text-gray-800 dark:text-project-label">
                 {totales?.[key] ?? '—'}
               </div>
               <div className={`flex items-center gap-1 text-[11px] font-medium mt-1 ${cfg.color} w-fit px-2 py-[2px] rounded-full`}>
@@ -367,20 +367,20 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
         {/* Barra de filtros */}
         <div className="flex flex-wrap items-center gap-3 mb-4">
           <div className="relative flex-1">
-            <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#3d5a72]" />
+            <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-project-muted" />
             <input
               type="text"
               placeholder="Buscar por número de serie o modelo..."
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-[#7a9ab5] placeholder:text-gray-300 dark:placeholder:text-[#2a4a62] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors"
+              className="w-full pl-8 pr-3 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-panel text-gray-700 dark:text-project-muted placeholder:text-gray-300 dark:placeholder:text-project-muted outline-none focus:border-project transition-colors"
             />
           </div>
           <div className="relative">
             <select
               value={filtroOper}
               onChange={e => setFiltroOper(e.target.value)}
-              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-panel text-gray-600 dark:text-project-muted outline-none focus:border-project transition-colors cursor-pointer"
             >
               <option value="">Todas</option>
               <option value="operativo">Operativo</option>
@@ -394,7 +394,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             <select
               value={filtroTipo}
               onChange={e => setFiltroTipo(e.target.value)}
-              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-panel text-gray-600 dark:text-project-muted outline-none focus:border-project transition-colors cursor-pointer"
             >
               <option value="">Tipo de equipo</option>
               {tipos.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}
@@ -405,7 +405,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             <select
               value={filtroUbicacion}
               onChange={e => setFiltroUbicacion(e.target.value as TipoUbicacion | '')}
-              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-panel text-gray-600 dark:text-project-muted outline-none focus:border-project transition-colors cursor-pointer"
             >
               <option value="">Ubicación</option>
               {UBICACION_OPTS.map(o => (
@@ -418,7 +418,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             <select
               value={filtroCertificado}
               onChange={e => setFiltroCertificado(e.target.value as '' | 'con' | 'sin')}
-              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#7a9ab5] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] transition-colors cursor-pointer"
+              className="appearance-none pl-3 pr-8 py-2 rounded-lg text-[13px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-panel text-gray-600 dark:text-project-muted outline-none focus:border-project transition-colors cursor-pointer"
             >
               <option value="">Certificado: todos</option>
               <option value="con">Con certificado</option>
@@ -429,14 +429,14 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
           {(busqueda || filtroCalib || filtroOper || filtroTipo || filtroUbicacion || filtroCertificado) && (
             <button
               onClick={limpiarFiltros}
-              className="flex items-center gap-1 px-3 py-2 rounded-lg text-[12px] text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors border border-black/[0.07] dark:border-white/[0.07]"
+              className="flex items-center gap-1 px-3 py-2 rounded-lg text-[12px] text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors border border-black/[0.07] dark:border-white/[0.07]"
             >
               <IconX size={12} /> Ver todos
             </button>
           )}
         </div>
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-gray-600 dark:text-[#7a9ab5]" aria-live="polite">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-gray-600 dark:text-project-muted" aria-live="polite">
           <p>{loading ? 'Actualizando inventario…' : errorEquipos ? 'No se pudo actualizar el inventario.' : `Mostrando ${total ? (paginaCargada - 1) * limiteCargado + 1 : 0}–${Math.min(paginaCargada * limiteCargado, total)} de ${total} equipos${hayFiltros ? ' con los filtros seleccionados' : ' del espacio'}.`}</p>
           {filtroCalib && <p className="font-medium">Filtro de calibración: {CALIBRACION_CONFIG[filtroCalib as EstadoCalibracion]?.label}. Pulsa «Todos los equipos» para quitar los filtros.</p>}
         </div>
@@ -446,11 +446,11 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
         {errorEquipos ? (
           <p role="alert" className="p-4 text-sm text-red-600">{errorEquipos}</p>
         ) : loading ? (
-          <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+          <div className="flex items-center justify-center h-48 text-gray-400 dark:text-project-muted">
             <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando equipos...
           </div>
         ) : equipos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-[#3d5a72]">
+          <div className="flex flex-col items-center justify-center h-48 gap-2 text-gray-400 dark:text-project-muted">
             <IconTool size={36} className="opacity-30" />
             {(busqueda || filtroCalib || filtroOper || filtroTipo || filtroUbicacion || filtroCertificado) ? (
               <p className="text-[13px]">No se encontraron equipos con esos filtros.</p>
@@ -478,7 +478,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
           </div>
         )}
         {!loading && !errorEquipos && totalPages > 1 && (
-          <nav aria-label="Páginas del inventario" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px] text-gray-600 dark:text-[#7a9ab5]">
+          <nav aria-label="Páginas del inventario" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px] text-gray-600 dark:text-project-muted">
             <span>Página {paginaCargada} de {totalPages}</span>
             <div className="flex gap-2">
               <button disabled={paginaCargada <= 1} onClick={() => setPaginacion({ filtros: firmaFiltros, pagina: paginaCargada - 1 })} className="px-3 py-2 rounded-lg border border-black/[0.1] dark:border-white/[0.08] disabled:opacity-40">Anterior</button>
@@ -500,7 +500,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             />
           </div>
         </>,
-        document.body,
+        document.getElementById('operacion-portales') ?? document.body,
       )}
 
       {mounted && modalTipo === 'historial' && equipoSeleccionado && createPortal(
@@ -510,7 +510,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             <ModalHistorial equipo={equipoSeleccionado} onClose={cerrarModal} />
           </div>
         </>,
-        document.body,
+        document.getElementById('operacion-portales') ?? document.body,
       )}
 
       {mounted && modalRegistrar && createPortal(
@@ -527,7 +527,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             />
           </div>
         </>,
-        document.body,
+        document.getElementById('operacion-portales') ?? document.body,
       )}
       {mounted && modalImportar && createPortal(
         <>
@@ -536,7 +536,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             <ModalImportarEquipos onClose={() => setModalImportar(false)} onImportado={handleImportarExitoso} />
           </div>
         </>,
-        document.body,
+        document.getElementById('operacion-portales') ?? document.body,
       )}
 
       {mounted && modalEditarEstados && equipoAccion && createPortal(
@@ -550,7 +550,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             />
           </div>
         </>,
-        document.body,
+        document.getElementById('operacion-portales') ?? document.body,
       )}
 
       {mounted && modalEliminar && equipoAccion && createPortal(
@@ -564,7 +564,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
             />
           </div>
         </>,
-        document.body,
+        document.getElementById('operacion-portales') ?? document.body,
       )}
 
       <PanelDetalle
@@ -577,7 +577,7 @@ const { resumen: totales, recargar: recargarResumen } = useResumenCalibracion();
 
 export function EquiposPageFallback() {
   return (
-    <div className="flex items-center justify-center h-48 text-gray-400 dark:text-[#3d5a72]">
+    <div className="flex items-center justify-center h-48 text-gray-400 dark:text-project-muted">
       <IconLoader2 size={20} className="animate-spin mr-2" /> Cargando equipos...
     </div>
   );
@@ -616,11 +616,11 @@ function EquipoCard({
   return (
     <div
       onClick={onVerDetalle}
-      className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex items-center gap-4 cursor-pointer hover:border-black/[0.12] dark:hover:border-white/[0.12] hover:shadow-sm transition-all"
+      className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 flex items-center gap-4 cursor-pointer hover:border-black/[0.12] dark:hover:border-white/[0.12] hover:shadow-sm transition-all"
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1 flex-wrap">
-          <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
+          <span className="text-[10px] font-medium text-gray-400 dark:text-project-muted bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
             {e.tipo.nombre}
           </span>
           <span className={`flex items-center gap-1 text-[10px] font-medium px-2 py-[2px] rounded-full ${calib.color}`}>
@@ -633,19 +633,19 @@ function EquipoCard({
             {UBICACION_LABEL[e.ubicacion]}
           </span>
         </div>
-        <h3 className="text-[14px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+        <h3 className="text-[14px] font-medium text-gray-800 dark:text-project-label">
           {e.numeroSerie}
           {e.nombreModelo && (
-            <span className="text-gray-400 dark:text-[#3d5a72] font-normal ml-2">
+            <span className="text-gray-400 dark:text-project-muted font-normal ml-2">
               {e.nombreModelo}
             </span>
           )}
         </h3>
         {e.marca && (
-          <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{e.marca}</p>
+          <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">{e.marca}</p>
         )}
         {e.fechaProximaCalibracion && (
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-1">
+          <p className="text-[11px] text-gray-400 dark:text-project-muted mt-1">
             Próxima calibración: {formatFecha(e.fechaProximaCalibracion)}
           </p>
         )}
@@ -654,14 +654,14 @@ function EquipoCard({
       <div className="flex items-center gap-2 flex-shrink-0">
         <button
           onClick={evt => { evt.stopPropagation(); onHistorial(); }}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] text-gray-500 dark:text-[#3d5a72] border border-black/[0.08] dark:border-white/[0.07] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] text-gray-500 dark:text-project-muted border border-black/[0.08] dark:border-white/[0.07] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors"
         >
           <IconHistory size={13} /> Historial
         </button>
         {puedeCargarCertificado && (
           <button
             onClick={evt => { evt.stopPropagation(); onCargar(); }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#145089] transition-colors font-medium"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-project text-on-project hover:bg-project-hover transition-colors font-medium"
           >
             <IconUpload size={13} /> Cargar certificado
           </button>
@@ -669,7 +669,7 @@ function EquipoCard({
         <div className="relative">
           <button
             onClick={evt => { evt.stopPropagation(); setMenuAbierto(v => !v); }}
-            className="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 dark:text-[#3d5a72] border border-black/[0.08] dark:border-white/[0.07] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors"
+            className="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 dark:text-project-muted border border-black/[0.08] dark:border-white/[0.07] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors"
             title="Acciones"
           >
             <IconDotsVertical size={14} />
@@ -680,10 +680,10 @@ function EquipoCard({
                 className="fixed inset-0 z-10"
                 onClick={evt => { evt.stopPropagation(); setMenuAbierto(false); }}
               />
-              <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-lg shadow-lg z-20 py-1">
+              <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-project-panel border border-black/[0.08] dark:border-white/[0.07] rounded-lg shadow-lg z-20 py-1">
                 <button
                   onClick={evt => { evt.stopPropagation(); setMenuAbierto(false); onEditarEstados(); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-[12px] text-gray-700 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors text-left"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-[12px] text-gray-700 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-white/[0.04] transition-colors text-left"
                 >
                   <IconEdit size={13} /> Editar estados
                 </button>
@@ -762,20 +762,20 @@ function ModalCargarCertificado({
   };
 
   return (
-    <div className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="w-full max-w-lg bg-white dark:bg-project-panel border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
         <div>
-          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-project-label">
             Cargar certificado de calibración
           </h2>
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
             {equipo.numeroSerie} — {equipo.tipo.nombre}
           </p>
         </div>
         <button
           onClick={onClose}
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
         >
           <IconX size={15} />
         </button>
@@ -786,9 +786,9 @@ function ModalCargarCertificado({
 
         {/* Drop zone PDF */}
         <div>
-          <label className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95] mb-1 block">
+          <label className="text-[11.5px] font-medium text-gray-600 dark:text-project-muted mb-1 block">
             Archivo PDF <span className="text-red-400">*</span>
-            <span className="text-gray-300 dark:text-[#2a4a62] font-normal ml-1">(máx. 10 MB)</span>
+            <span className="text-gray-300 dark:text-project-muted font-normal ml-1">(máx. 10 MB)</span>
           </label>
           <div
             onDragOver={e => { e.preventDefault(); setDragOver(true); }}
@@ -797,12 +797,12 @@ function ModalCargarCertificado({
             className={`
               relative border-2 border-dashed rounded-xl p-5 text-center transition-colors cursor-pointer
               ${dragOver
-                ? 'border-[#185FA5] bg-blue-50 dark:bg-blue-950/20'
+                ? 'border-project bg-project/10'
                 : errors.archivo
                   ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/20'
                   : archivo
                     ? 'border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/20'
-                    : 'border-black/[0.1] dark:border-white/[0.08] hover:border-[#185FA5] dark:hover:border-[#5ba3d9]'
+                    : 'border-black/[0.1] dark:border-white/[0.08] hover:border-project'
               }
             `}
             onClick={() => document.getElementById('pdf-input')?.click()}
@@ -826,7 +826,7 @@ function ModalCargarCertificado({
                 </button>
               </div>
             ) : (
-              <div className="text-gray-400 dark:text-[#3d5a72]">
+              <div className="text-gray-400 dark:text-project-muted">
                 <IconUpload size={20} className="mx-auto mb-1 opacity-50" />
                 <p className="text-[12px]">Arrastrá el PDF aquí o hacé clic para seleccionarlo</p>
               </div>
@@ -882,17 +882,17 @@ function ModalCargarCertificado({
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
+      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-project-input">
         <button
           onClick={onClose}
-          className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+          className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
         >
           Cancelar
         </button>
         <button
           onClick={handleSubmit}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-[13px] font-medium hover:bg-project-hover transition-colors disabled:opacity-60"
         >
           {loading && <IconLoader2 size={13} className="animate-spin" />}
           {loading ? 'Registrando...' : 'Registrar certificado y habilitar equipo'}
@@ -915,19 +915,19 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
   }, [equipo.id]);
 
   return (
-    <div className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="w-full max-w-lg bg-white dark:bg-project-panel border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
       <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
         <div>
-          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-project-label">
             Historial de certificados
           </h2>
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
             {equipo.numeroSerie} — {equipo.tipo.nombre}
           </p>
         </div>
         <button
           onClick={onClose}
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
         >
           <IconX size={15} />
         </button>
@@ -939,7 +939,7 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
             <IconLoader2 size={18} className="animate-spin mr-2" /> Cargando...
           </div>
         ) : historial.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-24 text-gray-400 dark:text-[#3d5a72]">
+          <div className="flex flex-col items-center justify-center h-24 text-gray-400 dark:text-project-muted">
             <IconHistory size={28} className="opacity-30 mb-2" />
             <p className="text-[13px]">Sin certificados registrados</p>
           </div>
@@ -957,7 +957,7 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[12px] font-medium text-gray-800 dark:text-[#8ab4cc]">
+                      <span className="text-[12px] font-medium text-gray-800 dark:text-project-label">
                         {c.numeroCertificado}
                       </span>
                       {c.vigente && (
@@ -971,8 +971,8 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">{c.laboratorio}</p>
-                    <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+                    <p className="text-[11px] text-gray-400 dark:text-project-muted">{c.laboratorio}</p>
+                    <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
                       {formatFecha(c.fechaEmision)} → {formatFecha(c.fechaVencimiento)}
                     </p>
                   </div>
@@ -981,7 +981,7 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={e => e.stopPropagation()}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] text-[#185FA5] dark:text-[#5ba3d9] border border-[#185FA5]/20 dark:border-[#5ba3d9]/20 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors flex-shrink-0"
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] text-project border border-project/20 dark:border-project/20 hover:bg-project/10 transition-colors flex-shrink-0"
                   >
                     <IconDownload size={12} /> PDF
                   </a>
@@ -992,10 +992,10 @@ function ModalHistorial({ equipo, onClose }: { equipo: Equipo; onClose: () => vo
         )}
       </div>
 
-      <div className="flex justify-end px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
+      <div className="flex justify-end px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-project-input">
         <button
           onClick={onClose}
-          className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+          className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
         >
           Cerrar
         </button>
@@ -1042,13 +1042,13 @@ function ModalImportarEquipos({ onClose, onImportado }: { onClose: () => void; o
   };
 
   return (
-    <div className="w-full max-w-lg bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="w-full max-w-lg bg-white dark:bg-project-panel border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
       <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
         <div>
-          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Importar equipos</h2>
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">Los equipos con número de serie ya existente se omitirán.</p>
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-project-label">Importar equipos</h2>
+          <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">Los equipos con número de serie ya existente se omitirán.</p>
         </div>
-        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
           <IconX size={15} />
         </button>
       </div>
@@ -1062,12 +1062,12 @@ function ModalImportarEquipos({ onClose, onImportado }: { onClose: () => void; o
           className={`
             relative border-2 border-dashed rounded-xl p-5 text-center transition-colors cursor-pointer
             ${dragOver
-              ? 'border-[#185FA5] bg-blue-50 dark:bg-blue-950/20'
+              ? 'border-project bg-project/10'
               : error && !archivo
                 ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/20'
                 : archivo
                   ? 'border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/20'
-                  : 'border-black/[0.1] dark:border-white/[0.08] hover:border-[#185FA5] dark:hover:border-[#5ba3d9]'
+                  : 'border-black/[0.1] dark:border-white/[0.08] hover:border-project'
             }
           `}
         >
@@ -1090,7 +1090,7 @@ function ModalImportarEquipos({ onClose, onImportado }: { onClose: () => void; o
               </button>
             </div>
           ) : (
-            <div className="text-gray-400 dark:text-[#3d5a72]">
+            <div className="text-gray-400 dark:text-project-muted">
               <IconFileUpload size={20} className="mx-auto mb-1 opacity-50" />
               <p className="text-[12px]">Arrastrá un Excel aquí o hacé clic para seleccionarlo</p>
             </div>
@@ -1135,15 +1135,15 @@ function ModalImportarEquipos({ onClose, onImportado }: { onClose: () => void; o
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
-        {resultado && <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-[#185FA5] dark:text-[#8ab4cc] border border-[#185FA5]/30">Ver inventario completo</button>}
-        <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-project-input">
+        {resultado && <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-project dark:text-project-label border border-project/30">Ver inventario completo</button>}
+        <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
           Cerrar
         </button>
         <button
           onClick={handleSubmit}
           disabled={loading || !archivo}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-[13px] font-medium hover:bg-project-hover transition-colors disabled:opacity-60"
         >
           {loading && <IconLoader2 size={13} className="animate-spin" />}
           {loading ? 'Importando...' : 'Importar'}
@@ -1190,13 +1190,13 @@ function ModalEditarEstados({ equipo, onClose, onActualizado }: { equipo: Equipo
   };
 
   return (
-    <div className="w-full max-w-md bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="w-full max-w-md bg-white dark:bg-project-panel border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
       <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
         <div>
-          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Editar estados del equipo</h2>
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{equipo.numeroSerie} — {equipo.tipo.nombre}</p>
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-project-label">Editar estados del equipo</h2>
+          <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">{equipo.numeroSerie} — {equipo.tipo.nombre}</p>
         </div>
-        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
           <IconX size={15} />
         </button>
       </div>
@@ -1236,7 +1236,7 @@ function ModalEditarEstados({ equipo, onClose, onActualizado }: { equipo: Equipo
           />
         </Field>
 
-        <label className="flex items-start gap-2 text-[12px] text-gray-600 dark:text-[#7a9ab5] cursor-pointer">
+        <label className="flex items-start gap-2 text-[12px] text-gray-600 dark:text-project-muted cursor-pointer">
           <input type="checkbox" checked={confirmar} onChange={e => setConfirmar(e.target.checked)} className="mt-0.5" />
           <span>Estoy seguro de modificar manualmente el estado de este equipo.</span>
         </label>
@@ -1248,14 +1248,14 @@ function ModalEditarEstados({ equipo, onClose, onActualizado }: { equipo: Equipo
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
-        <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-project-input">
+        <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
           Cancelar
         </button>
         <button
           onClick={handleSubmit}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-[13px] font-medium hover:bg-project-hover transition-colors disabled:opacity-60"
         >
           {loading && <IconLoader2 size={13} className="animate-spin" />}
           {loading ? 'Guardando...' : 'Guardar cambios'}
@@ -1288,19 +1288,19 @@ function ModalEliminarEquipo({ equipo, onClose, onEliminado }: { equipo: Equipo;
   };
 
   return (
-    <div className="w-full max-w-md bg-white dark:bg-[#0e1c2f] border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="w-full max-w-md bg-white dark:bg-project-panel border border-black/[0.08] dark:border-white/[0.07] rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
       <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
         <div>
           <h2 className="text-[15px] font-semibold text-red-600 dark:text-red-400">Eliminar equipo</h2>
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">{equipo.numeroSerie}</p>
+          <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">{equipo.numeroSerie}</p>
         </div>
-        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+        <button onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
           <IconX size={15} />
         </button>
       </div>
 
       <div className="px-6 py-5 flex flex-col gap-4">
-        <p className="text-[13px] text-gray-700 dark:text-[#7a9ab5]">
+        <p className="text-[13px] text-gray-700 dark:text-project-muted">
           Esta acción no se puede deshacer. Para confirmar, escribí el número de serie del equipo.
         </p>
 
@@ -1314,8 +1314,8 @@ function ModalEliminarEquipo({ equipo, onClose, onEliminado }: { equipo: Equipo;
         </Field>
       </div>
 
-      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
-        <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-project-input">
+        <button onClick={onClose} className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
           Cancelar
         </button>
         <button
@@ -1337,7 +1337,7 @@ function Field({ label, required, error, children }: {
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95]">
+      <label className="text-[11.5px] font-medium text-gray-600 dark:text-project-muted">
         {label} {required && <span className="text-red-400">*</span>}
       </label>
       {children}
@@ -1349,11 +1349,11 @@ function Field({ label, required, error, children }: {
 function inputCls(hasError: boolean) {
   return `
     w-full px-3 py-2 rounded-lg text-[13px] border outline-none transition-colors
-    text-gray-700 dark:text-[#7a9ab5]
-    placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+    text-gray-700 dark:text-project-muted
+    placeholder:text-gray-300 dark:placeholder:text-project-muted
     ${hasError
       ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 focus:border-red-400'
-      : 'border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] focus:border-[#185FA5] dark:focus:border-[#5ba3d9]'
+      : 'border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input focus:border-project'
     }
   `;
 }

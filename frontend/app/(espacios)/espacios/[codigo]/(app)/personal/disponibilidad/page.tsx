@@ -143,22 +143,22 @@ export default function DisponibilidadPeriodoPage() {
     <div className="max-w-5xl mx-auto pb-10">
       <Link
         href={enEspacio("/personal")}
-        className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-[#185FA5] mb-4"
+        className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-project mb-4"
       >
         <IconArrowLeft size={14} /> Personal
       </Link>
 
       <div className="mb-6">
-        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+        <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
           Disponibilidad por periodo
         </h1>
-        <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+        <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
           Anticipa vacaciones, descansos y asignaciones que coinciden con evaluaciones o subida a
           proyecto.
         </p>
       </div>
 
-      <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] p-4 mb-5">
+      <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-project-panel p-4 mb-5">
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className="text-[10px] uppercase text-gray-400 font-medium">Desde</label>
@@ -166,7 +166,7 @@ export default function DisponibilidadPeriodoPage() {
               type="date"
               value={desde}
               onChange={(e) => setDesde(e.target.value)}
-              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-[#0e1c2f] dark:border-white/10"
+              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-project-panel dark:border-white/10"
             />
           </div>
           <div>
@@ -175,7 +175,7 @@ export default function DisponibilidadPeriodoPage() {
               type="date"
               value={hasta}
               onChange={(e) => setHasta(e.target.value)}
-              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-[#0e1c2f] dark:border-white/10"
+              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-project-panel dark:border-white/10"
             />
           </div>
           <div>
@@ -183,7 +183,7 @@ export default function DisponibilidadPeriodoPage() {
             <select
               value={sedeId}
               onChange={(e) => setSedeId(e.target.value)}
-              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-[#0e1c2f] dark:border-white/10"
+              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-project-panel dark:border-white/10"
             >
               <option value="">Todas las sedes</option>
               {sedes.map((s) => (
@@ -198,7 +198,7 @@ export default function DisponibilidadPeriodoPage() {
               type="button"
               onClick={() => void consultar()}
               disabled={loading}
-              className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-sm font-medium disabled:opacity-60"
+              className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-sm font-medium disabled:opacity-60"
             >
               {loading ? (
                 <IconLoader2 size={16} className="animate-spin" />
@@ -251,7 +251,7 @@ export default function DisponibilidadPeriodoPage() {
           <p className="text-xs text-gray-500 mb-3">
             Periodo: {fmt(resultado.periodo.desde)} – {fmt(resultado.periodo.hasta)}
             {filtroResumen !== 'todos' && (
-              <span className="ml-2 text-[#185FA5] dark:text-[#5ba3d9] font-medium">
+              <span className="ml-2 text-project font-medium">
                 · Filtrando: {CATEGORIA_CFG[filtroResumen].label}
                 <button
                   type="button"
@@ -274,7 +274,7 @@ export default function DisponibilidadPeriodoPage() {
               placeholder="Buscar por nombre, DNI o cargo…"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-lg border text-sm dark:bg-[#0e1c2f] dark:border-white/10"
+              className="w-full pl-8 pr-3 py-2 rounded-lg border text-sm dark:bg-project-panel dark:border-white/10"
             />
           </div>
 
@@ -330,7 +330,7 @@ function ResumenCard({
         ? 'ring-2 ring-amber-500/50 border-amber-500 dark:border-amber-500'
         : tone === 'red'
           ? 'ring-2 ring-red-500/50 border-red-500 dark:border-red-500'
-          : 'ring-2 ring-[#185FA5]/50 border-[#185FA5] dark:border-[#5ba3d9]';
+          : 'ring-2 ring-project/50 border-project';
 
   return (
     <button
@@ -338,7 +338,7 @@ function ResumenCard({
       onClick={onClick}
       title={`Filtrar por ${label.toLowerCase()}`}
       className={`
-        w-full text-left rounded-lg border bg-white dark:bg-[#0e1c2f] px-3 py-2
+        w-full text-left rounded-lg border bg-white dark:bg-project-panel px-3 py-2
         transition-all cursor-pointer hover:shadow-sm hover:scale-[1.02]
         ${active ? activeRing : base}
       `}
@@ -378,12 +378,12 @@ function FilaPersonal({ item }: { item: PersonalDisponibilidadPeriodoItem }) {
   const novedades = filaNovedadesDesdeItem(item);
 
   return (
-    <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] p-4">
+    <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-project-panel p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <Link
             href={enEspacio(`/personal/${item.personalId}`)}
-            className="font-semibold text-sm text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+            className="font-semibold text-sm text-project hover:underline"
           >
             {item.apellidos}, {item.nombres}
           </Link>

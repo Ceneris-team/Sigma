@@ -24,10 +24,10 @@ const ESTILOS: Record<
 > = {
   campo: {
     control:
-      "mt-1 w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100 disabled:opacity-70",
+      "mt-1 w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100 disabled:opacity-70",
     seccion:
-      "rounded-xl border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#0e1c2f] p-4",
-    leyenda: "px-1 text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc]",
+      "rounded-xl border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-project-panel p-4",
+    leyenda: "px-1 text-[13px] font-semibold text-gray-800 dark:text-project-label",
     ayuda: "mt-1 text-[11px] text-gray-500 dark:text-gray-400",
     etiqueta: "text-[12px] font-medium text-gray-700 dark:text-gray-300",
   },

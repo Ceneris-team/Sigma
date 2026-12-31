@@ -129,7 +129,7 @@ export function traducirErroresFicha(mensaje: string): ProblemaFicha[] {
 }
 
 const HEADER_BG = '#37474F';
-const BTN_PRIMARY_BG = '#d4541e';
+const BTN_PRIMARY_BG = 'var(--lg-primary)';
 
 export function ErroresFichaModal({
   mensaje,
@@ -202,7 +202,7 @@ export function ErroresFichaModal({
               type="button"
               onClick={onCerrar}
               className="h-8 rounded px-6 text-xs font-bold text-white transition-transform duration-150 hover:scale-[1.02]"
-              style={{ background: BTN_PRIMARY_BG }}
+              style={{ background: BTN_PRIMARY_BG, color: 'var(--lg-on-primary)' }}
             >
               ENTENDIDO
             </button>

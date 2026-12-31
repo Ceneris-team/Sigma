@@ -7,7 +7,7 @@ import { apiFetch, getErrorMessage } from '@/lib/api';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { programaParam } from '@/lib/programa-activo';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 interface PendienteOficinaFicha {
   id: string;
@@ -105,10 +105,10 @@ export function PorCompletarTabContent() {
         <div
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
-            border: '1px solid rgba(255, 225, 108, 0.45)',
+            border: '1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)',
             color: PLANTILLA_ACCENT,
-            boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
-            background: 'rgba(255, 225, 108, 0.06)',
+            boxShadow: '0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)',
+            background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
           }}
         >
           <IconProgressCheck size={26} />
@@ -173,7 +173,7 @@ export function PorCompletarTabContent() {
                       <button
                         type="button"
                         onClick={() => completar(b)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12px] font-semibold text-[var(--lg-on-surface)] hover:border-[rgba(255,225,108,0.5)] hover:bg-[rgba(255,225,108,0.08)] transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lg-overlay-border)] px-3 h-9 text-[12px] font-semibold text-[var(--lg-on-surface)] hover:border-project/50 hover:bg-project/8 transition-colors"
                       >
                         Completar
                         <IconArrowRight size={14} />

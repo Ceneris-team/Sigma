@@ -113,7 +113,7 @@ export function CampoInformesTabs({
       <div className={`relative grid gap-1 rounded-full bg-white dark:bg-white/[0.04] border-b border-gray-200/70 dark:border-white/10 p-1.5 px-2 backdrop-blur-sm`} style={{ gridTemplateColumns: `repeat(${Math.max(1, tabs.length)}, minmax(0, 1fr))` }}>
         {/* Indicador deslizable */}
         <div
-          className="absolute inset-y-1.5 left-2 rounded-full bg-gradient-to-br from-[#1E3A5F] to-[#2563EB] shadow-[0_4px_12px_rgba(37,99,235,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
+          className="absolute inset-y-1.5 left-2 rounded-full bg-project shadow-[0_4px_12px_color-mix(in_srgb,_var(--lg-primary)_35%,_transparent)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
           style={{
             width: `calc((100% - 1rem) / ${Math.max(1, tabs.length)})`,
             transform: `translateX(calc(${indiceActivo} * (100% + 0.15rem)))`,
@@ -127,8 +127,8 @@ export function CampoInformesTabs({
               href={enEspacio(`${tab.href}${qs}`)}
               className={`relative z-10 flex items-center justify-center gap-1.5 text-xs sm:text-[13px] font-semibold px-2 py-2 rounded-full text-center transition-colors duration-200 whitespace-nowrap ${
                 activo
-                  ? 'text-white'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-[#2563EB] hover:bg-gray-100/80 dark:hover:text-[#5a9fd4]'
+                  ? 'text-on-project'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-project hover:bg-gray-100/80'
               }`}
             >
               {tab.label}
@@ -147,7 +147,7 @@ export function CampoInformesTabs({
                 <span
                   className={`inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full text-[10px] font-bold leading-none ${
                     activo
-                      ? 'bg-white text-[#185FA5]'
+                      ? 'bg-white text-project'
                       : 'bg-gradient-to-br from-orange-500 to-red-500 text-white animate-pulse'
                   }`}
                 >

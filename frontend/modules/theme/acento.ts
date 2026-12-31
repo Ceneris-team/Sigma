@@ -1,3 +1,19 @@
+/** El RGB persistido identifica la paleta. Cada modo tiene su propio tono de lectura. */
+export const COLORES_PROYECTO = [
+  { nombre: 'Blanco', rgb: '240, 244, 248', claro: '#475569', oscuro: '#f0f4f8' },
+  { nombre: 'Gris', rgb: '148, 163, 184', claro: '#495b71', oscuro: '#bdccdf' },
+  { nombre: 'Cian', rgb: '0, 220, 229', claro: '#00656c', oscuro: '#49e6eb' },
+  { nombre: 'Violeta', rgb: '232, 179, 255', claro: '#74428a', oscuro: '#e6b6ef' },
+  { nombre: 'Rojo', rgb: '255, 180, 171', claro: '#993d39', oscuro: '#ffb4ab' },
+  { nombre: 'Verde', rgb: '34, 197, 94', claro: '#166337', oscuro: '#65df99' },
+  { nombre: 'Amarillo', rgb: '255, 225, 108', claro: '#755600', oscuro: '#ffe16c' },
+  { nombre: 'Verde petróleo', rgb: '98, 220, 201', claro: '#006b62', oscuro: '#62dcc9' },
+];
+
+export function paletaProyecto(rgb: string) {
+  return COLORES_PROYECTO.find(c => c.rgb.replaceAll(' ', '') === rgb.replaceAll(' ', ''));
+}
+
 /**
  * Acento de cada espacio a partir de `programas.color_rgb` ("r, g, b").
  * Sustituye al Record de acentos cableado por id de espacio: el color lo
@@ -20,10 +36,13 @@ export function legibleEnClaro(colorRgb: string): string {
 
 /** Helpers de color a partir de "r, g, b". Con `modoClaro` garantiza contraste sobre fondo claro. */
 export function acento(rgb: string, modoClaro = false) {
-  const colorRgb = modoClaro ? legibleEnClaro(rgb) : rgb;
+  const paleta = paletaProyecto(rgb);
+  const solido = paleta
+    ? (modoClaro ? paleta.claro : paleta.oscuro)
+    : `rgb(${modoClaro ? legibleEnClaro(rgb) : rgb})`;
   return {
-    solido: `rgb(${colorRgb})`,
-    alfa: (a: number) => `rgba(${colorRgb}, ${a})`,
+    solido,
+    alfa: (a: number) => `color-mix(in srgb, ${solido} ${a * 100}%, transparent)`,
   };
 }
 
@@ -36,6 +55,7 @@ export function variablesAcento(colorRgb: string | null | undefined, modoClaro: 
   if (!colorRgb) return undefined;
   const c = acento(colorRgb, modoClaro);
   return {
+    '--lg-accent-on-photo': acento(colorRgb, false).solido,
     '--lg-primary': c.solido,
     '--lg-primary-fixed-dim': c.solido,
     '--lg-primary-container': c.alfa(modoClaro ? 0.14 : 0.22),

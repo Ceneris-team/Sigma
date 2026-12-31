@@ -83,10 +83,10 @@ export function CustomSelect({
         type="button"
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
-        className={`w-full flex items-center justify-between border-[1.5px] rounded-xl px-4 h-12 text-sm bg-white dark:bg-slate-900/50 transition-all duration-200 outline-none ${
+        className={`w-full flex items-center justify-between border-[1.5px] rounded-xl px-4 h-12 text-sm bg-white dark:bg-project-input/50 transition-all duration-200 outline-none ${
           open
-            ? 'border-[#2563EB] shadow-[0_0_0_3px_rgba(37,99,235,0.15)]'
-            : 'border-[#CBD5E1] dark:border-white/10 hover:border-[#2563EB]/50'
+            ? 'border-project shadow-[0_0_0_3px_color-mix(in_srgb,_var(--lg-primary)_15%,_transparent)]'
+            : 'border-[#CBD5E1] dark:border-white/10 hover:border-project/50'
         } text-gray-800 dark:text-white disabled:opacity-60 disabled:cursor-not-allowed`}
       >
         <span className={selected ? '' : 'text-[#94A3B8] italic'}>{selected ? selected.label : placeholder}</span>
@@ -95,7 +95,7 @@ export function CustomSelect({
           height="16"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#2563EB"
+          stroke="var(--lg-primary)"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -106,7 +106,7 @@ export function CustomSelect({
       </button>
 
       {open && (
-        <ul className="absolute z-20 mt-1.5 w-full bg-white dark:bg-slate-900 rounded-xl shadow-[0_8px_32px_rgba(30,58,95,0.15)] py-1.5 max-h-64 overflow-auto animate-dropdown-open">
+        <ul className="absolute z-20 mt-1.5 w-full bg-white dark:bg-project-input rounded-xl shadow-[0_8px_32px_rgba(30,58,95,0.15)] py-1.5 max-h-64 overflow-auto animate-dropdown-open">
           {options.length === 0 && (
             <li className="px-4 py-2 text-xs text-gray-400">{action?.textoVacio ?? 'Sin opciones disponibles'}</li>
           )}
@@ -122,11 +122,11 @@ export function CustomSelect({
                   }}
                   className={`w-full flex items-center gap-2 text-left px-4 py-2.5 text-sm transition-colors duration-100 ${
                     isSelected
-                      ? 'bg-[#DBEAFE] text-[#1D4ED8] font-medium'
-                      : 'text-gray-700 dark:text-gray-200 hover:bg-[#EFF6FF] hover:text-[#1D4ED8]'
+                      ? 'bg-project/10 text-project font-medium'
+                      : 'text-gray-700 dark:text-gray-200 hover:bg-project/10 hover:text-project'
                   }`}
                 >
-                  <span className="w-4 shrink-0 text-[#2563EB]">{isSelected ? '✓' : ''}</span>
+                  <span className="w-4 shrink-0 text-project">{isSelected ? '✓' : ''}</span>
                   {o.label}
                 </button>
               </li>
@@ -140,7 +140,7 @@ export function CustomSelect({
                   setOpen(false);
                   action.onSelect();
                 }}
-                className="w-full flex items-center gap-2 text-left px-4 py-2.5 text-sm font-semibold text-[#185FA5] dark:text-[#5a9fd4] transition-colors duration-100 hover:bg-[#EFF6FF] dark:hover:bg-white/[0.06]"
+                className="w-full flex items-center gap-2 text-left px-4 py-2.5 text-sm font-semibold text-project transition-colors duration-100 hover:bg-project/10 dark:hover:bg-white/[0.06]"
               >
                 <span className="w-4 shrink-0 text-center">＋</span>
                 {action.label}

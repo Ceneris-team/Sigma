@@ -140,14 +140,14 @@ export function PanoramaGases() {
             Análisis de gases
           </h2>
           {flota && (
-            <p className="mt-0.5 text-[11px] text-gray-400 dark:text-[#5b7a8e]">
+            <p className="mt-0.5 text-[11px] text-gray-400 dark:text-project-muted">
               {fmtDia(flota.desde)} — {fmtDia(flota.hasta)}, hasta la última lectura importada
             </p>
           )}
         </div>
         <Link
           href={enEspacio(flota ? `/analisis-datos/flota?desde=${flota.desde}&hasta=${flota.hasta}&soloExcepciones=false` : '/analisis-datos')}
-          className="flex items-center gap-1.5 rounded-lg border border-[#185FA5]/25 dark:border-[#5ba3d9]/30 px-3 py-1.5 text-[12px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:gap-2 transition-all"
+          className="flex items-center gap-1.5 rounded-lg border border-[var(--lg-primary)]/30 px-3 py-1.5 text-[12px] font-medium text-[var(--lg-primary)] hover:gap-2 transition-all"
         >
           Abrir análisis de gases <IconArrowRight size={13} />
         </Link>
@@ -160,7 +160,7 @@ export function PanoramaGases() {
           {error}
         </div>
       ) : sinLecturas || !flota ? (
-        <div className="rounded-2xl border border-dashed border-black/[0.12] dark:border-white/[0.1] px-5 py-8 text-center text-[12.5px] text-gray-500 dark:text-[#5b7a8e]">
+        <div className="rounded-2xl border border-dashed border-black/[0.12] dark:border-white/[0.1] px-5 py-8 text-center text-[12.5px] text-gray-500 dark:text-project-muted">
           Aún no hay lecturas importadas. Carga los archivos de los detectores en Análisis de gases para ver aquí el resumen.
         </div>
       ) : (

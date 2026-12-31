@@ -11,7 +11,7 @@ import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import { acento } from '@/modules/theme/acento';
 import { useTheme } from '@/modules/theme/ThemeContext';
 
-export const PLANTILLA_ACCENT ='rgb(255, 225, 108)';
+export const PLANTILLA_ACCENT ='var(--lg-primary)';
 
 /** Cabecera de un panel: ícono con glow + título + bajada. */
 export function PlantillaPanelHero({

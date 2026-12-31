@@ -69,7 +69,7 @@ export function SelectorMarca({
             <span
               className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                 activa
-                  ? "border-[var(--lg-on-surface)] bg-[var(--lg-on-surface)] text-[var(--lg-surface)]"
+                  ? "border-project bg-project text-on-project"
                   : "border-[var(--lg-overlay-border-strong)] text-transparent"
               }`}
             >

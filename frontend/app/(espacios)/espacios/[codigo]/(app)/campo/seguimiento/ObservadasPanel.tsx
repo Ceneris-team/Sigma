@@ -153,7 +153,7 @@ function FichaObservadaCard({
   return (
     <div
       style={{ ['--i' as string]: index }}
-      className="animate-agent-card-in flex flex-col rounded-2xl border border-amber-200/70 dark:border-amber-500/25 bg-white dark:bg-[#0e1c2f] overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:shadow-[0_10px_28px_rgba(217,119,6,0.12)]"
+      className="animate-agent-card-in flex flex-col rounded-2xl border border-amber-200/70 dark:border-amber-500/25 bg-white dark:bg-project-panel overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:shadow-[0_10px_28px_rgba(217,119,6,0.12)]"
     >
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">
         <span
@@ -169,7 +169,7 @@ function FichaObservadaCard({
             {nombreTrabajador(ficha)}
             {ficha.dniEvaluado ? <span className="text-gray-400 font-normal"> · {ficha.dniEvaluado}</span> : null}
           </p>
-          <p className="text-[11px] text-gray-500 dark:text-[#7a9ab5] truncate">
+          <p className="text-[11px] text-gray-500 dark:text-project-muted truncate">
             {ficha.agenteNombre} · {ficha.proyectoCodigo ? `${ficha.proyectoCodigo} ` : ''}
             {ficha.proyectoNombre}
           </p>
@@ -200,7 +200,7 @@ function FichaObservadaCard({
           {ficha.ultimaObservacion || 'Sin comentario registrado.'}
         </p>
         {ficha.observadaEn && (
-          <p className="text-[10px] text-gray-400 dark:text-[#3d5a72] mt-1.5">{fmtFechaHora(ficha.observadaEn)}</p>
+          <p className="text-[10px] text-gray-400 dark:text-project-muted mt-1.5">{fmtFechaHora(ficha.observadaEn)}</p>
         )}
       </div>
 
@@ -209,7 +209,7 @@ function FichaObservadaCard({
           <button
             type="button"
             onClick={onCorregir}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-semibold shadow-sm hover:bg-[#134a82] hover:shadow-[0_4px_12px_rgba(24,95,165,0.25)] transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-project text-on-project text-[11.5px] font-semibold shadow-sm hover:bg-project-hover hover:shadow-[0_4px_12px_color-mix(in_srgb,_var(--lg-primary)_25%,_transparent)] transition-all"
           >
             <IconPencil size={13} />
             Corregir ficha
@@ -219,7 +219,7 @@ function FichaObservadaCard({
           href={urlFichaCampoPdf(ficha.id)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/[0.08] text-[11.5px] font-medium text-gray-600 dark:text-[#8ab4cc] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/[0.08] text-[11.5px] font-medium text-gray-600 dark:text-project-label hover:bg-gray-50 dark:hover:bg-project/10 transition-colors"
         >
           <IconExternalLink size={13} />
           Ver PDF
@@ -327,7 +327,7 @@ function MonitoristaCard({
       type="button"
       onClick={onAbrir}
       style={{ ['--i' as string]: index }}
-      className="group animate-agent-card-in relative flex aspect-square flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0e1a2b] px-3 py-4 text-center transition-all duration-300 ease-out hover:-translate-y-1 hover:border-transparent hover:shadow-[0_16px_40px_rgba(15,23,42,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#185FA5]/40"
+      className="group animate-agent-card-in relative flex aspect-square flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-project-panel px-3 py-4 text-center transition-all duration-300 ease-out hover:-translate-y-1 hover:border-transparent hover:shadow-[0_16px_40px_rgba(15,23,42,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-project/40"
     >
       {/* Halo de color al hacer hover */}
       <span
@@ -360,14 +360,14 @@ function MonitoristaCard({
             />
           )}
           <span
-            className="relative inline-flex h-3 w-3 rounded-full border-2 border-white dark:border-[#0e1a2b]"
+            className="relative inline-flex h-3 w-3 rounded-full border-2 border-white dark:border-project-panel"
             style={{ backgroundColor: s.color }}
           />
         </span>
       </span>
 
       <span className="flex w-full flex-col items-center gap-1.5">
-        <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-white leading-tight line-clamp-2 transition-colors group-hover:text-[#185FA5] dark:group-hover:text-[#5a9fd4]">
+        <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-white leading-tight line-clamp-2 transition-colors group-hover:text-project">
           {mon.nombreCompleto || 'Monitorista'}
         </p>
 
@@ -477,15 +477,15 @@ export function ObservadasPanel({ esLider }: { esLider: boolean }) {
       {/* Chips resumen (solo líder) */}
       {esLider && equipo && !monitoristaSel && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          <div className="flex items-center gap-3 rounded-xl border border-[#185FA5]/20 bg-[#185FA5]/[0.06] dark:border-[#2f6ea8]/30 dark:bg-[#0e2438] px-3.5 py-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/70 dark:bg-black/25 text-[#185FA5] dark:text-[#5a9fd4]">
+          <div className="flex items-center gap-3 rounded-xl border border-project/20 bg-project/[0.06] dark:border-project/30 dark:bg-project/10 px-3.5 py-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/70 dark:bg-black/25 text-project">
               <IconUsers size={18} stroke={1.9} />
             </span>
             <div>
               <p className="text-[18px] font-bold leading-none text-gray-800 dark:text-white tabular-nums">
                 {equipo.totalMonitoristas}
               </p>
-              <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
+              <p className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mt-0.5">
                 Monitoristas
               </p>
             </div>
@@ -498,7 +498,7 @@ export function ObservadasPanel({ esLider }: { esLider: boolean }) {
               <p className="text-[18px] font-bold leading-none text-gray-800 dark:text-white tabular-nums">
                 {equipo.totalObservadas}
               </p>
-              <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
+              <p className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mt-0.5">
                 Observadas pendientes
               </p>
             </div>
@@ -511,7 +511,7 @@ export function ObservadasPanel({ esLider }: { esLider: boolean }) {
               <p className="text-[18px] font-bold leading-none text-gray-800 dark:text-white tabular-nums">
                 {equipo.totalEditadas}
               </p>
-              <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
+              <p className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mt-0.5">
                 Ya editadas, sin reenviar
               </p>
             </div>
@@ -532,7 +532,7 @@ export function ObservadasPanel({ esLider }: { esLider: boolean }) {
                 ? 'Buscar monitorista por nombre o DNI...'
                 : 'Buscar por trabajador, DNI, agente, proyecto o mensaje...'
             }
-            className="w-full pl-9 pr-8 py-2 text-[12px] rounded-lg border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-gray-300 outline-none focus:ring-1 focus:ring-[#185FA5]/30"
+            className="w-full pl-9 pr-8 py-2 text-[12px] rounded-lg border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel text-gray-700 dark:text-gray-300 outline-none focus:ring-1 focus:ring-project/30"
           />
           {busqueda && (
             <button type="button" onClick={() => setBusqueda('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
@@ -562,19 +562,19 @@ export function ObservadasPanel({ esLider }: { esLider: boolean }) {
               <button
                 type="button"
                 onClick={() => setMonitoristaAbierto(null)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] hover:text-[#185FA5] transition-colors"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-project/10 hover:text-project transition-colors"
                 aria-label="Volver al equipo"
               >
                 <IconChevronLeft size={17} />
               </button>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#185FA5] to-[#0B2341] text-white text-[13px] font-bold">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-project to-[#0B2341] text-white text-[13px] font-bold">
                 {iniciales(monitoristaSel.nombreCompleto)}
               </span>
               <div className="min-w-0">
                 <h2 className="text-[15px] font-bold text-[#0B2341] dark:text-white truncate">
                   {monitoristaSel.nombreCompleto}
                 </h2>
-                <p className="text-[11.5px] text-gray-500 dark:text-[#7a9ab5]">
+                <p className="text-[11.5px] text-gray-500 dark:text-project-muted">
                   {monitoristaSel.totalObservadas} ficha
                   {monitoristaSel.totalObservadas === 1 ? '' : 's'} observada
                   {monitoristaSel.totalObservadas === 1 ? '' : 's'} · {monitoristaSel.editadas} ya editada
@@ -587,8 +587,8 @@ export function ObservadasPanel({ esLider }: { esLider: boolean }) {
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-600 dark:text-emerald-400 mb-3">
                   <IconClipboardCheck size={26} />
                 </div>
-                <p className="text-[14px] font-medium text-gray-700 dark:text-[#8ab4cc]">Sin observadas pendientes</p>
-                <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
+                <p className="text-[14px] font-medium text-gray-700 dark:text-project-label">Sin observadas pendientes</p>
+                <p className="text-[12px] text-gray-400 dark:text-project-muted mt-1">
                   Este monitorista está al día con las correcciones.
                 </p>
               </div>
@@ -610,15 +610,15 @@ export function ObservadasPanel({ esLider }: { esLider: boolean }) {
           </div>
         ) : monitoristasFiltrados.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center animate-fade-in">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#185FA5]/10 border border-[#185FA5]/25 text-[#185FA5] dark:text-[#5a9fd4] mb-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-project/10 border border-project/25 text-project mb-3">
               <IconUserCheck size={26} />
             </div>
-            <p className="text-[14px] font-medium text-gray-700 dark:text-[#8ab4cc]">
+            <p className="text-[14px] font-medium text-gray-700 dark:text-project-label">
               {equipo && equipo.totalMonitoristas === 0
                 ? 'No hay monitoristas asignados a tus proyectos'
                 : 'Sin resultados para esa búsqueda'}
             </p>
-            <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
+            <p className="text-[12px] text-gray-400 dark:text-project-muted mt-1">
               {equipo && equipo.totalMonitoristas === 0
                 ? 'Cuando se asigne un monitorista a un proyecto, aparecerá aquí.'
                 : 'Prueba con otro nombre o DNI.'}
@@ -643,10 +643,10 @@ export function ObservadasPanel({ esLider }: { esLider: boolean }) {
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-600 dark:text-emerald-400 mb-3">
               <IconClipboardCheck size={26} />
             </div>
-            <p className="text-[14px] font-medium text-gray-700 dark:text-[#8ab4cc]">
+            <p className="text-[14px] font-medium text-gray-700 dark:text-project-label">
               {fichasPropias.length === 0 ? 'No tienes fichas observadas' : 'Sin resultados para esa búsqueda'}
             </p>
-            <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
+            <p className="text-[12px] text-gray-400 dark:text-project-muted mt-1">
               {fichasPropias.length === 0
                 ? 'Cuando el líder observe una de tus fichas, aparecerá aquí para que la corrijas.'
                 : 'Prueba con otro término de búsqueda.'}

@@ -31,7 +31,7 @@ export function SedeCatalogoHeaderSelect({
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-      <span className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#5a7a95] shrink-0">
+      <span className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-project-muted shrink-0">
         <IconMapPin size={12} />
         {label}
       </span>
@@ -39,7 +39,7 @@ export function SedeCatalogoHeaderSelect({
         value={sedeId}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled || loading || sedes.length === 0}
-        className="min-w-[200px] max-w-full px-3 py-2 rounded-lg text-[12px] font-medium border-2 border-[#0B2341]/25 dark:border-[#5ba3d9]/35 bg-white dark:bg-[#0a1828] text-[#0B2341] dark:text-[#8ab4cc] outline-none focus:border-[#185FA5] dark:focus:border-[#5ba3d9] disabled:opacity-50"
+        className="min-w-[200px] max-w-full px-3 py-2 rounded-lg text-[12px] font-medium border-2 border-[#0B2341]/25 dark:border-project/35 bg-white dark:bg-project-input text-[#0B2341] dark:text-project-label outline-none focus:border-project disabled:opacity-50"
       >
         {sedes.length === 0 ? (
           <option value="">Cargando sedes...</option>
@@ -52,7 +52,7 @@ export function SedeCatalogoHeaderSelect({
         )}
       </select>
       {sedeActual && (sedeActual.headcount != null || sedeActual.diasTraslado != null) && (
-        <span className="text-[10px] text-gray-400 dark:text-[#3d5a72] hidden md:inline">
+        <span className="text-[10px] text-gray-400 dark:text-project-muted hidden md:inline">
           HC {sedeActual.headcount ?? '—'}
           {sedeActual.diasTraslado != null ? ` · Tras. ${sedeActual.diasTraslado}d` : ''}
           {sedeActual.diasInduccion != null ? ` · Ind. ${sedeActual.diasInduccion}d` : ''}

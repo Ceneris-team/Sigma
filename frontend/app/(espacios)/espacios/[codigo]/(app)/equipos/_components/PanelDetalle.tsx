@@ -100,7 +100,7 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
 
       {/* Panel */}
       <div
-        className={`fixed top-0 right-0 h-full w-[420px] z-40 bg-white dark:bg-[#0e1c2f] border-l border-black/[0.07] dark:border-white/[0.07] shadow-2xl flex flex-col transition-transform duration-250 ease-in-out ${abierto ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed top-0 right-0 h-full w-[420px] z-40 bg-white dark:bg-project-panel border-l border-black/[0.07] dark:border-white/[0.07] shadow-2xl flex flex-col transition-transform duration-250 ease-in-out ${abierto ? 'translate-x-0' : 'translate-x-full'}`}
       >
         {equipo && (
           <>
@@ -108,25 +108,25 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
             <div className="flex items-start justify-between px-5 py-4 border-b border-black/[0.07] dark:border-white/[0.07] flex-shrink-0">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
+                  <span className="text-[10px] font-medium text-gray-400 dark:text-project-muted bg-gray-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] px-2 py-[2px] rounded-full">
                     {equipo.tipo.nombre}
                   </span>
                   <span className={`text-[10px] font-medium px-2 py-[2px] rounded-full ${UBICACION_COLOR[equipo.ubicacion]}`}>
                     {UBICACION_LABEL[equipo.ubicacion]}
                   </span>
                 </div>
-                <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc] truncate">
+                <h2 className="text-[15px] font-semibold text-gray-800 dark:text-project-label truncate">
                   {equipo.numeroSerie}
                 </h2>
                 {equipo.nombreModelo && (
-                  <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+                  <p className="text-[12px] text-gray-400 dark:text-project-muted mt-0.5">
                     {equipo.marca ? `${equipo.marca} · ` : ''}{equipo.nombreModelo}
                   </p>
                 )}
               </div>
               <button
                 onClick={onClose}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors flex-shrink-0 ml-3"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors flex-shrink-0 ml-3"
               >
                 <IconX size={15} />
               </button>
@@ -137,54 +137,54 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
 
               {/* ── Estado operativo ── */}
               <section>
-                <h3 className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wider mb-2">
+                <h3 className="text-[11px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wider mb-2">
                   Estado operativo
                 </h3>
-                <span className={`text-[13px] font-semibold ${OPERATIVIDAD_COLOR[equipo.estadoOperatividad] ?? 'text-gray-600 dark:text-[#7a9ab5]'}`}>
+                <span className={`text-[13px] font-semibold ${OPERATIVIDAD_COLOR[equipo.estadoOperatividad] ?? 'text-gray-600 dark:text-project-muted'}`}>
                   {OPERATIVIDAD_LABEL[equipo.estadoOperatividad] ?? equipo.estadoOperatividad}
                 </span>
               </section>
 
               {/* ── Último uso ── */}
               <section>
-                <h3 className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                <h3 className="text-[11px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wider mb-3 flex items-center gap-1.5">
                   <IconUser size={12} />
                   Último uso
                 </h3>
 
                 {loading ? (
-                  <div className="flex items-center justify-center h-16 text-gray-400 dark:text-[#3d5a72]">
+                  <div className="flex items-center justify-center h-16 text-gray-400 dark:text-project-muted">
                     <IconLoader2 size={16} className="animate-spin mr-2" />
                     <span className="text-[12px]">Cargando...</span>
                   </div>
                 ) : !ultimoUso || ultimoUso.mensaje ? (
                   <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02] p-4">
-                    <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">
+                    <p className="text-[12px] text-gray-400 dark:text-project-muted">
                       {ultimoUso?.mensaje ?? 'Sin uso previo registrado'}
                     </p>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02] p-4 space-y-2.5">
                     <div className="flex items-start gap-2">
-                      <IconUser size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
+                      <IconUser size={13} className="text-gray-400 dark:text-project-muted mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">Responsable</p>
-                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">{ultimoUso.responsableNombre}</p>
+                        <p className="text-[11px] text-gray-400 dark:text-project-muted">Responsable</p>
+                        <p className="text-[12px] font-medium text-gray-700 dark:text-project-muted">{ultimoUso.responsableNombre}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
-                      <IconBuilding size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
+                      <IconBuilding size={13} className="text-gray-400 dark:text-project-muted mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">Proyecto / Cliente / Sede</p>
-                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">{ultimoUso.proyectoNombre}</p>
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">{ultimoUso.clienteNombre} · {ultimoUso.sedeMineraNombre}</p>
+                        <p className="text-[11px] text-gray-400 dark:text-project-muted">Proyecto / Cliente / Sede</p>
+                        <p className="text-[12px] font-medium text-gray-700 dark:text-project-muted">{ultimoUso.proyectoNombre}</p>
+                        <p className="text-[11px] text-gray-400 dark:text-project-muted">{ultimoUso.clienteNombre} · {ultimoUso.sedeMineraNombre}</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
-                      <IconCalendar size={13} className="text-gray-400 dark:text-[#3d5a72] mt-0.5 flex-shrink-0" />
+                      <IconCalendar size={13} className="text-gray-400 dark:text-project-muted mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">Período</p>
-                        <p className="text-[12px] font-medium text-gray-700 dark:text-[#7a9ab5]">
+                        <p className="text-[11px] text-gray-400 dark:text-project-muted">Período</p>
+                        <p className="text-[12px] font-medium text-gray-700 dark:text-project-muted">
                           {formatFecha(ultimoUso.fechaAsignacion)} — {ultimoUso.fechaDevolucion ? formatFecha(ultimoUso.fechaDevolucion) : 'En uso'}
                         </p>
                       </div>
@@ -201,7 +201,7 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                     <div className="flex items-center justify-between pt-1">
                       <button
                         onClick={() => setMostrarHistorialUsos(true)}
-                        className="flex items-center gap-1 text-[11px] text-[#185FA5] dark:text-[#5ba3d9] hover:underline"
+                        className="flex items-center gap-1 text-[11px] text-project hover:underline"
                       >
                         <IconEye size={12} />
                         Ver historial completo
@@ -209,7 +209,7 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                       {!ultimoUso.fechaDevolucion && (
                         <button
                           onClick={() => setMostrarDevolucion(true)}
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-[#185FA5] text-white hover:bg-[#145089] transition-colors"
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-project text-on-project hover:bg-project-hover transition-colors"
                         >
                           Registrar devolución
                         </button>
@@ -221,19 +221,19 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
 
               {/* ── Historial de cambios de estado ── */}
               <section>
-                <h3 className="text-[11px] font-semibold text-gray-400 dark:text-[#3d5a72] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                <h3 className="text-[11px] font-semibold text-gray-400 dark:text-project-muted uppercase tracking-wider mb-3 flex items-center gap-1.5">
                   <IconHistory size={12} />
                   Historial de cambios de estado
                 </h3>
 
                 {loading ? (
-                  <div className="flex items-center justify-center h-16 text-gray-400 dark:text-[#3d5a72]">
+                  <div className="flex items-center justify-center h-16 text-gray-400 dark:text-project-muted">
                     <IconLoader2 size={16} className="animate-spin mr-2" />
                     <span className="text-[12px]">Cargando...</span>
                   </div>
                 ) : historialEstado.length === 0 ? (
                   <div className="rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-gray-50 dark:bg-white/[0.02] p-4">
-                    <p className="text-[12px] text-gray-400 dark:text-[#3d5a72]">Sin cambios de estado registrados.</p>
+                    <p className="text-[12px] text-gray-400 dark:text-project-muted">Sin cambios de estado registrados.</p>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
@@ -244,34 +244,34 @@ export function PanelDetalle({ equipo, onClose }: PanelDetalleProps) {
                       >
                         {(row.operatividadAnterior != null || row.operatividadNueva != null) && (
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] w-20 flex-shrink-0">Operatividad</span>
-                            <span className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+                            <span className="text-[10px] font-medium text-gray-400 dark:text-project-muted w-20 flex-shrink-0">Operatividad</span>
+                            <span className="text-[11px] text-gray-500 dark:text-project-muted">
                               {OPERATIVIDAD_LABEL[row.operatividadAnterior ?? ''] ?? row.operatividadAnterior ?? '—'}
                             </span>
-                            <span className="text-[10px] text-gray-300 dark:text-[#2a4a62]">→</span>
-                            <span className={`text-[11px] font-medium ${OPERATIVIDAD_COLOR[row.operatividadNueva ?? ''] ?? 'text-gray-700 dark:text-[#7a9ab5]'}`}>
+                            <span className="text-[10px] text-gray-300 dark:text-project-muted">→</span>
+                            <span className={`text-[11px] font-medium ${OPERATIVIDAD_COLOR[row.operatividadNueva ?? ''] ?? 'text-gray-700 dark:text-project-muted'}`}>
                               {OPERATIVIDAD_LABEL[row.operatividadNueva ?? ''] ?? row.operatividadNueva ?? '—'}
                             </span>
                           </div>
                         )}
                         {(row.ubicacionAnterior != null || row.ubicacionNueva != null) && (
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="text-[10px] font-medium text-gray-400 dark:text-[#3d5a72] w-20 flex-shrink-0">Ubicación</span>
-                            <span className="text-[11px] text-gray-500 dark:text-[#5a7a95]">
+                            <span className="text-[10px] font-medium text-gray-400 dark:text-project-muted w-20 flex-shrink-0">Ubicación</span>
+                            <span className="text-[11px] text-gray-500 dark:text-project-muted">
                               {UBICACION_LABEL[row.ubicacionAnterior as keyof typeof UBICACION_LABEL] ?? row.ubicacionAnterior}
                             </span>
-                            <span className="text-[10px] text-gray-300 dark:text-[#2a4a62]">→</span>
-                            <span className="text-[11px] font-medium text-gray-700 dark:text-[#7a9ab5]">
+                            <span className="text-[10px] text-gray-300 dark:text-project-muted">→</span>
+                            <span className="text-[11px] font-medium text-gray-700 dark:text-project-muted">
                               {UBICACION_LABEL[(row.ubicacionNueva ?? '') as keyof typeof UBICACION_LABEL] ?? row.ubicacionNueva}
                             </span>
                           </div>
                         )}
                         {row.motivo && (
-                          <p className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] italic mb-1">&ldquo;{row.motivo}&rdquo;</p>
+                          <p className="text-[10.5px] text-gray-400 dark:text-project-muted italic mb-1">&ldquo;{row.motivo}&rdquo;</p>
                         )}
                         <div className="flex items-center gap-1 mt-0.5">
-                          <IconClockHour4 size={10} className="text-gray-300 dark:text-[#2a4a62]" />
-                          <span className="text-[10px] text-gray-300 dark:text-[#2a4a62]">
+                          <IconClockHour4 size={10} className="text-gray-300 dark:text-project-muted" />
+                          <span className="text-[10px] text-gray-300 dark:text-project-muted">
                             {formatFechaHora(row.createdAt)}
                             {row.registradoPorNombre ? ` · ${row.registradoPorNombre}` : ''}
                           </span>

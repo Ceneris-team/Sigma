@@ -6,6 +6,7 @@ import type { Espacio } from './types';
 type CambiosEspacio = Partial<
   Pick<
     Espacio,
+    | 'colorRgb'
     | 'imagenUrl'
     | 'ubicacion'
     | 'responsable'

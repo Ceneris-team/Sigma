@@ -75,8 +75,8 @@ function ResumenEstadosBar({ totales }: { totales: ConteoEstadosFicha }) {
       label: 'Enviadas',
       valor: total,
       Icon: IconStack2,
-      wrap: 'border-[#185FA5]/20 bg-[#185FA5]/[0.06] dark:border-[#2f6ea8]/30 dark:bg-[#0e2438]',
-      iconCls: 'text-[#185FA5] dark:text-[#5a9fd4]',
+      wrap: 'border-project/20 bg-project/[0.06] dark:border-project/30 dark:bg-project/10',
+      iconCls: 'text-project',
     },
     {
       key: 'pendiente',
@@ -127,7 +127,7 @@ function ResumenEstadosBar({ totales }: { totales: ConteoEstadosFicha }) {
             <p className="text-[18px] font-bold leading-none text-gray-800 dark:text-white tabular-nums">
               {chip.valor}
             </p>
-            <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5 truncate">
+            <p className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mt-0.5 truncate">
               {chip.label}
             </p>
           </div>
@@ -203,13 +203,13 @@ function AgenteCard({
       onClick={onSelect}
       onMouseDown={lanzarRipple}
       style={{ ['--i' as string]: index }}
-      className="group animate-agent-card-in relative flex flex-col items-center justify-start gap-2 overflow-hidden rounded-2xl border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] pt-7 pb-3.5 px-3 min-h-[148px] text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#185FA5]/40 dark:hover:border-[#5a9fd4]/40 hover:shadow-[0_14px_34px_rgba(24,95,165,0.14)]"
+      className="group animate-agent-card-in relative flex flex-col items-center justify-start gap-2 overflow-hidden rounded-2xl border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-project-panel pt-7 pb-3.5 px-3 min-h-[148px] text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-project/40 dark:hover:border-project/40 hover:shadow-[0_14px_34px_color-mix(in_srgb,_var(--lg-primary)_14%,_transparent)]"
     >
       {ripples.map((r) => (
         <span
           key={r.id}
           className="card-ripple"
-          style={{ left: r.x, top: r.y, width: r.size, height: r.size, background: 'rgba(24,95,165,0.30)' }}
+          style={{ left: r.x, top: r.y, width: r.size, height: r.size, background: 'color-mix(in srgb, var(--lg-primary) 30%, transparent)' }}
         />
       ))}
 
@@ -258,15 +258,15 @@ function AgenteCard({
         </span>
       </span>
 
-      <span className="text-[12.5px] font-semibold leading-tight text-gray-700 dark:text-[#8ab4cc] line-clamp-2">
+      <span className="text-[12.5px] font-semibold leading-tight text-gray-700 dark:text-project-label line-clamp-2">
         {item.agente.nombre}
       </span>
 
       <span
         className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${
           enviadas > 0
-            ? 'bg-[#185FA5]/10 text-[#185FA5] dark:bg-[#5a9fd4]/15 dark:text-[#5a9fd4]'
-            : 'bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-[#3d5a72]'
+            ? 'bg-project/10 text-project dark:bg-project/15'
+            : 'bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-project-muted'
         }`}
       >
         {enviadas} ficha{enviadas === 1 ? '' : 's'}
@@ -391,16 +391,16 @@ export function AgentesFichasPanel({
 
         <div>
           <div className="mb-3">
-            <h2 className="text-[14px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h2 className="text-[14px] font-semibold text-gray-800 dark:text-project-label">
               Fichas de campo por agente de higiene
             </h2>
-            <p className="text-[11.5px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+            <p className="text-[11.5px] text-gray-400 dark:text-project-muted mt-0.5">
               Seleccione un agente para ver el listado de fichas, su estado y el monitorista que evaluó.
             </p>
           </div>
 
           {agentes.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-14 text-gray-400 dark:text-[#3d5a72]">
+            <div className="flex flex-col items-center justify-center py-14 text-gray-400 dark:text-project-muted">
               <IconFileAnalytics size={38} className="mb-3 opacity-40" />
               <p className="text-[13px]">No hay agentes configurados</p>
             </div>
@@ -450,7 +450,7 @@ export function AgentesFichasPanel({
           <button
             type="button"
             onClick={() => setAgenteSelId(null)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] hover:text-[#185FA5] transition-colors"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-project/10 hover:text-project transition-colors"
             aria-label="Volver a agentes"
           >
             <IconChevronLeft size={17} />
@@ -467,7 +467,7 @@ export function AgentesFichasPanel({
             <h2 className="text-[15px] font-bold text-[#0B2341] dark:text-white truncate">
               {agenteSel.agente.nombre}
             </h2>
-            <p className="flex items-center gap-1.5 text-[11.5px] text-gray-500 dark:text-[#7a9ab5]">
+            <p className="flex items-center gap-1.5 text-[11.5px] text-gray-500 dark:text-project-muted">
               <span className={`inline-block h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
               {cfg.label} · {totalEnviadas(agenteSel.conteoEstados)} ficha
               {totalEnviadas(agenteSel.conteoEstados) === 1 ? '' : 's'} enviada
@@ -483,7 +483,7 @@ export function AgentesFichasPanel({
               onClick={() => handleGenerar(agenteSel.agente.id)}
               disabled={isBusy}
               title="El informe se sincroniza al guardar firmas; usa este botón para forzar una actualización"
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium shadow-sm hover:bg-[#134a82] hover:shadow-[0_4px_12px_rgba(24,95,165,0.25)] transition-all disabled:opacity-50 disabled:shadow-none"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-project text-on-project text-[11.5px] font-medium shadow-sm hover:bg-project-hover hover:shadow-[0_4px_12px_color-mix(in_srgb,_var(--lg-primary)_25%,_transparent)] transition-all disabled:opacity-50 disabled:shadow-none"
             >
               {generando[agenteSel.agente.id] ? (
                 <IconLoader2 size={13} className="animate-spin" />
@@ -499,7 +499,7 @@ export function AgentesFichasPanel({
               onClick={() => handlePrevisualizar(agenteSel.agente.id)}
               disabled={isBusy}
               title="Descargar un PDF de previsualización del informe técnico"
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/[0.08] text-[11.5px] font-medium text-gray-600 dark:text-[#8ab4cc] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/[0.08] text-[11.5px] font-medium text-gray-600 dark:text-project-label hover:bg-gray-50 dark:hover:bg-project/10 transition-colors disabled:opacity-50"
             >
               {previsualizando[agenteSel.agente.id] ? (
                 <IconLoader2 size={13} className="animate-spin" />
@@ -515,7 +515,7 @@ export function AgentesFichasPanel({
               onClick={() => handleDescargar(agenteSel.agente.id)}
               disabled={isBusy}
               title="Descargar la última versión del informe técnico"
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/[0.08] text-[11.5px] font-medium text-gray-600 dark:text-[#8ab4cc] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] transition-colors disabled:opacity-50"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/[0.08] text-[11.5px] font-medium text-gray-600 dark:text-project-label hover:bg-gray-50 dark:hover:bg-project/10 transition-colors disabled:opacity-50"
             >
               {descargando[agenteSel.agente.id] ? (
                 <IconLoader2 size={13} className="animate-spin" />
@@ -545,7 +545,7 @@ export function AgentesFichasPanel({
             <button
               type="button"
               onClick={() => setFichasPdfAbierto((v) => !v)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0B2341]/15 dark:border-[#5a8ab0]/30 bg-[#0B2341]/[0.04] dark:bg-[#0a1828] text-[11.5px] font-semibold text-[#0B2341] dark:text-[#8ab4cc] hover:bg-[#0B2341] hover:text-white dark:hover:bg-[#1a3a5c] dark:hover:text-white transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0B2341]/15 dark:border-[#5a8ab0]/30 bg-[#0B2341]/[0.04] dark:bg-project-input text-[11.5px] font-semibold text-[#0B2341] dark:text-project-label hover:bg-[#0B2341] hover:text-white dark:hover:bg-project/10 dark:hover:text-white transition-all"
               title="Plantilla FICHA DE CAMPO por trabajador (distinta del informe técnico)"
             >
               <IconClipboardText size={14} stroke={2} />
@@ -564,9 +564,9 @@ export function AgentesFichasPanel({
       )}
 
       {/* Listado de fichas del agente */}
-      <div className="rounded-2xl border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] p-4 animate-slide-up-fade">
+      <div className="rounded-2xl border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-project-panel p-4 animate-slide-up-fade">
         {fichas.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 text-center text-gray-400 dark:text-[#3d5a72]">
+          <div className="flex flex-col items-center justify-center py-10 text-center text-gray-400 dark:text-project-muted">
             <IconFileAnalytics size={34} className="mb-2.5 opacity-40" />
             <p className="text-[12.5px]">
               Aún no hay fichas enviadas para {agenteSel.agente.nombre}.

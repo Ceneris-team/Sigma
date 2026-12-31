@@ -244,7 +244,7 @@ function MonitoristaCard({
       type="button"
       onClick={onAbrir}
       style={{ ['--i' as string]: index }}
-      className="group animate-agent-card-in relative flex aspect-square flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0e1a2b] px-3 py-4 text-center transition-all duration-300 ease-out hover:-translate-y-1 hover:border-transparent hover:shadow-[0_16px_40px_rgba(15,23,42,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#185FA5]/40"
+      className="group animate-agent-card-in relative flex aspect-square flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-project-panel px-3 py-4 text-center transition-all duration-300 ease-out hover:-translate-y-1 hover:border-transparent hover:shadow-[0_16px_40px_rgba(15,23,42,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-project/40"
     >
       {/* Halo de color al hacer hover */}
       <span
@@ -277,14 +277,14 @@ function MonitoristaCard({
             />
           )}
           <span
-            className="relative inline-flex h-3 w-3 rounded-full border-2 border-white dark:border-[#0e1a2b]"
+            className="relative inline-flex h-3 w-3 rounded-full border-2 border-white dark:border-project-panel"
             style={{ backgroundColor: s.color }}
           />
         </span>
       </span>
 
       <span className="flex w-full flex-col items-center gap-1.5">
-        <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-white leading-tight line-clamp-2 transition-colors group-hover:text-[#185FA5] dark:group-hover:text-[#5a9fd4]">
+        <p className="text-[12.5px] font-semibold text-[#0B2341] dark:text-white leading-tight line-clamp-2 transition-colors group-hover:text-project">
           {mon.nombreCompleto || 'Monitorista'}
         </p>
         {/* Cuenta SOLO borradores: así la suma de las tarjetas cuadra con el
@@ -365,7 +365,7 @@ function TablaBorradores({
             <tr
               key={b.id}
               style={{ animationDelay: `${i * 35}ms` }}
-              className="animate-fade-in border-b border-black/[0.04] dark:border-white/[0.04] transition-colors hover:bg-[#185FA5]/[0.04] dark:hover:bg-white/[0.03]"
+              className="animate-fade-in border-b border-black/[0.04] dark:border-white/[0.04] transition-colors hover:bg-project/[0.04] dark:hover:bg-white/[0.03]"
             >
               <td className="py-2.5 pr-3">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
@@ -391,7 +391,7 @@ function TablaBorradores({
                 <button
                   type="button"
                   onClick={() => onAbrirResumen(b)}
-                  className="text-left text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+                  className="text-left text-project hover:underline"
                   title="Ver resumen de campos y firmas"
                 >
                   {b.nombreEvaluado || b.puntoMonitoreo || <span className="italic">Sin completar</span>}
@@ -419,7 +419,7 @@ function TablaBorradores({
                   <button
                     type="button"
                     onClick={() => onAbrirResumen(b)}
-                    className="p-1.5 rounded-md text-[#185FA5] hover:bg-[#185FA5]/10"
+                    className="p-1.5 rounded-md text-project hover:bg-project/10"
                     title="Abrir borrador (resumen de campos y firmas)"
                   >
                     <IconEdit size={14} />
@@ -723,15 +723,15 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
       {/* Chips resumen (solo líder, cuando no está en drill-down) */}
       {esLider && equipo && !monitoristaSel && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          <div className="flex items-center gap-3 rounded-xl border border-[#185FA5]/20 bg-[#185FA5]/[0.06] dark:border-[#2f6ea8]/30 dark:bg-[#0e2438] px-3.5 py-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/70 dark:bg-black/25 text-[#185FA5] dark:text-[#5a9fd4]">
+          <div className="flex items-center gap-3 rounded-xl border border-project/20 bg-project/[0.06] dark:border-project/30 dark:bg-project/10 px-3.5 py-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/70 dark:bg-black/25 text-project">
               <IconUsers size={18} stroke={1.9} />
             </span>
             <div>
               <p className="text-[18px] font-bold leading-none text-gray-800 dark:text-white tabular-nums">
                 {equipo.totalMonitoristas}
               </p>
-              <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
+              <p className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mt-0.5">
                 Monitoristas
               </p>
             </div>
@@ -744,7 +744,7 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
               <p className="text-[18px] font-bold leading-none text-gray-800 dark:text-white tabular-nums">
                 {equipo.totalBorradores}
               </p>
-              <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
+              <p className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mt-0.5">
                 Borradores
               </p>
             </div>
@@ -757,7 +757,7 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
               <p className="text-[18px] font-bold leading-none text-gray-800 dark:text-white tabular-nums">
                 {equipo.totalEnviadas}
               </p>
-              <p className="text-[10.5px] font-medium text-gray-500 dark:text-[#7a9ab5] mt-0.5">
+              <p className="text-[10.5px] font-medium text-gray-500 dark:text-project-muted mt-0.5">
                 Enviadas a informes
               </p>
             </div>
@@ -777,7 +777,7 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
               ? 'Buscar monitorista por nombre o DNI...'
               : 'Buscar por nombre, DNI, agente, proyecto...'
           }
-          className="w-full pl-9 pr-8 py-2 text-[12px] rounded-lg border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0e1c2f] text-gray-700 dark:text-gray-300 outline-none focus:ring-1 focus:ring-[#185FA5]/30"
+          className="w-full pl-9 pr-8 py-2 text-[12px] rounded-lg border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel text-gray-700 dark:text-gray-300 outline-none focus:ring-1 focus:ring-project/30"
         />
         {busqueda && (
           <button
@@ -819,21 +819,21 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
         monitoristaSel ? (
           <div className="space-y-5 animate-fade-in">
             {/* Cabecera del monitorista */}
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0e1a2b] p-4">
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-project-panel p-4">
               <span
                 aria-hidden
-                className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#185FA5]/10 blur-2xl"
+                className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-project/10 blur-2xl"
               />
               <div className="relative flex items-center gap-3.5">
                 <button
                   type="button"
                   onClick={() => setMonitoristaAbierto(null)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c] hover:text-[#185FA5] hover:-translate-x-0.5 transition-all duration-200"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-project/10 hover:text-project hover:-translate-x-0.5 transition-all duration-200"
                   aria-label="Volver al equipo"
                 >
                   <IconChevronLeft size={17} />
                 </button>
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2f7fca] to-[#0B2341] text-white text-[14px] font-bold shadow-md ring-4 ring-[#185FA5]/15">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2f7fca] to-[#0B2341] text-white text-[14px] font-bold shadow-md ring-4 ring-project/15">
                   {monitoristaSel.usuarioId === SIN_MONITORISTA_ID ? (
                     <IconInbox size={22} stroke={1.75} />
                   ) : (
@@ -872,8 +872,8 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
                 onClick={() => setTabDrilldown('borrador')}
                 className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
                   tabDrilldown === 'borrador'
-                    ? 'bg-white dark:bg-[#16283d] text-[#185FA5] dark:text-[#5a9fd4] shadow-sm'
-                    : 'text-gray-500 dark:text-[#7a9ab5] hover:text-gray-700 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#16283d] text-project shadow-sm'
+                    : 'text-gray-500 dark:text-project-muted hover:text-gray-700 dark:hover:text-white'
                 }`}
               >
                 <IconClipboardList size={15} />
@@ -881,8 +881,8 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
                 <span
                   className={`ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
                     tabDrilldown === 'borrador'
-                      ? 'bg-[#185FA5]/12 text-[#185FA5] dark:bg-[#5a9fd4]/20 dark:text-[#5a9fd4]'
-                      : 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-[#7a9ab5]'
+                      ? 'bg-project/12 text-project dark:bg-project/20'
+                      : 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-project-muted'
                   }`}
                 >
                   {monitoristaSel.fichas.length}
@@ -894,7 +894,7 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
                 className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
                   tabDrilldown === 'enviadas'
                     ? 'bg-white dark:bg-[#16283d] text-emerald-600 dark:text-emerald-400 shadow-sm'
-                    : 'text-gray-500 dark:text-[#7a9ab5] hover:text-gray-700 dark:hover:text-white'
+                    : 'text-gray-500 dark:text-project-muted hover:text-gray-700 dark:hover:text-white'
                 }`}
               >
                 <IconSend size={15} />
@@ -903,7 +903,7 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
                   className={`ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
                     tabDrilldown === 'enviadas'
                       ? 'bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/20 dark:text-emerald-400'
-                      : 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-[#7a9ab5]'
+                      : 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-project-muted'
                   }`}
                 >
                   {monitoristaSel.fichasEnviadas.length}
@@ -914,7 +914,7 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
             {/* Contenido de la pestaña */}
             <div
               key={tabDrilldown}
-              className="animate-slide-up-fade rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0e1a2b] p-3 sm:p-4"
+              className="animate-slide-up-fade rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-project-panel p-3 sm:p-4"
             >
               {tabDrilldown === 'borrador' ? (
                 fichasDelMonitoristaFiltradas.length === 0 ? (
@@ -922,12 +922,12 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
                     <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-600 dark:text-emerald-400 mb-3">
                       <IconClipboardCheck size={26} />
                     </div>
-                    <p className="text-[14px] font-medium text-gray-700 dark:text-[#8ab4cc]">
+                    <p className="text-[14px] font-medium text-gray-700 dark:text-project-label">
                       {monitoristaSel.fichas.length === 0
                         ? 'Sin borradores pendientes'
                         : 'Sin resultados para esa búsqueda'}
                     </p>
-                    <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
+                    <p className="text-[12px] text-gray-400 dark:text-project-muted mt-1">
                       {monitoristaSel.fichas.length === 0
                         ? 'Este monitorista está al día: no tiene fichas en borrador ni observadas por reenviar.'
                         : 'Prueba con otro término de búsqueda.'}
@@ -950,12 +950,12 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-500/10 border border-slate-400/30 text-slate-500 dark:text-slate-400 mb-3">
                     <IconInbox size={26} />
                   </div>
-                  <p className="text-[14px] font-medium text-gray-700 dark:text-[#8ab4cc]">
+                  <p className="text-[14px] font-medium text-gray-700 dark:text-project-label">
                     {monitoristaSel.fichasEnviadas.length === 0
                       ? 'Aún no envió fichas a informes'
                       : 'Sin resultados para esa búsqueda'}
                   </p>
-                  <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
+                  <p className="text-[12px] text-gray-400 dark:text-project-muted mt-1">
                     {monitoristaSel.fichasEnviadas.length === 0
                       ? 'Cuando envíe una ficha a revisión, aparecerá aquí para trazabilidad.'
                       : 'Prueba con otro término de búsqueda.'}
@@ -968,15 +968,15 @@ export function BorradoresPanel({ esLider }: { esLider: boolean }) {
           </div>
         ) : monitoristasFiltrados.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center animate-fade-in">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#185FA5]/10 border border-[#185FA5]/25 text-[#185FA5] dark:text-[#5a9fd4] mb-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-project/10 border border-project/25 text-project mb-3">
               <IconUserCheck size={26} />
             </div>
-            <p className="text-[14px] font-medium text-gray-700 dark:text-[#8ab4cc]">
+            <p className="text-[14px] font-medium text-gray-700 dark:text-project-label">
               {equipo && equipo.totalMonitoristas === 0
                 ? 'No hay monitoristas asignados a tus proyectos'
                 : 'Sin resultados para esa búsqueda'}
             </p>
-            <p className="text-[12px] text-gray-400 dark:text-[#3d5a72] mt-1">
+            <p className="text-[12px] text-gray-400 dark:text-project-muted mt-1">
               {equipo && equipo.totalMonitoristas === 0
                 ? 'Cuando se asigne un monitorista a un proyecto, aparecerá aquí.'
                 : 'Prueba con otro nombre o DNI.'}

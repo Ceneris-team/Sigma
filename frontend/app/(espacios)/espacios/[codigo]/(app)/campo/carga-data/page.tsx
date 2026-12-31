@@ -271,7 +271,7 @@ export default function CargaDataEquipoPage() {
         </Link>
       </div>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-5">
+      <div className="bg-white dark:bg-project-panel border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-5">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
             <label className="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Ficha digital</label>
@@ -338,14 +338,14 @@ export default function CargaDataEquipoPage() {
           type="button"
           onClick={() => void subirArchivo()}
           disabled={loading || loadingFichas}
-          className="px-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-3 rounded-xl bg-project text-on-project text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? 'Subiendo y procesando...' : 'Cargar, vincular y extraer'}
         </button>
       </div>
 
       {fichaId && (
-        <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-4">
+        <div className="bg-white dark:bg-project-panel border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-800 dark:text-white">Resumen de medición y sustento</h2>
           {loadingSustento && (
             <p className="text-sm text-gray-500 dark:text-gray-400">Cargando resumen…</p>
@@ -423,7 +423,7 @@ export default function CargaDataEquipoPage() {
       )}
 
       {detalle?.extraccionOk && (
-        <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-4">
+        <div className="bg-white dark:bg-project-panel border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-800 dark:text-white">Resultados extraídos</h2>
           {detalle.alertaLimite && (
             <div className="text-sm px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300">
@@ -467,7 +467,7 @@ export default function CargaDataEquipoPage() {
         </div>
       )}
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 rounded-2xl p-6">
+      <div className="bg-white dark:bg-project-panel border border-gray-200 dark:border-white/10 rounded-2xl p-6">
         <h2 className="text-sm font-semibold text-gray-800 dark:text-white mb-3">Archivos vinculados</h2>
         {!fichaId ? (
           <p className="text-sm text-gray-500 dark:text-gray-400">Selecciona una ficha para ver sus archivos.</p>

@@ -29,7 +29,7 @@ export function AgregarFilasLote({ onAgregar, max = 200, etiqueta = 'filas' }: A
           max={max}
           value={cantidad}
           onChange={(e) => setCantidad(e.target.value)}
-          className="w-16 px-2 py-1 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100"
+          className="w-16 px-2 py-1 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100"
         />
       </label>
       <button

@@ -42,7 +42,7 @@ import {
 import { AGENTES_PLANTILLA_EXCEL, type AgentePlantillaExcel } from '@/app/(espacios)/espacios/[codigo]/(app)/campo/agentes-plantilla';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 // Mapea cada agente del selector de fichas (agentes-plantilla.ts) a los
 // nombres de agente tal como los guarda el backend en la ficha de campo. La
@@ -328,10 +328,10 @@ export function InformesTabContent() {
         <div
           className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
           style={{
-            border: `1px solid rgba(255, 225, 108, 0.45)`,
+            border: `1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)`,
             color: PLANTILLA_ACCENT,
-            boxShadow: `0 0 24px rgba(255, 225, 108, 0.25)`,
-            background: 'rgba(255, 225, 108, 0.06)',
+            boxShadow: `0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)`,
+            background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
           }}
         >
           <IconReportAnalytics size={26} />
@@ -385,7 +385,7 @@ export function InformesTabContent() {
                     key={agente.id}
                     type="button"
                     onClick={() => setAgenteId(agente.id)}
-                    className="group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border p-4 min-h-[118px] text-center transition-all duration-150 border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] hover:-translate-y-1 hover:border-[rgba(255,225,108,0.4)] hover:bg-[var(--lg-overlay-medium)]"
+                    className="group relative flex flex-col items-center justify-center gap-2.5 rounded-xl border p-4 min-h-[118px] text-center transition-all duration-150 border-[var(--lg-overlay-border)] bg-[var(--lg-overlay-soft)] hover:-translate-y-1 hover:border-project/40 hover:bg-[var(--lg-overlay-medium)]"
                   >
                     <span
                       className="flex h-11 w-11 items-center justify-center rounded-xl"
@@ -404,8 +404,8 @@ export function InformesTabContent() {
                       className="inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                       style={{
                         color: total > 0 ? PLANTILLA_ACCENT : 'var(--lg-on-surface-variant)',
-                        background: total > 0 ? 'rgba(255,225,108,0.10)' : 'var(--lg-overlay-medium)',
-                        border: `1px solid ${total > 0 ? 'rgba(255,225,108,0.30)' : 'var(--lg-overlay-border)'}`,
+                        background: total > 0 ? 'color-mix(in srgb, var(--lg-primary) 10%, transparent)' : 'var(--lg-overlay-medium)',
+                        border: `1px solid ${total > 0 ? 'color-mix(in srgb, var(--lg-primary) 30%, transparent)' : 'var(--lg-overlay-border)'}`,
                       }}
                     >
                       {total} informe{total === 1 ? '' : 's'}

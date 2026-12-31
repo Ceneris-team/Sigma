@@ -146,7 +146,7 @@ export default function SedeDetallePage({
     return (
       <div className="max-w-3xl mx-auto px-4 py-12 text-center text-gray-500">
         Sede no encontrada.
-        <Link href={enEspacio("/cronograma/sedes")} className="block mt-2 text-[#185FA5] text-[12px]">
+        <Link href={enEspacio("/cronograma/sedes")} className="block mt-2 text-project text-[12px]">
           Volver al listado
         </Link>
       </div>
@@ -155,13 +155,13 @@ export default function SedeDetallePage({
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-      <div className="flex items-center gap-2 text-[12px] text-gray-400 dark:text-[#3d5a72]">
+      <div className="flex items-center gap-2 text-[12px] text-gray-400 dark:text-project-muted">
         <Link href={enEspacio("/cronograma/sedes")} className="flex items-center gap-1 hover:text-gray-600">
           <IconArrowLeft size={13} /> Sedes
         </Link>
       </div>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 mb-2">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 mb-2">
         <SedeCatalogoHeaderSelect
           sedeId={sedeId}
           sedes={sedesCatalogo}
@@ -170,25 +170,25 @@ export default function SedeDetallePage({
           }}
           label="Ficha de sede"
         />
-        <p className="text-[12px] text-gray-500 dark:text-[#5a7a95] mt-3">
+        <p className="text-[12px] text-gray-500 dark:text-project-muted mt-3">
           Configura headcount y días por mes. Importa Excel solo para esta sede.
         </p>
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
             {sede.nombre}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <a
             href={urlPlantillaExcelSede(sedeId)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-black/[0.08] dark:border-white/[0.08] text-[11.5px] font-medium text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-black/[0.08] dark:border-white/[0.08] text-[11.5px] font-medium text-gray-600 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-white/[0.03]"
           >
             <IconDownload size={14} /> Plantilla Excel
           </a>
-          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#185FA5] text-white text-[11.5px] font-medium hover:bg-[#145089] cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-project text-on-project text-[11.5px] font-medium hover:bg-project-hover cursor-pointer">
             {importando ? <IconLoader2 size={14} className="animate-spin" /> : <IconUpload size={14} />}
             Importar Excel
             <input
@@ -220,8 +220,8 @@ export default function SedeDetallePage({
       )}
 
       {/* Editar un mes */}
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5">
-        <h2 className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc] mb-4">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5">
+        <h2 className="text-[13px] font-semibold text-gray-700 dark:text-project-label mb-4">
           Configurar mes
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
@@ -231,7 +231,7 @@ export default function SedeDetallePage({
               type="month"
               value={anioMes}
               onChange={(e) => seleccionarMes(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input"
             />
           </div>
           <div>
@@ -241,7 +241,7 @@ export default function SedeDetallePage({
               min={0}
               value={headcount}
               onChange={(e) => setHeadcount(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input"
             />
           </div>
           <div>
@@ -251,7 +251,7 @@ export default function SedeDetallePage({
               min={0}
               value={diasInduccion}
               onChange={(e) => setDiasInduccion(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input"
             />
           </div>
           <div>
@@ -261,7 +261,7 @@ export default function SedeDetallePage({
               min={0}
               value={diasTraslado}
               onChange={(e) => setDiasTraslado(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828]"
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input"
             />
           </div>
         </div>
@@ -269,7 +269,7 @@ export default function SedeDetallePage({
           type="button"
           onClick={() => void handleGuardar()}
           disabled={guardando}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium hover:bg-[#145089] disabled:opacity-50"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium hover:bg-project-hover disabled:opacity-50"
         >
           {guardando ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}
           Guardar mes
@@ -277,9 +277,9 @@ export default function SedeDetallePage({
       </div>
 
       {/* Historial por mes */}
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl overflow-hidden">
         <div className="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.05]">
-          <h2 className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+          <h2 className="text-[13px] font-semibold text-gray-700 dark:text-project-label">
             Datos por mes (esta sede)
           </h2>
         </div>
@@ -305,7 +305,7 @@ export default function SedeDetallePage({
                     className="border-t border-black/[0.04] dark:border-white/[0.04] hover:bg-gray-50/50 dark:hover:bg-white/[0.02] cursor-pointer"
                     onClick={() => seleccionarMes(h.anio_mes)}
                   >
-                    <td className="px-5 py-2.5 font-medium text-gray-700 dark:text-[#8ab4cc]">
+                    <td className="px-5 py-2.5 font-medium text-gray-700 dark:text-project-label">
                       {h.anio_mes}
                     </td>
                     <td className="px-3 py-2.5">{h.headcount}</td>
@@ -319,8 +319,8 @@ export default function SedeDetallePage({
         )}
       </div>
 
-      <div className="text-[11px] text-gray-400 dark:text-[#3d5a72] rounded-lg p-4 border border-black/[0.05] dark:border-white/[0.05]">
-        <p className="font-semibold text-gray-500 dark:text-[#5a7a95] mb-1">Formato Excel (por sede)</p>
+      <div className="text-[11px] text-gray-400 dark:text-project-muted rounded-lg p-4 border border-black/[0.05] dark:border-white/[0.05]">
+        <p className="font-semibold text-gray-500 dark:text-project-muted mb-1">Formato Excel (por sede)</p>
         <ul className="list-disc pl-4 space-y-1">
           <li>Columnas: <strong>Mes (YYYY-MM)</strong> · Headcount · Días de inducción · Días de traslado</li>
           <li>O una hoja por mes con nombre <code className="text-[10px]">YYYY-MM</code></li>

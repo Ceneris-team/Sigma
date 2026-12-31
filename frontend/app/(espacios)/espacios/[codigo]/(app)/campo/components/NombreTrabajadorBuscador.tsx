@@ -5,7 +5,7 @@ import { IconSearch, IconX } from '@tabler/icons-react';
 import { RosterPersonalProyecto } from '../campo-offline';
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 
 export interface DniTrabajadorResult {
   id: string;
@@ -171,7 +171,7 @@ export function NombreTrabajadorBuscador({
 
       {/* Dropdown de sugerencias */}
       {abierto && sugerencias.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-white dark:bg-[#0e1c2f] border border-black/[0.1] dark:border-white/[0.08] rounded-lg shadow-lg z-50">
+        <div className="absolute top-full left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-white dark:bg-project-panel border border-black/[0.1] dark:border-white/[0.08] rounded-lg shadow-lg z-50">
           {sugerencias.map((trabajador) => (
             <button
               key={trabajador.id}
@@ -196,7 +196,7 @@ export function NombreTrabajadorBuscador({
       )}
 
       {abierto && sugerencias.length === 0 && nombre.trim() && (
-        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-gray-500 dark:text-gray-400 bg-white dark:bg-[#0e1c2f] border border-black/[0.1] dark:border-white/[0.08] rounded-lg z-50">
+        <div className="absolute top-full left-0 right-0 mt-1 px-3 py-2 text-[11px] text-gray-500 dark:text-gray-400 bg-white dark:bg-project-panel border border-black/[0.1] dark:border-white/[0.08] rounded-lg z-50">
           No se encontraron resultados
         </div>
       )}

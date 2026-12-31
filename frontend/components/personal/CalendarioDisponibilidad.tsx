@@ -148,7 +148,7 @@ export function CalendarioDisponibilidad({ eventos }: CalendarioDisponibilidadPr
         >
           <IconChevronLeft size={14} />
         </button>
-        <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+        <span className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
           {NOMBRES_MESES[mes]} {anio}
         </span>
         <button
@@ -176,7 +176,7 @@ export function CalendarioDisponibilidad({ eventos }: CalendarioDisponibilidadPr
           const base =
             'relative aspect-square rounded-md flex flex-col items-center justify-center text-[10px] font-medium';
           let cls =
-            'text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-white/[0.02]';
+            'text-gray-600 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-white/[0.02]';
           let title: string | undefined;
           if (ev) {
             const s = ESTILOS_AUSENCIA[ev.categoria];
@@ -190,7 +190,7 @@ export function CalendarioDisponibilidad({ eventos }: CalendarioDisponibilidadPr
           return (
             <div
               key={fechaKey}
-              className={`${base} ${cls} ${isHoy ? 'ring-1 ring-[#185FA5]' : ''}`}
+              className={`${base} ${cls} ${isHoy ? 'ring-1 ring-project' : ''}`}
               title={title}
             >
               <span>{dia}</span>

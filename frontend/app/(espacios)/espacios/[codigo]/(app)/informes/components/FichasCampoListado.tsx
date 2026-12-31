@@ -137,7 +137,7 @@ export function FichasCampoListado({
           <button
             type="button"
             onClick={() => handleQuitarAprobacionInforme(f.id)}
-            className="text-[9px] text-gray-400 dark:text-[#5b7a8e] hover:text-red-600 dark:hover:text-red-400 hover:underline whitespace-nowrap"
+            className="text-[9px] text-gray-400 dark:text-project-muted hover:text-red-600 dark:hover:text-red-400 hover:underline whitespace-nowrap"
           >
             Quitar aprobado
           </button>
@@ -279,7 +279,7 @@ export function FichasCampoListado({
               setPagina(1);
             }}
             placeholder="Buscar por nombre, DNI o código..."
-            className="w-full pl-6.5 pr-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[10.5px] text-gray-700 dark:text-[#8ab4cc] placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-[#185FA5]/30"
+            className="w-full pl-6.5 pr-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-project-panel text-[10.5px] text-gray-700 dark:text-project-label placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-project/30"
           />
         </div>
         {(opcionesMonitorista.length > 1 || esMonitorista) && (
@@ -289,7 +289,7 @@ export function FichasCampoListado({
               setFiltroMonitorista(e.target.value);
               setPagina(1);
             }}
-            className="px-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[10.5px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5]/30 max-w-[180px]"
+            className="px-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-project-panel text-[10.5px] text-gray-700 dark:text-project-label focus:outline-none focus:ring-1 focus:ring-project/30 max-w-[180px]"
             title="Filtrar por monitorista"
           >
             <option value="todos">
@@ -315,7 +315,7 @@ export function FichasCampoListado({
               setFechaDesde(e.target.value);
               setPagina(1);
             }}
-            className="px-1.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[10px] text-gray-600 dark:text-[#8ab4cc]"
+            className="px-1.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-project-panel text-[10px] text-gray-600 dark:text-project-label"
           />
           <span className="text-[10px] text-gray-400">—</span>
           <input
@@ -325,14 +325,14 @@ export function FichasCampoListado({
               setFechaHasta(e.target.value);
               setPagina(1);
             }}
-            className="px-1.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] text-[10px] text-gray-600 dark:text-[#8ab4cc]"
+            className="px-1.5 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] bg-white dark:bg-project-panel text-[10px] text-gray-600 dark:text-project-label"
           />
         </div>
         {hayFiltrosActivos && (
           <button
             type="button"
             onClick={limpiarFiltros}
-            className="flex items-center gap-1 px-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] text-[10px] text-gray-500 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c]"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-md border border-gray-200 dark:border-white/[0.07] text-[10px] text-gray-500 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-project/10"
           >
             <IconX size={11} />
             Limpiar filtros
@@ -351,8 +351,8 @@ export function FichasCampoListado({
             }}
             className={`text-[10px] font-medium px-2 py-1 rounded-full border transition-colors ${
               filtroEstado === opt.key
-                ? 'bg-[#185FA5] text-white border-[#185FA5]'
-                : 'border-gray-200 dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c]'
+                ? 'bg-project text-on-project border-project'
+                : 'border-gray-200 dark:border-white/[0.07] text-gray-600 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-project/10'
             }`}
           >
             {opt.label}
@@ -368,7 +368,7 @@ export function FichasCampoListado({
       )}
 
       {ordenadas.length === 0 ? (
-        <p className="text-[10.5px] text-gray-500 dark:text-[#5b7a8e] py-4 text-center border border-dashed border-gray-200 dark:border-white/10 rounded-md">
+        <p className="text-[10.5px] text-gray-500 dark:text-project-muted py-4 text-center border border-dashed border-gray-200 dark:border-white/10 rounded-md">
           No se encontraron fichas
         </p>
       ) : (
@@ -385,7 +385,7 @@ export function FichasCampoListado({
                 {puedeAprobarYEliminar && <col className="w-[10%]" />}
               </colgroup>
               <thead>
-                <tr className="bg-gray-50 dark:bg-[#0a1828] text-gray-600 dark:text-[#7a9ab5]">
+                <tr className="bg-gray-50 dark:bg-project-input text-gray-600 dark:text-project-muted">
                   <th
                     className="px-2.5 py-2 text-left font-semibold cursor-pointer select-none"
                     onClick={() => cambiarOrden('nombreEvaluado')}
@@ -423,14 +423,14 @@ export function FichasCampoListado({
                         <button
                           type="button"
                           onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
-                          className="text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
+                          className="text-project hover:underline cursor-pointer text-left"
                           title="Ver la ficha de campo en PDF (y revisarla si está pendiente)"
                         >
                           {nombreParaMostrar(f, plantillaFichaCampo)}
                         </button>
                       </td>
-                      <td className="px-2.5 py-2 text-gray-600 dark:text-[#7a9ab5] truncate" title={f.nombreMonitorista ?? undefined}>
-                        {f.nombreMonitorista ?? <span className="text-gray-400 dark:text-[#3d5a72]">—</span>}
+                      <td className="px-2.5 py-2 text-gray-600 dark:text-project-muted truncate" title={f.nombreMonitorista ?? undefined}>
+                        {f.nombreMonitorista ?? <span className="text-gray-400 dark:text-project-muted">—</span>}
                       </td>
                       <td className="px-2.5 py-2 whitespace-nowrap truncate">
                         <span
@@ -439,7 +439,7 @@ export function FichasCampoListado({
                           {badge.label}
                         </span>
                       </td>
-                      <td className="px-2.5 py-2 text-gray-500 dark:text-[#5b7a8e] truncate">
+                      <td className="px-2.5 py-2 text-gray-500 dark:text-project-muted truncate">
                         {fmtFechaHora(f.createdAt)}
                       </td>
                       <td className="px-1.5 py-2 text-center">
@@ -448,7 +448,7 @@ export function FichasCampoListado({
                             href={urlFichaCampoPdf(f.id)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] hover:underline whitespace-nowrap"
+                            className="inline-flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-project-label hover:underline whitespace-nowrap"
                           >
                             PDF
                             <IconExternalLink size={10} />
@@ -482,23 +482,23 @@ export function FichasCampoListado({
               return (
                 <div
                   key={f.id}
-                  className="rounded-md bg-white dark:bg-[#0e1c2f] border border-[#0B2341]/20 dark:border-white/10 text-[10px] text-gray-700 dark:text-[#8ab4cc] px-2.5 py-2 space-y-1.5"
+                  className="rounded-md bg-white dark:bg-project-panel border border-[#0B2341]/20 dark:border-white/10 text-[10px] text-gray-700 dark:text-project-label px-2.5 py-2 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate">
                       <button
                         type="button"
                         onClick={() => setFichaParaRevisar({ id: f.id, nombre: nombreParaMostrar(f, plantillaFichaCampo) })}
-                        className="font-semibold text-[#185FA5] dark:text-[#5a9fd4] hover:underline cursor-pointer text-left"
+                        className="font-semibold text-project hover:underline cursor-pointer text-left"
                         title="Ver la ficha de campo en PDF (y revisarla si está pendiente)"
                       >
                         {nombreParaMostrar(f, plantillaFichaCampo)}
                       </button>
                       {f.dniEvaluado ? (
-                        <span className="text-gray-400 dark:text-[#5b7a8e]"> · DNI {f.dniEvaluado}</span>
+                        <span className="text-gray-400 dark:text-project-muted"> · DNI {f.dniEvaluado}</span>
                       ) : null}
                       {f.codigoCadena ? (
-                        <span className="text-gray-400 dark:text-[#5b7a8e]"> · {f.codigoCadena}</span>
+                        <span className="text-gray-400 dark:text-project-muted"> · {f.codigoCadena}</span>
                       ) : null}
                     </span>
                     <span
@@ -507,18 +507,18 @@ export function FichasCampoListado({
                       {badge.label}
                     </span>
                   </div>
-                  <div className="text-gray-500 dark:text-[#5b7a8e]">
-                    Monitorista: <span className="text-gray-700 dark:text-[#8ab4cc]">{f.nombreMonitorista ?? '—'}</span>
+                  <div className="text-gray-500 dark:text-project-muted">
+                    Monitorista: <span className="text-gray-700 dark:text-project-label">{f.nombreMonitorista ?? '—'}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-gray-400 dark:text-[#5b7a8e] whitespace-nowrap">
+                    <span className="text-gray-400 dark:text-project-muted whitespace-nowrap">
                       {fmtFechaHora(f.createdAt)}
                     </span>
                     <a
                       href={urlFichaCampoPdf(f.id)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-[#8ab4cc] hover:underline whitespace-nowrap underline shrink-0"
+                      className="flex items-center gap-0.5 font-medium text-[#0B2341] dark:text-project-label hover:underline whitespace-nowrap underline shrink-0"
                     >
                       Abrir PDF
                       <IconExternalLink size={11} />
@@ -545,7 +545,7 @@ export function FichasCampoListado({
 
           {/* Paginación */}
           <div className="flex items-center justify-between gap-2 pt-1">
-            <p className="text-[10px] text-gray-500 dark:text-[#5b7a8e]">
+            <p className="text-[10px] text-gray-500 dark:text-project-muted">
               Mostrando {inicio + 1}–{Math.min(inicio + FICHAS_POR_PAGINA, ordenadas.length)} de{' '}
               {ordenadas.length} fichas
             </p>
@@ -555,7 +555,7 @@ export function FichasCampoListado({
                   type="button"
                   disabled={paginaSegura <= 1}
                   onClick={() => setPagina((p) => Math.max(1, p - 1))}
-                  className="text-[10px] font-medium px-2 py-1 rounded-md border border-gray-200 dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-[#1a3a5c]"
+                  className="text-[10px] font-medium px-2 py-1 rounded-md border border-gray-200 dark:border-white/[0.07] text-gray-600 dark:text-project-muted disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-project/10"
                 >
                   Anterior
                 </button>
@@ -566,8 +566,8 @@ export function FichasCampoListado({
                     onClick={() => setPagina(n)}
                     className={`text-[10px] font-medium w-6 h-6 rounded-md border transition-colors ${
                       n === paginaSegura
-                        ? 'bg-[#185FA5] text-white border-[#185FA5]'
-                        : 'border-gray-200 dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] hover:bg-gray-50 dark:hover:bg-[#1a3a5c]'
+                        ? 'bg-project text-on-project border-project'
+                        : 'border-gray-200 dark:border-white/[0.07] text-gray-600 dark:text-project-muted hover:bg-gray-50 dark:hover:bg-project/10'
                     }`}
                   >
                     {n}
@@ -577,7 +577,7 @@ export function FichasCampoListado({
                   type="button"
                   disabled={paginaSegura >= totalPaginas}
                   onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
-                  className="text-[10px] font-medium px-2 py-1 rounded-md border border-gray-200 dark:border-white/[0.07] text-gray-600 dark:text-[#7a9ab5] disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-[#1a3a5c]"
+                  className="text-[10px] font-medium px-2 py-1 rounded-md border border-gray-200 dark:border-white/[0.07] text-gray-600 dark:text-project-muted disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-project/10"
                 >
                   Siguiente
                 </button>
@@ -604,7 +604,7 @@ export function FichasCampoListado({
             aria-hidden="true"
           />
 
-          <div className="relative max-w-sm mx-auto rounded-lg bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-lg p-6 animate-fade-in animate-select-pop">
+          <div className="relative max-w-sm mx-auto rounded-lg bg-white dark:bg-project-panel border border-gray-200 dark:border-white/10 shadow-lg p-6 animate-fade-in animate-select-pop">
             <div className="flex items-start gap-3 mb-3">
               <div className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30">
                 <IconTrash size={20} className="text-red-700 dark:text-red-400" />

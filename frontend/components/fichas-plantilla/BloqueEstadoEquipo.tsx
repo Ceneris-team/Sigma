@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 /**
  * Bloque inferior derecho de la cadena CEN.DS. Cambia de contenido según si el

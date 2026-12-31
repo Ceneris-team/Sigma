@@ -78,7 +78,7 @@ export function AsistenteLateral({
           if (!abierto) requestAnimationFrame(() => cerrar.current?.focus());
         }}
         hidden={abierto}
-        className={`fixed bottom-5 right-5 z-40 items-center gap-2 rounded-full border border-[var(--lg-overlay-border)] bg-[var(--lg-on-surface)] px-4 py-3 text-sm font-semibold text-[var(--lg-surface)] shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 ${abierto ? "hidden" : "inline-flex"}`}
+        className={`fixed bottom-5 right-5 z-40 items-center gap-2 rounded-full border border-[var(--lg-overlay-border)] bg-project px-4 py-3 text-sm font-semibold text-on-project shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 ${abierto ? "hidden" : "inline-flex"}`}
       >
         <IconMessageChatbot size={20} /> Asistente IA
       </button>

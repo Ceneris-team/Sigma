@@ -31,7 +31,7 @@ export function CadenaResultadoModal({
           className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full"
           style={{ background: 'rgba(212,84,30,0.12)' }}
         >
-          <span className="material-symbols-outlined text-2xl" style={{ color: '#d4541e' }}>
+          <span className="material-symbols-outlined text-2xl" style={{ color: 'var(--lg-primary)' }}>
             check_circle
           </span>
         </div>
@@ -41,12 +41,12 @@ export function CadenaResultadoModal({
           type="button"
           onClick={onAceptar}
           className="mt-5 w-full rounded-lg py-2.5 text-sm font-bold text-white transition-colors hover:brightness-110"
-          style={{ background: '#d4541e' }}
+          style={{ background: 'var(--lg-primary)', color: 'var(--lg-on-primary)' }}
         >
           ACEPTAR
         </button>
       </div>
     </div>,
-    document.body,
+    document.getElementById('operacion-portales') ?? document.body,
   );
 }

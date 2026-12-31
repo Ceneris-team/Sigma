@@ -100,7 +100,7 @@ export function AgentPicker({
       </select>
 
       {ordenadas.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] px-4 py-6 text-center text-sm text-gray-400 dark:text-[#5a7a95]">
+        <div className="rounded-xl border border-dashed border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] px-4 py-6 text-center text-sm text-gray-400 dark:text-project-muted">
           Sin agentes disponibles.
         </div>
       ) : (
@@ -118,17 +118,17 @@ export function AgentPicker({
                 onClick={() => handleSelect(o.id)}
                 className={`relative flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center transition-all duration-150 animate-agent-card-in disabled:opacity-60 disabled:cursor-not-allowed ${
                   isFlashing
-                    ? 'border-[#2563EB] bg-[#DBEAFE] scale-[0.97]'
+                    ? 'border-project bg-project/10 scale-[0.97]'
                     : isSelected
-                      ? 'border-[#2563EB] bg-[#EFF6FF] ring-2 ring-[#2563EB]/30 shadow-[0_6px_20px_rgba(37,99,235,0.22)] dark:bg-[#2563EB]/10'
-                      : 'border-slate-200/80 bg-gradient-to-b from-white to-slate-50/60 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-[0_8px_24px_rgba(37,99,235,0.14)] dark:border-white/10 dark:from-slate-900 dark:to-slate-900'
+                      ? 'border-project bg-project/10 ring-2 ring-project/30 shadow-[0_6px_20px_color-mix(in_srgb,_var(--lg-primary)_22%,_transparent)] dark:bg-project/10'
+                      : 'border-slate-200/80 bg-gradient-to-b from-white to-slate-50/60 hover:-translate-y-1 hover:border-project/40 hover:shadow-[0_8px_24px_color-mix(in_srgb,_var(--lg-primary)_14%,_transparent)] dark:border-white/10 dark:from-project-panel dark:to-project-panel'
                 }`}
               >
                 <span className="absolute left-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-[10px] font-bold tabular-nums text-[#64748B] dark:bg-white/10 dark:text-slate-300">
                   {numero}
                 </span>
                 {isSelected && (
-                  <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#2563EB] text-[10px] font-bold text-white shadow-sm">
+                  <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-project text-[10px] font-bold text-on-project shadow-sm">
                     ✓
                   </span>
                 )}
@@ -138,7 +138,7 @@ export function AgentPicker({
                 >
                   <Icon />
                 </span>
-                <span className={`text-[13px] leading-tight text-[#1E3A5F] dark:text-[#8ab4cc] ${isSelected ? 'font-bold' : 'font-semibold'}`}>
+                <span className={`text-[13px] leading-tight text-[#1E3A5F] dark:text-project-label ${isSelected ? 'font-bold' : 'font-semibold'}`}>
                   {o.nombre}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-900/30 dark:text-emerald-400">

@@ -19,7 +19,7 @@ export function SelectorMetodoFirma({
         onClick={() => onChange('imagen')}
         className={`${BOTON_METODO_FIRMA_CLS} ${
           metodo === 'imagen'
-            ? 'bg-blue-600 text-white'
+            ? 'bg-project text-on-project'
             : 'bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300'
         }`}
       >
@@ -31,7 +31,7 @@ export function SelectorMetodoFirma({
         onClick={() => onChange('digital')}
         className={`${BOTON_METODO_FIRMA_CLS} ${
           metodo === 'digital'
-            ? 'bg-blue-600 text-white'
+            ? 'bg-project text-on-project'
             : 'bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300'
         }`}
       >

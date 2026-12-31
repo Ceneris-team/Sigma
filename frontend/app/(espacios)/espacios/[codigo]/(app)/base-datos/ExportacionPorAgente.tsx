@@ -23,7 +23,7 @@ import {
 } from '@/modules/monitoreo/exportacion-excel.api';
 import { ConfigurarColumnas } from './ConfigurarColumnas';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 const INTERVALO_MS = 4000;
 const TODOS = '';
 
@@ -246,7 +246,7 @@ export function ExportacionPorAgente() {
               onClick={() => alternarEstado(e)}
               className={`rounded-full border px-2.5 py-1 text-[11px] ${
                 activo
-                  ? 'border-[rgba(255,225,108,0.6)] bg-[rgba(255,225,108,0.12)] text-[var(--lg-on-surface)]'
+                  ? 'border-project/60 bg-project/12 text-[var(--lg-on-surface)]'
                   : 'border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)]'
               }`}
             >
@@ -265,7 +265,7 @@ export function ExportacionPorAgente() {
           onClick={() => void pedir()}
           disabled={pidiendo || !opciones}
           className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full text-black disabled:opacity-50"
-          style={{ background: PLANTILLA_ACCENT }}
+          style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
         >
           <IconFileSpreadsheet size={14} />
           {pidiendo ? 'Pidiendo…' : 'Generar Excel'}

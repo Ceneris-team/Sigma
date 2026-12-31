@@ -63,27 +63,27 @@ export default function SedesCronogramaPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-      <div className="flex items-center gap-2 text-[12px] text-gray-400 dark:text-[#3d5a72]">
-        <Link href={enEspacio("/cronograma")} className="flex items-center gap-1 hover:text-gray-600 dark:hover:text-[#5a7a95]">
+      <div className="flex items-center gap-2 text-[12px] text-gray-400 dark:text-project-muted">
+        <Link href={enEspacio("/cronograma")} className="flex items-center gap-1 hover:text-gray-600 dark:hover:text-project-label">
           <IconArrowLeft size={13} /> Cronograma
         </Link>
       </div>
 
       <div>
         <div className="flex items-center gap-2 mb-1">
-          <IconBuilding size={18} className="text-[#185FA5]" />
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <IconBuilding size={18} className="text-project" />
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
             Sedes San Martín
           </h1>
         </div>
-        <p className="text-[12px] text-gray-500 dark:text-[#5a7a95]">
+        <p className="text-[12px] text-gray-500 dark:text-project-muted">
           Selecciona una sede para configurar headcount y días de traslado/inducción por mes.
           La importación Excel se hace dentro de cada sede.
         </p>
       </div>
 
       {feedback && (
-        <p className="text-[12px] text-gray-600 dark:text-[#7a9ab5] bg-gray-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] rounded-lg px-3 py-2">
+        <p className="text-[12px] text-gray-600 dark:text-project-muted bg-gray-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] rounded-lg px-3 py-2">
           {feedback}
         </p>
       )}
@@ -99,7 +99,7 @@ export default function SedesCronogramaPage() {
             type="button"
             onClick={() => void handleSembrar()}
             disabled={sembrando}
-            className="px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium disabled:opacity-50"
           >
             {sembrando ? 'Cargando...' : 'Cargar catálogo de 8 sedes'}
           </button>
@@ -110,16 +110,16 @@ export default function SedesCronogramaPage() {
             <Link
               key={sede.id}
               href={enEspacio(`/cronograma/sedes/${sede.id}`)}
-              className="group flex items-center gap-4 p-4 rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#0e1c2f] hover:border-[#185FA5]/40 dark:hover:border-[#5ba3d9]/40 hover:shadow-sm transition-all"
+              className="group flex items-center gap-4 p-4 rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-project-panel hover:border-project/40 dark:hover:border-project/40 hover:shadow-sm transition-all"
             >
-              <div className="w-9 h-9 rounded-lg bg-[#185FA5]/10 dark:bg-[#185FA5]/20 flex items-center justify-center text-[12px] font-bold text-[#185FA5] dark:text-[#5ba3d9]">
+              <div className="w-9 h-9 rounded-lg bg-project/10 dark:bg-project/20 flex items-center justify-center text-[12px] font-bold text-project">
                 {i + 1}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-semibold text-gray-800 dark:text-[#8ab4cc] truncate">
+                <p className="text-[13px] font-semibold text-gray-800 dark:text-project-label truncate">
                   {sede.nombre}
                 </p>
-                <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] flex items-center gap-2 mt-0.5">
+                <p className="text-[11px] text-gray-400 dark:text-project-muted flex items-center gap-2 mt-0.5">
                   <span className="inline-flex items-center gap-1">
                     <IconUsers size={11} /> HC {sede.headcount}
                   </span>
@@ -131,15 +131,15 @@ export default function SedesCronogramaPage() {
               </div>
               <IconChevronRight
                 size={16}
-                className="text-gray-300 dark:text-[#3d5a72] group-hover:text-[#185FA5] dark:group-hover:text-[#5ba3d9] flex-shrink-0"
+                className="text-gray-300 dark:text-project-muted group-hover:text-project flex-shrink-0"
               />
             </Link>
           ))}
         </div>
       )}
 
-      <div className="text-[11px] text-gray-400 dark:text-[#3d5a72] bg-gray-50 dark:bg-white/[0.02] rounded-lg p-4 border border-black/[0.05] dark:border-white/[0.05]">
-        <p className="font-semibold text-gray-500 dark:text-[#5a7a95] mb-2">Catálogo de referencia</p>
+      <div className="text-[11px] text-gray-400 dark:text-project-muted bg-gray-50 dark:bg-white/[0.02] rounded-lg p-4 border border-black/[0.05] dark:border-white/[0.05]">
+        <p className="font-semibold text-gray-500 dark:text-project-muted mb-2">Catálogo de referencia</p>
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1">
           {SEDES_REFERENCIA.map((s, i) => (
             <li key={s.nombre}>

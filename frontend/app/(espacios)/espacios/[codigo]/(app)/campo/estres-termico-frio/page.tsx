@@ -31,11 +31,11 @@ import { NombreTrabajadorBuscador, type DniTrabajadorResult } from '../component
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 const textareaCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100 min-h-[64px] resize-y';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100 min-h-[64px] resize-y';
 const selectCls = inputCls + ' cursor-pointer';
 
 interface Proyecto { id: string; codigo: string | null; nombre: string; }
@@ -443,15 +443,15 @@ function EstresTermicoFrioForm() {
       </Link>
 
       {/* Cabecera */}
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
               Estrés Térmico por Frío (&lt;+10 °C)
             </h1>
             <p className="text-[12px] text-gray-500 mt-1">
               Cadena de custodia:{' '}
-              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
+              <span className="font-mono font-semibold text-project">{codigoCadena || 'se asigna al guardar'}</span>
             </p>
           </div>
           <span
@@ -481,7 +481,7 @@ function EstresTermicoFrioForm() {
           {proyectoId ? (
             <ProyectoSedeHeaderBar proyectoId={proyectoId} label="Sede San Martín" soloLectura />
           ) : (
-            <p className="text-[11px] text-gray-400 dark:text-[#3d5a72]">
+            <p className="text-[11px] text-gray-400 dark:text-project-muted">
               Seleccione un proyecto para ver la sede asignada.
             </p>
           )}
@@ -491,7 +491,7 @@ function EstresTermicoFrioForm() {
       {modalError}
 
       {/* Sección 1 — Datos del colaborador */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos del colaborador</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -538,7 +538,7 @@ function EstresTermicoFrioForm() {
       </section>
 
       {/* Sección 2 — Equipos utilizados */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo Utilizado</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <EquipoSelector
@@ -578,13 +578,13 @@ function EstresTermicoFrioForm() {
             ))}
           </select>
           {tasaMetabolicaWm2 !== '' && (
-            <p className="text-[11px] text-[#185FA5] font-medium mt-1">Tasa metabólica: <strong>{tasaMetabolicaWm2} W/m²</strong></p>
+            <p className="text-[11px] text-project font-medium mt-1">Tasa metabólica: <strong>{tasaMetabolicaWm2} W/m²</strong></p>
           )}
         </div>
       </section>
 
       {/* Sección 3 — Descripción del lugar de trabajo */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
         <div>
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Descripción del lugar de trabajo</h2>
           <p className="text-[10px] text-gray-400 mt-0.5">Si es necesario, use el reverso para hacer un dibujo del lugar.</p>
@@ -631,7 +631,7 @@ function EstresTermicoFrioForm() {
       </section>
 
       {/* Sección 4 — Tipo de prenda */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
         <div>
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">
             Tipo de prenda de traje utilizada durante evaluación
@@ -657,7 +657,7 @@ function EstresTermicoFrioForm() {
               ))}
             </select>
             {iclValor !== '' && (
-              <p className="text-[11px] text-[#185FA5] font-medium mt-1">Icl: <strong>{iclValor} clo</strong></p>
+              <p className="text-[11px] text-project font-medium mt-1">Icl: <strong>{iclValor} clo</strong></p>
             )}
           </div>
           <div>
@@ -684,7 +684,7 @@ function EstresTermicoFrioForm() {
       </section>
 
       {/* Sección 5 — Actividades realizadas */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-3">
         <div>
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tipo de actividades realizadas</h2>
           <p className="text-[10px] text-gray-400 mt-0.5">Ver Tabla N° 06 de CEN-PY-PR-06-I-01</p>
@@ -701,12 +701,12 @@ function EstresTermicoFrioForm() {
       </section>
 
       {/* Sección 6 — Resultados de mediciones */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-5 space-y-4">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Resultados de mediciones</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-[11px] border-collapse">
             <thead>
-              <tr className="bg-gray-100 dark:bg-[#0a1828] text-[9px] uppercase text-gray-600 dark:text-gray-400">
+              <tr className="bg-gray-100 dark:bg-project-input text-[9px] uppercase text-gray-600 dark:text-gray-400">
                 <th className="p-2 border border-black/[0.1] dark:border-white/[0.08] w-10">N°</th>
                 <th className="p-2 border border-black/[0.1] dark:border-white/[0.08]">Actividades</th>
                 <th className="p-2 border border-black/[0.1] dark:border-white/[0.08] w-52">
@@ -732,7 +732,7 @@ function EstresTermicoFrioForm() {
                     <select
                       value={row.tasaMetabolicaId ?? ''}
                       onChange={(e) => setMedicionField(idx, 'tasaMetabolicaId', e.target.value || null)}
-                      className="w-full px-1.5 py-1 text-[11px] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100 outline-none cursor-pointer"
+                      className="w-full px-1.5 py-1 text-[11px] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100 outline-none cursor-pointer"
                     >
                       <option value="">—</option>
                       {catalogoTasa.map((c) => (
@@ -761,7 +761,7 @@ function EstresTermicoFrioForm() {
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={agregarFila} className="flex items-center gap-1 text-[11px] text-[#185FA5] hover:underline">
+        <button type="button" onClick={agregarFila} className="flex items-center gap-1 text-[11px] text-project hover:underline">
           <IconPlus size={13} /> Agregar fila
         </button>
         <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
@@ -798,7 +798,7 @@ function EstresTermicoFrioForm() {
             type="button"
             disabled={guardando}
             onClick={() => void guardar('borrador')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] font-medium hover:bg-[#185FA5]/5 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-project text-project text-[12px] font-medium hover:bg-project/5 disabled:opacity-50"
           >
             {guardando && <IconLoader2 size={14} className="animate-spin" />}
             Guardar borrador
@@ -807,7 +807,7 @@ function EstresTermicoFrioForm() {
             type="button"
             disabled={guardando || !proyectoId || !equipoId}
             onClick={() => void guardar('firmas')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium disabled:opacity-50"
           >
             {guardando && <IconLoader2 size={14} className="animate-spin" />}
             Guardar y firmar

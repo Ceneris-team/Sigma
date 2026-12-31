@@ -124,8 +124,8 @@ export function SignaturePad({
   const preview = value && (hasStroke || value);
 
   return (
-    <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0e1c2f] p-4 shadow-sm">
-      <p className="text-sm font-semibold text-gray-800 dark:text-[#8ab4cc] mb-3 flex items-center gap-2 min-h-[2.5rem]">
+    <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-project-panel p-4 shadow-sm">
+      <p className="text-sm font-semibold text-gray-800 dark:text-project-label mb-3 flex items-center gap-2 min-h-[2.5rem]">
         {icon ? <span aria-hidden>{icon}</span> : null}
         {label}
       </p>
@@ -154,7 +154,7 @@ export function SignaturePad({
           type="button"
           onClick={limpiar}
           disabled={disabled || !preview}
-          className="text-xs text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-cyan-400 disabled:opacity-40"
+          className="text-xs text-gray-600 dark:text-gray-400 hover:text-project disabled:opacity-40"
         >
           🔄 {clearLabel}
         </button>

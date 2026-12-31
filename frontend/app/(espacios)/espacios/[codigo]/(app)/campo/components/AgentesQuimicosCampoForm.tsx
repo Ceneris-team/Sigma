@@ -31,10 +31,10 @@ import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 
 interface Proyecto { id: string; codigo: string | null; nombre: string; }
 interface Agente { id: string; nombre: string; }
@@ -565,15 +565,15 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
               {config.titulo}
             </h1>
             <p className="text-[12px] text-gray-500 mt-1">
               Código de evaluación:{' '}
-              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
+              <span className="font-mono font-semibold text-project">{codigoCadena || 'se asigna al guardar'}</span>
             </p>
           </div>
           <span
@@ -627,7 +627,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       {modalError}
 
       {/* Trabajador */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos del colaborador</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
@@ -682,7 +682,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       </section>
 
       {/* Equipos */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipos</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <EquipoSelector
@@ -714,7 +714,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       </section>
 
       {/* Muestreo */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Muestreo — {config.agenteNombre}</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {esHumos && (
@@ -751,15 +751,15 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
           )}
           <div>
             <label className="text-[10.5px] text-gray-500 block mb-1">Flujo de evaluación</label>
-            <div className="flex rounded-lg border border-black/[0.1] dark:border-white/[0.08] overflow-hidden bg-white dark:bg-[#0a1828]">
+            <div className="flex rounded-lg border border-black/[0.1] dark:border-white/[0.08] overflow-hidden bg-white dark:bg-project-input">
               <input
                 type="number"
                 step="0.1"
                 value={flujoEvaluacion}
                 onChange={(e) => setFlujoEvaluacion(e.target.value)}
-                className="flex-1 min-w-0 px-3 py-2 text-[12px] border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-[#185FA5] text-gray-900 dark:text-gray-100"
+                className="flex-1 min-w-0 px-3 py-2 text-[12px] border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-project text-gray-900 dark:text-gray-100"
               />
-              <span className="px-3 py-2 text-[11px] font-medium text-gray-500 bg-gray-50 dark:bg-[#0e1c2f] border-l border-black/[0.08] dark:border-white/[0.08] shrink-0">
+              <span className="px-3 py-2 text-[11px] font-medium text-gray-500 bg-gray-50 dark:bg-project-panel border-l border-black/[0.08] dark:border-white/[0.08] shrink-0">
                 L/min
               </span>
             </div>
@@ -784,7 +784,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
               <button
                 type="button"
                 onClick={agregarCassette}
-                className="text-[11px] text-[#185FA5] hover:underline cursor-pointer"
+                className="text-[11px] text-project hover:underline cursor-pointer"
               >
                 + Agregar cassette
               </button>
@@ -834,7 +834,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       </section>
 
       {/* Calibración flujo */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Calibración de flujo (L/min)</h2>
         <p className="text-[10px] text-gray-400">Pre-calibración (F1–F3) y post-calibración (F4–F6).</p>
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -861,7 +861,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       </section>
 
       {/* Tareas */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tareas del puesto monitoreado</h2>
         <p className="text-[10px] text-gray-400">
           Complete las 4 tareas con hora de inicio y fin. Marque con ✓ la fila de mayor generación.
@@ -869,7 +869,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-[11px] border-collapse">
             <thead>
-              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-project-input/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
                 <th className="p-2 border border-black/[0.08] w-24">Hora inicio</th>
                 <th className="p-2 border border-black/[0.08] w-24">Hora fin</th>
@@ -961,7 +961,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
       />
 
       {/* Exposición */}
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Exposición y controles</h2>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Fuente de exposición</label>
@@ -974,7 +974,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
         <p className="text-[10px] text-gray-400">
           Tras guardar, capture las firmas (colaborador, monitorista y SOMA). La{' '}
           <strong>FICHA DE CAMPO PDF</strong> se descarga en{' '}
-          <Link href="/informes" className="text-[#185FA5] hover:underline">Informes</Link> → {config.informesAgenteLabel} → Fichas de campo PDF.
+          <Link href="/informes" className="text-project hover:underline">Informes</Link> → {config.informesAgenteLabel} → Fichas de campo PDF.
         </p>
       </section>
 
@@ -1007,7 +1007,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             type="button"
             disabled={guardando}
             onClick={() => void guardar('borrador')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] font-medium hover:bg-[#185FA5]/5 disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-project text-project text-[12px] font-medium hover:bg-project/5 disabled:opacity-50 cursor-pointer"
           >
             {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
             Guardar borrador
@@ -1016,7 +1016,7 @@ export function AgentesQuimicosCampoForm({ config }: { config: AgentesQuimicosCa
             type="button"
             disabled={guardando}
             onClick={() => void guardar('firmas')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
             Guardar y firmar

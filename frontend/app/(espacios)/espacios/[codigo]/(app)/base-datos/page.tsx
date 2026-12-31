@@ -32,7 +32,7 @@ import {
   descargarCadenaGasesVocPdf,
 } from '@/modules/monitoreo/export.api';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 function esDosimetria(agenteNombre: string): boolean {
   return agenteNombre.toLowerCase().startsWith('dosimetr');
@@ -211,10 +211,10 @@ export default function BaseDatosPage() {
           <div
             className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
             style={{
-              border: '1px solid rgba(255, 225, 108, 0.45)',
+              border: '1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)',
               color: PLANTILLA_ACCENT,
-              boxShadow: '0 0 24px rgba(255, 225, 108, 0.25)',
-              background: 'rgba(255, 225, 108, 0.06)',
+              boxShadow: '0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)',
+              background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
             }}
           >
             <IconDatabase size={26} />
@@ -236,7 +236,7 @@ export default function BaseDatosPage() {
             onClick={() => void exportarTodo()}
             disabled={exportandoTodo}
             className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2.5 rounded-full text-black disabled:opacity-50"
-            style={{ background: PLANTILLA_ACCENT }}
+            style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
           >
             <IconDownload size={14} />
             {exportandoTodo ? 'Exportando…' : 'Exportar todo (Excel)'}
@@ -393,7 +393,7 @@ function EditarFilaModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#0e1c2f] rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-xl">
+      <div className="bg-white dark:bg-project-panel rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
             <h2 className="text-lg font-bold text-[#0B2341] dark:text-white">Editar fila — {fila.agenteNombre}</h2>
@@ -442,7 +442,7 @@ function EditarFilaModal({
             type="button"
             disabled={guardando}
             onClick={() => void guardar()}
-            className="text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-600 text-white disabled:opacity-50"
+            className="text-xs font-semibold px-3 py-1.5 rounded-full bg-project text-on-project disabled:opacity-50"
           >
             {guardando ? 'Guardando…' : 'Guardar cambios'}
           </button>

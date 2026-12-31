@@ -165,7 +165,7 @@ export default function SincronizacionOfflinePage() {
               type="button"
               onClick={() => void sincronizarTodas()}
               disabled={sincronizando || pendientes.length === 0 || !apiOnline}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-[#185FA5] text-white hover:bg-[#134a82] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-project text-on-project hover:bg-project-hover disabled:opacity-50"
             >
               {sincronizando ? (
                 <IconLoader2 size={14} className="animate-spin" />
@@ -199,11 +199,11 @@ export default function SincronizacionOfflinePage() {
 
         {pendientes.length === 0 && sincronizadas.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 dark:border-white/10 p-10 text-center">
-            <IconCloudCheck size={34} className="text-gray-300 dark:text-[#3d5a72]" stroke={1.6} />
+            <IconCloudCheck size={34} className="text-gray-300 dark:text-project-muted" stroke={1.6} />
             <p className="text-sm text-gray-500 dark:text-gray-400">
               No hay fichas pendientes de sincronizar.
             </p>
-            <p className="text-xs text-gray-400 dark:text-[#5b7a8e]">
+            <p className="text-xs text-gray-400 dark:text-project-muted">
               Aquí aparecerán las fichas que guarde sin conexión desde cualquier formulario
               de campo.
             </p>

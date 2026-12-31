@@ -308,7 +308,7 @@ export function RevisionFichaModal({
   // document.body lo aísla de cualquier transform de ancestros.
   return createPortal(
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#0e1c2f] rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
+      <div className="bg-white dark:bg-project-panel rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
             <h2 className="text-lg font-bold text-[#0B2341] dark:text-white">
@@ -360,7 +360,7 @@ export function RevisionFichaModal({
                   <button
                     type="button"
                     onClick={() => setEditando(true)}
-                    className="text-sm font-bold px-5 py-2.5 rounded-full bg-[#185FA5] text-white shadow-sm hover:bg-[#134a82] transition-colors"
+                    className="text-sm font-bold px-5 py-2.5 rounded-full bg-project text-on-project shadow-sm hover:bg-project-hover transition-colors"
                   >
                     ✎ Editar
                   </button>
@@ -387,7 +387,7 @@ export function RevisionFichaModal({
                       href={urlFichaCampoPdf(fichaId)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs font-medium text-[#185FA5] dark:text-[#5a9fd4] hover:underline"
+                      className="text-xs font-medium text-project hover:underline"
                     >
                       Abrir PDF en pestaña nueva ↗
                     </a>
@@ -430,7 +430,7 @@ export function RevisionFichaModal({
                       type="button"
                       disabled={guardando}
                       onClick={() => void handleGuardarEdicion()}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-600 text-white disabled:opacity-50"
+                      className="text-xs font-semibold px-3 py-1.5 rounded-full bg-project text-on-project disabled:opacity-50"
                     >
                       {guardando ? 'Guardando…' : 'Guardar cambios'}
                     </button>
@@ -601,7 +601,7 @@ export function RevisionFichaModal({
         )}
       </div>
     </div>,
-    document.body,
+    document.getElementById('operacion-portales') ?? document.body,
   );
 }
 
@@ -703,7 +703,7 @@ function GraficoSonometria({ ficha }: { ficha: FichaDetalle }) {
                   <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
                   <YAxis tick={{ fontSize: 10 }} width={50} />
                   <Tooltip formatter={(v) => `${v} dB(A)`} />
-                  <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="valor" fill="var(--lg-primary)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -15,9 +15,9 @@ import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputCls =
-  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 const textareaCls = `${inputCls} min-h-[72px] resize-y`;
 
 type EscalaFrecuencia =
@@ -110,7 +110,7 @@ function TablaLikertFrecuencia({
 }) {
   return (
     <div className="space-y-2">
-      <h3 className="text-[12px] font-semibold text-[#185FA5] uppercase">{titulo}</h3>
+      <h3 className="text-[12px] font-semibold text-project uppercase">{titulo}</h3>
       <p className="text-[10px] text-gray-500 italic">
         Elige una sola respuesta para cada una de las siguientes preguntas:
       </p>
@@ -120,13 +120,13 @@ function TablaLikertFrecuencia({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-[9px] border-collapse">
           <thead>
-            <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[8px] uppercase text-gray-500">
+            <tr className="bg-gray-50 dark:bg-project-input/60 text-[8px] uppercase text-gray-500">
               <th className="p-2 border w-[38%]">Preguntas</th>
               <th className="p-2 border text-center" colSpan={escala.length}>
                 Respuestas
               </th>
             </tr>
-            <tr className="bg-gray-50/80 dark:bg-[#0a1828]/40 text-[7px] uppercase text-gray-500">
+            <tr className="bg-gray-50/80 dark:bg-project-input/40 text-[7px] uppercase text-gray-500">
               <th className="p-1 border" />
               {escala.map((e) => (
                 <th key={e.key} className="p-1 border text-center leading-tight">
@@ -177,7 +177,7 @@ function TablaLikertPreocupacion({
 }) {
   return (
     <div className="space-y-2">
-      <h3 className="text-[12px] font-semibold text-[#185FA5] uppercase">{titulo}</h3>
+      <h3 className="text-[12px] font-semibold text-project uppercase">{titulo}</h3>
       <p className="text-[10px] text-gray-500 italic">
         Elige una sola respuesta para cada una de las siguientes preguntas:
       </p>
@@ -187,13 +187,13 @@ function TablaLikertPreocupacion({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-[9px] border-collapse">
           <thead>
-            <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[8px] uppercase text-gray-500">
+            <tr className="bg-gray-50 dark:bg-project-input/60 text-[8px] uppercase text-gray-500">
               <th className="p-2 border w-[38%]">Preguntas</th>
               <th className="p-2 border text-center" colSpan={escala.length}>
                 Respuestas
               </th>
             </tr>
-            <tr className="bg-gray-50/80 dark:bg-[#0a1828]/40 text-[7px] uppercase text-gray-500">
+            <tr className="bg-gray-50/80 dark:bg-project-input/40 text-[7px] uppercase text-gray-500">
               <th className="p-1 border" />
               {escala.map((e) => (
                 <th key={e.key} className="p-1 border text-center leading-tight">
@@ -542,9 +542,9 @@ export function FactoresPsicosocialesCampoForm() {
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
             Factores Psicosociales (versión corta)
           </h1>
           <span
@@ -558,7 +558,7 @@ export function FactoresPsicosocialesCampoForm() {
           </span>
         </div>
         <p className="text-[12px] text-gray-500">
-          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
+          Código: <span className="font-mono font-semibold text-project">{codigoCadena || 'se asigna al guardar'}</span>
           <span className="ml-3 text-[10px]">GLO-PY-PR-01-F-16</span>
         </p>
         <div className="pt-2 border-t space-y-3">
@@ -593,7 +593,7 @@ export function FactoresPsicosocialesCampoForm() {
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos generales</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <label className="block">
@@ -627,12 +627,12 @@ export function FactoresPsicosocialesCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Principales tareas del puesto</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-[10px] border-collapse">
             <thead>
-              <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-500">
+              <tr className="bg-gray-50 dark:bg-project-input/60 text-[9px] uppercase text-gray-500">
                 <th className="p-2 border w-12">N°</th>
                 <th className="p-2 border">Principales tareas del puesto</th>
                 <th className="p-2 border w-28">Duración (%)</th>
@@ -675,7 +675,7 @@ export function FactoresPsicosocialesCampoForm() {
 
       {catalogo ? (
         <>
-          <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5">
+          <section className="bg-white dark:bg-project-panel border rounded-xl p-5">
             <TablaLikertFrecuencia
               titulo="Apartado 1"
               preguntas={catalogo.apartado1}
@@ -685,7 +685,7 @@ export function FactoresPsicosocialesCampoForm() {
             />
           </section>
 
-          <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5">
+          <section className="bg-white dark:bg-project-panel border rounded-xl p-5">
             <TablaLikertFrecuencia
               titulo="Apartado 2"
               preguntas={catalogo.apartado2}
@@ -695,7 +695,7 @@ export function FactoresPsicosocialesCampoForm() {
             />
           </section>
 
-          <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5">
+          <section className="bg-white dark:bg-project-panel border rounded-xl p-5">
             <TablaLikertPreocupacion
               titulo="Apartado 3"
               preguntas={catalogo.apartado3}
@@ -705,7 +705,7 @@ export function FactoresPsicosocialesCampoForm() {
             />
           </section>
 
-          <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5">
+          <section className="bg-white dark:bg-project-panel border rounded-xl p-5">
             <TablaLikertFrecuencia
               titulo="Apartado 4"
               preguntas={catalogo.apartado4}
@@ -715,8 +715,8 @@ export function FactoresPsicosocialesCampoForm() {
             />
           </section>
 
-          <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-4">
-            <h2 className="text-[12px] font-semibold text-[#185FA5] uppercase">Apartado 5</h2>
+          <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-4">
+            <h2 className="text-[12px] font-semibold text-project uppercase">Apartado 5</h2>
             <p className="text-[10px] text-gray-600 dark:text-gray-400">
               Estas preguntas son para trabajadores/as que viven con otras personas (pareja, hijos/as, padres,
               etc.). Si vives solo/a, pasa al apartado 6.
@@ -751,7 +751,7 @@ export function FactoresPsicosocialesCampoForm() {
             />
           </section>
 
-          <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5">
+          <section className="bg-white dark:bg-project-panel border rounded-xl p-5">
             <TablaLikertFrecuencia
               titulo="Apartado 6"
               preguntas={catalogo.apartado6}
@@ -763,7 +763,7 @@ export function FactoresPsicosocialesCampoForm() {
         </>
       ) : null}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Observaciones</h2>
         <label className="block">
           <span className="text-[10px] text-gray-500 uppercase">
@@ -806,7 +806,7 @@ export function FactoresPsicosocialesCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('borrador')}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] hover:bg-[#185FA5]/5 disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-project text-project text-[12px] hover:bg-project/5 disabled:opacity-50"
         >
           {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
           Guardar borrador
@@ -815,7 +815,7 @@ export function FactoresPsicosocialesCampoForm() {
           type="button"
           disabled={guardando}
           onClick={() => void guardar('firmas')}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] bg-[#185FA5] text-white hover:bg-[#134a84] disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-[12px] bg-project text-on-project hover:bg-project-hover disabled:opacity-50"
         >
           {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
           Guardar y firmar

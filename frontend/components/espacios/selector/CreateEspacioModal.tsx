@@ -7,6 +7,7 @@ import { MODULO_FICHAS, type CrearEspacioInput, type Espacio, type IconoEspacio,
 import { GlassButton } from '../ui/GlassButton';
 import { GlassField, GlassInput } from '../ui/GlassInput';
 import { GlassModal } from '../ui/GlassModal';
+import { COLORES_PROYECTO } from '@/modules/theme/acento';
 import { IconPicker } from './IconPicker';
 
 interface CreateEspacioModalProps {
@@ -27,15 +28,6 @@ interface CreateEspacioModalProps {
  *     puede eliminar desde el selector.
  * Agentes, roles y formato de código se ajustan después en su panel.
  */
-const COLORES_PROYECTO = [
-  { nombre: 'Blanco', rgb: '240, 244, 248' },
-  { nombre: 'Gris', rgb: '148, 163, 184' },
-  { nombre: 'Cian', rgb: '0, 220, 229' },
-  { nombre: 'Violeta', rgb: '232, 179, 255' },
-  { nombre: 'Rojo', rgb: '255, 180, 171' },
-  { nombre: 'Verde', rgb: '34, 197, 94' },
-  { nombre: 'Amarillo', rgb: '255, 225, 108' },
-];
 
 const ESTADO_INICIAL = {
   tipo: 'programa' as CrearEspacioInput['tipo'],

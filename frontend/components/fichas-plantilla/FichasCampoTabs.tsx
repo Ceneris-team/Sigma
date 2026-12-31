@@ -21,7 +21,7 @@ import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 import { useEspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import { rutaVisibleParaTenant } from '@/lib/menu-tenant';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 /**
  * Navegación del módulo de Cadenas de Cerro Verde.
@@ -293,9 +293,9 @@ export function FichasCampoTabsNav({
                 isActive
                   ? {
                       color: PLANTILLA_ACCENT,
-                      background: 'rgba(255, 225, 108, 0.10)',
+                      background: 'color-mix(in srgb, var(--lg-primary) 10%, transparent)',
                       boxShadow:
-                        'inset 0 0 0 1px rgba(255, 225, 108, 0.35), 0 4px 14px rgba(255, 225, 108, 0.12)',
+                        'inset 0 0 0 1px color-mix(in srgb, var(--lg-primary) 35%, transparent), 0 4px 14px color-mix(in srgb, var(--lg-primary) 12%, transparent)',
                     }
                   : undefined
               }
@@ -304,7 +304,7 @@ export function FichasCampoTabsNav({
                 className="flex h-6 w-6 items-center justify-center rounded-lg transition-colors duration-300"
                 style={{
                   color: isActive ? PLANTILLA_ACCENT : undefined,
-                  background: isActive ? 'rgba(255, 225, 108, 0.14)' : 'var(--lg-overlay-medium)',
+                  background: isActive ? 'color-mix(in srgb, var(--lg-primary) 14%, transparent)' : 'var(--lg-overlay-medium)',
                 }}
               >
                 {tab.icon}
@@ -345,8 +345,8 @@ export function FichasCampoTabsNav({
                   activa
                     ? {
                         color: PLANTILLA_ACCENT,
-                        background: 'rgba(255, 225, 108, 0.12)',
-                        boxShadow: 'inset 0 0 0 1px rgba(255, 225, 108, 0.28)',
+                        background: 'color-mix(in srgb, var(--lg-primary) 12%, transparent)',
+                        boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--lg-primary) 28%, transparent)',
                       }
                     : undefined
                 }

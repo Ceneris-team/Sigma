@@ -108,7 +108,7 @@ export function CarruselGraficos({ items }: { items: DiapositivaGrafico[] }) {
             aria-controls={`${id}-panel-${i}`}
             tabIndex={i === indice ? 0 : -1}
             onClick={() => elegir(i)}
-            className={`rounded-lg border px-3 py-2 text-xs transition-colors focus-visible:outline-2 ${i === indice ? "border-[var(--lg-on-surface)] bg-[var(--lg-on-surface)] font-semibold text-[var(--lg-surface)]" : "border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)] hover:bg-[var(--lg-overlay-soft)]"}`}
+            className={`rounded-lg border px-3 py-2 text-xs transition-colors focus-visible:outline-2 ${i === indice ? "border-project bg-project font-semibold text-on-project" : "border-[var(--lg-overlay-border)] text-[var(--lg-on-surface-variant)] hover:bg-[var(--lg-overlay-soft)]"}`}
           >
             {item.titulo}
           </button>

@@ -47,7 +47,7 @@ export function GuardadoOfflineModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#0e1c2f] rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
+      <div className="bg-white dark:bg-project-panel rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
         {errorGuardado && (
           <div className="mb-4 rounded-xl border border-red-300 bg-red-50 dark:bg-red-900/20 dark:border-red-700/50 px-4 py-3 text-sm text-red-700 dark:text-red-400">
             ⚠️ {errorGuardado}
@@ -66,7 +66,7 @@ export function GuardadoOfflineModal({
               <button
                 type="button"
                 onClick={() => setPaso('captura')}
-                className="px-5 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700"
+                className="px-5 py-3 rounded-xl bg-project text-on-project font-bold text-sm hover:bg-project-hover"
               >
                 ✍️ Capturar firmas ahora
               </button>

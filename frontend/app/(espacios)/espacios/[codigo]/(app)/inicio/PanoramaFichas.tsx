@@ -93,7 +93,7 @@ export function PanoramaFichas() {
         </h2>
         <Link
           href={enEspacio('/cadenas')}
-          className="flex items-center gap-1 text-[11px] font-medium text-[#185FA5] dark:text-[#5ba3d9] hover:gap-1.5 transition-all"
+          className="flex items-center gap-1 text-[11px] font-medium text-[var(--lg-primary)] hover:gap-1.5 transition-all"
         >
           Ver cadenas <IconArrowRight size={11} />
         </Link>
@@ -106,7 +106,7 @@ export function PanoramaFichas() {
           {error}
         </div>
       ) : total === 0 || !resumen ? (
-        <div className="rounded-2xl border border-dashed border-black/[0.12] dark:border-white/[0.1] px-5 py-8 text-center text-[12.5px] text-gray-500 dark:text-[#5b7a8e]">
+        <div className="rounded-2xl border border-dashed border-black/[0.12] dark:border-white/[0.1] px-5 py-8 text-center text-[12.5px] text-gray-500 dark:text-project-muted">
           Aún no hay fichas registradas. Cuando el equipo registre la primera, aquí verás su avance por estado y por agente.
         </div>
       ) : (

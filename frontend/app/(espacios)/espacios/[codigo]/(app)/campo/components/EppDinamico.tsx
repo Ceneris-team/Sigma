@@ -12,10 +12,10 @@ import {
 } from '../epp-dinamico.config';
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 
 const selectCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100 appearance-none cursor-pointer';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100 appearance-none cursor-pointer';
 
 /** Valor inicial vacío para un agente/vinculación dados (o null si no aplica EPP). */
 export function eppInicial(
@@ -57,7 +57,7 @@ function ModeloSelect({
         {!disabled && (
           <button
             type="button"
-            className="shrink-0 px-2 py-1 text-[10px] rounded-lg border border-black/[0.1] dark:border-white/[0.08] bg-gray-50 dark:bg-[#0a1828] text-gray-500 hover:bg-gray-100 dark:hover:bg-[#162a44]"
+            className="shrink-0 px-2 py-1 text-[10px] rounded-lg border border-black/[0.1] dark:border-white/[0.08] bg-gray-50 dark:bg-project-input text-gray-500 hover:bg-gray-100 dark:hover:bg-[#162a44]"
             onClick={() => { setModoLibre(false); onChange(''); }}
             title="Volver a seleccionar de la lista"
           >
@@ -168,7 +168,7 @@ export function EppDinamico({
   };
 
   return (
-    <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-4">
+    <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-4">
       <h2 className="text-[13px] font-semibold uppercase text-gray-500">
         Descripción del equipo de protección
       </h2>
@@ -194,18 +194,18 @@ export function EppDinamico({
                       <label className="flex items-center gap-2 text-[12px] text-gray-700 dark:text-gray-200 py-0.5">
                         <input
                           type="checkbox"
-                          className="accent-blue-600 w-3.5 h-3.5"
+                          className="accent-project w-3.5 h-3.5"
                           checked={checked}
                           disabled={disabled}
                           onChange={(e) => toggleItem(g.grupo, item.valor, e.target.checked)}
                         />
-                        <span className={checked ? 'font-medium text-blue-700 dark:text-blue-400' : ''}>
+                        <span className={checked ? 'font-medium text-project' : ''}>
                           {item.label}
                         </span>
                       </label>
 
                       {checked && respCfg && (
-                        <div className="ml-6 mt-1 mb-2.5 p-3 bg-gray-50/80 dark:bg-[#0a1828]/60 border border-black/[0.05] dark:border-white/[0.05] rounded-lg">
+                        <div className="ml-6 mt-1 mb-2.5 p-3 bg-gray-50/80 dark:bg-project-input/60 border border-black/[0.05] dark:border-white/[0.05] rounded-lg">
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                             {respCfg.sugerenciasModelo && (
                               <div>
@@ -257,7 +257,7 @@ export function EppDinamico({
                       className={inputCls}
                     />
                     {otrosTexto.trim() && (
-                      <div className="mt-1.5 p-3 bg-gray-50/80 dark:bg-[#0a1828]/60 border border-black/[0.05] dark:border-white/[0.05] rounded-lg">
+                      <div className="mt-1.5 p-3 bg-gray-50/80 dark:bg-project-input/60 border border-black/[0.05] dark:border-white/[0.05] rounded-lg">
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           {PROTECCION_RESP_OTROS_CAMPOS.map((campo) => (
                             <div key={campo.key}>

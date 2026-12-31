@@ -21,6 +21,7 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
   // El owner sale al selector; un administrador, que solo configura su
   // proyecto, vuelve a su dashboard (ver modules/auth/acceso-espacios).
   const rutaSalida = usuario?.rol?.nombre === ROL_OWNER ? '/seleccionar-espacio' : rutaInicioParaUsuario(usuario);
+  const [preview, setPreview] = useState<string | null>(null);
   const [exitModalOpen, setExitModalOpen] = useState(false);
 
   // El espacio activo (X-Programa) y el token con el rol de este espacio los
@@ -43,14 +44,14 @@ export default function EspacioLayout({ children }: { children: React.ReactNode 
   }
 
   // Acento del espacio: su color_rgb (lo elige el owner), en los dos modos.
-  const accentStyle = variablesAcento(espacio.colorRgb, theme === 'light');
+  const accentStyle = variablesAcento(preview ?? espacio.colorRgb, theme === 'light');
 
   return (
     <EspacioContext.Provider value={{ espacio, recargar, actualizar, cambiarModulo }}>
-      <div className="min-h-screen flex" style={accentStyle}>
-        <AppHeader onSalirDelProyecto={() => setExitModalOpen(true)} />
-        <EspacioSidebar espacio={espacio} />
-        <main className="flex-1 ml-[280px] pt-24 md:pt-28 pl-12 pr-8 md:pl-20 md:pr-12 pb-8 md:pb-12 overflow-y-auto">
+      <div className="lg-admin" style={accentStyle}>
+        <AppHeader onPreview={setPreview} onSalirDelProyecto={() => setExitModalOpen(true)} />
+        <EspacioSidebar espacio={espacio} onSalir={() => setExitModalOpen(true)} />
+        <main className="lg-content">
           {children}
         </main>
       </div>

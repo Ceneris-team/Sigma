@@ -157,10 +157,10 @@ export function ProyectoSedeHeaderBar({
         <label className="text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 block">
           {label}
         </label>
-        <p className="px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300">
+        <p className="px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300">
           {sedeNombre || '—'}
         </p>
-        <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+        <p className="text-[10px] text-gray-400 dark:text-project-muted">
           Sede asignada al proyecto (no editable en ficha de campo).
         </p>
       </div>
@@ -184,7 +184,7 @@ export function ProyectoSedeHeaderBar({
         <p className="text-[10px] text-red-600 dark:text-red-400">{error}</p>
       )}
       {!sedeEditable && proyectoEstado && (
-        <p className="text-[10px] text-gray-400 dark:text-[#3d5a72]">
+        <p className="text-[10px] text-gray-400 dark:text-project-muted">
           Proyecto {proyectoEstado}: la sede no se puede modificar.
         </p>
       )}

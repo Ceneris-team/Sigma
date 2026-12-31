@@ -16,9 +16,9 @@ import { useCargarBorrador, hhmm } from '../useCargarBorrador';
 import { enEspacio } from '@/modules/espacios/useRutaEspacio';
 
 const inputCls =
-  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-2 py-1.5 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 const textareaCls = `${inputCls} min-h-[64px] resize-y`;
 // La descripción del ambiente es un párrafo libre: se le da la altura del
 // recuadro de observaciones que va a su lado.
@@ -99,7 +99,7 @@ function CampoLabel({ children }: { children: ReactNode }) {
 function BloqueFormulario({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div className="border border-black/[0.08] dark:border-white/[0.08] rounded-lg overflow-hidden">
-      <div className="px-3 py-1.5 bg-gray-50 dark:bg-[#0a1828]/80 border-b border-black/[0.06] dark:border-white/[0.06]">
+      <div className="px-3 py-1.5 bg-gray-50 dark:bg-project-input/80 border-b border-black/[0.06] dark:border-white/[0.06]">
         <span className="text-[10px] font-bold uppercase tracking-wide text-gray-600 dark:text-gray-400">
           {titulo}
         </span>
@@ -148,7 +148,7 @@ function TablaMediciones({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-[10px] border-collapse">
           <thead>
-            <tr className="bg-gray-50 dark:bg-[#0a1828]/60 text-[9px] uppercase text-gray-500">
+            <tr className="bg-gray-50 dark:bg-project-input/60 text-[9px] uppercase text-gray-500">
               <th className="p-1.5 border w-16">Posición</th>
               <th className="p-1.5 border w-24">Altura</th>
               <th className="p-1.5 border">TG (°C)</th>
@@ -534,9 +534,9 @@ export function EstresTermicoCalorCampoForm() {
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">Estrés Térmico</h1>
+          <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">Estrés Térmico</h1>
           <span
             className={`text-[10px] font-medium px-2.5 py-1 rounded-full shrink-0 ${
               apiOnline
@@ -548,7 +548,7 @@ export function EstresTermicoCalorCampoForm() {
           </span>
         </div>
         <p className="text-[12px] text-gray-500">
-          Código: <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
+          Código: <span className="font-mono font-semibold text-project">{codigoCadena || 'se asigna al guardar'}</span>
           <span className="ml-3 text-[10px]">GLO-PY-PR-01-F-06</span>
         </p>
         <div className="pt-2 border-t space-y-3">
@@ -583,7 +583,7 @@ export function EstresTermicoCalorCampoForm() {
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Colaborador</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input readOnly value={EMPRESA_DEFAULT} className={inputReadonly} />
@@ -608,7 +608,7 @@ export function EstresTermicoCalorCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-4">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo de medición</h2>
         <EquipoSelector
           titulo="Equipo de medición"
@@ -624,7 +624,7 @@ export function EstresTermicoCalorCampoForm() {
         />
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-4">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Condiciones de exposición</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border border-black/[0.08] dark:border-white/[0.08] rounded-lg p-3">
@@ -754,7 +754,7 @@ export function EstresTermicoCalorCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Actividades monitoreadas</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-[11px] border-collapse">
@@ -786,7 +786,7 @@ export function EstresTermicoCalorCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">
           Descripción del ambiente — Observaciones
         </h2>
@@ -822,7 +822,7 @@ export function EstresTermicoCalorCampoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border rounded-xl p-5 space-y-4">
+      <section className="bg-white dark:bg-project-panel border rounded-xl p-5 space-y-4">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Mediciones (página 2 del PDF)</h2>
         <TablaMediciones titulo="Zona de labor" zona={medicionesLabor} onChange={setMedicionesLabor} />
         <TablaMediciones titulo="Zona de descanso" zona={medicionesDescanso} onChange={setMedicionesDescanso} />
@@ -845,10 +845,10 @@ export function EstresTermicoCalorCampoForm() {
       )}
 
       <div className="flex flex-wrap gap-3 justify-end pb-8">
-        <button type="button" disabled={guardando} onClick={() => void guardar('borrador')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-sm hover:bg-[#185FA5]/5 disabled:opacity-50">
+        <button type="button" disabled={guardando} onClick={() => void guardar('borrador')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-project text-project text-sm hover:bg-project/5 disabled:opacity-50">
           Guardar borrador
         </button>
-        <button type="button" disabled={guardando} onClick={() => void guardar('firmas')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B2341] text-white text-sm">
+        <button type="button" disabled={guardando} onClick={() => void guardar('firmas')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-sm">
           Guardar y firmar
         </button>
       </div>

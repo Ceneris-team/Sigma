@@ -42,7 +42,7 @@ export function usePreguntaFirmasBorrador() {
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#0e1c2f] border border-gray-200 dark:border-white/10 shadow-xl p-6 text-center space-y-4"
+        className="relative w-full max-w-md rounded-2xl bg-white dark:bg-project-panel border border-gray-200 dark:border-white/10 shadow-xl p-6 text-center space-y-4"
       >
         <p className="text-3xl">✍️</p>
         <h2 className="text-base font-bold text-[#0B2341] dark:text-white">
@@ -56,7 +56,7 @@ export function usePreguntaFirmasBorrador() {
           <button
             type="button"
             onClick={irAFirmas}
-            className="px-5 py-2.5 rounded-lg bg-[#185FA5] text-white text-[13px] font-semibold hover:bg-[#134a82] transition-colors"
+            className="px-5 py-2.5 rounded-lg bg-project text-on-project text-[13px] font-semibold hover:bg-project-hover transition-colors"
           >
             Sí
           </button>
@@ -69,7 +69,7 @@ export function usePreguntaFirmasBorrador() {
           </button>
         </div>
 
-        <p className="text-[11px] text-gray-400 dark:text-[#5b7a8e]">
+        <p className="text-[11px] text-gray-400 dark:text-project-muted">
           Si elige &laquo;No&raquo;, la ficha queda en Borradores con las firmas pendientes.
         </p>
       </div>

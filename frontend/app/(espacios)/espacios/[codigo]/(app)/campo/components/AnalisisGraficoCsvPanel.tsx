@@ -180,7 +180,7 @@ export function AnalisisGraficoCsvPanel({ fichaId, refreshSignal }: AnalisisGraf
     serie?.limitePermisible != null && valorComparar != null && valorComparar > serie.limitePermisible;
 
   return (
-    <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+    <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
       <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico (CSV)</h2>
       <p className="text-[11px] text-gray-500">
         Se genera automáticamente a partir del archivo del equipo ya cargado en{' '}
@@ -218,7 +218,7 @@ export function AnalisisGraficoCsvPanel({ fichaId, refreshSignal }: AnalisisGraf
                 setArchivoId(e.target.value);
                 setSerie(null);
               }}
-              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100"
+              className="w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100"
             >
               {archivos.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -231,7 +231,7 @@ export function AnalisisGraficoCsvPanel({ fichaId, refreshSignal }: AnalisisGraf
             type="button"
             disabled={cargandoSerie || !archivoId}
             onClick={() => void generarAnalisis()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] font-medium bg-[#185FA5] text-white hover:bg-[#134a82] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] font-medium bg-project text-on-project hover:bg-project-hover disabled:opacity-50"
           >
             {cargandoSerie ? (
               <IconLoader2 size={14} className="animate-spin" />
@@ -293,7 +293,7 @@ export function AnalisisGraficoCsvPanel({ fichaId, refreshSignal }: AnalisisGraf
                         label={{ value: `Límite ${serie.limitePermisible}`, fontSize: 10, fill: '#ef4444' }}
                       />
                     )}
-                    <Line type="monotone" dataKey="nivel" stroke="#185FA5" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="nivel" stroke="var(--lg-primary)" strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -312,7 +312,7 @@ export function AnalisisGraficoCsvPanel({ fichaId, refreshSignal }: AnalisisGraf
                     <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} width={50} />
                     <Tooltip formatter={(v) => `${v} ${serie.unidad}`} />
-                    <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="valor" fill="var(--lg-primary)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

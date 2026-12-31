@@ -273,7 +273,7 @@ export function ComparativaJornadasGases({
             <select
               value={gasComparado}
               onChange={(e) => setGasElegido(e.target.value)}
-              className="px-2 py-1 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100"
+              className="px-2 py-1 rounded-lg text-[11px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100"
             >
               {gasesDisponibles.map((g) => (
                 <option key={g.nombre} value={g.nombre}>
@@ -289,7 +289,7 @@ export function ComparativaJornadasGases({
         {resumenTiles.map((t) => (
           <div
             key={t.etiqueta}
-            className="rounded-lg border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 px-2.5 py-1.5"
+            className="rounded-lg border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 px-2.5 py-1.5"
           >
             <p className="text-[9.5px] uppercase tracking-wide text-gray-400">{t.etiqueta}</p>
             <p className="text-[12px] font-semibold text-gray-800 dark:text-gray-100 tabular-nums">{t.valor}</p>
@@ -501,7 +501,7 @@ export function ComparativaJornadasGases({
 
       <div className="overflow-x-auto rounded-lg border border-black/[0.06] dark:border-white/[0.06]">
         <table className="w-full text-[11px]">
-          <thead className="bg-gray-50 dark:bg-[#0a1828]/60 text-gray-500">
+          <thead className="bg-gray-50 dark:bg-project-input/60 text-gray-500">
             <tr>
               <th className="text-left px-2.5 py-1.5 font-medium">Fecha</th>
               <th className="text-left px-2.5 py-1.5 font-medium">Intervalo</th>
@@ -523,7 +523,7 @@ export function ComparativaJornadasGases({
                   key={j.fecha}
                   onClick={() => onSeleccionarFecha(j.fecha)}
                   className={`cursor-pointer border-t border-black/[0.05] dark:border-white/[0.05] ${
-                    activa ? 'bg-[#185FA5]/10' : 'hover:bg-gray-50 dark:hover:bg-white/[0.03]'
+                    activa ? 'bg-project/10' : 'hover:bg-gray-50 dark:hover:bg-white/[0.03]'
                   }`}
                 >
                   <td className="px-2.5 py-1.5 font-medium text-gray-800 dark:text-gray-100 tabular-nums">{j.etiqueta}</td>

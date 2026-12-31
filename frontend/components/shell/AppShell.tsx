@@ -23,7 +23,7 @@ import { colorDeRol } from '@/modules/roles/roles-colores';
 import { useEspacioActivo, type EspacioActivo } from '@/modules/espacios/useEspacioActivo';
 import { useRutaEspacio } from '@/modules/espacios/useRutaEspacio';
 import { useTheme } from '@/modules/theme/ThemeContext';
-import { acento, variablesAcento } from '@/modules/theme/acento';
+import { variablesAcento } from '@/modules/theme/acento';
 import { construirPendientes, useResumenProyecto } from '@/modules/informes/resumen-proyecto';
 import { construirMenuTenant, rutaVisibleParaTenant, type ItemMenuTenant } from '@/lib/menu-tenant';
 import {
@@ -73,8 +73,6 @@ function BarraLateral({ espacio, menu, cerrar }: {
   const router = useRouter();
   const ruta = useRutaEspacio();
   const { usuario, logout, cerrarSesionEnTodos } = useAuth();
-  const { theme } = useTheme();
-  const A = acento(moduloDeRuta(pathname) === "inicio" ? "255, 190, 64" : espacio.colorRgb, theme === 'light');
   const moduloActual = moduloDeRuta(pathname);
   const [abierto, setAbierto] = useState<string | null>(moduloActual);
 
@@ -87,7 +85,7 @@ function BarraLateral({ espacio, menu, cerrar }: {
   const claseItem = (activo: boolean) =>
     `group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-300 ease-out ${
       activo
-        ? 'font-semibold text-[var(--lg-on-surface)]'
+        ? 'font-semibold text-[var(--lg-primary)]'
         : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)]'
     }`;
 
@@ -102,10 +100,10 @@ function BarraLateral({ espacio, menu, cerrar }: {
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
           style={{
-            border: `1px solid ${A.alfa(0.45)}`,
-            color: A.solido,
-            boxShadow: `0 0 16px ${A.alfa(0.22)}`,
-            background: A.alfa(0.06),
+            border: '1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)',
+            color: 'var(--lg-primary)',
+            boxShadow: '0 0 16px color-mix(in srgb, var(--lg-primary) 22%, transparent)',
+            background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
           }}
         >
           <>{espacio.identidadVisual?.logo ? <img src={espacio.identidadVisual.logo} alt={espacio.nombre} className="h-9 w-9 object-contain" /> : <span className="material-symbols-outlined">{espacio.icono}</span>}</>
@@ -136,8 +134,8 @@ function BarraLateral({ espacio, menu, cerrar }: {
               <span
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-300"
                 style={{
-                  color: activo ? A.solido : undefined,
-                  background: activo ? A.alfa(0.12) : 'var(--lg-overlay-medium)',
+                  color: activo ? 'var(--lg-primary)' : undefined,
+                  background: activo ? 'color-mix(in srgb, var(--lg-primary) 12%, transparent)' : 'var(--lg-overlay-medium)',
                 }}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -148,11 +146,11 @@ function BarraLateral({ espacio, menu, cerrar }: {
             const marcaActiva = activo && (
               <span
                 className="animate-nav-bar-in absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full"
-                style={{ background: A.solido, boxShadow: `0 0 8px ${A.alfa(0.5)}` }}
+                style={{ background: 'var(--lg-primary)', boxShadow: '0 0 8px color-mix(in srgb, var(--lg-primary) 50%, transparent)' }}
               />
             );
             const estiloActivo = activo
-              ? { background: A.alfa(0.09) }
+              ? { background: 'color-mix(in srgb, var(--lg-primary) 9%, transparent)' }
               : undefined;
 
             if (!item.subItems) {
@@ -201,7 +199,7 @@ function BarraLateral({ espacio, menu, cerrar }: {
                               ? 'font-semibold'
                               : 'text-[var(--lg-on-surface-variant)] hover:text-[var(--lg-on-surface)] hover:bg-[var(--lg-overlay-medium)]'
                           }`}
-                          style={esActivo ? { color: A.solido, background: A.alfa(0.08) } : undefined}
+                          style={esActivo ? { color: 'var(--lg-primary)', background: 'color-mix(in srgb, var(--lg-primary) 8%, transparent)' } : undefined}
                         >
                           <span className="flex-1 truncate">{sub.label}</span>
                         </Link>
@@ -339,19 +337,25 @@ export function AppShell({
   }, []);
 
   const hex = espacio.identidadVisual?.primario;
-  const brandRgb = hex && /^#[0-9a-f]{6}$/i.test(hex) ? [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)).join(', ') : espacio.colorRgb;
-  const estilo = variablesAcento(espacio.resuelta ? brandRgb : null, theme === 'light');
+  // El acento elegido en Administración prevalece sobre el primario corporativo.
+  const respaldo = hex && /^#[0-9a-f]{6}$/i.test(hex)
+    ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ')
+    : null;
+  const estilo = variablesAcento(espacio.resuelta ? espacio.colorRgb || respaldo : null, theme === 'light');
 
   if (sinShell) {
     return (
-      <div className="min-h-screen w-full" style={estilo}>
+      <div data-operacion="" className="min-h-screen w-full" style={estilo}>
+        <div id="operacion-portales" />
         <main className="flex-1">{children}</main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen w-full" style={estilo}>
+    <div data-operacion="" className="min-h-screen w-full" style={estilo}>
+      {/* Los diálogos heredan el acento sin alterar el tema del body ni el de otro proyecto. */}
+      <div id="operacion-portales" />
       <BarraLateral espacio={espacio} menu={menu} />
       <dialog
         ref={menuMovil}

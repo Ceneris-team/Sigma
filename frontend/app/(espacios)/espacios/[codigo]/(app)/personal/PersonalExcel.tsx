@@ -14,7 +14,7 @@ import {
   importarPersonalSapExcel,
 } from '@/modules/personal/personal-sap.api';
 
-const PLANTILLA_ACCENT = 'rgb(255, 225, 108)';
+const PLANTILLA_ACCENT = 'var(--lg-primary)';
 
 const FORM_VACIO: CrearPersonalSimpleInput = {
   dni: '',
@@ -147,10 +147,10 @@ export default function PersonalExcelPage() {
           <div
             className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
             style={{
-              border: `1px solid rgba(255, 225, 108, 0.45)`,
+              border: `1px solid color-mix(in srgb, var(--lg-primary) 45%, transparent)`,
               color: PLANTILLA_ACCENT,
-              boxShadow: `0 0 24px rgba(255, 225, 108, 0.25)`,
-              background: 'rgba(255, 225, 108, 0.06)',
+              boxShadow: `0 0 24px color-mix(in srgb, var(--lg-primary) 25%, transparent)`,
+              background: 'color-mix(in srgb, var(--lg-primary) 6%, transparent)',
             }}
           >
             <IconUsers size={26} />
@@ -168,7 +168,7 @@ export default function PersonalExcelPage() {
           type="button"
           onClick={() => setModalAbierto(true)}
           className="flex shrink-0 items-center gap-1.5 rounded-xl px-4 h-11 text-sm font-semibold text-black transition-transform hover:-translate-y-0.5"
-          style={{ background: PLANTILLA_ACCENT }}
+          style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
         >
           <IconUserPlus size={18} />
           Nuevo personal
@@ -264,7 +264,7 @@ export default function PersonalExcelPage() {
               setPersonalBuscar(e.target.value);
             }}
             placeholder="Buscar por DNI, nombre, puesto, área o código SAP…"
-            className="w-full mb-4 rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-10 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+            className="w-full mb-4 rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-10 text-sm text-[var(--lg-on-surface)] outline-none focus:border-project/60 transition-colors"
           />
         )}
 
@@ -473,7 +473,7 @@ function PersonalFormModal({
               placeholder="Ej. 45678912"
               maxLength={15}
               disabled={editando}
-              className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors disabled:opacity-60"
+              className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-4 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-project/60 transition-colors disabled:opacity-60"
             />
           </div>
 
@@ -486,7 +486,7 @@ function PersonalFormModal({
                 type="text"
                 value={form.nombres}
                 onChange={(e) => setForm((f) => ({ ...f, nombres: e.target.value }))}
-                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-project/60 transition-colors"
               />
             </div>
             <div>
@@ -497,7 +497,7 @@ function PersonalFormModal({
                 type="text"
                 value={form.apellidos}
                 onChange={(e) => setForm((f) => ({ ...f, apellidos: e.target.value }))}
-                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-project/60 transition-colors"
               />
             </div>
           </div>
@@ -512,7 +512,7 @@ function PersonalFormModal({
                 value={form.cargo}
                 onChange={(e) => setForm((f) => ({ ...f, cargo: e.target.value }))}
                 placeholder="Ej. Monitorista"
-                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-project/60 transition-colors"
               />
             </div>
             <div>
@@ -524,7 +524,7 @@ function PersonalFormModal({
                 value={form.areaNombre}
                 onChange={(e) => setForm((f) => ({ ...f, areaNombre: e.target.value }))}
                 placeholder="Ej. Higiene Ocupacional"
-                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+                className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-project/60 transition-colors"
               />
             </div>
           </div>
@@ -538,7 +538,7 @@ function PersonalFormModal({
               value={form.codSap}
               onChange={(e) => setForm((f) => ({ ...f, codSap: e.target.value }))}
               placeholder="Ej. 67306"
-              className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-[rgba(255,225,108,0.6)] transition-colors"
+              className="w-full rounded-xl bg-[var(--lg-surface-container)] border border-[var(--lg-overlay-border)] px-3 h-11 text-sm text-[var(--lg-on-surface)] outline-none focus:border-project/60 transition-colors"
             />
           </div>
 
@@ -563,7 +563,7 @@ function PersonalFormModal({
             onClick={() => void guardar()}
             disabled={guardando}
             className="rounded-xl px-4 h-10 text-sm font-semibold text-black transition-opacity disabled:opacity-60"
-            style={{ background: PLANTILLA_ACCENT }}
+            style={{ background: PLANTILLA_ACCENT, color: 'var(--lg-on-primary)' }}
           >
             {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Crear personal'}
           </button>

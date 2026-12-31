@@ -134,7 +134,7 @@ export default function CrearProyectoModal({ onClose, onCreado, textoGuardar = '
   return (
     <div className="
       w-full max-w-lg
-      bg-white dark:bg-[#0e1c2f]
+      bg-white dark:bg-project-panel
       border border-black/[0.08] dark:border-white/[0.07]
       rounded-2xl shadow-2xl overflow-hidden
       animate-in fade-in zoom-in-95 duration-150
@@ -142,16 +142,16 @@ export default function CrearProyectoModal({ onClose, onCreado, textoGuardar = '
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.07] dark:border-white/[0.07]">
         <div>
-          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <h2 className="text-[15px] font-semibold text-gray-800 dark:text-project-label">
             Crear nuevo proyecto
           </h2>
-          <p className="text-[11px] text-gray-400 dark:text-[#3d5a72] mt-0.5">
+          <p className="text-[11px] text-gray-400 dark:text-project-muted mt-0.5">
             Completa la información básica para registrar el proyecto en el cronograma.
           </p>
         </div>
         <button
           onClick={onClose}
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
         >
           <IconX size={15} />
         </button>
@@ -232,16 +232,16 @@ export default function CrearProyectoModal({ onClose, onCreado, textoGuardar = '
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-[#0a1828]">
+      <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-black/[0.07] dark:border-white/[0.07] bg-gray-50/50 dark:bg-project-input">
         <button
           onClick={onClose}
-          className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-[#3d5a72] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+          className="px-4 py-2 rounded-lg text-[13px] text-gray-500 dark:text-project-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
         >
           Cancelar
         </button>
         <button
           onClick={handleSubmit} disabled={saving}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[13px] font-medium hover:bg-[#145089] transition-colors disabled:opacity-60"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-project text-on-project text-[13px] font-medium hover:bg-project-hover transition-colors disabled:opacity-60"
         >
           {saving && <IconLoader2 size={13} className="animate-spin" />}
           {saving ? 'Guardando...' : textoGuardar}
@@ -257,7 +257,7 @@ function Field({ label, required, error, children }: {
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[11.5px] font-medium text-gray-600 dark:text-[#5a7a95]">
+      <label className="text-[11.5px] font-medium text-gray-600 dark:text-project-muted">
         {label} {required && <span className="text-red-400">*</span>}
       </label>
       {children}
@@ -269,11 +269,11 @@ function Field({ label, required, error, children }: {
 function inputCls(hasError: boolean) {
   return `
     w-full px-3 py-2 rounded-lg text-[13px] border outline-none transition-colors
-    text-gray-700 dark:text-[#7a9ab5]
-    placeholder:text-gray-300 dark:placeholder:text-[#2a4a62]
+    text-gray-700 dark:text-project-muted
+    placeholder:text-gray-300 dark:placeholder:text-project-muted
     ${hasError
       ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 focus:border-red-400'
-      : 'border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] focus:border-[#185FA5] dark:focus:border-[#5ba3d9]'
+      : 'border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input focus:border-project'
     }
   `;
 }

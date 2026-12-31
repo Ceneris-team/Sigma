@@ -31,8 +31,8 @@ function ErrorFichaModal({ estado, onCerrar }: ErrorFichaModalProps) {
     : 'Revise el mensaje y vuelva a intentar.';
 
   const colorContenedor = esValidacion
-    ? 'border-amber-200 bg-white dark:bg-[#0e1c2f] dark:border-amber-700/50'
-    : 'border-red-200 bg-white dark:bg-[#0e1c2f] dark:border-red-700/50';
+    ? 'border-amber-200 bg-white dark:bg-project-panel dark:border-amber-700/50'
+    : 'border-red-200 bg-white dark:bg-project-panel dark:border-red-700/50';
   const colorIconoFondo = esValidacion
     ? 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'
     : 'bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400';

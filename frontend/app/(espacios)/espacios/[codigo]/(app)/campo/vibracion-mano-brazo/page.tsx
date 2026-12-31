@@ -60,9 +60,9 @@ interface EquipoPorSerieResultado {
 }
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0a1828] text-gray-900 dark:text-gray-100';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.1] dark:border-white/[0.08] bg-white dark:bg-project-input text-gray-900 dark:text-gray-100';
 const inputReadonly =
-  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-[#0a1828]/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
+  'w-full px-3 py-2 rounded-lg text-[12px] border border-black/[0.06] dark:border-white/[0.06] bg-gray-50 dark:bg-project-input/60 text-gray-700 dark:text-gray-300 outline-none cursor-default';
 
 const EMPRESA_DEFAULT = 'San Martin Contratistas Generales';
 const MAX_FILAS = 3;
@@ -913,15 +913,15 @@ function VibracionManoBrazoForm() {
         <IconArrowLeft size={13} /> Fichas de campo
       </Link>
 
-      <div className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-project-panel border border-black/[0.07] dark:border-white/[0.07] rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+            <h1 className="text-[18px] font-semibold text-gray-800 dark:text-project-label">
               Vibración Mano Brazo
             </h1>
             <p className="text-[12px] text-gray-500 mt-1">
               Código de evaluación:{' '}
-              <span className="font-mono font-semibold text-[#185FA5]">{codigoCadena || 'se asigna al guardar'}</span>
+              <span className="font-mono font-semibold text-project">{codigoCadena || 'se asigna al guardar'}</span>
             </p>
             <p className="text-[10px] text-gray-400 mt-0.5">Formulario GLO-PY-PR-01-F-03</p>
           </div>
@@ -980,7 +980,7 @@ function VibracionManoBrazoForm() {
 
       {modalError}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Datos generales</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
@@ -1049,7 +1049,7 @@ function VibracionManoBrazoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo</h2>
         <EquipoSelector
           titulo="Vibrómetro"
@@ -1066,9 +1066,9 @@ function VibracionManoBrazoForm() {
         />
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Parámetros de medición</h2>
-        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+        <div className="rounded-lg border border-dashed border-project/40 bg-project/5 p-3 space-y-2">
           <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
             Cargar datos de equipo (CSV/XLSX del medidor HVM)
           </label>
@@ -1173,12 +1173,12 @@ function VibracionManoBrazoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Tareas del puesto monitoreado</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-[11px] border-collapse">
             <thead>
-              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-project-input/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
                 <th className="p-2 border border-black/[0.08] w-28">Hora inicio</th>
                 <th className="p-2 border border-black/[0.08] w-28">Hora fin</th>
@@ -1230,12 +1230,12 @@ function VibracionManoBrazoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Resultados de medición</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-[11px] border-collapse">
             <thead>
-              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-[#0a1828]/60">
+              <tr className="text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-project-input/60">
                 <th className="p-2 border border-black/[0.08] w-10">N°</th>
                 <th className="p-2 border border-black/[0.08]">Aeq X (m/s²)</th>
                 <th className="p-2 border border-black/[0.08]">Aeq Y (m/s²)</th>
@@ -1266,7 +1266,7 @@ function VibracionManoBrazoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Ciclos de trabajo</h2>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Descripción de ciclos de trabajo</label>
@@ -1279,7 +1279,7 @@ function VibracionManoBrazoForm() {
         </div>
       </section>
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Equipo fuente de vibración</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -1403,7 +1403,7 @@ function VibracionManoBrazoForm() {
         onChange={setEpp}
       />
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Observaciones</h2>
         <div>
           <label className="text-[10.5px] text-gray-500 block mb-1">Descripción del ambiente</label>
@@ -1426,12 +1426,12 @@ function VibracionManoBrazoForm() {
         <p className="text-[10px] text-gray-400">
           Tras guardar, capture las firmas (colaborador, monitorista y SOMA). La{' '}
           <strong>FICHA DE CAMPO PDF</strong> se descarga en{' '}
-          <Link href="/informes" className="text-[#185FA5] hover:underline">Informes</Link> → Vibración Mano Brazo → Fichas de campo PDF.
+          <Link href="/informes" className="text-project hover:underline">Informes</Link> → Vibración Mano Brazo → Fichas de campo PDF.
         </p>
       </section>
 
       {(serieTemporal.length > 0 || perfilMagnitudesMs2.length > 0) && (
-        <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-5">
+        <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-5">
           <h2 className="text-[13px] font-semibold uppercase text-gray-500">Análisis gráfico</h2>
 
           {serieTemporal.length >= 2 ? (
@@ -1486,7 +1486,7 @@ function VibracionManoBrazoForm() {
                       type="monotone"
                       dataKey="sum"
                       name="Sum"
-                      stroke="#185FA5"
+                      stroke="var(--lg-primary)"
                       strokeWidth={2.6}
                       dot={false}
                       isAnimationActive={false}
@@ -1524,7 +1524,7 @@ function VibracionManoBrazoForm() {
                     <Line type="monotone" dataKey="x" name="x" stroke="#e74c3c" strokeWidth={1.3} dot connectNulls />
                     <Line type="monotone" dataKey="y" name="y" stroke="#2ecc71" strokeWidth={1.3} dot connectNulls />
                     <Line type="monotone" dataKey="z" name="z" stroke="#f39c12" strokeWidth={1.3} dot connectNulls />
-                    <Line type="monotone" dataKey="sum" name="Sum" stroke="#185FA5" strokeWidth={2.6} dot connectNulls />
+                    <Line type="monotone" dataKey="sum" name="Sum" stroke="var(--lg-primary)" strokeWidth={2.6} dot connectNulls />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1557,7 +1557,7 @@ function VibracionManoBrazoForm() {
                     />
                     <Tooltip formatter={(v) => `${v} m/s²`} labelFormatter={(m) => `Minuto ${m}`} />
                     <Legend />
-                    <Line type="monotone" dataKey="sum" name="Sum" stroke="#185FA5" strokeWidth={2.6} dot isAnimationActive={false} />
+                    <Line type="monotone" dataKey="sum" name="Sum" stroke="var(--lg-primary)" strokeWidth={2.6} dot isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1576,7 +1576,7 @@ function VibracionManoBrazoForm() {
                     <XAxis dataKey="nombre" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} width={50} />
                     <Tooltip formatter={(v) => `${v} m/s²`} />
-                    <Bar dataKey="valor" fill="#185FA5" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="valor" fill="var(--lg-primary)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1614,14 +1614,14 @@ function VibracionManoBrazoForm() {
         </section>
       )}
 
-      <section className="bg-white dark:bg-[#0e1c2f] border border-black/[0.07] rounded-xl p-5 space-y-3">
+      <section className="bg-white dark:bg-project-panel border border-black/[0.07] rounded-xl p-5 space-y-3">
         <h2 className="text-[13px] font-semibold uppercase text-gray-500">Prueba de evidencia de software de Blaze</h2>
         <p className="text-[11px] text-gray-500">
           Adjunte una o varias imágenes o capturas relacionadas con esta ficha. Se
           incluirán en el PDF exportado. Las imágenes se subirán al servidor
           automáticamente al guardar la ficha.
         </p>
-        <div className="rounded-lg border border-dashed border-[#185FA5]/40 bg-[#185FA5]/5 p-3 space-y-2">
+        <div className="rounded-lg border border-dashed border-project/40 bg-project/5 p-3 space-y-2">
           <label className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300 block">
             Subir imagen(es)
           </label>
@@ -1647,7 +1647,7 @@ function VibracionManoBrazoForm() {
             {fotosServidor.map((foto) => (
               <div
                 key={foto.id}
-                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+                className="relative group rounded-lg border border-black/[0.08] dark:border-white/10 overflow-hidden bg-gray-50 dark:bg-project-input/60"
               >
                 <a href={urlFoto(foto.fotoUrl)} target="_blank" rel="noopener noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1666,7 +1666,7 @@ function VibracionManoBrazoForm() {
             {imagenesLocales.map((img) => (
               <div
                 key={img.id}
-                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-[#0a1828]/60"
+                className="relative group rounded-lg border-2 border-dashed border-amber-400 overflow-hidden bg-gray-50 dark:bg-project-input/60"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.previewUrl} alt={img.file.name} className="w-full h-28 object-cover" />
@@ -1721,7 +1721,7 @@ function VibracionManoBrazoForm() {
             type="button"
             disabled={guardando}
             onClick={() => void guardar('borrador')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#185FA5] text-[#185FA5] text-[12px] font-medium hover:bg-[#185FA5]/5 disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-project text-project text-[12px] font-medium hover:bg-project/5 disabled:opacity-50 cursor-pointer"
           >
             {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
             Guardar borrador
@@ -1730,7 +1730,7 @@ function VibracionManoBrazoForm() {
             type="button"
             disabled={guardando}
             onClick={() => void guardar('firmas')}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#185FA5] text-white text-[12px] font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-project text-on-project text-[12px] font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {guardando ? <IconLoader2 size={14} className="animate-spin" /> : null}
             Guardar y firmar

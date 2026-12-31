@@ -45,7 +45,7 @@ function fechaHoyLocal(): string {
 }
 
 const campoCls =
-  'mt-1 w-full border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:border-[#F5A623] transition-colors';
+  'mt-1 w-full border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900/50 text-gray-800 dark:text-white outline-none focus:border-project transition-colors';
 const labelCls = 'text-[13px] font-semibold text-gray-700 dark:text-gray-200';
 
 /**
@@ -136,7 +136,7 @@ export function CondicionesAmbientalesModal({
 
   return createPortal(
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#0e1c2f] rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div className="bg-white dark:bg-project-panel rounded-2xl max-w-md w-full p-6 shadow-xl">
         <div className="mb-4">
           <h2 className="text-lg font-bold text-[#0B2341] dark:text-white">Condiciones ambientales</h2>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{agenteNombre}</p>
@@ -196,13 +196,13 @@ export function CondicionesAmbientalesModal({
               onConfirmar({ fecha, temperatura, presion, humedad, clima, supervisorCeneris });
             }}
             className="rounded-xl px-5 h-10 text-sm font-semibold text-black transition-colors"
-            style={{ background: 'rgb(255, 225, 108)' }}
+            style={{ background: 'var(--lg-primary)', color: 'var(--lg-on-primary)' }}
           >
             Guardar
           </button>
         </div>
       </div>
     </div>,
-    document.body,
+    document.getElementById('operacion-portales') ?? document.body,
   );
 }

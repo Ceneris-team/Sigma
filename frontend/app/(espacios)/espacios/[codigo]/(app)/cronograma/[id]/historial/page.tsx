@@ -81,16 +81,16 @@ function DetalleItem({ label, anterior, nuevo }: DetalleItemProps) {
   const n = tryParseJson(nuevo);
   if (a === n) return null;
   return (
-    <div className="grid grid-cols-2 gap-3 px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#0a1828]">
+    <div className="grid grid-cols-2 gap-3 px-3 py-2 rounded-lg bg-gray-50 dark:bg-project-input">
       <div>
-        <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-0.5">{label} · antes</p>
-        <p className="text-[11.5px] text-gray-600 dark:text-[#5a7a95] font-mono break-all">
+        <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-project-muted mb-0.5">{label} · antes</p>
+        <p className="text-[11.5px] text-gray-600 dark:text-project-muted font-mono break-all">
           {a === null ? '—' : typeof a === 'object' ? JSON.stringify(a) : String(a)}
         </p>
       </div>
       <div>
-        <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-[#3d5a72] mb-0.5">{label} · después</p>
-        <p className="text-[11.5px] text-gray-700 dark:text-[#8ab4cc] font-mono break-all">
+        <p className="text-[10px] uppercase tracking-wide text-gray-400 dark:text-project-muted mb-0.5">{label} · después</p>
+        <p className="text-[11.5px] text-gray-700 dark:text-project-label font-mono break-all">
           {n === null ? '—' : typeof n === 'object' ? JSON.stringify(n) : String(n)}
         </p>
       </div>
@@ -122,12 +122,12 @@ function Item({ item, defaultOpen = false }: ItemProps) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full text-left p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0e1c2f] hover:border-black/[0.12] dark:hover:border-white/[0.12] transition-colors"
+        className="w-full text-left p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel hover:border-black/[0.12] dark:hover:border-white/[0.12] transition-colors"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             {open ? <IconChevronDown size={14} className="text-gray-400 flex-shrink-0" /> : <IconChevronRight size={14} className="text-gray-400 flex-shrink-0" />}
-            <span className="text-[12px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+            <span className="text-[12px] font-semibold text-gray-700 dark:text-project-label">
               {TIPO_CAMBIO_LABEL[item.tipoCambio]}
             </span>
             {esCambio && item.estadoAnterior && item.estadoNuevo && (
@@ -142,16 +142,16 @@ function Item({ item, defaultOpen = false }: ItemProps) {
               </span>
             )}
           </div>
-          <span className="text-[10.5px] text-gray-400 dark:text-[#3d5a72] flex-shrink-0">
+          <span className="text-[10.5px] text-gray-400 dark:text-project-muted flex-shrink-0">
             {fmtFechaHora(item.createdAt)}
           </span>
         </div>
         {item.motivo && (
-          <p className="mt-1.5 text-[11.5px] text-gray-500 dark:text-[#5a7a95] italic">
+          <p className="mt-1.5 text-[11.5px] text-gray-500 dark:text-project-muted italic">
             &quot;{item.motivo}&quot;
           </p>
         )}
-        <div className="mt-1 flex items-center gap-2 text-[10.5px] text-gray-400 dark:text-[#3d5a72]">
+        <div className="mt-1 flex items-center gap-2 text-[10.5px] text-gray-400 dark:text-project-muted">
           <IconUser size={10} />
           {item.registradoPorUsuario
             ? `${item.registradoPorUsuario.nombres} ${item.registradoPorUsuario.apellidos}`
@@ -168,7 +168,7 @@ function Item({ item, defaultOpen = false }: ItemProps) {
       {open && (
         <div className="mt-2 space-y-1.5">
           {item.tipoCambio === 'edicion_basica' && item.campoModificado && (
-            <p className="px-3 text-[10.5px] uppercase tracking-wide text-gray-400 dark:text-[#3d5a72]">
+            <p className="px-3 text-[10.5px] uppercase tracking-wide text-gray-400 dark:text-project-muted">
               Campos modificados: {item.campoModificado}
             </p>
           )}
@@ -182,7 +182,7 @@ function Item({ item, defaultOpen = false }: ItemProps) {
               <p className="text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-400 mb-1 font-semibold">
                 Foto del cronograma original ({item.snapshotOriginal.bloques.length} bloque(s))
               </p>
-              <ul className="text-[11px] text-gray-600 dark:text-[#5a7a95] space-y-0.5">
+              <ul className="text-[11px] text-gray-600 dark:text-project-muted space-y-0.5">
                 {item.snapshotOriginal.bloques.map((b: Record<string, unknown>, i: number) => (
                   <li key={i}>
                     {(b.tipoBloque as string) ?? (b.tipo_bloque as string)}: {fmtFecha(b.fechaInicio as string)} → {fmtFecha(b.fechaFin as string)}
@@ -241,20 +241,20 @@ export default function HistorialProyectoPage({
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0a1828] p-6">
+    <div className="min-h-screen bg-gray-50 dark:bg-project-input p-6">
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between mb-4">
           <button
             type="button"
             onClick={() => router.push(enEspacio(`/cronograma/${proyectoId}`))}
-            className="flex items-center gap-1.5 text-[12px] text-gray-500 dark:text-[#5a7a95] hover:text-gray-700 dark:hover:text-[#8ab4cc]"
+            className="flex items-center gap-1.5 text-[12px] text-gray-500 dark:text-project-muted hover:text-gray-700 dark:hover:text-project-label"
           >
             <IconArrowLeft size={14} /> Volver al proyecto
           </button>
           <button
             type="button"
             onClick={() => void cargar(page, tipoFiltro)}
-            className="flex items-center gap-1.5 text-[11.5px] text-gray-500 dark:text-[#5a7a95] hover:text-gray-700 dark:hover:text-[#8ab4cc] disabled:opacity-50"
+            className="flex items-center gap-1.5 text-[11.5px] text-gray-500 dark:text-project-muted hover:text-gray-700 dark:hover:text-project-label disabled:opacity-50"
             disabled={cargando}
           >
             <IconRefresh size={12} /> Actualizar
@@ -262,11 +262,11 @@ export default function HistorialProyectoPage({
         </div>
 
         <div className="flex items-center gap-2 mb-4">
-          <IconHistory size={18} className="text-[#185FA5] dark:text-[#5ba3d9]" />
-          <h1 className="text-[15px] font-semibold text-gray-800 dark:text-[#8ab4cc]">
+          <IconHistory size={18} className="text-project" />
+          <h1 className="text-[15px] font-semibold text-gray-800 dark:text-project-label">
             Historial de cambios
           </h1>
-          <span className="text-[10.5px] text-gray-400 dark:text-[#3d5a72]">({total})</span>
+          <span className="text-[10.5px] text-gray-400 dark:text-project-muted">({total})</span>
         </div>
 
         {/* Filtros */}
@@ -278,8 +278,8 @@ export default function HistorialProyectoPage({
               onClick={() => setTipoFiltro(opt.value as TipoCambioProyecto | '')}
               className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium border transition-colors ${
                 tipoFiltro === opt.value
-                  ? 'bg-[#185FA5] text-white border-[#185FA5]'
-                  : 'bg-white dark:bg-[#0e1c2f] text-gray-600 dark:text-[#5a7a95] border-black/[0.08] dark:border-white/[0.08] hover:border-[#185FA5]'
+                  ? 'bg-project text-on-project border-project'
+                  : 'bg-white dark:bg-project-panel text-gray-600 dark:text-project-muted border-black/[0.08] dark:border-white/[0.08] hover:border-project'
               }`}
             >
               {opt.label}
@@ -300,7 +300,7 @@ export default function HistorialProyectoPage({
             <IconLoader2 size={14} className="animate-spin mr-2" /> Cargando historial…
           </div>
         ) : items.length === 0 ? (
-          <div className="p-8 text-center text-gray-400 dark:text-[#3d5a72] text-[12px]">
+          <div className="p-8 text-center text-gray-400 dark:text-project-muted text-[12px]">
             <IconClock size={20} className="mx-auto mb-2 opacity-40" />
             <p>No hay cambios registrados en este proyecto.</p>
           </div>
@@ -317,7 +317,7 @@ export default function HistorialProyectoPage({
 
         {/* Paginación */}
         {total > limit && (
-          <div className="mt-4 flex items-center justify-between text-[11.5px] text-gray-500 dark:text-[#5a7a95]">
+          <div className="mt-4 flex items-center justify-between text-[11.5px] text-gray-500 dark:text-project-muted">
             <span>Página {page} de {totalPages}</span>
             <div className="flex gap-1">
               <button

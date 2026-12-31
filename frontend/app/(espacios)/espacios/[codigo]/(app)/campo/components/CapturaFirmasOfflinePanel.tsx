@@ -264,7 +264,7 @@ export function CapturaFirmasOfflinePanel({
         <button
           type="button"
           onClick={finalizar}
-          className="px-5 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700"
+          className="px-5 py-3 rounded-xl bg-project text-on-project font-bold text-sm hover:bg-project-hover"
         >
           Guardar ficha y firmas capturadas
         </button>

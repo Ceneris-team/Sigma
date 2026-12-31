@@ -111,10 +111,10 @@ export default function RegistrarJornadaForm({ personalId, token, onJornadaRegis
   };
 
   return (
-    <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-[#0d1f2d] overflow-hidden">
+    <div className="rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-white dark:bg-project-panel overflow-hidden">
       <div className="px-5 py-3.5 border-b border-black/[0.04] dark:border-white/[0.04] flex items-center gap-2">
         <IconHelmet size={15} className="text-yellow-500" />
-        <h3 className="text-[13px] font-semibold text-gray-700 dark:text-[#8ab4cc]">
+        <h3 className="text-[13px] font-semibold text-gray-700 dark:text-project-label">
           Registrar jornadas de campo
         </h3>
       </div>
@@ -132,7 +132,7 @@ export default function RegistrarJornadaForm({ personalId, token, onJornadaRegis
               value={proyectoId}
               onChange={(e) => setProyectoId(e.target.value)}
               required
-              className="w-full h-8 px-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
+              className="w-full h-8 px-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-project-label focus:outline-none focus:ring-1 focus:ring-project"
             >
               <option value="">— Selecciona un proyecto —</option>
               {proyectos.map((p) => (
@@ -158,7 +158,7 @@ export default function RegistrarJornadaForm({ personalId, token, onJornadaRegis
                 if (e.target.value > fechaFin) setFechaFin(e.target.value);
               }}
               required
-              className="w-full h-8 px-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
+              className="w-full h-8 px-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-project-label focus:outline-none focus:ring-1 focus:ring-project"
             />
           </div>
           <div>
@@ -171,14 +171,14 @@ export default function RegistrarJornadaForm({ personalId, token, onJornadaRegis
               min={fechaInicio}
               onChange={(e) => setFechaFin(e.target.value)}
               required
-              className="w-full h-8 px-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
+              className="w-full h-8 px-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-project-label focus:outline-none focus:ring-1 focus:ring-project"
             />
           </div>
         </div>
 
         {/* Indicador de días */}
         {totalDias > 0 && (
-          <p className="text-[11px] text-[#185FA5] dark:text-[#5ba3d9]">
+          <p className="text-[11px] text-project">
             {totalDias === 1 ? '1 jornada a registrar' : `${totalDias} jornadas a registrar`}
           </p>
         )}
@@ -191,7 +191,7 @@ export default function RegistrarJornadaForm({ personalId, token, onJornadaRegis
           <select
             value={horasJornada}
             onChange={(e) => setHorasJornada(Number(e.target.value) as 8 | 10 | 12)}
-            className="w-full h-8 px-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-[#8ab4cc] focus:outline-none focus:ring-1 focus:ring-[#185FA5]"
+            className="w-full h-8 px-2.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-project-label focus:outline-none focus:ring-1 focus:ring-project"
           >
             <option value={8}>8 horas</option>
             <option value={10}>10 horas</option>
@@ -205,9 +205,9 @@ export default function RegistrarJornadaForm({ personalId, token, onJornadaRegis
             type="checkbox"
             checked={generaDescanso}
             onChange={(e) => setGeneraDescanso(e.target.checked)}
-            className="w-3.5 h-3.5 rounded border-gray-300 text-[#185FA5] focus:ring-[#185FA5]"
+            className="w-3.5 h-3.5 rounded border-gray-300 text-project focus:ring-project"
           />
-          <span className="text-[12px] text-gray-600 dark:text-[#8ab4cc]">
+          <span className="text-[12px] text-gray-600 dark:text-project-label">
             Genera descanso (0.5 días por jornada de 12h)
           </span>
         </label>
@@ -222,20 +222,20 @@ export default function RegistrarJornadaForm({ personalId, token, onJornadaRegis
             onChange={(e) => setNotas(e.target.value)}
             rows={2}
             placeholder="Observaciones aplicables a todas las jornadas..."
-            className="w-full px-2.5 py-1.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-[#8ab4cc] resize-none focus:outline-none focus:ring-1 focus:ring-[#185FA5] placeholder:text-gray-300 dark:placeholder:text-[#1e3a50]"
+            className="w-full px-2.5 py-1.5 rounded-lg border border-black/[0.08] dark:border-white/[0.08] bg-transparent text-[12px] text-gray-700 dark:text-project-label resize-none focus:outline-none focus:ring-1 focus:ring-project placeholder:text-gray-300 dark:placeholder:text-[#1e3a50]"
           />
         </div>
 
         {/* Progreso */}
         {guardando && progreso && (
           <div className="space-y-1.5">
-            <div className="flex justify-between text-[10px] text-gray-400 dark:text-[#3d5a72]">
+            <div className="flex justify-between text-[10px] text-gray-400 dark:text-project-muted">
               <span>Registrando jornadas...</span>
               <span>{progreso.actual} / {progreso.total}</span>
             </div>
             <div className="h-1.5 bg-gray-100 dark:bg-white/[0.06] rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#185FA5] rounded-full transition-all duration-300"
+                className="h-full bg-project rounded-full transition-all duration-300"
                 style={{ width: `${(progreso.actual / progreso.total) * 100}%` }}
               />
             </div>
@@ -260,7 +260,7 @@ export default function RegistrarJornadaForm({ personalId, token, onJornadaRegis
         <button
           type="submit"
           disabled={guardando || !proyectoId || totalDias === 0}
-          className="w-full h-8 rounded-lg bg-[#185FA5] hover:bg-[#1a6dbf] disabled:opacity-50 disabled:cursor-not-allowed text-white text-[12px] font-semibold transition-colors flex items-center justify-center gap-1.5"
+          className="w-full h-8 rounded-lg bg-project hover:bg-project-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-project text-[12px] font-semibold transition-colors flex items-center justify-center gap-1.5"
         >
           {guardando ? <IconLoader2 size={13} className="animate-spin" /> : null}
           {guardando

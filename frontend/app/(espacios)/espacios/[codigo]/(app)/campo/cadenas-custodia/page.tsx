@@ -69,9 +69,9 @@ export default function CadenasCustodiaPage() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
-      <Link href={enEspacio('/campo')} className="text-sm font-semibold text-[#185FA5] underline dark:text-blue-300">Volver a Campo</Link>
+      <Link href={enEspacio('/campo')} className="text-sm font-semibold text-project underline">Volver a Campo</Link>
       <h1 className="text-2xl font-bold text-[#0B2341] dark:text-white">Cadenas de custodia</h1>
-      <section className="space-y-4 rounded-xl border bg-white p-4 dark:border-slate-700 dark:bg-[#0e1c2f] sm:p-5">
+      <section className="space-y-4 rounded-xl border bg-white p-4 dark:border-slate-700 dark:bg-project-panel sm:p-5">
         <label className="block max-w-lg space-y-1 text-sm font-semibold">
           <span>Proyecto</span>
           <select value={proyecto} disabled={!proyectos || !!operacion} className="block w-full rounded-md border bg-transparent p-2"
@@ -111,7 +111,7 @@ export default function CadenasCustodiaPage() {
                           </button>
                         )}
                         {cadena.estado === 'emitida' && cadena.archivoPdfUrl && (
-                          <button type="button" className={`${boton} bg-[#185FA5] text-white`} disabled={!!operacion}
+                          <button type="button" className={`${boton} bg-project text-on-project`} disabled={!!operacion}
                             onClick={() => void procesar(cadena, 'firmar')}>Firmar PDF</button>
                         )}
                       </div>
